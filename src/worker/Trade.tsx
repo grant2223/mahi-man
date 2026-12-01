@@ -277,7 +277,7 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
               <span className="fa-meta">{o.suburb}, {o.distance_km} km, {when(o)}</span>
               <div className="fa-foot">
                 {locked
-                  ? <><span className="fa-lock">{Icon.lock("var(--muted)")}<span>Top tradies only</span><span className="fa-need">You: {Icon.star("var(--gold)", true)}{trade.stars?.toFixed(1) ?? "–"}, {trade.jobs_done ?? 0} jobs</span></span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); go("/work/top"); }}>Apply</button></>
+                  ? <><span className="fa-lock">{Icon.lock("var(--muted)")}<span>Top tradies only</span><span className="fa-need">Apply to quote on these</span></span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); go("/work/top"); }}>Apply</button></>
                   : <><span /><button className="btn primary small" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>Send quote</button></>}
               </div>
             </div>
