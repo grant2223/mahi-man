@@ -41,7 +41,7 @@ export function WorkerProfile({ workerId, category = null, onBack, onBook }: { w
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [err, setErr] = useState("");
   useEffect(() => {
-    rpc<Portfolio | null>("worker_portfolio", { p_worker: workerId, p_category: category }).then(async (r) => {
+    rpc<Portfolio | null>("worker_portfolio_v2", { p_worker: workerId, p_category: category }).then(async (r) => {
       if (!r) { setErr("This profile isn't available."); return; }
       setP(r);
       const b = r.business;

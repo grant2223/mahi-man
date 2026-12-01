@@ -388,7 +388,7 @@ export function Book() {
       // Most are already up: they started uploading when this screen opened.
       for (const m of media) uploaded.push({ path: await upload(m), kind: m.kind });
       const invited = d.invited.filter((w) => past.some((p) => p.worker_id === w));
-      const id = await rpc<string>("create_job", {
+      const id = await rpc<string>("create_job_v2", {
         p_job_type: jt.id, p_suburb: d.suburbId, p_address: d.address, p_notes: d.notes,
         p_asap: d.asap, p_start_at: d.asap ? new Date().toISOString() : new Date(d.startAt).toISOString(),
         p_details: d.details, p_media: uploaded, p_price_cents: jobCents,
@@ -399,7 +399,7 @@ export function Book() {
         p_title: d.title?.trim() || null, p_extra_categories: d.extraCats ?? [],
         p_budget_min_cents: null, p_budget_max_cents: null,
         p_pay_method: isTrade ? null : d.payMethod ?? null,
-        p_priority: d.priority ?? "good", p_size: d.size?.trim() ?? null, p_access: d.access ?? null, p_gear: !!d.gear, p_women_only: !!d.womenOnly,
+        p_priority: d.priority ?? "good", p_kind: d.kind ?? (isTrade ? "trade" : "help"), p_size: d.size?.trim() ?? null, p_access: d.access ?? null, p_women_only: !!d.womenOnly,
       });
       // A repeat: set up now the job is posted. If it fails the job still stands; they can set it from Home.
       if (!isTrade && d.repeatWeeks) await rpc("repeat_set", { p_job: id, p_weeks: d.repeatWeeks }).catch(() => toast("Posted. The repeat didn't save, so post it again from Home to repeat it."));

@@ -145,7 +145,7 @@ export interface Offer {
   price_unit?: string | null; unit_price_cents?: number | null; unit_qty?: number | null;
   urgent?: boolean; pay_method?: "cash" | "bank" | null;
   // Price vs quality: what the customer chose, how big the job is, getting in, and the typical price for this kind of work.
-  priority?: "good" | "better" | "best"; women_only?: boolean; size?: string | null; access?: string | null; typical_cents?: number | null; gear?: boolean;
+  priority?: "good" | "better" | "best"; locked?: boolean; women_only?: boolean; size?: string | null; access?: string | null; typical_cents?: number | null; gear?: boolean;
   // Quotes: how many are in against the cap, when the window closes, and whether this worker can reply (Best quality is proven workers only).
   quotes_in?: number; quote_cap?: number; closes_at?: string | null; can_reply?: boolean; cant_reason?: string | null;
   // Serious-customer signals, worked out from what they've done, never typed in.
@@ -163,6 +163,8 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
   const toast = useToast();
   const [online, setOnline] = useState(false);
   const [offers, setOffers] = useState<Offer[]>([]);
+  // $$$$ jobs a business could quote on once it is a Top tradie: shown locked with Apply.
+  const [locked, setLocked] = useState<Offer[]>([]);
   const [covers, setCovers] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<Offer | null>(null);
   const [mine, setMine] = useState<MyOffer[]>([]);
@@ -188,7 +190,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
   const [tradeCreds, setTradeCreds] = useState(false);
   const ready = { onChanged: reloadTrade, onAbn: () => setNeedPay("trade"), onCreds: () => setTradeCreds(true) };
   const [tradeOpen, setTradeOpen] = useState<Offer | null>(null);
-  const tradeJobs = offers.filter((o) => o.trade);
+  const tradeJobs = [...offers.filter((o) => o.trade), ...locked];
   const feedOffer = useFeedOffer(online);
   const blocked = feesBlocked(trade);
   // Once this month's jobs pass the Premium line: what they've paid in fees, and Premium. Once a month.
@@ -202,7 +204,8 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
 
   const poll = useCallback(async () => {
     try {
-      const [list, my] = await Promise.all([rpc<Offer[]>("available_jobs"), rpc<MyOffer[]>("my_offers")]);
+      const [list, my, lk] = await Promise.all([rpc<Offer[]>("available_jobs_v2"), rpc<MyOffer[]>("my_offers"), rpc<Offer[]>("locked_best_jobs").catch(() => [] as Offer[])]);
+      setLocked((lk ?? []).map((o) => ({ ...o, trade: true, locked: true })));
       setOffers(list);
       setMine(my);
       // When a pending offer disappears the customer may have chosen us: refresh to open the job.
@@ -214,7 +217,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
         fresh.forEach((o) => seen.current.add(o.id));
         if (seen.current.size > fresh.length) { try { navigator.vibrate?.([200, 100, 200]); } catch { /* not supported */ } }
       }
-      const need = [...list.map((o) => o.cover_path), ...my.map((m) => m.cover_path)].filter((p): p is string => !!p && !covers[p]);
+      const need = [...list.map((o) => o.cover_path), ...my.map((m) => m.cover_path), ...(lk ?? []).map((o) => o.cover_path)].filter((p): p is string => !!p && !covers[p]);
       if (need.length) { const urls = await mediaUrls(need); setCovers((c) => ({ ...c, ...urls })); }
     } catch { /* keep last list */ }
   }, [covers, onTaken]);

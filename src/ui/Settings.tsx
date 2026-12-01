@@ -96,7 +96,10 @@ export function Settings() {
   const [tw, setTw] = useState<TradeWork | null>(null);
   useEffect(() => {
     if (profile?.is_worker) rpc<{ trades?: number[]; business_name: string | null; plan: { plan: "standard" | "premium"; premium: boolean } | null }>("trade_status")
-      .then((t) => setTw({ tradie: !!t?.trades?.length, business: t?.business_name ?? null, plan: t?.plan ? (t.plan.premium ? "premium" : "standard") : null })).catch(() => {});
+      .then(async (t) => {
+        const top = t?.trades?.length ? await rpc<{ status: TradeWork["top"] }>("top_status").then((x) => x?.status).catch(() => undefined) : undefined;
+        setTw({ tradie: !!t?.trades?.length, business: t?.business_name ?? null, plan: t?.plan ? (t.plan.premium ? "premium" : "standard") : null, top });
+      }).catch(() => {});
   }, [profile?.is_worker]);
 
   const load = () => rpc<Hub>("my_hub").then((h) => {

@@ -58,7 +58,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
 
   useEffect(() => {
     let live = true;
-    const load = () => rpc<Offer[]>("offers_for_job", { p_job: jobId }).then((r) => live && setOffers(r)).catch(() => live && setOffers([]));
+    const load = () => rpc<Offer[]>("offers_for_job_v2", { p_job: jobId }).then((r) => live && setOffers(r)).catch(() => live && setOffers([]));
     load();
     const t = window.setInterval(load, 8000);
     return () => { live = false; window.clearInterval(t); };

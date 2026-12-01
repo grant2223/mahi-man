@@ -266,7 +266,7 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
         {jobs.map((o) => {
           // The best ($$$$) jobs: only tradies who've earned the top level (4.8 stars, 50 jobs) can quote. Paying can't buy it.
           const best = o.priority === "best";
-          const locked = best && trade.level !== "best";
+          const locked = !!o.locked;
           return (
           <div key={o.id} className="fa" role="button" tabIndex={0} onClick={() => !locked && onOpen(o)}>
             <div className="fa-pic" style={o.cover_path && covers[o.cover_path] ? { backgroundImage: `url("${covers[o.cover_path]}")` } : undefined}>

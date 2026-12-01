@@ -26,7 +26,7 @@ export function Admin() {
   const allowed = (t: Tab) => !!role && roleCan(role, TAB_AREA[t]);
   const [counts, setCounts] = useState({ top: 0, media: 0, ids: 0, reports: 0, problems: 0, licences: 0, fees: 0, strikes: 0, invoices: 0, partners: 0, money: 0, gifts: 0 });
   const recount = useCallback(async () => {
-    const [a, b, c, d, e, f, g, h, m1, m2, m3, m4, mq] = await Promise.all([
+    const [a, b, c, d, e, f, g, h, m1, m2, m3, m4, mq, tq] = await Promise.all([
       sb.from("id_checks").select("id", { count: "exact", head: true }).eq("status", "pending"),
       sb.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
       sb.from("incidents").select("id", { count: "exact", head: true }).eq("resolved", false),
@@ -40,8 +40,9 @@ export function Admin() {
       sb.from("gift_cards").select("id", { count: "exact", head: true }).eq("status", "claimed"),
       sb.from("worker_payouts").select("id", { count: "exact", head: true }).eq("status", "due"),
       rpc<unknown[]>("admin_media_queue").catch(() => []),
+      rpc<unknown[]>("admin_top_apps").catch(() => []),
     ]);
-    setCounts({ top: 0, media: (mq as unknown[]).length, ids: a.count ?? 0, reports: b.count ?? 0, problems: c.count ?? 0, licences: d.count ?? 0, fees: e.count ?? 0, strikes: f.count ?? 0, invoices: g.count ?? 0, partners: h.count ?? 0, money: (m1.count ?? 0) + (m2.count ?? 0) + (m3.count ?? 0), gifts: m4.count ?? 0 });
+    setCounts({ top: (tq as unknown[]).length, media: (mq as unknown[]).length, ids: a.count ?? 0, reports: b.count ?? 0, problems: c.count ?? 0, licences: d.count ?? 0, fees: e.count ?? 0, strikes: f.count ?? 0, invoices: g.count ?? 0, partners: h.count ?? 0, money: (m1.count ?? 0) + (m2.count ?? 0) + (m3.count ?? 0), gifts: m4.count ?? 0 });
   }, []);
   useEffect(() => { if (profile?.is_admin) recount(); }, [profile?.is_admin, recount, tab]);
   // On a phone each table row becomes its own block, so every cell carries its column name.
@@ -696,7 +697,7 @@ function TopChecks({ onChanged }: { onChanged: () => void }) {
             <span className="t15 light muted">{cur.full_name}, {cur.trade}, {cur.photos.length} job photos, {cur.mm_jobs} Mahi Man jobs</span>
           </span>
           <div className="adm-top-rows">
-            <div><b>ABN</b><span>{cur.abn}, active since {cur.abn_since}</span><a className="btn stone small" href={`https://abr.business.gov.au/ABN/View?abn=${cur.abn.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">ABN Lookup</a></div>
+            <div><b>ABN</b><span>{cur.abn}</span><a className="btn stone small" href={`https://abr.business.gov.au/ABN/View?abn=${cur.abn.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">ABN Lookup</a></div>
             <div><b>Licence</b><span>{cur.licence ? `${cur.licence} ${cur.licence_no}` : "Not needed for this trade"}</span>{cur.licence && <a className="btn stone small" href="https://www.onlineservices.qbcc.qld.gov.au/OnlineLicenceSearch/VisualElements/SearchBSALicenseeContent.aspx" target="_blank" rel="noreferrer">QBCC register</a>}</div>
             <div><b>Insurance</b><span>Public liability, to {cur.insurance_to}</span><button className="btn stone small">Certificate</button></div>
             <div><b>Google</b><span>{cur.google_rating} from {cur.google_reviews} reviews</span><a className="btn stone small" href={cur.google_link} target="_blank" rel="noreferrer">Open reviews</a></div>
