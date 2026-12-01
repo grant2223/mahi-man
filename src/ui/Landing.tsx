@@ -168,12 +168,15 @@ export function Landing() {
         </div>
       </section>
 
-      <section className="ld-trust">
-        <div className="ld-wrap ld-trust-in">
-          {[["ID checked by hand", "Every worker, before their first job."], ["Licensed where it counts", "Licensed work only goes to people with the licence."],
-            ["Pay when you're happy", "Straight to them by bank transfer or cash."], ["Reviewed by locals", "Only people who booked them can review."]].map(([b, t]) => (
-            <div key={b} className="ld-trust-item">{Icon.shieldTick("var(--emerald)")}<span><b>{b}</b><span>{t}</span></span></div>
-          ))}
+      <section className="ld-why" id="why">
+        <div className="ld-wrap">
+          <h2>Why Mahi Man.</h2>
+          <div className="ld-why-row">
+            {([["clock", "Quick & Easy", "Post in under 60 seconds and receive immediate replies."], ["person", "Trusted & Reliable", "Select the right worker for you from their portfolio."],
+              ["card", "Set your budget", "Find help within your allocated budget."], ["tick", "Easy payments", "A quick cash payment or bank transfer on completion."]] as const).map(([ic, t, x]) => (
+              <div key={t} className="ld-why-item">{Icon[ic]("var(--emerald)")}<b>{t}</b><span>{x}</span></div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -204,7 +207,6 @@ export function Landing() {
 
       <HowItWorks link={link} />
 
-      <WhyUs />
 
       <section className="ld-earn" id="earn">
         <div className="ld-wrap ld-earn-in">
@@ -476,24 +478,6 @@ const HOW = {
     ["Get paid", "Do the job, add the after photos, and get paid to your bank.", "/how/paid.jpg"]] },
 } as const;
 type Side = keyof typeof HOW;
-
-// Why Mahi Man: faster, easier, safer, more reliable.
-function WhyUs() {
-  const BEN: [string, string][] = [
-    ["Faster", "Everyone available nearby is alerted the moment you post."],
-    ["Easier", "Five quick steps with a photo. Sort who's available by cheapest, best rated or soonest."],
-    ["Safer", "Every worker's ID checked by hand. Licences, ABN and insurance checked for licensed work."],
-    ["More reliable", "See how often each person turns up. Late cancels and no-shows cost them."],
-  ];
-  return (
-    <section className="ld-sec" id="why"><div className="ld-wrap">
-      <h2>Why Mahi Man.</h2>
-      <div className="wy-ben">
-        {BEN.map(([t, x]) => <div key={t}><b>{t}.</b><span>{x}</span></div>)}
-      </div>
-    </div></section>
-  );
-}
 
 function HowItWorks({ link }: { link: (to: string) => (e: React.MouseEvent) => void }) {
   const [side, setSide] = useState<Side>("help");

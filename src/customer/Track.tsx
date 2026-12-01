@@ -147,9 +147,9 @@ export function Track({ id }: { id: string }) {
   if (job.status === "searching") {
     return (
       <>
-        <OffersView jobId={id} title={jobName} price={priceWords(job)} priceCents={job.price_cents} feeDue={job.fee_status === "due" ? job.fee_cents : 0} feeInvoice={job.fee_status === "invoice" ? job.fee_cents : 0} asap={job.asap} startAt={job.start_at}
+        <OffersView best={job.priority === "best"} jobId={id} title={jobName} price={priceWords(job)} priceCents={job.price_cents} feeDue={job.fee_status === "due" ? job.fee_cents : 0} feeInvoice={job.fee_status === "invoice" ? job.fee_cents : 0} asap={job.asap} startAt={job.start_at}
           searchingAt={job.searching_at ?? job.created_at} onBoosted={load} onChosen={load} onCancel={() => setScreen("cancel")}
-          trade={!!job.trade} />
+          trade={!!job.trade} cap={job.quote_cap ?? 5} closesAt={job.closes_at ?? null} decideBy={job.decide_by ?? null} widenedAt={job.widened_at ?? null} />
         {screen === "cancel" && <CancelScreen job={job} title={jobName} onBack={() => setScreen(null)} onDone={() => { setScreen(null); load(); }} />}
         {askAlerts && <AlertsAsk role="post" onDone={() => setAskAlerts(false)} />}
       </>

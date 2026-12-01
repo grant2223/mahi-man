@@ -10,6 +10,7 @@ import { go, usePath } from "../lib/router";
 import { money, money2, photoForReading, priceAbout, priceWords, shrinkImage, UNIT_COUNT } from "../lib/format";
 import { draftMedia, type DraftItem } from "../lib/draftMedia";
 import { CatIcon, Icon, Logo, Screen, SearchPicker, StepHero, useToast } from "../ui/kit";
+import { UNS } from "../lib/catPhotos";
 import { AuthScreen } from "../ui/Auth";
 import { VerifyFlow } from "../ui/Verify";
 import { VoiceScreen, voiceSupported } from "../ui/Voice";
@@ -34,12 +35,23 @@ interface Draft {
   asap: boolean; startAt: string; invited: string[]; openAfter: number | null; reuse: Reused[];
   included: string[]; excluded: string[]; priceSet?: boolean; skills?: number[]; payMethod?: "cash" | "bank";
   budgetMin?: number | null; budgetMax?: number | null;
+  // Step 1: a tradie (licensed work, they quote) or a helping hand (odd jobs, they set the price).
+  kind?: "trade" | "help";
   // The job's name ("Backyard clean-up") and its other kinds of work besides the main one.
   title?: string; extraCats?: number[];
   // What the price is for: fixed (the whole job), or an hour, a day, a visit; and about how many. priceCents is then the rate.
   priceUnit?: "fixed" | "hour" | "day" | "visit"; unitQty?: number;
   // 0 for just once; otherwise it posts itself again every 1, 2 or 4 weeks.
   repeatWeeks?: 0 | 1 | 2 | 4;
+  // Best price (open to every worker nearby) or Best quality (proven workers only, budget at the typical price or more).
+  // Good, Better, Best: the level of worker the customer wants. Only workers at that level or above get the job.
+  priority?: Level;
+  // How big the job is ("About 3 tonnes of gravel"), and getting in and parking.
+  size?: string; access?: string;
+  // The worker brings their own tools or vehicle: the gear and travel amount is in the price.
+  gear?: boolean;
+  // Women workers only: only workers whose ID check shows a woman are alerted, and only they ever see the job and address.
+  womenOnly?: boolean;
 }
 const DRAFT_KEY = "mm-draft-2";
 const blank: Draft = { categoryId: null, priceCents: 8000, suburbId: null, address: "", notes: "", details: "", asap: true, startAt: "", invited: [], openAfter: 10, reuse: [], included: [], excluded: [], payMethod: "cash" };
@@ -57,11 +69,13 @@ export function Book() {
   const toast = useToast();
   const [types, setTypes] = useState<JobType[]>([]);
   const [cats, setCats] = useState<Category[]>([]);
-  const [skillList, setSkillList] = useState<{ id: number; category_id: number; name: string; needs: string | null; licence: string | null; trade: boolean }[]>([]);
+  // Trade skills carry a quote guide: what quotes usually come to (low, typical, high), researched and set in Admin.
+  const [skillList, setSkillList] = useState<{ id: number; category_id: number; name: string; needs: string | null; licence: string | null; trade: boolean; quote: [number, number, number] | null }[]>([]);
   useEffect(() => {
-    sb.from("skills").select("id,category_id,name,sort,trade,credential_types(name,trade)").eq("kind", "skill").eq("active", true).order("sort")
-      .then(({ data }) => setSkillList(((data ?? []) as unknown as { id: number; category_id: number; name: string; trade: boolean; credential_types: { name: string; trade: boolean } | null }[])
-        .map((k) => ({ id: k.id, category_id: k.category_id, name: k.name, needs: k.credential_types?.name ?? null, licence: k.credential_types?.trade ? k.credential_types.name : null, trade: !!k.trade }))));
+    sb.from("skills").select("id,category_id,name,sort,trade,quote_lo_cents,quote_mid_cents,quote_hi_cents,credential_types(name,trade)").eq("kind", "skill").eq("active", true).order("sort")
+      .then(({ data }) => setSkillList(((data ?? []) as unknown as { id: number; category_id: number; name: string; trade: boolean; quote_lo_cents: number | null; quote_mid_cents: number | null; quote_hi_cents: number | null; credential_types: { name: string; trade: boolean } | null }[])
+        .map((k) => ({ id: k.id, category_id: k.category_id, name: k.name, needs: k.credential_types?.name ?? null, licence: k.credential_types?.trade ? k.credential_types.name : null, trade: !!k.trade,
+          quote: k.quote_lo_cents && k.quote_mid_cents && k.quote_hi_cents ? [k.quote_lo_cents, k.quote_mid_cents, k.quote_hi_cents] as [number, number, number] : null }))));
   }, []);
   const [suburbs, setSuburbs] = useState<Suburb[]>([]);
   const [fee, setFee] = useState(20);
@@ -92,6 +106,14 @@ export function Book() {
   const [pickMethod, setPickMethod] = useState(false);
   const [pickWho, setPickWho] = useState<null | "people" | "after">(null);
   const [pickRepeat, setPickRepeat] = useState(false);
+  const [pickAccess, setPickAccess] = useState(false);
+  // A photo of real finished work for each level, from the best-rated worker at that level in this kind of work.
+  const [levelShots, setLevelShots] = useState<(string | null)[]>([]);
+  useEffect(() => { if (d.categoryId) rpc<(string | null)[]>("level_photos", { p_category: d.categoryId }).then((r) => setLevelShots(Array.isArray(r) ? r : [])).catch(() => {}); }, [d.categoryId]);
+  // Women workers only is offered to women customers (the gender on their profile). womenNear: ID-checked women workers nearby.
+  const womenAllowed = (profile as { gender?: string | null } | null)?.gender === "woman";
+  const [womenNear, setWomenNear] = useState<number | null>(null);
+  useEffect(() => { if (womenAllowed) rpc<number>("women_workers_near", { p_suburb: d.suburbId ?? null }).then((n) => setWomenNear(typeof n === "number" ? n : null)).catch(() => {}); }, [womenAllowed, d.suburbId]);
 
   const { area } = useArea();
   // Only the suburbs of the area they're in.
@@ -136,7 +158,7 @@ export function Book() {
   const typeIds = [d.categoryId, ...(d.extraCats ?? [])].filter((x): x is number => x != null);
   const jobSkills = skillList.filter((k) => typeIds.includes(k.category_id) && (d.skills ?? []).includes(k.id));
   const tradeSkill = jobSkills.find((k) => k.trade && k.licence) ?? jobSkills.find((k) => k.trade) ?? null;
-  const isTrade = !!tradeSkill;
+  const isTrade = d.kind ? d.kind === "trade" : !!tradeSkill;
   // The whole-job amount: the price itself if fixed, otherwise the rate times about how many hours, days or visits.
   const unit = d.priceUnit === "hour" || d.priceUnit === "day" || d.priceUnit === "visit" ? d.priceUnit : "fixed";
   const qty = unit === "fixed" ? 1 : d.unitQty ?? 1;
@@ -166,9 +188,12 @@ export function Book() {
   const reusedPhotos = d.reuse.filter((r) => r.kind === "photo");
   const reusedVideo = d.reuse.find((r) => r.kind === "video") ?? null;
   const photoCount = photos.length + reusedPhotos.length;
+  // The posting steps: what, photo, what matters most, price (not for trade jobs: businesses quote), when and where, check.
+  // Tradie: kind, what, photo, who, when and where. Helping hand adds the price.
+  const steps = isTrade ? 5 : 6;
 
   // A new job starts on the one-tap start screen; a job posted again goes straight to Check and post.
-  async function startNew(prefill?: Partial<Draft>, to = "/book/start") {
+  async function startNew(prefill?: Partial<Draft>, to = "/book/kind") {
     setDiscard(false);
     await draftMedia.clear();
     setMedia([]);
@@ -337,6 +362,8 @@ export function Book() {
     if (!photoCount && !video && !reusedVideo) { mediaIn.current?.click(); return; }
     if (!photoCount) { setErr("Add at least one photo. A video on its own isn't enough."); return; }
     if (!isTrade && (d.priceCents < LO || jobCents > HI)) { setErr(`Set a price from ${money(LO)} to ${money(HI)}.`); return; }
+    if (!d.size?.trim()) return go("/book/start");
+    if (!d.access) { retTo("/book/check"); return go("/book/when-where"); }
     if (!suburb || d.address.trim().length < 3) return go("/book/where");
     if (!d.asap && !/T\d/.test(d.startAt)) return go("/book/when");
     if (!session) { setAuth(true); return; }
@@ -372,6 +399,7 @@ export function Book() {
         p_title: d.title?.trim() || null, p_extra_categories: d.extraCats ?? [],
         p_budget_min_cents: null, p_budget_max_cents: null,
         p_pay_method: isTrade ? null : d.payMethod ?? null,
+        p_priority: d.priority ?? "good", p_size: d.size?.trim() ?? null, p_access: d.access ?? null, p_gear: !!d.gear, p_women_only: !!d.womenOnly,
       });
       // A repeat: set up now the job is posted. If it fails the job still stands; they can set it from Home.
       if (!isTrade && d.repeatWeeks) await rpc("repeat_set", { p_job: id, p_weeks: d.repeatWeeks }).catch(() => toast("Posted. The repeat didn't save, so post it again from Home to repeat it."));
@@ -399,18 +427,35 @@ export function Book() {
     return <PriceStep value={d.priceCents} catName={d.priceSet ? null : cat?.name ?? null} onChange={(v) => setD({ ...d, priceCents: v, priceSet: true })} />;
   }
 
+  if (path === "/book/kind") {
+    const pick = (k: "trade" | "help") => { setD({ ...d, kind: k, ...(k !== d.kind ? { skills: [], categoryId: null, priority: undefined } : {}) }); go("/book/start"); };
+    return (
+      <WalkShell n={1} of={steps} title="What do you need?" onBack={() => history.back()} onNext={() => d.kind ? pick(d.kind) : setErr("Select one.")} err={err}>
+        <div className="kd">
+          <button className={d.kind === "trade" ? "on" : ""} onClick={() => pick("trade")}>
+            <span className="kd-ph" style={{ backgroundImage: "url(/tradies/electrical.jpg)" }} />
+            <span className="kd-t"><b>A tradie</b><span>Licensed work. Tradies quote you.</span></span>
+          </button>
+          <button className={d.kind === "help" ? "on" : ""} onClick={() => pick("help")}>
+            <span className="kd-ph" style={{ backgroundImage: `url(${UNS("1779636489740-6077a4198be6", 600)})` }} />
+            <span className="kd-t"><b>A helping hand</b><span>Odd jobs. You set the price.</span></span>
+          </button>
+        </div>
+      </WalkShell>
+    );
+  }
   if (path === "/book/start") {
-    return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList} suggest={(id) => types.find((t) => t.category_id === id)?.price_cents ?? null} />;
+    return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList.filter((k) => !d.kind || (d.kind === "trade" ? k.trade : !k.trade))} suggest={(id) => types.find((t) => t.category_id === id)?.price_cents ?? null} of={steps} />;
   }
 
   // Step 2: a photo, shown big. One tap adds one (camera or library, the phone asks). Adding the first moves on by itself.
   if (path === "/book/photo") {
     const urls = [...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)];
-    const nextStep = isTrade ? "/book/when-where" : "/book/w-price";
+    const nextStep = "/book/tier";
     // Copy the files first: the input is cleared straight after, which empties its live FileList.
     const take = async (list: FileList | null) => { const files = Array.from(list ?? []); const had = photoCount; await addPicked(files); if (!had && files.length) go(nextStep); };
     return (
-      <WalkShell n={2} title="Add a photo" onBack={() => history.back()} err={err}
+      <WalkShell n={3} of={steps} title="Add a photo" onBack={() => history.back()} err={err}
         onNext={() => { if (!photoCount) return setErr("Add a photo so workers can see the job."); setErr(""); go(nextStep); }}>
         <label className={urls.length ? "wk-hero" : "wk-hero empty"} style={urls[0] ? { backgroundImage: `url("${urls[0]}")` } : undefined}>
           {!urls.length && <span>{Icon.camera("var(--emerald)")}<b>Add a photo</b></span>}
@@ -427,7 +472,44 @@ export function Book() {
     );
   }
 
-  // Step 3: the price, Airbnb's price filter: what most people pay, the bars, the slider on them, then the boxes to type in.
+  // Step 3: what matters most. Two photos side by side; selecting one moves on by itself.
+  // Step 3: Standard or PRO. Uber's UberX or Black: one screen, two choices, the usual price beside each.
+  if (path === "/book/tier") {
+    // Price bands for the three levels: the bottom, middle and top of what this job usually costs.
+    const r = isTrade ? tradeSkill?.quote ?? null : jt?.range_lo_cents && jt.range_mid_cents && jt.range_hi_cents ? [jt.range_lo_cents, jt.range_mid_cents, jt.range_hi_cents] : null;
+    const bands: [number, number][] | null = r ? [[r[0], r[1]], [r[1], Math.round((r[1] + r[2]) / 2)], [Math.round((r[1] + r[2]) / 2), r[2]]] : null;
+    // The best ($$$$) tradies quote Plus customers only: a customer who pays to be here is a customer worth quoting.
+    const bestLocked = isTrade && !plusNow;
+    const pick = (v: Level) => {
+      if (v === "best" && bestLocked) { retTo("/book/tier"); go("/plus"); return; }
+      const k = LEVELS.findIndex((x) => x.id === v);
+      setD({ ...d, priority: v, ...(!isTrade && bands && d.priceCents < bands[k][0] ? { priceCents: bands[k][0], priceSet: true } : {}) });
+      after(isTrade ? "/book/when-where" : "/book/w-price");
+    };
+    const jobName = d.title?.trim() || cat?.name || "Your job";
+    const shot = (k: number) => levelShots[k] ?? null;
+    return (
+      <WalkShell n={4} of={steps} title="Who do you want?" onBack={() => history.back()} onNext={() => pick(d.priority ?? "good")}>
+        <div className="lv-job">{photos[0] ? <span className="ph" style={{ backgroundImage: `url("${photos[0].url}")` }} /> : <span className="ic"><CatIcon name={cat?.icon} size={26} color="var(--emerald)" /></span>}<b>{jobName}</b></div>
+        <div className="lv">
+          {LEVELS.map((x, k) => (
+            <button key={x.id} className={(d.priority ?? "good") === x.id ? "on" : ""} onClick={() => pick(x.id)}>
+              <span className="lv-ph" style={shot(k) ? { backgroundImage: `url("${shot(k)}")` } : undefined} />
+              <span className="lv-n"><b>{x.cost}</b>{x.label}</span>
+              <span className="lv-s">
+                <span>{Icon.star("var(--gold)", true)}{x.stars}+</span>
+                <span>{Icon.tick("var(--emerald)", 16)}{x.jobs}+ jobs</span>
+              </span>
+              {bestLocked && x.id === "best" && <span className="lv-lock">{Icon.lock("var(--ink)")}Plus</span>}
+              {bands && <span className="lv-p">{money(bands[k][0])}–{money(bands[k][1])}</span>}
+            </button>
+          ))}
+        </div>
+      </WalkShell>
+    );
+  }
+
+  // Step 4: the price, Airbnb's price filter: what most people pay, the bars, the slider on them, then the boxes to type in.
   // Fixed, hourly, daily or per visit; for anything but fixed, about how many. Ranges are what Australians pay (cost guides in job_types).
   if (path === "/book/w-price") {
     if (isTrade) { go("/book/when-where", true); return null; }
@@ -447,7 +529,7 @@ export function Book() {
     const startAt = (u: string) => u === "hour" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 / 500) * 500
       : u === "day" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 * 7 / 500) * 500 : jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
     return (
-      <WalkShell n={3} title="What will you pay?" onBack={() => history.back()} onNext={() => after("/book/when-where")}>
+      <WalkShell n={5} of={steps} title="What will you pay?" onBack={() => history.back()} onNext={() => after("/book/when-where")}>
         <p className="wk-sub">Most people pay {money(lo)} to {money(hi)} {per}.</p>
         <div className="wk-hist" aria-hidden="true">
           {Array.from({ length: 36 }, (_, k) => {
@@ -479,6 +561,8 @@ export function Book() {
           <span>Pay by</span>
           {PAY_METHODS.map((m) => <button key={m.id} className={(d.payMethod ?? "cash") === m.id ? "on" : ""} onClick={() => setD({ ...d, payMethod: m.id })}>{(d.payMethod ?? "cash") === m.id && Icon.tick("#fff", 18)}{m.short}</button>)}
         </div>
+        {/* Top workers only: Fiverr's Pro switch and TaskRabbit's Elite badge. Off by default. On, only Top workers and the best
+            reviewed can reply, and the price moves up to the typical price if it's under it. */}
         {pickUnit && <SearchPicker title="Price is" value={[unit]} options={UNITS.map((u) => ({ id: u.id, label: u.label }))}
           onClose={() => setPickUnit(false)} onChange={(v) => { const u = String(v[0]) as NonNullable<Draft["priceUnit"]>; setD({ ...d, priceUnit: u, unitQty: u === "hour" ? 2 : 1, priceCents: startAt(u), priceSet: true }); }} />}
       </WalkShell>
@@ -490,8 +574,8 @@ export function Book() {
   if (path === "/book/when-where") {
     const when = d.asap ? "Now" : new Date(d.startAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
     return (
-      <WalkShell n={4} title="When and where?" onBack={() => history.back()} err={err}
-        onNext={() => { if (d.address.trim().length < 3) return setErr("Add the street address, or use your current location."); if (!suburb) return setErr("Select your suburb."); setErr(""); after("/book/check"); }}>
+      <WalkShell n={steps} of={steps} title="When and where?" onBack={() => history.back()} err={err}
+        onNext={() => { if (d.address.trim().length < 3) return setErr("Add the street address, or use your current location."); if (!suburb) return setErr("Select your suburb."); if (!d.access) return setErr("Select how workers get in and park."); setErr(""); after("/book/check"); }}>
         <h2 className="wk-h">When</h2>
         <button className="wk-ww" onClick={() => setPickWhen(true)}>{Icon.clock("var(--emerald)", 26)}<span><b>{when}</b></span>{Icon.down("var(--ink)")}</button>
         <h2 className="wk-h">Where</h2>
@@ -505,6 +589,10 @@ export function Book() {
         )}
         <button className="wk-loc" onClick={useMyLocation} disabled={locating}>{Icon.pin("var(--emerald)")}{locating ? "Finding you…" : "Use my current location"}</button>
         <div className="wk-where"><div className="wk-map"><PlaceMap lat={suburb?.lat ?? null} lng={suburb?.lng ?? null} /></div></div>
+        <h2 className="wk-h">Getting in and parking</h2>
+        <button className="wk-ww" onClick={() => setPickAccess(true)}>{Icon.home("var(--emerald)")}<span><b className={d.access ? "" : "ph"}>{d.access ?? "Select"}</b></span>{Icon.down("var(--ink)")}</button>
+        {pickAccess && <SearchPicker title="Getting in and parking" value={d.access ? [d.access] : []} options={ACCESS.map((a) => ({ id: a, label: a }))}
+          onClose={() => setPickAccess(false)} onChange={(v) => { setPickAccess(false); setD({ ...d, access: String(v[0]) }); setErr(""); }} />}
         {pickSuburb && <SearchPicker title="Suburb" value={suburb ? [suburb.id] : []} options={suburbs.map((x) => ({ id: x.id, label: x.name }))}
           onClose={() => setPickSuburb(false)} onChange={(v) => { setPickSuburb(false); setD({ ...d, suburbId: Number(v[0]) }); setErr(""); }} />}
         {pickWhen && <SearchPicker title="When" value={[d.asap ? "now" : "pick"]} options={[{ id: "now", label: "Now" }, { id: "pick", label: "Pick a day and time" }]}
@@ -545,7 +633,7 @@ export function Book() {
           return (<>
             {/* Check and post: the job, then four plain rows. Lists, skills and the rest live in Edit. */}
             <div className="wk-head">
-              <div className="wk-prog" aria-label="Step 5 of 5">{[1, 2, 3, 4, 5].map((i) => <i key={i} className="on" />)}</div>
+              <div className="wk-prog" style={{ gridTemplateColumns: `repeat(${steps}, 1fr)` }} aria-label={`Step ${steps} of ${steps}`}>{Array.from({ length: steps }, (_, k) => <i key={k} className="on" />)}</div>
               <h1>Check and post</h1>
             </div>
             {/* The photos and video, straight under the job: a job needs at least one photo to post. */}
@@ -573,11 +661,14 @@ export function Book() {
             <section className="cp2-job">
               <div className="cp2-jh"><b className="cp2-t">{jobName}</b><button className="btn stone small" onClick={() => go("/book/details")}>Edit</button></div>
               <p>{d.details}</p>
+              {(d.size || d.access) && <div className="cp2-facts">{d.size && <span>{Icon.layers("var(--emerald)")}{d.size}</span>}{d.access && <span>{Icon.home("var(--emerald)")}{d.access}</span>}</div>}
             </section>
 
             <section className="cp2-rows">
               <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/when-where"); }}>{Icon.clock("var(--emerald)", 22)}<span>When</span><b>{when}</b>{Icon.chevron("var(--muted)")}</button>
               <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/when-where"); }}>{Icon.pin("var(--emerald)")}<span>Where</span><b className={d.address?.trim() ? "" : "ph"}>{[d.address?.trim(), suburb?.name].filter(Boolean).join(", ") || "Add the address"}</b>{Icon.chevron("var(--muted)")}</button>
+              <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/tier"); }}>{Icon.star("var(--emerald)")}<span>Level</span><b>{(LEVELS.find((x) => x.id === d.priority) ?? LEVELS[0]).label}</b>{Icon.chevron("var(--muted)")}</button>
+              {womenAllowed && <WomenSwitch on={!!d.womenOnly} near={womenNear} onChange={(v) => setD({ ...d, womenOnly: v })} />}
               {isTrade ? (<>
                 <div className="cp2-pay">{Icon.card("var(--emerald)")}<span>Price</span><b className="cp2-q">Businesses quote you</b><small>Select a quote and pay the business directly.</small></div>
                 <div className="cp2-fee">
@@ -650,6 +741,31 @@ export function Book() {
   return <PostHome cats={cats} signedIn={!!session} uid={session?.user.id ?? null} onStart={startNew} />;
 }
 
+
+// How workers get in and park: shown on the alert, so they know before they reply.
+const ACCESS = ["Easy, park out front", "Driveway parking", "Street parking nearby", "Paid parking only", "Stairs, no lift", "Tight access, carry in by hand"];
+
+// Top workers only, and Women only: one switch each, the badge as the picture. Fiverr's Pro switch, TaskRabbit's Elite badge.
+// Good, Better, Best: the trade's own three-option menu (ServiceTitan's Good, Better, Best), set by the worker's record in
+// that kind of work. Every level is licensed, insured and ID checked; what rises is the rating and the jobs done.
+type Level = "good" | "better" | "best";
+// Shown the Houzz way: $$ to $$$$ beside a photo of real finished work by a worker at that level in this kind of work.
+const LEVELS: { id: Level; label: string; cost: string; stars: string; jobs: number }[] = [
+  { id: "good", label: "Low to mid", cost: "$$", stars: "4.0", jobs: 5 },
+  { id: "better", label: "Mid to high", cost: "$$$", stars: "4.5", jobs: 20 },
+  { id: "best", label: "The best", cost: "$$$$", stars: "4.8", jobs: 50 },
+];
+
+export const ProBadge = () => <span className="pro-badge">{Icon.star("currentColor", true)}PRO</span>;
+function WomenSwitch({ on, near, onChange }: { on: boolean; near: number | null; onChange: (v: boolean) => void }) {
+  return (
+    <label className="sw-row">
+      <span className="sw-ic">{Icon.person("currentColor")}</span>
+      <span className="sw-t"><b>Women only</b>{near != null && <small>{near} near you</small>}</span>
+      <button className={`ax-sw${on ? " on" : ""}`} role="switch" aria-checked={on} aria-label="Women only" onClick={(e) => { e.preventDefault(); onChange(!on); }}><i /></button>
+    </label>
+  );
+}
 
 // Repeats: the job posts itself again every 1, 2 or 4 weeks, on the same weekday. An as-soon-as-possible job repeats at 8am.
 const REPEATS = [{ v: 0, label: "Just once" }, { v: 1, label: "Every week" }, { v: 2, label: "Every 2 weeks" }, { v: 4, label: "Every 4 weeks" }] as const;
@@ -990,11 +1106,11 @@ const nextLabel2 = () => "Done";
 const after = (def: string) => { let to = def; try { to = sessionStorage.getItem(RET) || def; sessionStorage.removeItem(RET); } catch { /* private mode */ } go(to); };
 
 // The posting steps (what, photo, price, then Check and post with the extras already filled in): a big question, one thing to do, Back and Next side by side. Tapping a choice moves on by itself.
-function WalkShell({ n, title, children, onBack, onNext, next = "Next", busy = false, err }: { n: number; title: string; children: ReactNode; onBack: () => void; onNext: () => void; next?: string; busy?: boolean; err?: string }) {
+function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", busy = false, err }: { n: number; of?: number; title: string; children: ReactNode; onBack: () => void; onNext: () => void; next?: string; busy?: boolean; err?: string }) {
   return (
     <div className="app wk">
       <div className="wk-head">
-        <div className="wk-prog" aria-label={`Step ${n} of 5`}>{[1, 2, 3, 4, 5].map((i) => <i key={i} className={i <= n ? "on" : ""} />)}</div>
+        <div className="wk-prog" style={{ gridTemplateColumns: `repeat(${of}, 1fr)` }} aria-label={`Step ${n} of ${of}`}>{Array.from({ length: of }, (_, k) => k + 1).map((i) => <i key={i} className={i <= n ? "on" : ""} />)}</div>
         <h1>{title}</h1>
       </div>
       <div className="wk-body">{children}{err && <p className="err" style={{ margin: "12px 0 0" }}>{err}</p>}</div>
@@ -1007,23 +1123,28 @@ function WalkShell({ n, title, children, onBack, onNext, next = "Next", busy = f
 }
 
 // Step 1: what needs doing, typed or said. Claude writes up the job and suggests a price.
-function WalkWhat({ d, setD, cats, skillList, suggest }: {
-  d: Draft; setD: (d: Draft) => void; cats: Category[]; skillList: { id: number; category_id: number; name: string }[]; suggest: (catId: number) => number | null;
+function WalkWhat({ d, setD, cats, skillList, suggest, of }: {
+  of: number; d: Draft; setD: (d: Draft) => void; cats: Category[]; skillList: { id: number; category_id: number; name: string }[]; suggest: (catId: number) => number | null;
 }) {
   const { fill, filling } = useFill(d, setD, cats, skillList, suggest);
   const [text, setText] = useState(d.details);
+  const [size, setSize] = useState(d.size ?? "");
   const [voice, setVoice] = useState(false);
   const [err, setErr] = useState("");
   const go2 = async (t: string) => {
     if (t.trim().length < 4) return setErr("Say what you need done.");
-    setErr(""); await fill(t.trim()); go("/book/photo");
+    if (size.trim().length < 2) return setErr("Add how big the job is.");
+    setErr(""); await fill(t.trim(), [], { size: size.trim() }); go("/book/photo");
   };
   return (
-    <WalkShell n={1} title="What do you need done?" onBack={() => history.back()} onNext={() => go2(text)} busy={filling} err={err}>
+    <WalkShell n={2} of={of} title="What do you need done?" onBack={() => history.back()} onNext={() => go2(text)} busy={filling} err={err}>
       <label className="wk-say">
         <textarea autoFocus value={text} rows={4} placeholder="Like: mow the back lawn and clear the rubbish" onChange={(e) => { setText(e.target.value); setErr(""); }} />
         {voiceSupported() && <button type="button" className="wk-mic" onClick={() => setVoice(true)} aria-label="Say it">{Icon.mic("#fff")}</button>}
       </label>
+      <h2 className="wk-h">How big is it?</h2>
+      <label className="wk-ww wk-in">{Icon.layers("var(--emerald)")}
+        <span><input value={size} placeholder="Like 3 tonnes, or 2 rooms" onChange={(e) => { setSize(e.target.value); setErr(""); }} /></span></label>
       {voice && <VoiceScreen jobName="Job" onBack={() => setVoice(false)} raw onDone={(t) => { setVoice(false); setText(t); go2(t); }} />}
     </WalkShell>
   );
@@ -1104,7 +1225,7 @@ function useFill(d: Draft, setD: (d: Draft) => void, cats: Category[], skillList
   const [filledFrom, setFilledFrom] = useState<"said" | "photos" | null>(null);
   const filled = useRef(false);
   // What they said, typed or photographed in; the whole job out. Claude does it when it's switched on; otherwise a simple match on the words.
-  async function fill(text: string, images: string[] = []): Promise<boolean> {
+  async function fill(text: string, images: string[] = [], extra: Partial<Draft> = {}): Promise<boolean> {
     filled.current = true; setFilling(true);
     const payload = cats.map((c) => ({ id: c.id, name: c.name, skills: skillList.filter((k) => k.category_id === c.id).map((k) => ({ id: k.id, name: k.name })) }));
     let r: { ai: boolean; title?: string | null; details?: string; category_id?: number | null; extra_category_ids?: number[]; skill_ids?: number[]; included?: string[]; excluded?: string[] } = { ai: false };
@@ -1121,6 +1242,7 @@ function useFill(d: Draft, setD: (d: Draft) => void, cats: Category[], skillList
       included: (d.included ?? []).length ? d.included : out.included ?? [],
       excluded: (d.excluded ?? []).length ? d.excluded : out.excluded ?? [],
       ...(!d.priceSet && sp && catId !== d.categoryId ? { priceCents: sp } : {}),
+      ...extra,
     });
     if (r.ai) setFilledFrom(images.length && !text.trim() ? "photos" : "said");
     setFilling(false);

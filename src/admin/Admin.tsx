@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { api, avatarUrl, brandUrl, rpc, sb, type Area, type Category, type JobType } from "../lib/supabase";
+import { api, avatarUrl, brandUrl, mediaUrls, rpc, sb, type Area, type Category, type JobType } from "../lib/supabase";
 import { loadMapKit } from "../ui/LiveMap";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
@@ -9,9 +9,9 @@ import { CatIcon, Icon, Loading, Logo, SearchPicker, useToast } from "../ui/kit"
 import { UsersPage } from "./Users";
 import { BroadcastPage } from "./Broadcast";
 
-const CAT_ICONS: [string, string][] = [["cleaning", "Spray bottle"], ["garden", "Seedling"], ["moving", "Truck"], ["delivery", "Parcel"], ["rubbish", "Bin"], ["maintenance", "Aircon"], ["events", "Glass"], ["kids", "Blocks"], ["tech", "Laptop"], ["assembly", "Wrench"], ["handyman", "Hammer"], ["pets", "Paw"], ["errands", "Bag"], ["car", "Car"], ["pool", "Pool"], ["design", "Pen nib"], ["web", "Browser"], ["writing", "Pencil"], ["camera", "Camera"], ["admin", "Document"], ["accounting", "Calculator"], ["social", "Megaphone"], ["fitness", "Dumbbell"], ["barber", "Scissors"], ["beauty", "Lipstick"], ["cooking", "Pot"], ["bike", "Bike"], ["sewing", "Needle"], ["other", "Sparkle"]];
+const CAT_ICONS: [string, string][] = [["cleaning", "Spray bottle"], ["garden", "Seedling"], ["moving", "Truck"], ["delivery", "Parcel"], ["rubbish", "Bin"], ["maintenance", "Aircon"], ["events", "Glass"], ["kids", "Blocks"], ["tech", "Laptop"], ["assembly", "Wrench"], ["handyman", "Hammer"], ["pets", "Paw"], ["errands", "Bag"], ["car", "Car"], ["pool", "Pool"], ["design", "Pen nib"], ["web", "Browser"], ["writing", "Pencil"], ["camera", "Camera"], ["admin", "Document"], ["accounting", "Calculator"], ["social", "Megaphone"], ["fitness", "Dumbbell"], ["barber", "Scissors"], ["beauty", "Lipstick"], ["cooking", "Pot"], ["bike", "Bike"], ["sewing", "Needle"], ["labour", "Shovel"], ["promo", "Name badge"], ["other", "Sparkle"]];
 
-type Tab = "overview" | "jobs" | "ids" | "licences" | "reports" | "problems" | "people" | "launch" | "areas" | "types" | "skills" | "settings" | "cancels" | "strikes" | "reviews" | "tradies" | "partners" | "money" | "gifts" | "staff" | "broadcast" | "ato";
+type Tab = "overview" | "jobs" | "ids" | "licences" | "top" | "media" | "reports" | "problems" | "people" | "launch" | "areas" | "types" | "skills" | "settings" | "cancels" | "strikes" | "reviews" | "tradies" | "partners" | "money" | "gifts" | "staff" | "broadcast" | "ato";
 
 const STATUS_BADGE: Record<string, string> = {
   awaiting_payment: "", searching: "y", accepted: "y", in_progress: "y", finished: "y", confirmed: "g", disputed: "r", cancelled: "", refunded: "r",
@@ -24,9 +24,9 @@ export function Admin() {
   const [role, setRole] = useState<StaffRole | null>(null);
   useEffect(() => { if (profile?.is_admin) rpc<{ role: StaffRole } | null>("staff_me").then((r) => setRole(r?.role ?? null)).catch(() => {}); }, [profile?.is_admin]);
   const allowed = (t: Tab) => !!role && roleCan(role, TAB_AREA[t]);
-  const [counts, setCounts] = useState({ ids: 0, reports: 0, problems: 0, licences: 0, fees: 0, strikes: 0, invoices: 0, partners: 0, money: 0, gifts: 0 });
+  const [counts, setCounts] = useState({ top: 0, media: 0, ids: 0, reports: 0, problems: 0, licences: 0, fees: 0, strikes: 0, invoices: 0, partners: 0, money: 0, gifts: 0 });
   const recount = useCallback(async () => {
-    const [a, b, c, d, e, f, g, h, m1, m2, m3, m4] = await Promise.all([
+    const [a, b, c, d, e, f, g, h, m1, m2, m3, m4, mq] = await Promise.all([
       sb.from("id_checks").select("id", { count: "exact", head: true }).eq("status", "pending"),
       sb.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
       sb.from("incidents").select("id", { count: "exact", head: true }).eq("resolved", false),
@@ -39,8 +39,9 @@ export function Admin() {
       sb.from("topups").select("id", { count: "exact", head: true }).eq("status", "claimed"),
       sb.from("gift_cards").select("id", { count: "exact", head: true }).eq("status", "claimed"),
       sb.from("worker_payouts").select("id", { count: "exact", head: true }).eq("status", "due"),
+      rpc<unknown[]>("admin_media_queue").catch(() => []),
     ]);
-    setCounts({ ids: a.count ?? 0, reports: b.count ?? 0, problems: c.count ?? 0, licences: d.count ?? 0, fees: e.count ?? 0, strikes: f.count ?? 0, invoices: g.count ?? 0, partners: h.count ?? 0, money: (m1.count ?? 0) + (m2.count ?? 0) + (m3.count ?? 0), gifts: m4.count ?? 0 });
+    setCounts({ top: 0, media: (mq as unknown[]).length, ids: a.count ?? 0, reports: b.count ?? 0, problems: c.count ?? 0, licences: d.count ?? 0, fees: e.count ?? 0, strikes: f.count ?? 0, invoices: g.count ?? 0, partners: h.count ?? 0, money: (m1.count ?? 0) + (m2.count ?? 0) + (m3.count ?? 0), gifts: m4.count ?? 0 });
   }, []);
   useEffect(() => { if (profile?.is_admin) recount(); }, [profile?.is_admin, recount, tab]);
   // On a phone each table row becomes its own block, so every cell carries its column name.
@@ -66,7 +67,7 @@ export function Admin() {
   type Group = { label: string; items: [Tab, string, number?][] };
   const GROUPS: Group[] = ([
     { label: "", items: [["overview", "Overview"]] },
-    { label: "To check", items: [["ids", "ID checks", counts.ids], ["licences", "Licence checks", counts.licences], ["reports", "Reports", counts.reports], ["problems", "Disputes", counts.problems]] },
+    { label: "To check", items: [["ids", "ID checks", counts.ids], ["licences", "Licence checks", counts.licences], ["top", "Top tradies", counts.top], ["media", "Business pages", counts.media], ["reports", "Reports", counts.reports], ["problems", "Disputes", counts.problems]] },
     { label: "Marketplace", items: [["jobs", "Jobs"], ["people", "Users"], ["broadcast", "Broadcast"], ["launch", "Launch list"]] },
     { label: "Trust", items: [["cancels", "Cancellations", counts.fees], ["strikes", "Strikes", counts.strikes], ["reviews", "Reviews"]] },
     { label: "Money", items: [["money", "Invoices", counts.money], ["gifts", "Gift cards", counts.gifts], ["ato", "ATO report", 0]] },
@@ -109,6 +110,8 @@ export function Admin() {
         {show === "jobs" && <Jobs day={jobsDay} onAll={() => setJobsDay(null)} />}
         {show === "ids" && <IdChecks onChanged={recount} />}
         {show === "licences" && <LicenceChecks onChanged={recount} />}
+        {show === "top" && <TopChecks onChanged={recount} />}
+        {show === "media" && <MediaChecks onChanged={recount} />}
         {show === "skills" && <Skills />}
         {show === "reports" && <Reports onChanged={recount} />}
         {show === "problems" && <Problems />}
@@ -645,12 +648,133 @@ function IdChecks({ onChanged }: { onChanged: () => void }) {
   );
 }
 
+
+// ---------- Top tradies: applications to quote on $$$$ The best jobs ----------
+// Earned, never bought. At launch they show the record they already have (Google rating, their own job photos, years in business).
+type TopApp = { worker_id: string; full_name: string; photo_path: string | null; business: string | null; trade: string | null; created_at: string;
+  abn: string; abn_since: string; licence: string | null; licence_no: string | null; insurance_to: string | null; insurance_path: string | null;
+  google_link: string; google_rating: number; google_reviews: number; refs: { name: string; phone: string; job: string }[]; photos: string[]; mm_jobs: number };
+const TOP_DECLINE = ["ABN not active long enough", "Licence not current", "Insurance expired or missing", "Past customers didn't check out", "Google rating too low", "Not enough Google reviews", "Photos aren't their own work", "Photos don't show finished jobs", "Google profile doesn't match the business", "Not long enough in business"];
+function TopChecks({ onChanged }: { onChanged: () => void }) {
+  const toast = useToast();
+  const [rows, setRows] = useState<TopApp[]>([]);
+  const [sel, setSel] = useState<string | null>(null);
+  const [pics, setPics] = useState<string[]>([]);
+  const [pick, setPick] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(() => {
+    rpc<TopApp[]>("admin_top_apps").then((list) => { setRows(list ?? []); setSel((cur) => (cur && list.some((r) => r.worker_id === cur) ? cur : list[0]?.worker_id ?? null)); }).catch((e) => toast((e as Error).message));
+  }, [toast]);
+  useEffect(() => { load(); }, [load]);
+  const cur = rows.find((r) => r.worker_id === sel) ?? null;
+  useEffect(() => { setPics([]); if (cur?.photos.length) mediaUrls(cur.photos).then((m) => setPics(cur.photos.map((p) => m[p]).filter(Boolean))); }, [cur]);
+  async function decide(ok: boolean, reason = "") {
+    if (!cur) return;
+    setBusy(true);
+    try {
+      await rpc("admin_top_decide", { p_worker: cur.worker_id, p_approve: ok, p_reason: reason || null });
+      toast(ok ? `${cur.business ?? cur.full_name} is a Top tradie` : "Sent. They'll see why.");
+      load(); onChanged();
+    } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+  }
+  if (!rows.length) return <AdmEmpty text="Top tradie applications show up here, oldest first." />;
+  return (
+    <div className="row" style={{ alignItems: "stretch", gap: 20, flexWrap: "wrap" }}>
+      <div style={{ width: 330, flexShrink: 0, background: "var(--card)", borderRadius: 6, overflow: "hidden", alignSelf: "flex-start" }}>
+        <div className="row between" style={{ padding: "16px 18px" }}><span style={{ fontSize: 20, fontWeight: 600 }}>Waiting</span><span className="t15 muted">Oldest first</span></div>
+        {rows.map((r) => (
+          <button key={r.worker_id} className="li" style={r.worker_id === sel ? { background: "var(--emerald-tint)" } : undefined} onClick={() => setSel(r.worker_id)}>
+            {r.photo_path ? <img src={avatarUrl(r.photo_path)!} alt="" style={{ width: 44, height: 44, borderRadius: 4, objectFit: "cover" }} /> : <span className="tile" style={{ width: 44, height: 44 }} />}
+            <span className="t"><b style={{ fontSize: 16 }}>{r.business ?? r.full_name}</b><span>{r.trade}, sent {new Date(r.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</span></span>
+          </button>
+        ))}
+      </div>
+      {cur && (
+        <div className="stack" style={{ flex: "999 1 560px", minWidth: 0, background: "var(--card)", borderRadius: 6, padding: "20px 22px", gap: 18 }}>
+          <span className="stack" style={{ gap: 2 }}>
+            <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: -0.6 }}>{cur.business ?? cur.full_name}</span>
+            <span className="t15 light muted">{cur.full_name}, {cur.trade}, {cur.photos.length} job photos, {cur.mm_jobs} Mahi Man jobs</span>
+          </span>
+          <div className="adm-top-rows">
+            <div><b>ABN</b><span>{cur.abn}, active since {cur.abn_since}</span><a className="btn stone small" href={`https://abr.business.gov.au/ABN/View?abn=${cur.abn.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">ABN Lookup</a></div>
+            <div><b>Licence</b><span>{cur.licence ? `${cur.licence} ${cur.licence_no}` : "Not needed for this trade"}</span>{cur.licence && <a className="btn stone small" href="https://www.onlineservices.qbcc.qld.gov.au/OnlineLicenceSearch/VisualElements/SearchBSALicenseeContent.aspx" target="_blank" rel="noreferrer">QBCC register</a>}</div>
+            <div><b>Insurance</b><span>Public liability, to {cur.insurance_to}</span><button className="btn stone small">Certificate</button></div>
+            <div><b>Google</b><span>{cur.google_rating} from {cur.google_reviews} reviews</span><a className="btn stone small" href={cur.google_link} target="_blank" rel="noreferrer">Open reviews</a></div>
+            {cur.refs.map((r, i) => <div key={i}><b>Customer {i + 1}</b><span>{r.name}, {r.job}</span><a className="btn primary small" href={`tel:${r.phone.replace(/\s/g, "")}`}>Call {r.phone}</a></div>)}
+          </div>
+          <div className="adm-top-pics">{pics.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" style={{ backgroundImage: `url("${u}")` }} />)}</div>
+          <div className="row" style={{ gap: 10, flexWrap: "wrap", alignItems: "center" }}>
+            <span className="t15 light muted" style={{ flex: 1, minWidth: 240 }}>Check each one, call both customers, and make sure the photos are their own finished jobs.</span>
+            <button className="btn danger" disabled={busy} onClick={() => setPick(true)}>Decline</button>
+            <button className="btn primary" disabled={busy} onClick={() => decide(true)}>Approve</button>
+          </div>
+        </div>
+      )}
+      {pick && <SearchPicker title="Why is it declined?" value={[]} options={TOP_DECLINE.map((r) => ({ id: r, label: r }))} onChange={(v) => { setPick(false); decide(false, String(v[0])); }} onClose={() => setPick(false)} />}
+    </div>
+  );
+}
+
 // ---------- Licences and certificates sent by workers ----------
 interface CredCheck { id: string; worker_id: string; number: string; expiry: string | null; photo_path: string; photo_back_path: string | null; class: string | null; created_at: string;
   credential_types: { name: string; short: string }; profiles: { full_name: string; photo_path: string | null; id_status: string } }
 const LICENCE_CLASSES: [string, string][] = [["C", "C, car"], ["LR", "LR, light rigid"], ["MR", "MR, medium rigid"], ["HR", "HR, heavy rigid"]];
 const CRED_RETAKE = ["Back of the licence missing", "Photo is blurry", "Card is cut off", "Number doesn't match the card", "Expiry date doesn't match"];
 const CRED_REJECT = ["Name doesn't match their ID", "Expired", "Not on the register", "Wrong document"];
+
+// ---------- Business pages: every video, logo, about line and work photo is checked before customers see it ----------
+// Nothing that lets a customer contact them directly: phone numbers, emails, websites, social handles, on signs, utes, shirts or said in a video.
+type MediaItem = { src: "biz" | "photo"; id: number; kind: "video" | "logo" | "about" | "photo"; path: string | null; poster: string | null; seconds: number | null; text: string | null; created_at: string; worker_id: string; who: string; business: string | null };
+const MEDIA_REASONS = ["shows a phone number", "shows an email or website", "shows a social media handle", "not your own work", "not clear enough to see", "not suitable"];
+const KIND_NAME = { video: "Video", logo: "Logo", about: "About line", photo: "Work photo" } as const;
+function MediaChecks({ onChanged }: { onChanged: () => void }) {
+  const toast = useToast();
+  const [rows, setRows] = useState<MediaItem[] | null>(null);
+  const [urls, setUrls] = useState<Record<string, string>>({});
+  const [i, setI] = useState(0);
+  const [pick, setPick] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const load = useCallback(async () => {
+    const r = (await rpc<MediaItem[]>("admin_media_queue")) ?? [];
+    setRows(r); setI(0);
+    setUrls(await mediaUrls(r.flatMap((x) => [x.path, x.poster]).filter((x): x is string => !!x)));
+  }, []);
+  useEffect(() => { load().catch((e) => toast((e as Error).message)); }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cur = rows?.[i] ?? null;
+  async function decide(ok: boolean, reason?: string) {
+    if (!cur) return;
+    setBusy(true);
+    try {
+      await rpc("admin_media_decide", { p_src: cur.src, p_id: cur.id, p_ok: ok, p_reason: reason ?? null });
+      toast(ok ? `${KIND_NAME[cur.kind]} is live` : "Sent back. They'll see why.");
+      setPick(false); await load(); onChanged();
+    } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+  }
+  if (!rows) return <Loading />;
+  if (!cur) return <AdmEmpty text="Videos, logos, about lines and work photos from businesses show up here, oldest first." />;
+  const src = cur.path ? urls[cur.path] : null;
+  return (
+    <div className="mq">
+      <div className="mq-head">
+        <span className="mq-n">{i + 1} of {rows.length}</span>
+        <span className="mq-who"><b>{cur.business || cur.who}</b>{cur.business ? `, ${cur.who}` : ""}</span>
+        <span className="mq-k">{KIND_NAME[cur.kind]}{cur.kind === "photo" && cur.text ? `, ${cur.text}` : ""}{cur.seconds ? `, ${cur.seconds} seconds` : ""}</span>
+      </div>
+      <div className="mq-view">
+        {cur.kind === "about" ? <p className="mq-text">{cur.text}</p>
+          : cur.kind === "video" ? (src ? <video src={src} poster={cur.poster ? urls[cur.poster] : undefined} controls playsInline /> : <Loading />)
+          : src ? <img src={src} alt="" className={cur.kind === "logo" ? "logo" : ""} /> : <Loading />}
+      </div>
+      <p className="mq-rule">Approve only if there's no phone number, email, website or social handle anywhere, including signs, utes, shirts and anything said in the video.</p>
+      <div className="mq-btns">
+        <button className="btn danger" disabled={busy} onClick={() => setPick(true)}>{Icon.x("#fff")}Reject</button>
+        <button className="btn primary" disabled={busy} onClick={() => decide(true)}>{Icon.tick("#fff", 20)}Approve</button>
+      </div>
+      {pick && <SearchPicker title="Why isn't it approved?" placeholder="Search" value={[]} options={MEDIA_REASONS.map((r) => ({ id: r, label: r[0].toUpperCase() + r.slice(1) }))}
+        onClose={() => setPick(false)} onChange={(v) => v[0] && decide(false, String(v[0]))} />}
+    </div>
+  );
+}
 
 function LicenceChecks({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
@@ -1194,6 +1318,27 @@ function Types() {
       <div className="row" style={{ margin: "10px 0 28px" }}>
         <button className="btn stone small" onClick={async () => { const { error } = await sb.from("categories").insert({ name: "New category", sort: cats.length + 1, active: false }); if (error) toast(error.message); else load(); }}>Add a category</button>
       </div>
+
+      {/* Replies per job and how long they stay open, per kind of work. A job closes at the cap or the window, whichever comes
+          first. Fewer than 2 by then: the search widens once and the window gets half again. Trade windows count 7am to 7pm only. */}
+      <h2 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 600 }}>Replies and quotes</h2>
+      <div className="table-wrap">
+        <table>
+          <thead><tr><th>Category</th><th>Replies per job</th><th>Odd jobs open</th><th>ASAP jobs open</th><th>Trade quotes open</th></tr></thead>
+          <tbody>
+            {cats.map((c) => (
+              <tr key={c.id}>
+                <td><span className="row" style={{ gap: 10 }}><CatIcon name={String(cval(c, "icon"))} size={22} color="var(--emerald)" />{cval(c, "name")}</span></td>
+                <td><select value={String(cval(c, "quote_cap") ?? 5)} onChange={(e) => setC(c.id, { quote_cap: Number(e.target.value) })}>{[5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}</select></td>
+                <td><select value={String(cval(c, "avail_minutes") ?? 30)} onChange={(e) => setC(c.id, { avail_minutes: Number(e.target.value) })}>{[15, 30, 45, 60].map((n) => <option key={n} value={n}>{n} min</option>)}</select></td>
+                <td><select value={String(cval(c, "asap_minutes") ?? 60)} onChange={(e) => setC(c.id, { asap_minutes: Number(e.target.value) })}>{[30, 45, 60, 90, 120].map((n) => <option key={n} value={n}>{n < 60 ? `${n} min` : `${n / 60} hr`}</option>)}</select></td>
+                <td><select value={String(cval(c, "trade_hours") ?? 4)} onChange={(e) => setC(c.id, { trade_hours: Number(e.target.value) })}>{[2, 4, 6, 8, 12].map((n) => <option key={n} value={n}>{n} business hrs</option>)}</select></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="t14 light muted" style={{ margin: "8px 0 28px" }}>Trade quotes count business hours only, 7am to 7pm local time, so the clock stops overnight.</p>
 
       <h2 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 600 }}>Job types</h2>
       <div className="table-wrap">
@@ -2107,7 +2252,7 @@ function GiftCardsAdmin({ onChanged }: { onChanged: () => void }) {
 type StaffRole = "owner" | "admin" | "support" | "finance";
 type StaffArea = "all" | "people" | "checks" | "money" | "setup" | "settings" | "staff" | "broadcast";
 const TAB_AREA: Record<Tab, StaffArea> = {
-  overview: "all", ids: "checks", licences: "checks", reports: "people", problems: "people", jobs: "people", people: "people", launch: "people",
+  overview: "all", ids: "checks", licences: "checks", top: "checks", media: "checks", reports: "people", problems: "people", jobs: "people", people: "people", launch: "people",
   cancels: "people", strikes: "people", reviews: "people", money: "money", gifts: "money", ato: "money", partners: "money", tradies: "money",
   areas: "setup", types: "setup", skills: "setup", settings: "settings", staff: "staff", broadcast: "broadcast",
 };

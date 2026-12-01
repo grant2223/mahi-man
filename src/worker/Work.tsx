@@ -1,5 +1,6 @@
 import { AlertsBell } from "../ui/Alerts";
 import { recLine, ScoreStrip, type Scores } from "../ui/Ratings";
+import { pausedOvernight, quotesLine, timeLeft } from "../lib/quotes";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { api, firstPhoto, mediaUrls, rpc, sb, type IdStatus, type Job, myId } from "../lib/supabase";
 import { useSession } from "../lib/session";
@@ -11,6 +12,7 @@ import { ReportScreen } from "../ui/Report";
 import { AbnStep, Signup, type Steps } from "./Signup";
 import { Credentials } from "./Skills";
 import { TradeSetup, TradieAsk } from "./TradeSetup";
+import { BusinessPage } from "./BusinessPage";
 import { WorkerJob } from "./WorkerJob";
 import { ActionBar, reviewSkipped } from "../ui/Completion";
 import { AlertsAsk } from "../ui/AlertsAsk";
@@ -21,6 +23,7 @@ import { Standby } from "./Standby";
 import { Offline } from "./Offline";
 import { Feed } from "../customer/Feed";
 import { FeedOfferCard, useFeedOffer } from "../ui/LocalOffers";
+import { TopApply } from "./TopTradie";
 import { feesBlocked, joined, PayFees, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, useTrade } from "./Trade";
 import { UpsellScreen, upsellStatus, wantsPremiumUpsell, type UpsellStatus } from "../ui/Upsell";
 
@@ -107,6 +110,8 @@ export function Work() {
   if (!profile?.is_worker) return <BecomeWorker onDone={reload} />;
   if (askTradie) return <div className="app"><TradieAsk onYes={() => { setAskTradie(false); go("/work/trade"); }} onNo={() => { setAskTradie(false); go("/work", true); }} /></div>;
   // The business profile: from Are you a business? or Create Business Profile on their profile. Then licensed jobs.
+  if (location.pathname === "/work/page") return <div className="app"><BusinessPage onBack={() => (history.length > 1 ? history.back() : go("/work"))} onPhotos={() => go("/settings?skills=1")} /></div>;
+  if (location.pathname === "/work/top") return <div className="app"><TopApply onBack={() => (history.length > 1 ? history.back() : go("/work"))} /></div>;
   if (location.pathname === "/work/trade") return <div className="app"><TradeSetup onBack={() => (history.length > 1 ? history.back() : go("/work"))} onDone={() => go("/work?trade=start", true)} /></div>;
 
   if (!status || current === undefined) return <div className="app"><section className="hero short"><span className="brand"><Logo /> Mahi Man</span>{err && <p className="lede" style={{ marginTop: 16 }}>{err}</p>}</section>{!err && <Loading />}</div>;
@@ -139,6 +144,12 @@ export interface Offer {
   // What the price is for: fixed, or a rate an hour, a day or a visit, and about how many.
   price_unit?: string | null; unit_price_cents?: number | null; unit_qty?: number | null;
   urgent?: boolean; pay_method?: "cash" | "bank" | null;
+  // Price vs quality: what the customer chose, how big the job is, getting in, and the typical price for this kind of work.
+  priority?: "good" | "better" | "best"; women_only?: boolean; size?: string | null; access?: string | null; typical_cents?: number | null; gear?: boolean;
+  // Quotes: how many are in against the cap, when the window closes, and whether this worker can reply (Best quality is proven workers only).
+  quotes_in?: number; quote_cap?: number; closes_at?: string | null; can_reply?: boolean; cant_reason?: string | null;
+  // Serious-customer signals, worked out from what they've done, never typed in.
+  customer_card?: boolean; customer_paid_jobs?: number; customer_cancel_pct?: number | null; customer_reply_minutes?: number | null;
 }
 
 export interface MyOffer {
@@ -295,10 +306,10 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
             {o.video_path && <span className="vid"><svg width="10" height="10" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>Video</span>}
           </span>
           <span className="t">
-            {o.invited_me ? <span className="ver" style={{ fontWeight: 500 }}>Sent to you</span> : null}
+            {o.invited_me ? <span className="ver" style={{ fontWeight: 500 }}>Sent to you</span> : o.priority === "best" ? <span className="ver" style={{ fontWeight: 600 }}>{Icon.star("var(--emerald)", true)}$$$$ The best</span> : null}
             <b>{o.job_name}</b>
             <span>{o.suburb}, {o.distance_km} km</span>
-            <span>{startLabel(o)}{o.others_keen > 0 ? `, ${o.others_keen} other${o.others_keen === 1 ? "" : "s"} keen` : ""}</span>
+            <span>{startLabel(o)}, {quotesLine(o.quotes_in ?? o.others_keen, o.quote_cap ?? 5, "replies")}</span>
             {o.customer_verified ? <span className="ver">{Icon.shieldTick("var(--emerald)", 15)}{o.customer_name}</span> : <span className="unver">{o.customer_name}, not verified</span>}
           </span>
           {(() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <span className="p">{p}{w && <small className="pu">{w}</small>}</span>; })()}
@@ -339,6 +350,15 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
 }
 
 // Full-bleed job detail: everything a worker needs to decide before taking it.
+// The customer in one plain sentence: jobs paid, card saved, and how often they cancel.
+function customerLine(o: Offer, since: string) {
+  const paid = o.customer_paid_jobs ?? 0;
+  const bits = [paid ? `Paid for ${paid} job${paid === 1 ? "" : "s"}` : `New, joined ${since}`];
+  if (o.customer_card) bits.push("card saved");
+  if (o.customer_cancel_pct != null) bits.push(o.customer_cancel_pct === 0 ? "never cancelled" : o.customer_cancel_pct >= 10 ? "cancels often" : "rarely cancels");
+  return bits.join(", ");
+}
+
 function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwing }: { o: Offer; pilot: boolean; onBack: () => void; onPass: () => void; onOffered: () => void; onGone: () => void; onOwing: () => void }) {
   const toast = useToast();
   const [items, setItems] = useState<{ kind: string; url: string }[]>([]);
@@ -380,6 +400,9 @@ function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwing }: {
 
   const cur = items[idx];
   const since = new Date(o.customer_since).toLocaleDateString("en-AU", { month: "short", year: "numeric" });
+  const now = useNow(30000);
+  const cap = o.quote_cap ?? 5, inNow = o.quotes_in ?? 0, full = inNow >= cap;
+  const left = timeLeft(o.closes_at, now);
   return (
     <div className="screen" role="dialog" aria-label={o.job_name}>
       <div className="screen-body" style={{ paddingBottom: 0 }}>
@@ -400,6 +423,11 @@ function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwing }: {
           </div>
         )}
         <div style={{ background: "var(--card)", padding: "20px 20px 0" }}>
+          {/* What the customer chose, how many have replied, and how long replies stay open. */}
+          {(o.priority === "best" || o.women_only) && <div className="of-tags">
+            {o.priority === "best" && <span className="pq-tag q">{Icon.star("#fff", true)}$$$$ The best</span>}
+            {o.women_only && <span className="pq-tag">Women only</span>}
+          </div>}
           {/* The job and what it pays, side by side, straight under the photos. */}
           <div className="of-title"><h1>{o.job_name}</h1>{(() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <span className="em">{p}{w && <small className="pu">{w}</small>}</span>; })()}</div>
           {o.price_unit && o.price_unit !== "fixed" && <span className="t15 w5" style={{ display: "block", marginTop: 6 }}>{priceAbout({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents, unit_qty: o.unit_qty })}</span>}
@@ -410,7 +438,8 @@ function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwing }: {
         </div>
         <div className="stat3">
           <span><b>{o.distance_km} km</b><span>{o.suburb}</span></span>
-          <span><b>{o.others_keen ? `${o.others_keen} other${o.others_keen === 1 ? "" : "s"}` : "No one"}</b><span>also keen</span></span>
+          {/* How long replies stay open, or Full once the cap is reached. */}
+          <span><b>{full ? `${cap} of ${cap}` : left ?? `${inNow} of ${cap}`}</b><span>{full ? "replied" : left ? (pausedOvernight(o.closes_at, now) ? "replies close" : "left to reply") : "replied"}</span></span>
           <span><b>{o.asap ? "Now" : new Date(o.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</b><span>{o.asap ? "start" : new Date(o.start_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric" })}</span></span>
         </div>
         <div className="poster">
@@ -420,7 +449,8 @@ function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwing }: {
               <span style={{ fontSize: 18, fontWeight: 500 }}>{o.customer_name}</span>
               {o.customer_verified ? <span className="badge-ver">{Icon.shieldTick("var(--emerald)")}ID verified</span> : <span className="badge-unver">Not verified</span>}
             </span>
-            <span className="small light muted">{o.customer_jobs} job{o.customer_jobs === 1 ? "" : "s"} posted, joined {since}</span>
+            {/* Is this a serious customer: one plain line, worked out from what they've done, never typed in. */}
+            <span className="small light muted">{customerLine(o, since)}</span>
             {o.customer_scores?.reviewed ? <span className="small em">{recLine(o.customer_scores, "workers")}</span> : null}
           </span>
         </div>
@@ -429,6 +459,11 @@ function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwing }: {
           <div className="stack" style={{ gap: 8 }}>
             <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>What they want done</h2>
             <p className="light" style={{ margin: 0, fontSize: 16, lineHeight: 1.5 }}>{o.details}</p>
+            {(o.size || o.access || o.gear) && <div className="cp2-facts">
+              {o.size && <span>{Icon.layers("var(--emerald)")}{o.size}</span>}
+              {o.access && <span>{Icon.home("var(--emerald)")}{o.access}</span>}
+              {o.gear && <span>{Icon.spark("var(--emerald)")}Bring your own tools</span>}
+            </div>}
           </div>
           {skills.length > 0 && (
             <div className="stack" style={{ gap: 6 }}>
@@ -456,9 +491,12 @@ function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwing }: {
           <button className="btn stone small" style={{ alignSelf: "flex-start" }} onClick={() => setReport(true)}>{Icon.flag()} Report this job</button>
         </div>
       </div>
-      <div className="bottombar" style={{ justifyContent: "flex-end" }}>
-        <button className="btn stone" style={{ flex: 1 }} onClick={onPass}>Pass</button>
-        <button className="btn primary" style={{ flex: 2 }} disabled={busy} onClick={offer}>{busy ? "Sending…" : "I'm available"}</button>
+      <div className="bottombar of-bar">
+        {o.can_reply === false && o.cant_reason && <span className="of-cant">{o.cant_reason}</span>}
+        <div className="of-btns">
+          <button className="btn stone" onClick={onPass}>{Icon.cancel("currentColor")}Not for me</button>
+          <button className="btn primary" disabled={busy || full || o.can_reply === false} onClick={offer}>{busy ? "Sending…" : full ? "Full" : o.can_reply === false ? "Proven workers only" : <>{Icon.tick("#fff", 20)}I'm available</>}</button>
+        </div>
       </div>
       {eta && <SearchPicker title="When can you be there?" value={mins ? [mins] : []} options={[10, 15, 20, 30, 45, 60, 90].map((n) => ({ id: n, label: `In ${n} minutes`, hint: at(n) }))}
         onChange={(v) => setMins(Number(v[0]))} onClose={() => setEta(false)} />}

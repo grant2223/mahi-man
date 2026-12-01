@@ -138,12 +138,12 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
   const credName = (id: number) => catalog.creds.find((c) => c.id === id);
   const nameOf = (ids: number[]) => catSkills.filter((k) => ids.includes(k.id)).map((k) => k.name).join(", ");
   // Photos of past work for this kind of work. Saved straight away (they're files); everything else waits for Save.
-  const [work, setWork] = useState<{ id: number; path: string; url: string }[] | null>(null);
+  const [work, setWork] = useState<{ id: number; path: string; url: string; status: "checking" | "live" | "rejected"; reason: string | null }[] | null>(null);
   const [adding, setAdding] = useState(false);
   const loadWork = useCallback(async () => {
     const uid = await myId();
-    const { data } = await sb.from("worker_work_photos").select("id,path").eq("worker_id", uid).eq("category_id", type.cat.id).order("created_at");
-    const rows = (data ?? []) as { id: number; path: string }[];
+    const { data } = await sb.from("worker_work_photos").select("id,path,status,reason").eq("worker_id", uid).eq("category_id", type.cat.id).order("created_at");
+    const rows = (data ?? []) as { id: number; path: string; status: "checking" | "live" | "rejected"; reason: string | null }[];
     const urls = rows.length ? await mediaUrls(rows.map((r) => r.path)) : {};
     setWork(rows.map((r) => ({ ...r, url: urls[r.path] ?? "" })));
   }, [type.cat.id]);
@@ -225,11 +225,12 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
         </div>
         <div className="kw-sec">
           <span className="kw-h">Photos of your past work</span>
-          <span className="kw-hint">{type.cat.name} work you've done before Mahi Man. Customers see them marked as added by you.</span>
+          <span className="kw-hint">{type.cat.name} work you've done before Mahi Man. We check each one before customers see it: no phone numbers, emails or websites in the photo.</span>
           <div className="kw-grid">
             {(work ?? []).map((w) => (
-              <span key={w.id} className="kw-pic" style={{ backgroundImage: `url("${w.url}")` }}>
+              <span key={w.id} className={`kw-pic ${w.status}`} style={{ backgroundImage: `url("${w.url}")` }}>
                 <button aria-label="Remove photo" onClick={() => removeWork(w)}>{Icon.cross("#fff")}</button>
+                {w.status !== "live" && <i className="kw-st">{w.status === "checking" ? "Checking" : `Not approved: ${w.reason ?? ""}`}</i>}
               </span>
             ))}
             {(work?.length ?? 0) < MAX_WORK && (
