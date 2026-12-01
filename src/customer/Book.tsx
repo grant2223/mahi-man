@@ -4,7 +4,7 @@ import { areaSuburbs } from "../lib/suburbs";
 import { FeePayScreen, OwedBanner, useOwed, type OwedFee } from "./Fees";
 import { claimGifts, InvoiceBanner, useBookingPrices, useDueInvoices, usePayments } from "../ui/Payments";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, avatarUrl, firstPhoto, mediaUrls, rpc, sb, type Category, type JobType, type Suburb } from "../lib/supabase";
+import { api, avatarUrl, firstPhoto, mediaUrls, rpc, sb, workPhotoUrls, type WorkPhoto, type Category, type JobType, type Suburb } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go, usePath } from "../lib/router";
 import { money, money2, photoForReading, priceAbout, priceWords, shrinkImage, UNIT_COUNT } from "../lib/format";
@@ -109,7 +109,16 @@ export function Book() {
   const [pickAccess, setPickAccess] = useState(false);
   // A photo of real finished work for each level, from the best-rated worker at that level in this kind of work.
   const [levelShots, setLevelShots] = useState<(string | null)[]>([]);
-  useEffect(() => { if (d.categoryId) rpc<(string | null)[]>("level_photos", { p_category: d.categoryId }).then((r) => setLevelShots(Array.isArray(r) ? r : [])).catch(() => {}); }, [d.categoryId]);
+  // Each is a photo of finished work on Mahi Man ({ path, src }), or a stand-in picture from settings while there isn't one yet.
+  useEffect(() => {
+    if (!d.categoryId) return;
+    rpc<(string | WorkPhoto | null)[]>("level_photos", { p_category: d.categoryId }).then(async (r) => {
+      const list = Array.isArray(r) ? r : [];
+      const real = list.filter((x): x is WorkPhoto => !!x && typeof x === "object");
+      const signed = real.length ? await workPhotoUrls(real) : {};
+      setLevelShots(list.map((x) => (!x ? null : typeof x === "string" ? x : signed[x.path] ?? null)));
+    }).catch(() => {});
+  }, [d.categoryId]);
   // Women workers only is offered to women customers (the gender on their profile). womenNear: ID-checked women workers nearby.
   const womenAllowed = (profile as { gender?: string | null } | null)?.gender === "woman";
   const [womenNear, setWomenNear] = useState<number | null>(null);

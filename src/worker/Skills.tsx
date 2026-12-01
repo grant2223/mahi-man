@@ -158,7 +158,7 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
         const path = `${uid}/work/${type.cat.id}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
         const up = await sb.storage.from("job-media").upload(path, blob, { contentType: "image/jpeg" });
         if (up.error) throw up.error;
-        const ins = await sb.from("worker_work_photos").insert({ worker_id: uid, category_id: type.cat.id, path });
+        const ins = await sb.from("worker_work_photos").insert({ worker_id: uid, category_id: type.cat.id, path, status: "checking" });
         if (ins.error) throw ins.error;
       }
       await loadWork();
