@@ -1389,7 +1389,7 @@ function Types() {
 const FEE_LABEL: Record<string, string> = { paid: "paid", refunded: "refunded", due: "due", invoice: "when a worker's selected", invoiced: "invoiced", void: "given back" };
 
 // Settings in groups, each with a plain explanation. Money is shown in dollars; nothing saves until Save.
-type SetField = { k: string; label: string; hint?: string } & ({ t: "toggle"; on: string; off: string } | { t: "num"; unit: "%" | "$" | "hours" | "minutes" | "days" | "strikes" | "cancels" | "jobs" | "tradies" | "km" | "seats" | "years" | "stars" | "reviews" | "photos" | "customers" } | { t: "text"; ph: string });
+type SetField = { k: string; label: string; hint?: string } & ({ t: "toggle"; on: string; off: string } | { t: "num"; unit: "%" | "$" | "hours" | "minutes" | "days" | "strikes" | "cancels" | "jobs" | "tradies" | "km" | "seats" | "years" | "stars" | "reviews" | "photos" | "customers" | "leads" } | { t: "text"; ph: string });
 const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
   { title: "Payments", text: "Customers pay workers directly. The booking fee is billed when the customer selects a worker, with the rate the job was posted with, and paid by bank transfer on an invoice or from their balance. It's given back if the job doesn't go ahead.", fields: [
     { k: "pilot_mode", label: "Pilot mode", hint: "Customers pay workers directly by bank transfer or cash, and Mahi Man fees are invoiced. Turn off to hold the full price on a card.", t: "toggle", on: "true", off: "false" },
@@ -1415,13 +1415,15 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "premium_year_cents", label: "Premium, per year", t: "num", unit: "$" },
     { k: "premium_upsell_cents", label: "Offer Premium once a month's jobs pass", hint: "Shown once a month, with what they've paid in fees.", t: "num", unit: "$" },
   ] },
-  { title: "Top tradies", text: "What a business shows to become a Top tradie, and what it takes to keep it. Set Mahi Man jobs to 0 while the platform is new, so nobody waits on jobs to qualify.", fields: [
-    { k: "top_years", unit: "years", label: "Years trading", hint: "From their ABN.", t: "num" },
-    { k: "top_google_rating", unit: "stars", label: "Google rating, at least", t: "num" },
-    { k: "top_google_reviews", unit: "reviews", label: "Google reviews, at least", t: "num" },
-    { k: "top_photos", unit: "photos", label: "Photos of their finished jobs", t: "num" },
-    { k: "top_refs", unit: "customers", label: "Past customers we call", t: "num" },
-    { k: "top_mm_jobs", unit: "jobs", label: "Mahi Man jobs a year to keep it", hint: "0 is off. Turn on once there are enough jobs.", t: "num" },
+  { title: "Quality levels", text: "What the customer picks at step 4: Save money, Good value or Top quality. Worked out live from each tradie's numbers, nobody approves it. Top quality also needs Premium, and only Plus customers can pick it.", fields: [
+    { k: "levels_auto", label: "Levels run on the numbers", hint: "Turn on when the new app ships. Off keeps the old Top tradie approvals.", t: "toggle", on: "on", off: "off" },
+    { k: "top_rating", unit: "stars", label: "Top quality: rating, at least", hint: "Mahi Man and Google reviews together.", t: "num" },
+    { k: "top_reviews", unit: "reviews", label: "Top quality: reviews, at least", t: "num" },
+    { k: "top_jobs_12m", unit: "jobs", label: "Top quality: Mahi Man jobs in the last 12 months", t: "num" },
+    { k: "top_answer_pct", unit: "%", label: "Top quality: leads answered within 24 hours", hint: "A quote or a pass. Counts once they've had the leads below.", t: "num" },
+    { k: "top_answer_min_leads", unit: "leads", label: "Leads before answer rate counts", t: "num" },
+    { k: "save_price_pct", unit: "%", label: "Save money: their quotes against the middle quote", hint: "100 means at or under the middle quote on the same jobs.", t: "num" },
+    { k: "save_min_quotes", unit: "jobs", label: "Quotes against others before it counts", hint: "Until then they get Save money jobs.", t: "num" },
   ] },
   { title: "Payment details", text: "Shown on every invoice and bank transfer. Customers pay to this account with the invoice number as the reference.", fields: [
     { k: "pay_trading_name", label: "Trading name", t: "text", ph: "Mahi Man" },

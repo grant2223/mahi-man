@@ -7,6 +7,9 @@ import { ActionBar, Note } from "../ui/Completion";
 import { BankPay, claimArgs } from "../ui/Payments";
 import type { Offer, MyOffer } from "./Work";
 
+// The customer's choice, shown on every lead so a tradie knows what the customer is after before quoting.
+export const LEVEL_NAME = { good: "Save money", better: "Good value", best: "Top quality" } as const;
+
 /* Licensed jobs for businesses, and Premium for everyone who works on Mahi Man.
    Every worker and business: Mahi Man takes a share of the agreed price (capped) when a customer selects them, or Premium, monthly or yearly, keeps 100%.
    Every job alerts everyone available at once. Customers don't set a budget on licensed jobs; businesses quote their price. */
@@ -264,20 +267,19 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
         )}
         {view === "quotes" && quotes.length > 0 ? <TradeQuotes quotes={quotes} covers={covers} onOpen={(id) => onQuote?.(id)} /> : (<>
         {jobs.map((o) => {
-          // The best ($$$$) jobs: only tradies who've earned the top level (4.8 stars, 50 jobs) can quote. Paying can't buy it.
-          const best = o.priority === "best";
+          // What the customer picked: Save money, Good value or Top quality. Top quality is only for Premium tradies who hit the numbers.
           const locked = !!o.locked;
           return (
           <div key={o.id} className="fa" role="button" tabIndex={0} onClick={() => !locked && onOpen(o)}>
             <div className="fa-pic" style={o.cover_path && covers[o.cover_path] ? { backgroundImage: `url("${covers[o.cover_path]}")` } : undefined}>
-              {best && <span className="fa-lv"><b>$$$$</b>The best</span>}
+              {o.priority && <span className={`fa-lv lv-${o.priority}`}>{LEVEL_NAME[o.priority]}</span>}
             </div>
             <div className="fa-body">
               <b>{o.job_name}</b>
               <span className="fa-meta">{o.suburb}, {o.distance_km} km, {when(o)}</span>
               <div className="fa-foot">
                 {locked
-                  ? <><span className="fa-lock">{Icon.lock("var(--muted)")}<span>Top tradies only</span><span className="fa-need">Apply to quote on these</span></span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); go("/work/top"); }}>Apply</button></>
+                  ? <><span className="fa-lock">{Icon.lock("var(--muted)")}<span>Top quality job</span><span className="fa-need">Premium tradies with the numbers</span></span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); go("/work/top"); }}>Your level</button></>
                   : <><span /><button className="btn primary small" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>Send quote</button></>}
               </div>
             </div>
@@ -347,7 +349,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
           {pics.length > 1 && <span className="fq-n">{idx + 1} of {pics.length} photos</span>}
         </div>
         <div className="fq-body">
-          {o.priority === "best" && <span className="fa-lv fq-lv"><b>$$$$</b>The best</span>}
+          {o.priority && <span className={`fa-lv fq-lv lv-${o.priority}`}>{LEVEL_NAME[o.priority]}</span>}
           <h1 className="fq-t">{o.job_name}</h1>
           <span className="fa-meta">{o.suburb}, {o.distance_km} km, {when(o)}</span>
           <p className="fq-d">{o.details}</p>

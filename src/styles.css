@@ -3566,3 +3566,38 @@ button.tt-chk:disabled { cursor: default; opacity: 1; }
 .kq-hits button { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 12px 16px; border: 0; border-radius: 10px; background: var(--ground); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
 .kq-hits b { font-size: 17px; font-weight: 500; }
 .kq-hits span { font-size: 14px; font-weight: 300; color: var(--muted); white-space: nowrap; }
+
+/* Step 4, tradie jobs: Save money, Good value, Top quality. Photo, name, price range, who quotes. Top quality on emerald. */
+.lq-all { display: flex; align-items: center; gap: 8px; margin: -6px 0 16px; font-size: 15px; font-weight: 500; color: var(--ink); }
+.lq { display: flex; flex-direction: column; gap: 10px; }
+.lq button { position: relative; display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; border: 0; border-radius: 14px; background: var(--ground); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.lq button.top { background: var(--emerald); color: #fff; }
+.lq button.on { box-shadow: inset 0 0 0 3px var(--ink); }
+.lq button.top.on { box-shadow: inset 0 0 0 3px var(--lime); }
+.lq button.off { opacity: .45; cursor: default; }
+.lq-ph { width: 104px; height: 92px; border-radius: 10px; background: var(--line, #dfe3e2) center / cover; }
+.lq-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lq-t > b { font-size: 21px; font-weight: 700; letter-spacing: -.2px; }
+.lq-p { font-size: 17px; font-weight: 600; color: var(--emerald); }
+.lq button.top .lq-p { color: var(--lime); }
+.lq-p.soft { font-weight: 500; }
+.lq-w { font-size: 14px; font-weight: 400; color: var(--muted); }
+.lq button.top .lq-w { color: rgba(255,255,255,.8); }
+.lq-c { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 14px; font-weight: 500; }
+.lq-c span { display: inline-flex; align-items: center; gap: 3px; }
+.lq-c svg { width: 14px; height: 14px; }
+.lq-plus { position: absolute; left: 10px; bottom: 10px; width: 104px; display: flex; justify-content: center; align-items: center; gap: 5px; padding: 5px 0; border-radius: 0 0 10px 10px; background: var(--lime); color: var(--ink); font-size: 14px; font-weight: 600; }
+.lq-plus svg { width: 15px; height: 15px; }
+.fa-lv.lv-good, .fa-lv.lv-better { background: #fff; }
+.fa-lv.lv-best { background: var(--lime); font-weight: 600; }
+/* Your level: their number big on the left, what it needs, a tick when it's there. */
+.yl-row { display: grid; grid-template-columns: 84px 1fr 28px; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 0; border-radius: 12px; background: var(--ground); font: inherit; color: var(--ink); text-align: left; }
+button.yl-row:not(:disabled) { cursor: pointer; }
+button.yl-row:disabled { opacity: 1; }
+.yl-big { font-size: 26px; font-weight: 700; letter-spacing: -.4px; color: var(--muted); }
+.yl-row.ok .yl-big { color: var(--emerald); }
+.yl-row > span { display: flex; flex-direction: column; gap: 2px; }
+.yl-row > span b { font-size: 16px; font-weight: 600; }
+.yl-row > span small { font-size: 14px; font-weight: 300; color: var(--muted); }
+.yl-row i { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--stone); }
+.yl-row.ok i { background: var(--emerald); }

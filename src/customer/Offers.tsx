@@ -20,7 +20,7 @@ import { pausedOvernight, quotesLine, timeLeft } from "../lib/quotes";
 
 const fmtAt = (at: string) => new Date(at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(":00", "");
 // Top worker in a kind of work: earned, never bought. Shown on quotes, the profile and job cards.
-export const TopBadge = ({ cat, trade = false }: { cat?: string; trade?: boolean }) => <span className="tw-badge">{Icon.star("currentColor", true)}{trade ? "Top tradie" : "Top worker"}{cat ? `: ${cat}` : ""}</span>;
+export const TopBadge = ({ cat, trade = false }: { cat?: string; trade?: boolean }) => <span className="tw-badge">{Icon.star("currentColor", true)}{trade ? "Top quality" : "Top worker"}{cat ? `: ${cat}` : ""}</span>;
 
 export interface Offer {
   worker_id: string; full_name: string; photo_path: string | null; id_verified: boolean; rating: number | null; jobs_done: number;
@@ -179,7 +179,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         {!shown.length && (
           <div className="cp-sec">
             <span className="cp-title">Waiting for quotes</span>
-            <span className="t15 light muted" style={{ lineHeight: 1.45 }}>{best ? "Top tradies near you have been told." : "Tradies near you have been told."} Their quotes show here, and you get an alert for each one.</span>
+            <span className="t15 light muted" style={{ lineHeight: 1.45 }}>{best ? "Top quality tradies near you have been told." : "Tradies near you have been told."} Their quotes show here, and you get an alert for each one.</span>
           </div>
         )}
         <div className="offers">
@@ -201,7 +201,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                       {creds.map((c) => <span key={c} className="badge-ver">{Icon.shieldTick("var(--emerald)")}{c === "Driver licence" ? "Licensed driver" : c}</span>)}
                       <span className="badge-ver">{Icon.shieldTick("var(--emerald)")}Insured</span>
                     </span>
-                    <span className="m">{o.business_name ? `${o.full_name}, ` : ""}{rec || (o.is_new ? "New to Mahi Man" : `${o.jobs_done} jobs`)}</span>
+                    <span className="m">{o.business_name ? `${o.full_name}, ` : ""}{rec || (o.is_new ? "New to Mahi Man" : `${o.jobs_done} jobs`)}{work[o.worker_id]?.established ? `, in business since ${work[o.worker_id]!.established}` : ""}</span>
                     {o.included && <span className="m">{o.included}</span>}
                     {o.can_come_at && <span className="m em">Can come {dayTime(o.can_come_at)}</span>}
                   </span>
@@ -370,7 +370,9 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
           const ownOnly = pics.length > 0 && pics.every((x) => x.src === "work");
           const jobs = w?.jobs ?? 0;
           const years = w?.years ?? ex?.years ?? null;
-          const yrs = years == null ? null : years >= 10 ? "10+ yrs" : years === 0 ? "<1 yr" : `${years} yr${years === 1 ? "" : "s"}`;
+          // A business shows the year it started (from its business profile); a person shows their years doing this work.
+          const est = trade && w?.established ? w.established : null;
+          const yrs = est ? `Est. ${est}` : years == null ? null : years >= 10 ? "10+ yrs" : years === 0 ? "<1 yr" : `${years} yr${years === 1 ? "" : "s"}`;
           const skills = w?.skills?.length ? w.skills : ex?.skills ?? [];
           const gear = w?.gear?.length ? w.gear : ex?.gear ?? [];
           const rv = w?.reviews?.[0];
@@ -378,14 +380,14 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
           const stats: [string, string][] = jobs > 0
             ? [[String(jobs), `${kind} job${jobs === 1 ? "" : "s"} on Mahi Man`],
                [w!.reviewed ? `${w!.recommended}` : "New", w!.reviewed ? "recommend" : "no reviews yet"],
-               [yrs ?? `${o.jobs_done}`, yrs ? `${kind} experience` : "jobs done in all"]]
-            : [["New", "first Mahi Man job"], [yrs ?? "–", `${kind} experience`], [o.id_verified ? "ID" : "No ID", o.id_verified ? "checked by Mahi Man" : "not checked yet"]];
+               [yrs ?? `${o.jobs_done}`, est ? "in business" : yrs ? `${kind} experience` : "jobs done in all"]]
+            : [["New", "first Mahi Man job"], [yrs ?? "–", est ? "in business" : `${kind} experience`], [o.id_verified ? "ID" : "No ID", o.id_verified ? "checked by Mahi Man" : "not checked yet"]];
           const creds = ex?.creds ?? [];
           // Everyone side by side first: their work, face, record and when they can be there. Tap to see the full card.
           if (openCard !== o.worker_id) {
             const line = jobs > 0
               ? `${jobs} ${kind} job${jobs === 1 ? "" : "s"}${w!.recommended ? `, ${w!.recommended} recommend` : ""}`
-              : `New to Mahi Man${yrs ? `, ${yrs} ${kind} experience` : ""}`;
+              : `New to Mahi Man${est ? `, in business since ${est}` : yrs ? `, ${yrs} ${kind} experience` : ""}`;
             return (
               <section key={o.worker_id} className="cr">
                 {o.rank === 1 && sortBy === "best" && <span className="qx-rec">{Icon.tick("currentColor", 16)}Recommended</span>}

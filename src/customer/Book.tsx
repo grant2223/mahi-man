@@ -108,6 +108,13 @@ export function Book() {
   const [pickAccess, setPickAccess] = useState(false);
   // A photo of real finished work for each level, from the best-rated worker at that level in this kind of work.
   const [levelShots, setLevelShots] = useState<(string | null)[]>([]);
+  // How many tradies can take each level for this work (level_counts).
+  const [levelN, setLevelN] = useState<Record<Level, number> | null>(null);
+  useEffect(() => {
+    const ids = d.kind === "trade" ? d.skills ?? [] : [];
+    if (!ids.length) { setLevelN(null); return; }
+    rpc<Record<Level, number>>("level_counts", { p_skills: ids }).then((x) => setLevelN(x && typeof x === "object" ? x : null)).catch(() => setLevelN(null));
+  }, [d.kind, (d.skills ?? []).join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
   // Each is a photo of finished work on Mahi Man ({ path, src }), or a stand-in picture from settings while there isn't one yet.
   useEffect(() => {
     if (!d.categoryId) return;
@@ -467,15 +474,17 @@ export function Book() {
     );
   }
 
-  // Step 3: what matters most. Two photos side by side; selecting one moves on by itself.
-  // Step 3: Standard or PRO. Uber's UberX or Black: one screen, two choices, the usual price beside each.
+  // Step 4: what matters most. Tradie jobs: Save money, Good value or Top quality, each with its price range and who quotes.
+  // Who gets the job is decided by the numbers (trade_open_to): Save money goes to tradies whose quotes usually sit low,
+  // Top quality only to Premium tradies with 4.8 stars from 10+ reviews, 10+ jobs a year and fast replies, and only Plus customers post it.
   if (path === "/book/tier") {
-    // Price bands for the three levels: the bottom, middle and top of what this job usually costs.
     const r = isTrade ? tradeSkill?.quote ?? null : jt?.range_lo_cents && jt.range_mid_cents && jt.range_hi_cents ? [jt.range_lo_cents, jt.range_mid_cents, jt.range_hi_cents] : null;
     const bands: [number, number][] | null = r ? [[r[0], r[1]], [r[1], Math.round((r[1] + r[2]) / 2)], [Math.round((r[1] + r[2]) / 2), r[2]]] : null;
-    // The best ($$$$) tradies quote Plus customers only: a customer who pays to be here is a customer worth quoting.
     const bestLocked = isTrade && !plusNow;
+    // A level nobody can take yet can't be picked, so the job never goes out to no one. While there are no tradies at all, nothing is held back.
+    const none = (v: Level) => isTrade && !!levelN && levelN.better > 0 && levelN[v] === 0;
     const pick = (v: Level) => {
+      if (none(v)) return;
       if (v === "best" && bestLocked) { retTo("/book/tier"); go("/plus"); return; }
       const k = LEVELS.findIndex((x) => x.id === v);
       setD({ ...d, priority: v, ...(!isTrade && bands && d.priceCents < bands[k][0] ? { priceCents: bands[k][0], priceSet: true } : {}) });
@@ -483,6 +492,30 @@ export function Book() {
     };
     const jobName = d.title?.trim() || cat?.name || "Your job";
     const shot = (k: number) => levelShots[k] ?? null;
+    if (isTrade) return (
+      <WalkShell n={4} of={steps} title="What matters most?" onBack={() => history.back()}>
+        <div className="lv-job">{photos[0] ? <span className="ph" style={{ backgroundImage: `url("${photos[0].url}")` }} /> : <span className="ic"><CatIcon name={cat?.icon} size={26} color="var(--emerald)" /></span>}<b>{jobName}</b></div>
+        <div className="lq-all">{Icon.shieldTick("var(--emerald)", 18)}Every tradie is licensed, insured and ID checked</div>
+        <div className="lq">
+          {TRADE_LEVELS.map((x, k) => {
+            const off = none(x.id);
+            return (
+              <button key={x.id} className={`${x.id === "best" ? "top " : ""}${d.priority === x.id ? "on" : ""}${off ? " off" : ""}`} disabled={off} onClick={() => pick(x.id)}>
+                <span className="lq-ph" style={shot(k) ? { backgroundImage: `url("${shot(k)}")` } : undefined} />
+                <span className="lq-t">
+                  <b>{x.label}</b>
+                  {bands ? <span className="lq-p">{money(bands[k][0])} to {money(bands[k][1])}</span> : <span className="lq-p soft">{x.price}</span>}
+                  {off ? <span className="lq-w">None near you yet</span>
+                    : x.id === "best" ? <span className="lq-c"><span>{Icon.star("var(--gold)", true)}4.8+</span><span>10+ jobs a year</span><span>Fast replies</span></span>
+                    : <span className="lq-w">{x.who}</span>}
+                </span>
+                {x.id === "best" && bestLocked && !off && <span className="lq-plus">{Icon.lock("var(--ink)")}Plus</span>}
+              </button>
+            );
+          })}
+        </div>
+      </WalkShell>
+    );
     return (
       <WalkShell n={4} of={steps} title="Who do you want?" onBack={() => history.back()} onNext={() => pick(d.priority ?? "good")}>
         <div className="lv-job">{photos[0] ? <span className="ph" style={{ backgroundImage: `url("${photos[0].url}")` }} /> : <span className="ic"><CatIcon name={cat?.icon} size={26} color="var(--emerald)" /></span>}<b>{jobName}</b></div>
@@ -495,7 +528,6 @@ export function Book() {
                 <span>{Icon.star("var(--gold)", true)}{x.stars}+</span>
                 <span>{Icon.tick("var(--emerald)", 16)}{x.jobs}+ jobs</span>
               </span>
-              {bestLocked && x.id === "best" && <span className="lv-lock">{Icon.lock("var(--ink)")}Plus</span>}
               {bands && <span className="lv-p">{money(bands[k][0])}–{money(bands[k][1])}</span>}
             </button>
           ))}
@@ -662,7 +694,7 @@ export function Book() {
             <section className="cp2-rows">
               <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/when-where"); }}>{Icon.clock("var(--emerald)", 22)}<span>When</span><b>{when}</b>{Icon.chevron("var(--muted)")}</button>
               <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/when-where"); }}>{Icon.pin("var(--emerald)")}<span>Where</span><b className={d.address?.trim() ? "" : "ph"}>{[d.address?.trim(), suburb?.name].filter(Boolean).join(", ") || "Add the address"}</b>{Icon.chevron("var(--muted)")}</button>
-              <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/tier"); }}>{Icon.star("var(--emerald)")}<span>Level</span><b>{(LEVELS.find((x) => x.id === d.priority) ?? LEVELS[0]).label}</b>{Icon.chevron("var(--muted)")}</button>
+              <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/tier"); }}>{Icon.star("var(--emerald)")}<span>{isTrade ? "Priority" : "Level"}</span><b>{((isTrade ? TRADE_LEVELS : LEVELS).find((x) => x.id === d.priority) ?? (isTrade ? TRADE_LEVELS : LEVELS)[0]).label}</b>{Icon.chevron("var(--muted)")}</button>
               {womenAllowed && <WomenSwitch on={!!d.womenOnly} near={womenNear} onChange={(v) => setD({ ...d, womenOnly: v })} />}
               {isTrade ? (<>
                 <div className="cp2-pay">{Icon.card("var(--emerald)")}<span>Price</span><b className="cp2-q">Businesses quote you</b><small>Select a quote and pay the business directly.</small></div>
@@ -749,6 +781,13 @@ const LEVELS: { id: Level; label: string; cost: string; stars: string; jobs: num
   { id: "good", label: "Low to mid", cost: "$$", stars: "4.0", jobs: 5 },
   { id: "better", label: "Mid to high", cost: "$$$", stars: "4.5", jobs: 20 },
   { id: "best", label: "The best", cost: "$$$$", stars: "4.8", jobs: 50 },
+];
+
+// Tradie jobs: what matters most to the customer. price shows until the price guide has this work's ranges.
+const TRADE_LEVELS: { id: Level; label: string; price: string; who: string }[] = [
+  { id: "good", label: "Save money", price: "Lower prices", who: "Tradies who usually quote lower" },
+  { id: "better", label: "Good value", price: "Typical prices", who: "Any checked tradie" },
+  { id: "best", label: "Top quality", price: "Higher prices", who: "" },
 ];
 
 export const ProBadge = () => <span className="pro-badge">{Icon.star("currentColor", true)}PRO</span>;

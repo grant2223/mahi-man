@@ -11,7 +11,7 @@ import { AddCredential, latestCreds, lc, useCatalog, useMine } from "./Skills";
    Their ID is already checked at sign-up, so it isn't asked again. Everything is saved before they can quote. */
 
 type Kind = "sole" | "company";
-interface Business { kind: Kind | null; abn: string | null; acn: string | null; gst: boolean | null; name: string | null; address: string | null; dial: string | null; phone: string | null; email: string | null; website: string | null }
+interface Business { kind: Kind | null; abn: string | null; acn: string | null; gst: boolean | null; name: string | null; address: string | null; dial: string | null; phone: string | null; email: string | null; website: string | null; established: string | null }
 const INSURANCE = "Public liability insurance";
 const spaced = (d: string, at: number[]) => { const x = d.replace(/\D/g, ""); let o = ""; [...x].forEach((c, i) => { if (at.includes(i)) o += " "; o += c; }); return o; };
 const abnOk = (v: string) => {
@@ -27,7 +27,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
   const cat = useCatalog();
   const { mine, load } = useMine();
   const [step, setStep] = useState(1);
-  const [b, setB] = useState<Business>({ kind: null, abn: "", acn: "", gst: null, name: "", address: "", dial: "AU", phone: "", email: "", website: "" });
+  const [b, setB] = useState<Business>({ kind: null, abn: "", acn: "", gst: null, name: "", address: "", dial: "AU", phone: "", email: "", website: "", established: "" });
   const [trades, setTrades] = useState<number[] | null>(null);
   const [q, setQ] = useState("");
   const [pick, setPick] = useState<"gst" | "dial" | "doc" | null>(null);
@@ -42,7 +42,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
       if (!x) return;
       const dial = DIAL_CODES.find(([, , d]) => d === (x.dial ?? "61"))?.[0] ?? "AU";
       setB({ kind: x.kind, abn: x.abn ? spaced(x.abn, [2, 5, 8]) : "", acn: x.acn ? spaced(x.acn, [3, 6]) : "", gst: x.gst, name: x.name ?? "", address: x.address ?? "",
-        dial, phone: x.phone ?? "", email: x.email ?? "", website: x.website ?? "" });
+        dial, phone: x.phone ?? "", email: x.email ?? "", website: x.website ?? "", established: x.established ? String(x.established) : "" });
     }).catch(() => {});
   }, []);
   const tradeSkills = (cat?.skills ?? []).filter((k) => (k as { trade?: boolean }).trade && k.kind === "skill").sort((x, y) => x.name.localeCompare(y.name));
@@ -85,7 +85,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     const save = async () => {
       setBusy(true); setErr("");
       try {
-        await rpc("trade_save_business", { p: { kind: b.kind, abn: b.abn, acn: b.acn, gst: b.gst, name: b.name, address: b.address, dial: dc[2], phone: b.phone, email: b.email, website: b.website } });
+        await rpc("trade_save_business", { p: { kind: b.kind, abn: b.abn, acn: b.acn, gst: b.gst, name: b.name, address: b.address, dial: dc[2], phone: b.phone, email: b.email, website: b.website, established: b.established } });
         setStep(3);
       } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
       setBusy(false);
@@ -105,6 +105,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
           <div className="sec">
             <h2>Business</h2>
             <label className="field"><span className="k">{company ? "Trading name" : "Business or trading name"}</span><input value={b.name ?? ""} placeholder="Taylor Landscaping" onChange={(e) => set({ name: e.target.value })} /></label>
+            <label className="field"><span className="k">Year started <span className="ts-opt">optional</span></span><input inputMode="numeric" value={b.established ?? ""} placeholder="2014" onChange={(e) => set({ established: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></label>
             <label className="field"><span className="k">Business address</span><input autoComplete="street-address" value={b.address ?? ""} placeholder="Street, suburb, state, postcode" onChange={(e) => set({ address: e.target.value })} /></label>
             <div className="ts-phone">
               <button className="field sel" onClick={() => setPick("dial")}><span className="k">Code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>

@@ -134,7 +134,7 @@ export const firstPhoto = (m: { path: string; kind: string; sort: number }[] | n
 // A worker's portfolio, one kind of work: from public.work_in.
 export interface WorkPhoto { path: string; src: "job" | "work"; suburb: string | null }
 export interface Work {
-  category_id: number; category: string; icon: string; jobs: number; reviewed: number; recommended: number; years: number | null;
+  category_id: number; category: string; icon: string; jobs: number; reviewed: number; recommended: number; years: number | null; established?: number | null;
   skills: string[]; gear: string[]; photos: WorkPhoto[]; reviews: { comment: string; who: string; job: string | null; suburb: string; at: string }[];
   // Top worker in this kind of work (recalculated nightly from the bars in Admin).
   top?: boolean;
