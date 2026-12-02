@@ -1148,7 +1148,7 @@ function KindStep({ skills, onPick, of }: { skills: { id: number; category_id: n
           <span className="kq-or">or</span>
           <button onClick={() => onPick("trade")}>
             <span className="kq-art"><img src="/tradies/crew.webp" alt="" className="kq-crew" /></span>
-            <span className="kq-t"><b>A qualified tradie</b><span>Licensed work. Up to 5 tradies quote you</span></span>
+            <span className="kq-t"><b>A qualified tradie</b><span>Licensed work. Tradies quote you</span></span>
           </button>
         </div>
       )}
