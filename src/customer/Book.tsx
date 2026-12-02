@@ -10,7 +10,6 @@ import { go, usePath } from "../lib/router";
 import { money, money2, photoForReading, priceAbout, priceWords, shrinkImage, UNIT_COUNT } from "../lib/format";
 import { draftMedia, type DraftItem } from "../lib/draftMedia";
 import { CatIcon, Icon, Logo, Screen, SearchPicker, StepHero, useToast } from "../ui/kit";
-import { UNS } from "../lib/catPhotos";
 import { AuthScreen } from "../ui/Auth";
 import { VerifyFlow } from "../ui/Verify";
 import { VoiceScreen, voiceSupported } from "../ui/Voice";
@@ -437,21 +436,8 @@ export function Book() {
   }
 
   if (path === "/book/kind") {
-    const pick = (k: "trade" | "help") => { setD({ ...d, kind: k, ...(k !== d.kind ? { skills: [], categoryId: null, priority: undefined } : {}) }); go("/book/start"); };
-    return (
-      <WalkShell n={1} of={steps} title="What do you need?" onBack={() => history.back()} onNext={() => d.kind ? pick(d.kind) : setErr("Select one.")} err={err}>
-        <div className="kd">
-          <button className={d.kind === "trade" ? "on" : ""} onClick={() => pick("trade")}>
-            <span className="kd-ph" style={{ backgroundImage: "url(/tradies/electrical.jpg)" }} />
-            <span className="kd-t"><b>A tradie</b><span>Licensed work. Tradies quote you.</span></span>
-          </button>
-          <button className={d.kind === "help" ? "on" : ""} onClick={() => pick("help")}>
-            <span className="kd-ph" style={{ backgroundImage: `url(${UNS("1779636489740-6077a4198be6", 600)})` }} />
-            <span className="kd-t"><b>A helping hand</b><span>Odd jobs. You set the price.</span></span>
-          </button>
-        </div>
-      </WalkShell>
-    );
+    const pick = (k: "trade" | "help", extra: Partial<Draft> = {}) => { setD({ ...d, kind: k, ...(k !== d.kind ? { skills: [], categoryId: null, priority: undefined } : {}), ...extra }); go("/book/start"); };
+    return <KindStep skills={skillList} onPick={pick} of={steps} />;
   }
   if (path === "/book/start") {
     return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList.filter((k) => !d.kind || (d.kind === "trade" ? k.trade : !k.trade))} suggest={(id) => types.find((t) => t.category_id === id)?.price_cents ?? null} of={steps} />;
@@ -1115,7 +1101,7 @@ const nextLabel2 = () => "Done";
 const after = (def: string) => { let to = def; try { to = sessionStorage.getItem(RET) || def; sessionStorage.removeItem(RET); } catch { /* private mode */ } go(to); };
 
 // The posting steps (what, photo, price, then Check and post with the extras already filled in): a big question, one thing to do, Back and Next side by side. Tapping a choice moves on by itself.
-function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", busy = false, err }: { n: number; of?: number; title: string; children: ReactNode; onBack: () => void; onNext: () => void; next?: string; busy?: boolean; err?: string }) {
+function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", busy = false, err }: { n: number; of?: number; title: string; children: ReactNode; onBack: () => void; onNext?: () => void; next?: string; busy?: boolean; err?: string }) {
   return (
     <div className="app wk">
       <div className="wk-head">
@@ -1125,9 +1111,48 @@ function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", 
       <div className="wk-body">{children}{err && <p className="err" style={{ margin: "12px 0 0" }}>{err}</p>}</div>
       <div className="bottombar wk-bar">
         <button className="btn stone" onClick={onBack}>{Icon.back("currentColor")}Back</button>
-        <button className="btn primary" disabled={busy} onClick={onNext}>{busy ? "One sec…" : next} {Icon.arrow("#fff")}</button>
+        {onNext && <button className="btn primary" disabled={busy} onClick={onNext}>{busy ? "One sec…" : next} {Icon.arrow("#fff")}</button>}
       </div>
     </div>
+  );
+}
+
+// Step 1: what do you need? Type it, or pick a helping hand or a qualified tradie. One tap moves on, there's no Next.
+// Typing shows the kinds of work that match; picking one sets helping hand or tradie and carries the words into the next step.
+function KindStep({ skills, onPick, of }: { skills: { id: number; category_id: number; name: string; trade: boolean }[]; onPick: (k: "trade" | "help", extra?: Partial<Draft>) => void; of: number }) {
+  const [q, setQ] = useState("");
+  const t = q.trim().toLowerCase();
+  const hits = t.length < 2 ? [] : skills.filter((k) => k.name.toLowerCase().includes(t)).slice(0, 6);
+  const withText = (k: "trade" | "help", extra: Partial<Draft> = {}) => onPick(k, { details: q.trim(), ...extra });
+  return (
+    <WalkShell n={1} of={of} title="What do you need?" onBack={() => history.back()}>
+      <label className="kq-search">{Icon.search("var(--ink)")}
+        <input value={q} placeholder="Wash a wall, bake a cake, fix a leak" onChange={(e) => setQ(e.target.value)} aria-label="What do you need?" />
+      </label>
+      {t.length >= 2 ? (
+        <div className="kq-hits">
+          {hits.map((k) => (
+            <button key={k.id} onClick={() => withText(k.trade ? "trade" : "help", { skills: [k.id], categoryId: k.category_id })}>
+              <b>{k.name}</b><span>{k.trade ? "Qualified tradie" : "Helping hand"}</span>
+            </button>
+          ))}
+          <button onClick={() => withText("help")}><b>A helping hand</b><span>You set the price</span></button>
+          <button onClick={() => withText("trade")}><b>A qualified tradie</b><span>Tradies quote you</span></button>
+        </div>
+      ) : (
+        <div className="kq">
+          <button onClick={() => onPick("help")}>
+            <span className="kq-art"><img src="/mascot.png" alt="" className="kq-mascot" /></span>
+            <span className="kq-t"><b>A helping hand</b><span>Anything at all. You set the price</span></span>
+          </button>
+          <span className="kq-or">or</span>
+          <button onClick={() => onPick("trade")}>
+            <span className="kq-art"><img src="/tradies/crew.webp" alt="" className="kq-crew" /></span>
+            <span className="kq-t"><b>A qualified tradie</b><span>Licensed work. Up to 5 tradies quote you</span></span>
+          </button>
+        </div>
+      )}
+    </WalkShell>
   );
 }
 
