@@ -90,7 +90,7 @@ function AddressScreen({ t, onBack, onSaved }: { t: MyTax; onBack: () => void; o
     catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
   };
   return (
-    <Screen title="Home address" onBack={onBack}>
+    <Screen title="Home address" onBack={onBack} why="The law says Mahi Man reports what you earn to the ATO twice a year, with your home address. Nobody else sees it.">
       <div className="screen-body tx">
         <label className="field"><span className="k">Street address</span><input value={street} onChange={(e) => setStreet(e.target.value)} placeholder="Number and street" autoComplete="street-address" /></label>
         <button className="field sel" onClick={() => setPick(true)}><span className="k">Suburb</span>
@@ -107,5 +107,5 @@ function AddressScreen({ t, onBack, onSaved }: { t: MyTax; onBack: () => void; o
 export function TaxNudge({ missing, onOpen }: { missing: string[]; onOpen: () => void }) {
   if (!missing.length) return null;
   const what = missing.includes("home address") ? "your home address" : missing.includes("ABN") ? "your ABN" : missing.includes("bank account") ? "your bank account" : "your details";
-  return <div className="tx-nudge"><span>Add {what} for the ATO</span><button className="btn primary small" onClick={onOpen}>Add</button></div>;
+  return <div className="tx-nudge"><span>Add {what}. The ATO needs it for what you earn.</span><button className="btn primary small" onClick={onOpen}>Add</button></div>;
 }

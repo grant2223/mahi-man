@@ -527,8 +527,8 @@ function ExtraScreen({ jobId, onBack, onDone }: { jobId: string; onBack: () => v
       <div className="screen-body" style={{ padding: 16 }}>
         <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>Job bigger than booked? Ask here. The customer approves it before you do the extra work.</p>
         <div className="stack">
-          <label className="field"><span className="k">Extra amount ($)</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} placeholder="30" /></label>
-          <label className="field"><span className="k">Why</span><textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Second bathroom wasn't in the booking" /></label>
+          <label className="field"><span className="k">Extra amount ($)</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} placeholder="Dollars" /></label>
+          <label className="field"><span className="k">Why</span><textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What was extra" /></label>
         </div>
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
@@ -569,7 +569,8 @@ function ProblemScreen({ jobId, onBack }: { jobId: string; onBack: () => void })
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
           <button className="btn primary" disabled={details.trim().length < 5} onClick={async () => {
             if (!session) return;
-            await sb.from("incidents").insert({ job_id: jobId, reporter_id: session.user.id, kind: "problem", details: details.trim() });
+            const { error } = await sb.from("incidents").insert({ job_id: jobId, reporter_id: session.user.id, kind: "problem", details: details.trim() });
+            if (error) { toast(error.message, "err"); return; }
             toast("Sent. We'll be in touch shortly."); onBack();
           }}>Send</button>
         </div>

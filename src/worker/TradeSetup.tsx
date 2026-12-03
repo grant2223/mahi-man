@@ -108,22 +108,22 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
         <div className="step-body ts-form">
           <div className="sec">
             <h2>Registration</h2>
-            <label className="field"><span className="k">ABN</span><input inputMode="numeric" value={b.abn ?? ""} placeholder="51 824 753 556" onChange={(e) => set({ abn: spaced(e.target.value.slice(0, 14), [2, 5, 8]).slice(0, 14) })} /></label>
+            <label className="field"><span className="k">ABN</span><input inputMode="numeric" value={b.abn ?? ""} placeholder="11 digits" onChange={(e) => set({ abn: spaced(e.target.value.slice(0, 14), [2, 5, 8]).slice(0, 14) })} /></label>
             {abnDigits.length === 11 && !abnOk(abnDigits) && <span className="ts-bad">That ABN isn't right. Check the numbers.</span>}
-            {company && <label className="field"><span className="k">ACN</span><input inputMode="numeric" value={b.acn ?? ""} placeholder="640 157 811" onChange={(e) => set({ acn: spaced(e.target.value, [3, 6]).slice(0, 11) })} /></label>}
+            {company && <label className="field"><span className="k">ACN</span><input inputMode="numeric" value={b.acn ?? ""} placeholder="9 digits" onChange={(e) => set({ acn: spaced(e.target.value, [3, 6]).slice(0, 11) })} /></label>}
             <button className="field sel" onClick={() => setPick("gst")}><span className="k">Registered for GST</span><span className={b.gst == null ? "v ph" : "v"}>{b.gst == null ? "Select" : b.gst ? "Yes" : "No"}</span></button>
           </div>
           <div className="sec">
             <h2>Business</h2>
-            <label className="field"><span className="k">{company ? "Trading name" : "Business or trading name"}</span><input value={b.name ?? ""} placeholder="Taylor Landscaping" onChange={(e) => set({ name: e.target.value })} /></label>
-            <label className="field"><span className="k">Year started <span className="ts-opt">optional</span></span><input inputMode="numeric" value={b.established ?? ""} placeholder="2014" onChange={(e) => set({ established: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></label>
+            <label className="field"><span className="k">{company ? "Trading name" : "Business or trading name"}</span><input value={b.name ?? ""} placeholder="Name customers see" onChange={(e) => set({ name: e.target.value })} /></label>
+            <label className="field"><span className="k">Year started <span className="ts-opt">optional</span></span><input inputMode="numeric" value={b.established ?? ""} placeholder="Year" onChange={(e) => set({ established: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></label>
             <label className="field"><span className="k">Business address</span><input autoComplete="street-address" value={b.address ?? ""} placeholder="Street, suburb, state, postcode" onChange={(e) => set({ address: e.target.value })} /></label>
             <div className="ts-phone">
               <button className="field sel" onClick={() => setPick("dial")}><span className="k">Code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
-              <label className="field"><span className="k">Business phone</span><input inputMode="tel" autoComplete="tel-national" value={b.phone ?? ""} placeholder="412 345 678" onChange={(e) => set({ phone: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
+              <label className="field"><span className="k">Business phone</span><input inputMode="tel" autoComplete="tel-national" value={b.phone ?? ""} placeholder="Mobile or landline" onChange={(e) => set({ phone: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
             </div>
-            <label className="field"><span className="k">Business email</span><input inputMode="email" autoComplete="email" value={b.email ?? ""} placeholder="you@business.com.au" onChange={(e) => set({ email: e.target.value.trim() })} /></label>
-            <label className="field"><span className="k">Website <span className="ts-opt">optional</span></span><input inputMode="url" value={b.website ?? ""} placeholder="yourbusiness.com.au" onChange={(e) => set({ website: e.target.value.trim() })} /></label>
+            <label className="field"><span className="k">Business email</span><input inputMode="email" autoComplete="email" value={b.email ?? ""} placeholder="Email for customers" onChange={(e) => set({ email: e.target.value.trim() })} /></label>
+            <label className="field"><span className="k">Website <span className="ts-opt">optional</span></span><input inputMode="url" value={b.website ?? ""} placeholder="Your website" onChange={(e) => set({ website: e.target.value.trim() })} /></label>
           </div>
         </div>
         {bar("Next", ok, save)}
@@ -208,7 +208,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     const allOk = list.every((id) => latest.has(id) && latest.get(id).status !== "rejected");
     return (
       <div className="screen" style={{ background: "var(--card)" }}>
-        <StepHero title="Licences and certificates" onBack={back} />
+        <StepHero title="Licences and certificates" sub="Licensed jobs only go to tradies with the right licence. Customers just see Verified." onBack={back} />
         <div className="step-body">
           <button className="field sel" onClick={() => setPick("doc")}><span className="v">{list.length > 1 ? "Add another" : "Select what you have"}</span></button>
           {list.map((id) => {

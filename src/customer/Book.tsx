@@ -1068,11 +1068,6 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
         ) : null}
 
         {feedOffer && <FeedOfferCard o={feedOffer} side="help" style={{ margin: "0 -16px", width: "calc(100% + 32px)", borderTop: "1px solid var(--line)" }} />}
-        {!signedIn && <div className="legal-btns at-foot" style={{ margin: "18px 0 calc(var(--safe-bottom) + 18px)" }}>
-          <button className="btn stone small" onClick={() => go("/privacy")}>Privacy</button>
-          <button className="btn stone small" onClick={() => go("/terms")}>Terms</button>
-          <button className="btn stone small" onClick={() => go("/support")}>{Icon.help("currentColor", 18)}Help</button>
-        </div>}
       </div>
       <TabBar on="help" />
       {openRepeat && <RepeatScreen r={openRepeat} pic={openRepeat.photo ? repPics[openRepeat.photo] : undefined} onClose={() => setOpenRepeat(null)} onSaved={() => { setOpenRepeat(null); loadRepeats(); }} />}
@@ -1654,7 +1649,7 @@ function WhereStep({ d, setD, suburbs, suburb, past, bar, trade }: {
         <div className="sec">
           <h2>Where</h2>
           <label className="field"><span className="k">Street address</span>
-            <input value={d.address} onChange={(e) => { setD({ ...d, address: e.target.value }); setErr(""); }} placeholder="22 Boland Street" autoComplete="street-address" /></label>
+            <input value={d.address} onChange={(e) => { setD({ ...d, address: e.target.value }); setErr(""); }} placeholder="Number and street" autoComplete="street-address" /></label>
           <button className="field sel" onClick={() => setPick("suburb")}>
             <span className="stack" style={{ gap: 2 }}><span className="k">Suburb</span><span className={suburb ? "v" : "v ph"}>{suburb?.name ?? "Select your suburb"}</span></span>
           </button>

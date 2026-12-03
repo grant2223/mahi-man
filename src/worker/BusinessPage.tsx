@@ -130,7 +130,7 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
 
         <section className="bp-sec">
           <div className="bp-h"><h2>About your business</h2><span className="bp-k">{about.length}/140</span></div>
-          <textarea className="bp-about" value={about} maxLength={140} rows={3} placeholder="Family-run landscapers in Cairns for 12 years. Turf, retaining walls and garden makeovers."
+          <textarea className="bp-about" value={about} maxLength={140} rows={3} placeholder="What you do, and how long you have done it"
             onChange={(e) => setAbout(e.target.value)} />
           {said(d?.about ?? null)}
           {about.trim() !== (d?.about?.text ?? "") && <div className="bp-btns one"><button className="btn primary" disabled={busy === "about" || !about.trim()} onClick={saveAbout}>{Icon.tick("#fff", 20)}Save</button></div>}

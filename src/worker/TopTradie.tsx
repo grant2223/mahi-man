@@ -87,10 +87,10 @@ function GoogleEdit({ s, onBack, onSaved }: { s: TopStatus; onBack: () => void; 
   return (
     <Screen title="Google reviews" onBack={onBack}>
       <div className="screen-body tt-form">
-        <label className="field"><span className="k">Google Business profile link</span><input value={link} placeholder="https://g.page/your-business" onChange={(e) => { setLink(e.target.value); setErr(""); }} /></label>
+        <label className="field"><span className="k">Google Business profile link</span><input value={link} placeholder="Paste the link" onChange={(e) => { setLink(e.target.value); setErr(""); }} /></label>
         <div className="tt-two">
-          <label className="field"><span className="k">Rating</span><input inputMode="decimal" value={rating} placeholder="4.9" onChange={(e) => { setRating(e.target.value.replace(/[^0-9.]/g, "").slice(0, 3)); setErr(""); }} /></label>
-          <label className="field"><span className="k">Reviews</span><input inputMode="numeric" value={reviews} placeholder="36" onChange={(e) => { setReviews(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)); setErr(""); }} /></label>
+          <label className="field"><span className="k">Rating</span><input inputMode="decimal" value={rating} placeholder="Out of 5" onChange={(e) => { setRating(e.target.value.replace(/[^0-9.]/g, "").slice(0, 3)); setErr(""); }} /></label>
+          <label className="field"><span className="k">Reviews</span><input inputMode="numeric" value={reviews} placeholder="How many" onChange={(e) => { setReviews(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)); setErr(""); }} /></label>
         </div>
         {err && <p className="err">{err}</p>}
       </div>

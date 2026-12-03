@@ -4,7 +4,7 @@ import { GENDERS, showPhone } from "../lib/people";
 import { Capacitor } from "@capacitor/core";
 import { Reliability } from "../worker/Reliability";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, avatarUrl, mediaUrls, rpc, sb, type PersonCard } from "../lib/supabase";
+import { api, avatarUrl, mediaUrls, rpc, sb, type PersonCard, confirmWrite } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { money, shrinkImage } from "../lib/format";
@@ -277,10 +277,9 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
       const path = `${session.user.id}/face-${Date.now()}.jpg`;
       const up = await sb.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg" });
       if (up.error) throw up.error;
-      const { error } = await sb.from("profiles").update({ photo_path: path }).eq("id", session.user.id);
-      if (error) throw error;
+      await confirmWrite(sb.from("profiles").update({ photo_path: path }).eq("id", session.user.id).select("id"));
       await reload(); toast("Photo saved");
-    } catch (e) { toast(e instanceof Error ? e.message : "Couldn't save the photo"); }
+    } catch (e) { toast(e instanceof Error ? e.message : "Couldn't save the photo", "err"); }
   };
   const save = async () => {
     setBusy(true);
@@ -334,8 +333,8 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
             {blocked && blocked.length > 0 ? blocked.map((b) => (
               <div key={b.id} className="ax-row"><span className="ax-one">{b.name}</span>
                 <button className="ax-link" onClick={async () => {
-                  const { error } = await sb.from("blocks").delete().eq("blocker_id", session.user.id).eq("blocked_id", b.id);
-                  if (error) { toast(error.message, "err"); return; }
+                  try { await confirmWrite(sb.from("blocks").delete().eq("blocker_id", session.user.id).eq("blocked_id", b.id).select("blocked_id")); }
+                  catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); return; }
                   setBlocked((x) => (x ?? []).filter((y) => y.id !== b.id)); toast("Unblocked");
                 }}>Unblock</button></div>
             )) : <p className="ax-empty">You haven't blocked anyone.</p>}

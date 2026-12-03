@@ -1,6 +1,7 @@
+import { go } from "../lib/router";
 import { useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { sb } from "../lib/supabase";
+import { sb, confirmWrite } from "../lib/supabase";
 import { Icon, Screen } from "./kit";
 import { ProfileForm, profileComplete } from "./Profile";
 import type { Profile } from "../lib/supabase";
@@ -24,7 +25,7 @@ async function nameIfBlank(first: string, last: string) {
   const { data: u } = await sb.auth.getUser();
   if (!u.user || !first.trim() || !last.trim()) return;
   const { data: p } = await sb.from("profiles").select("first_name,last_name").eq("id", u.user.id).single();
-  if (!p?.first_name?.trim() || !p?.last_name?.trim()) await sb.from("profiles").update({ first_name: first.trim(), last_name: last.trim() }).eq("id", u.user.id);
+  if (!p?.first_name?.trim() || !p?.last_name?.trim()) await confirmWrite(sb.from("profiles").update({ first_name: first.trim(), last_name: last.trim() }).eq("id", u.user.id).select("id"));
 }
 
 // Signed in: carry on if the profile is complete, otherwise fill it in first.
@@ -93,7 +94,8 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
   const back = step === "start" ? onBack : step === "name" ? onBack : () => { setStep("start"); setErr(""); setNote(""); };
 
   return (
-    <Screen title={step === "code" ? "Enter the code" : step === "name" ? "Your profile" : title} onBack={back}>
+    <Screen title={step === "code" ? "Enter the code" : step === "name" ? "Your profile" : title} onBack={back}
+      right={<button className="of-i" onClick={() => go("/support")} aria-label="Help">{Icon.help("#fff", 22)}</button>}>
       <div className="screen-body" style={{ padding: "20px 16px" }}>
         {step === "start" && <>
           <p className="t17 light" style={{ margin: need ? "0 0 12px" : "0 0 20px", lineHeight: 1.4 }}>{reason}</p>
@@ -113,7 +115,9 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
           <button className="btn primary block" style={{ marginTop: 14 }} disabled={busy || !email.trim()} onClick={sendCode}>
             {busy ? "One sec…" : "Email me a code"}
           </button>
-          <p className="t14 muted" style={{ margin: "14px 0 0", lineHeight: 1.4 }}>New here? This makes your account.</p>
+          <p className="t14 muted" style={{ margin: "14px 0 0", lineHeight: 1.5 }}>New here? This makes your account. By continuing you agree to the{" "}
+            <a className="au-legal" href="/terms" onClick={(e) => { e.preventDefault(); go("/terms"); }}>Terms</a> and{" "}
+            <a className="au-legal" href="/privacy" onClick={(e) => { e.preventDefault(); go("/privacy"); }}>Privacy policy</a>.</p>
         </>}
 
         {step === "code" && <>
