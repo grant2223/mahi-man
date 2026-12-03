@@ -1068,7 +1068,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
         ) : null}
 
         {feedOffer && <FeedOfferCard o={feedOffer} side="help" style={{ margin: "0 -16px", width: "calc(100% + 32px)", borderTop: "1px solid var(--line)" }} />}
-        {!signedIn && <div className="legal-btns" style={{ margin: "18px 0 calc(var(--safe-bottom) + 18px)" }}>
+        {!signedIn && <div className="legal-btns at-foot" style={{ margin: "18px 0 calc(var(--safe-bottom) + 18px)" }}>
           <button className="btn stone small" onClick={() => go("/privacy")}>Privacy</button>
           <button className="btn stone small" onClick={() => go("/terms")}>Terms</button>
           <button className="btn stone small" onClick={() => go("/support")}>{Icon.help("currentColor", 18)}Help</button>

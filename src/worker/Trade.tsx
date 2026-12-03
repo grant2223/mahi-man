@@ -81,7 +81,7 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
     [`On a ${dollars(example)} job`, cents2(winFee(example, p)), "$0"],
   ];
   const join = async (plan: "standard" | "premium") => {
-    if (joining && !trade.trades.length) { toast("Select your trades first"); document.querySelector(".tr")?.scrollIntoView({ behavior: "smooth" }); return; }
+    if (joining && !trade.trades.length) { toast("Select your trades first", "err"); document.querySelector(".tr")?.scrollIntoView({ behavior: "smooth" }); return; }
     setBusy(true);
     try {
       if (joining) await rpc("trade_join", { p_plan: plan, p_billing: year ? "year" : "month", p_business: null });

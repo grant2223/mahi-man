@@ -111,7 +111,7 @@ export function HistoryPage() {
       <ActionBar><button className="btn stone" style={{ flex: 1 }} disabled={!rows || saving} onClick={async () => {
           setSaving(true);
           try { await saveDocument({ doc: "statement", kind, period, label: `${KINDS.find((k) => k.id === kind)?.label}, ${PERIODS.find((k) => k.id === period)?.label.toLowerCase()}`, period_label: PERIODS.find((k) => k.id === period)?.label }); }
-          catch { toast("Couldn't save the statement"); } finally { setSaving(false); }
+          catch { toast("Couldn't save the statement", "err"); } finally { setSaving(false); }
         }}>{saving ? "Making your statement…" : "Download statement"}</button></ActionBar>
       {pick === "kind" && <SearchPicker title="Show" options={KINDS} value={[kind]} onClose={() => setPick(null)} onChange={(v) => setKind(String(v[0]))} />}
       {pick === "period" && <SearchPicker title="Period" options={PERIODS} value={[period]} onClose={() => setPick(null)} onChange={(v) => setPeriod(String(v[0]))} />}
@@ -145,7 +145,7 @@ export function ReceiptPage({ kind, id }: { kind: string; id: string }) {
           {r.ref && <div className="ph-rc-row"><span>Reference</span><span>{r.ref}</span></div>}
         </div>
         <div style={{ flex: 1 }} />
-        <ActionBar><button className="btn stone" style={{ flex: 1 }} disabled={saving} onClick={async () => { setSaving(true); try { await saveDocument({ doc: "receipt", kind, id }); } catch { toast("Couldn't save the PDF"); } finally { setSaving(false); } }}>{saving ? "Making your PDF…" : "Save PDF"}</button></ActionBar>
+        <ActionBar><button className="btn stone" style={{ flex: 1 }} disabled={saving} onClick={async () => { setSaving(true); try { await saveDocument({ doc: "receipt", kind, id }); } catch { toast("Couldn't save the PDF", "err"); } finally { setSaving(false); } }}>{saving ? "Making your PDF…" : "Save PDF"}</button></ActionBar>
       </>}
     </div>
   );

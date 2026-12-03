@@ -310,7 +310,7 @@ export function InvoicePage({ id }: { id: number }) {
       </div>
       <div style={{ flex: 1 }} />
       <ActionBar>
-        <button className="btn stone" style={{ flex: 1 }} onClick={() => savePdf(inv).catch(() => toast("Couldn't save the PDF"))}>Save PDF</button>
+        <button className="btn stone" style={{ flex: 1 }} onClick={() => savePdf(inv).catch(() => toast("Couldn't save the PDF", "err"))}>Save PDF</button>
         {(st === "due" || st === "late") && (
           <button className="btn primary" style={{ flex: 1 }} onClick={() => setShowInv(false)}>Pay</button>
         )}
@@ -356,7 +356,7 @@ export function BankPay({ title, sub, amount, pay, reference, note, onConfirm, o
   const [pickSrc, setPickSrc] = useState(false);
   const addProof = async (f: File | undefined) => {
     if (!f) return;
-    if (f.size > 10 * 1024 * 1024) { toast("That file is too big. Use a screenshot."); return; }
+    if (f.size > 10 * 1024 * 1024) { toast("That file is too big. Use a screenshot.", "err"); return; }
     setUploading(true);
     try {
       const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
@@ -366,7 +366,7 @@ export function BankPay({ title, sub, amount, pay, reference, note, onConfirm, o
       const { error } = await sb.storage.from("receipts").upload(path, body, { contentType: isPdf ? "application/pdf" : "image/jpeg" });
       if (error) throw error;
       setProof({ path, name: f.name, preview: isPdf ? null : URL.createObjectURL(body) });
-    } catch { toast("Couldn't add the receipt. Try again."); } finally { setUploading(false); }
+    } catch { toast("Couldn't add the receipt. Try again.", "err"); } finally { setUploading(false); }
   };
   const copy = (v: string) => { navigator.clipboard?.writeText(v).then(() => toast("Copied")).catch(() => {}); };
   const rows: [string, string | undefined][] = [["Account name", pay.account_name || pay.legal_name], ["BSB", fmtBsb(pay.bsb)], ["Account number", pay.account], ["Reference", reference]];

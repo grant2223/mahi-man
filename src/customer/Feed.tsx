@@ -127,7 +127,7 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
             </div>
           </div>
         )}
-        {!session && <div className="legal-btns" style={{ margin: "18px 20px calc(var(--safe-bottom) + 24px)" }}>
+        {!session && <div className="legal-btns at-foot" style={{ margin: "18px 20px calc(var(--safe-bottom) + 24px)" }}>
           <button className="btn stone small" onClick={() => go("/privacy")}>Privacy</button>
           <button className="btn stone small" onClick={() => go("/terms")}>Terms</button>
           <button className="btn stone small" onClick={() => go("/support")}>{Icon.help("currentColor", 18)}Help</button>

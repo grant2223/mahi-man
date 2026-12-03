@@ -218,10 +218,11 @@ export function SearchPicker(props: {
 type ToastKind = "ok" | "err";
 const ToastCtx = createContext<(msg: string, kind?: ToastKind) => void>(() => {});
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [t, setT] = useState<{ msg: string; kind: ToastKind } | null>(null);
+  const [t, setT] = useState<{ msg: string; kind: ToastKind; id: number } | null>(null);
   const show = useCallback((msg: string, kind: ToastKind = "ok") => {
-    setT({ msg, kind });
-    window.setTimeout(() => setT((cur) => (cur?.msg === msg ? null : cur)), kind === "err" ? 5000 : 3200);
+    const id = Date.now() + Math.random();
+    setT({ msg, kind, id });
+    window.setTimeout(() => setT((cur) => (cur?.id === id ? null : cur)), kind === "err" ? 5000 : 4500);
   }, []);
   return (
     <ToastCtx.Provider value={show}>

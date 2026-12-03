@@ -76,15 +76,15 @@ function AddressScreen({ t, onBack, onSaved }: { t: MyTax; onBack: () => void; o
   const toast = useToast();
   const [street, setStreet] = useState(t.street ?? "");
   const [suburb, setSuburb] = useState<{ id: number; name: string } | null>(t.suburb_id ? { id: t.suburb_id, name: t.suburb ?? "" } : null);
-  const [postcode, setPostcode] = useState(t.postcode ?? "");
-  const [list, setList] = useState<{ id: number; name: string }[]>([]);
+  const [list, setList] = useState<{ id: number; name: string; postcode: string | null }[]>([]);
   const [pick, setPick] = useState(false);
   const [busy, setBusy] = useState(false);
-  useEffect(() => { if (t.area_id) areaSuburbs<{ id: number; name: string }>(t.area_id, "id,name").then(setList).catch(() => {}); }, [t.area_id]);
+  useEffect(() => { if (t.area_id) areaSuburbs<{ id: number; name: string; postcode: string | null }>(t.area_id, "id,name,postcode").then(setList).catch(() => {}); }, [t.area_id]);
   const save = async () => {
-    if (street.trim().length < 3) return toast("Add your street address");
-    if (!suburb) return toast("Select your suburb");
-    if (!/^\d{4}$/.test(postcode)) return toast("Add your 4-digit postcode");
+    if (street.trim().length < 3) return toast("Add your street address", "err");
+    if (!suburb) return toast("Select your suburb", "err");
+    // The postcode comes with the suburb, so nobody types it.
+    const postcode = list.find((x) => x.id === suburb.id)?.postcode ?? t.postcode ?? "";
     setBusy(true);
     try { await rpc("save_tax", { p_street: street, p_suburb: suburb.id, p_postcode: postcode, p_abn: t.abn ?? "" }); toast("Saved"); onSaved(); }
     catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
@@ -92,11 +92,9 @@ function AddressScreen({ t, onBack, onSaved }: { t: MyTax; onBack: () => void; o
   return (
     <Screen title="Home address" onBack={onBack}>
       <div className="screen-body tx">
-        <label className="field"><span className="k">Street address</span><input value={street} onChange={(e) => setStreet(e.target.value)} placeholder="22 Boland Street" autoComplete="street-address" /></label>
-        <div className="tx-two">
-          <button className="field sel" onClick={() => setPick(true)}><span className="k">Suburb</span><span className={`v${suburb ? "" : " ph"}`}>{suburb?.name || "Select"}</span></button>
-          <label className="field"><span className="k">Postcode</span><input value={postcode} inputMode="numeric" maxLength={4} placeholder="4870" autoComplete="postal-code" onChange={(e) => setPostcode(e.target.value.replace(/\D/g, ""))} /></label>
-        </div>
+        <label className="field"><span className="k">Street address</span><input value={street} onChange={(e) => setStreet(e.target.value)} placeholder="Number and street" autoComplete="street-address" /></label>
+        <button className="field sel" onClick={() => setPick(true)}><span className="k">Suburb</span>
+          <span className={`v${suburb ? "" : " ph"}`}>{suburb ? `${suburb.name}${(list.find((x) => x.id === suburb.id)?.postcode ?? t.postcode) ? ` ${list.find((x) => x.id === suburb.id)?.postcode ?? t.postcode}` : ""}` : "Select"}</span></button>
       </div>
       <div className="mn-foot ps-btns one"><button className="btn primary" disabled={busy} onClick={save}>{Icon.tick("currentColor", 20)}Save</button></div>
       {pick && <SearchPicker title="Suburb" placeholder="Search suburbs" options={list.map((s) => ({ id: s.id, label: s.name }))} value={suburb ? [suburb.id] : []}
@@ -109,5 +107,5 @@ function AddressScreen({ t, onBack, onSaved }: { t: MyTax; onBack: () => void; o
 export function TaxNudge({ missing, onOpen }: { missing: string[]; onOpen: () => void }) {
   if (!missing.length) return null;
   const what = missing.includes("home address") ? "your home address" : missing.includes("ABN") ? "your ABN" : missing.includes("bank account") ? "your bank account" : "your details";
-  return <div className="tx-nudge"><span>Add {what} for tax</span><button className="btn primary small" onClick={onOpen}>Add</button></div>;
+  return <div className="tx-nudge"><span>Add {what} for the ATO</span><button className="btn primary small" onClick={onOpen}>Add</button></div>;
 }
