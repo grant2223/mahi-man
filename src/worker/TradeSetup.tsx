@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { avatarUrl, rpc } from "../lib/supabase";
+import { avatarUrl, rpc, sb } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { DIAL_CODES, flag } from "../lib/people";
 import { Icon, SearchPicker, StepHero, useToast } from "../ui/kit";
@@ -11,6 +11,7 @@ import { AddCredential, latestCreds, lc, useCatalog, useMine } from "./Skills";
    Their ID is already checked at sign-up, so it isn't asked again. Everything is saved before they can quote. */
 
 type Kind = "sole" | "company";
+interface Area { id: number; name: string; postcode: string | null }
 interface Business { kind: Kind | null; abn: string | null; acn: string | null; gst: boolean | null; name: string | null; address: string | null; dial: string | null; phone: string | null; email: string | null; website: string | null; established: string | null }
 const INSURANCE = "Public liability insurance";
 const spaced = (d: string, at: number[]) => { const x = d.replace(/\D/g, ""); let o = ""; [...x].forEach((c, i) => { if (at.includes(i)) o += " "; o += c; }); return o; };
@@ -35,6 +36,16 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
   const [add, setAdd] = useState<number | null>(null);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  // Types of work under each service (metal roofs, tile roofs, gutters...). They tick what they do; only those jobs reach them.
+  const [workTypes, setWorkTypes] = useState<{ id: number; skill_id: number; name: string; sort: number }[]>([]);
+  const [myTypes, setMyTypes] = useState<number[] | null>(null);
+  useEffect(() => {
+    sb.from("skill_types").select("id,skill_id,name,sort").eq("active", true).order("sort").then(({ data }) => setWorkTypes((data ?? []) as { id: number; skill_id: number; name: string; sort: number }[]));
+    rpc<number[]>("my_skill_types").then((x) => setMyTypes(x ?? [])).catch(() => setMyTypes([]));
+  }, []);
+  // Where they work: their radius, plus suburbs or whole postcodes added on top (the Tablelands, Kuranda...).
+  const [areas, setAreas] = useState<{ radius_km: number; base: { name: string; postcode: string | null } | null; extra: Area[] } | null>(null);
+  useEffect(() => { rpc<{ radius_km: number; base: { name: string; postcode: string | null } | null; extra: Area[] }>("my_areas").then(setAreas).catch(() => {}); }, []);
 
   // What they've saved before, so editing starts from it.
   useEffect(() => {
@@ -55,7 +66,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
   }, [mine, cat]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (x: Partial<Business>) => { setErr(""); setB({ ...b, ...x }); };
-  const back = () => { setErr(""); if (step > 1) setStep(step - 1); else onBack(); };
+  const back = () => { setErr(""); if (step === 4) setStep(6); else if (step > 1 && step < 6) setStep(step - 1); else onBack(); };
   const bar = (label: string, ok: boolean, go: () => void) => (
     <div className="bottombar" style={{ justifyContent: "flex-end" }}>
       {err && <span className="err ts-err">{err}</span>}
@@ -126,26 +137,51 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
 
   if (step === 3) {
     const sel = trades ?? [];
+    const picked = myTypes ?? [];
     const shown = tradeSkills.filter((k) => k.name.toLowerCase().includes(q.trim().toLowerCase()));
+    const typesOf = (id: number) => workTypes.filter((t) => t.skill_id === id);
     const save = async () => {
+      const missing = tradeSkills.find((k) => sel.includes(k.id) && typesOf(k.id).length && !typesOf(k.id).some((t) => picked.includes(t.id)));
+      if (missing) { setErr(`Tick what you do in ${missing.name.toLowerCase()}`); return; }
       setBusy(true); setErr("");
-      try { await rpc("trade_set_trades", { p_skills: sel }); await load(); setStep(4); }
+      try {
+        await rpc("trade_set_trades", { p_skills: sel });
+        for (const k of tradeSkills.filter((x) => typesOf(x.id).length)) {
+          await rpc("save_skill_types", { p_skill: k.id, p_types: sel.includes(k.id) ? typesOf(k.id).filter((t) => picked.includes(t.id)).map((t) => t.id) : [] });
+        }
+        await load(); setStep(6);
+      }
       catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
       setBusy(false);
     };
     return (
       <div className="screen" style={{ background: "var(--card)" }}>
-        <StepHero title="Your services" sub="Select every service you offer. You only get jobs for these." onBack={back} />
+        <StepHero title="Your services" sub="Select every service you offer, then tick the jobs you do. You only get those jobs." onBack={back} />
         <div className="ts-search"><label className="search">{Icon.search("var(--muted)")}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search services" /></label></div>
         <div className="screen-body" style={{ background: "var(--card)" }}>
           {shown.map((k) => {
             const on = sel.includes(k.id);
             const needs = k.credential_type_id ? cat?.creds.find((c) => c.id === k.credential_type_id)?.name : null;
+            const kinds = typesOf(k.id);
             return (
-              <button key={k.id} className="opt" onClick={() => setTrades(on ? sel.filter((x) => x !== k.id) : [...sel, k.id])}>
-                <span className="stack" style={{ gap: 2 }}><b>{k.name}</b>{needs && <span className="small muted light">Needs your {lc(needs)}</span>}</span>
-                <span className="on" style={{ width: 22, display: "flex" }}>{on && Icon.tick("var(--emerald)")}</span>
-              </button>
+              <div key={k.id}>
+                <button className="opt" onClick={() => setTrades(on ? sel.filter((x) => x !== k.id) : [...sel, k.id])}>
+                  <span className="stack" style={{ gap: 2 }}><b>{k.name}</b>{needs && <span className="small muted light">Needs your {lc(needs)}</span>}</span>
+                  <span className="on" style={{ width: 22, display: "flex" }}>{on && Icon.tick("var(--emerald)")}</span>
+                </button>
+                {on && kinds.length > 0 && (
+                  <div className="ts-kinds">
+                    {kinds.map((t) => {
+                      const tick = picked.includes(t.id);
+                      return (
+                        <button key={t.id} className={tick ? "on" : ""} onClick={() => { setErr(""); setMyTypes(tick ? picked.filter((x) => x !== t.id) : [...picked, t.id]); }}>
+                          <i>{tick && Icon.tick("#fff", 14)}</i>{t.name}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             );
           })}
         </div>
@@ -156,6 +192,11 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
       </div>
     );
   }
+
+  // Where they work: everything within their radius, plus suburbs or whole postcodes they add.
+  if (step === 6) return (
+    <AreasStep areas={areas} onBack={() => setStep(3)} onSaved={(extra) => { setAreas(areas ? { ...areas, extra } : areas); setStep(4); }} />
+  );
 
   if (step === 4) {
     const list = have ?? [];
@@ -228,6 +269,66 @@ export function TradieAsk({ onYes, onNo }: { onYes: () => void; onNo: () => void
           <button className="btn ta-no" onClick={onNo}>No I am not</button>
         </div>
       </section>
+    </div>
+  );
+}
+
+// Where a business works: their radius from their base, and suburbs or whole postcodes added on top.
+// Type a suburb or a postcode; a postcode adds every suburb in it.
+export function AreasStep({ areas, onBack, onSaved, title = "Where you work" }: {
+  areas: { radius_km: number; base: { name: string; postcode: string | null } | null; extra: Area[] } | null;
+  onBack: () => void; onSaved: (extra: Area[]) => void; title?: string;
+}) {
+  const [extra, setExtra] = useState<Area[]>(areas?.extra ?? []);
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<(Area & { state: string; km: number | null })[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  useEffect(() => { setExtra(areas?.extra ?? []); }, [areas]);
+  useEffect(() => {
+    const t = q.trim();
+    if (t.length < 2) { setHits([]); return; }
+    const h = setTimeout(() => rpc<(Area & { state: string; km: number | null })[]>("area_find", { p_q: t }).then((x) => setHits(x ?? [])).catch(() => setHits([])), 200);
+    return () => clearTimeout(h);
+  }, [q]);
+  const has = (id: number) => extra.some((a) => a.id === id);
+  const add = (list: Area[]) => { setErr(""); setExtra([...extra, ...list.filter((a) => !has(a.id))]); setQ(""); };
+  const pc = /^\d{4}$/.test(q.trim()) ? hits.filter((h) => h.postcode === q.trim()) : [];
+  const byPostcode = extra.reduce<Record<string, Area[]>>((m, a) => { const k = a.postcode ?? "Other"; (m[k] = m[k] ?? []).push(a); return m; }, {});
+  const save = async () => {
+    setBusy(true); setErr("");
+    try { await rpc("save_extra_areas", { p_suburbs: extra.map((a) => a.id) }); onSaved(extra); }
+    catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    setBusy(false);
+  };
+  return (
+    <div className="screen" style={{ background: "var(--card)" }}>
+      <StepHero title={title} sub={areas?.base ? `Everything within ${areas.radius_km} km of ${areas.base.name}, plus what you add` : "Add the suburbs or postcodes you cover"} onBack={onBack} />
+      <div className="ts-search"><label className="search">{Icon.search("var(--muted)")}<input value={q} inputMode="search" onChange={(e) => setQ(e.target.value)} placeholder="Suburb or postcode" /></label></div>
+      <div className="screen-body" style={{ background: "var(--card)" }}>
+        {pc.length > 0 && (
+          <button className="opt" onClick={() => add(pc)}>
+            <span className="stack" style={{ gap: 2 }}><b>All of {q.trim()}</b><span className="small muted light">{pc.map((h) => h.name).join(", ")}</span></span>
+            {Icon.plus("var(--emerald)")}
+          </button>
+        )}
+        {hits.filter((h) => !pc.includes(h)).map((h) => (
+          <button key={h.id} className="opt" onClick={() => add([h])} disabled={has(h.id)}>
+            <span className="stack" style={{ gap: 2 }}><b>{h.name} {h.postcode}</b><span className="small muted light">{h.state}{h.km != null ? `, ${h.km} km away` : ""}</span></span>
+            {has(h.id) ? Icon.tick("var(--emerald)") : Icon.plus("var(--emerald)")}
+          </button>
+        ))}
+        {!q.trim() && (extra.length ? Object.entries(byPostcode).map(([code, list]) => (
+          <div key={code} className="ar-pc">
+            <b>{code}</b>
+            <div>{list.map((a) => <button key={a.id} onClick={() => setExtra(extra.filter((x) => x.id !== a.id))}>{a.name}{Icon.x("currentColor")}</button>)}</div>
+          </div>
+        )) : <p className="ar-none">No extra areas yet. Type a suburb or a postcode above.</p>)}
+      </div>
+      <div className="bottombar">
+        <span className="small muted">{err ? <span className="err">{err}</span> : extra.length ? `${extra.length} extra suburbs` : ""}</span>
+        <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"} {!busy && Icon.arrow("#fff")}</button>
+      </div>
     </div>
   );
 }

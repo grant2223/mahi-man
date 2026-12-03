@@ -194,7 +194,8 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                   <span className="t">
                     <span className="row between" style={{ alignItems: "baseline", gap: 8 }}>
                       <button className="name-link" onClick={() => setProfile(o.worker_id)}>{o.business_name ?? o.full_name}{Icon.chevron("var(--muted)")}</button>
-                      <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.8 }}>{money(o.price_cents ?? 0)}</span>
+                      {o.price_cents != null ? <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.8 }}>{money(o.price_cents)}</span>
+                        : <span className="t15 w5" style={{ color: "var(--emerald)" }}>Price coming</span>}
                     </span>
                     {o.top_worker && <TopBadge cat={o.top_worker} trade />}
                     <span className="row" style={{ gap: "2px 12px", flexWrap: "wrap" }}>
@@ -208,7 +209,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                 </div>
                 <div className="row" style={{ gap: 10 }}>
                   <button className="btn stone" style={{ flex: 1 }} onClick={() => setChat(o)} disabled={!!busy}>{Icon.msg("var(--ink)")} Message</button>
-                  <button className="btn primary" style={{ flex: 1 }} onClick={() => choose(o)} disabled={!!busy}>{busy === o.worker_id ? "Booking…" : "Select"}</button>
+                  <button className="btn primary" style={{ flex: 1 }} onClick={() => choose(o)} disabled={!!busy || o.price_cents == null}>{busy === o.worker_id ? "Booking…" : "Select"}</button>
                 </div>
               </div>
             );
@@ -226,7 +227,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         {pickSort && <SearchPicker title="Sort by" placeholder="Search" value={[sortBy]} options={SORTS.map((x) => ({ id: x.id, label: x.label }))} onClose={() => setPickSort(false)}
           onChange={(v) => { setSortBy(v[0] as SortKey); setPickSort(false); }} />}
         {chat && me && <ChatScreen jobId={jobId} me={me.id} workerId={chat.worker_id} otherName={chat.business_name ?? chat.full_name} otherPhoto={chat.photo_path}
-          sub={`${money(chat.price_cents ?? 0)}, ${title}`} onBack={() => setChat(null)} />}
+          sub={chat.price_cents != null ? `${money(chat.price_cents)}, ${title}` : title} onBack={() => setChat(null)} />}
       </div>
     );
   }

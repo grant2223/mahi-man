@@ -16,6 +16,7 @@ import { MyJobs } from "./customer/MyJobs";
 import { Work } from "./worker/Work";
 import { Admin } from "./admin/Admin";
 import { Settings } from "./ui/Settings";
+import { Console } from "./business/Console";
 import { VerifyPage } from "./ui/Verify";
 import { PayoutsDone, Privacy, Support, Terms } from "./ui/Legal";
 import { AddCodePage, ClaimPage, GiftPage, GiveHelpPage } from "./ui/Gifts";
@@ -52,6 +53,8 @@ function Routes() {
   if (path === "/reset") return <div className="app"><ResetPassword onDone={() => go("/", true)} /></div>;
   // Admin lives on its own address (admin.mahiman.app) and opens for anyone with the admin role. /admin keeps working on the main site until that address is connected.
   if (location.hostname.startsWith("admin.") || path.startsWith("/admin")) return <Admin />;
+  // The business console: leads, billing and the business profile on a desktop, for businesses that take tradie leads.
+  if (location.hostname.startsWith("business.") || path.startsWith("/console")) return <Console />;
   // Signed in on the app with a profile from before these details were asked: finish it first, once.
   if (Capacitor.isNativePlatform() && session && profile && !profileComplete(profile))
     return <div className="app"><ProfileScreen mode="finish" onDone={() => {}} onBack={() => { void forgetThisPhone().finally(() => sb.auth.signOut()); }} /></div>;

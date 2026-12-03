@@ -317,6 +317,9 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
   const [pick, setPick] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // Sending the first quote on a job gets the lead: a second tap confirms the charge.
+  const [confirmLead, setConfirmLead] = useState(false);
+  const billMonth = new Date().toLocaleString("en-AU", { month: "long" });
   // The customer's own time is selected already.
   const times = [...(o.start_at && !o.asap && new Date(o.start_at).getTime() > Date.now() ? [{ id: o.start_at, label: dayTime(o.start_at).replace(/^./, (c) => c.toUpperCase()) }] : []), ...comeTimes()];
   useEffect(() => { if (!at && times[0]) setAt(times[0].id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -327,11 +330,12 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
       setPics(rows.map((r) => urls[r.path]).filter(Boolean));
     });
   }, [o.id]);
-  async function send() {
+  async function send(sure = false) {
     const c = Number(price) * 100;
     if (!c) return setErr("Add your price.");
     if (!at) return setErr("Select when you can come.");
-    setErr(""); setBusy(true);
+    if (o.lead_cents && !sure) { setConfirmLead(true); return; }
+    setConfirmLead(false); setErr(""); setBusy(true);
     try {
       await rpc("offer_job", { p_job: o.id, p_price_cents: c, p_included: note.trim() || null, p_can_come_at: at });
       toast(`Quote sent to ${o.customer_name.split(" ")[0]}`); onSent();
@@ -352,6 +356,12 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
           {o.priority && <span className={`fa-lv fq-lv lv-${o.priority}`}>{LEVEL_NAME[o.priority]}</span>}
           <h1 className="fq-t">{o.job_name}</h1>
           <span className="fa-meta">{o.suburb}, {o.distance_km} km, {when(o)}</span>
+          {(o.types?.length || o.band) && (
+            <div className="fq-facts">
+              {o.types?.length ? <span><small>Job</small><b>{o.types.join(", ")}</b></span> : null}
+              {o.band ? <span><small>Customer's range</small><b>{cents2(o.band[0])} to {cents2(o.band[1])}</b></span> : null}
+            </div>
+          )}
           <p className="fq-d">{o.details}</p>
           {o.customer_verified ? <span className="badge-ver">{Icon.shieldTick("var(--emerald)")}{o.customer_name}, ID verified</span> : <span className="t15 light muted">{o.customer_name}</span>}
         </div>
@@ -359,7 +369,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
           <label className="qk-price">
             <span>Your price</span>
             <span className="qk-amt"><b>$</b><input inputMode="numeric" pattern="[0-9]*" value={price} placeholder="0" style={{ width: `${Math.max(1, price.length) + 0.1}ch` }} onChange={(e) => { setPrice(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)); setErr(""); }} /></span>
-            <small>{premium(trade) ? "Premium: you keep 100%" : `Mahi Man takes ${Number(price) ? cents2(winFee(Number(price) * 100, trade.prices)) : feeRule(trade.prices)} if you're selected`}</small>
+            <small>{o.lead_cents ? `Lead ${cents2(o.lead_cents)}, on your ${billMonth} bill` : premium(trade) ? "Premium: you keep 100%" : `Mahi Man takes ${Number(price) ? cents2(winFee(Number(price) * 100, trade.prices)) : feeRule(trade.prices)} if you're selected`}</small>
           </label>
           <button className="qk-row" onClick={() => setPick(true)}><span>When</span><b>{at ? times.find((t) => t.id === at)?.label ?? dayTime(at) : "Select a time"}</b>{Icon.chevron("var(--muted)")}</button>
           {noting
@@ -371,8 +381,21 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
         </div>
       </div>
       <div className="bottombar">
-        <button className="btn primary" style={{ width: "100%" }} disabled={busy} onClick={send}>{busy ? "Sending…" : "Send quote"} {Icon.arrow("#fff")}</button>
+        <button className="btn primary" style={{ width: "100%" }} disabled={busy} onClick={() => send()}>{busy ? "Sending…" : "Send quote"} {Icon.arrow("#fff")}</button>
       </div>
+      {confirmLead && (
+        <div className="screen lc" role="dialog" aria-label="Get this lead">
+          <div className="lc-body">
+            <b className="lc-amt">{cents2(o.lead_cents ?? 0)}</b>
+            <h2>Get this lead and send your quote?</h2>
+            <p>{cents2(o.lead_cents ?? 0)} goes on your {billMonth} bill, paid once a month. Leads aren't refunded.</p>
+          </div>
+          <div className="lc-btns">
+            <button className="btn stone" onClick={() => setConfirmLead(false)}>{Icon.back("var(--ink)")}Back</button>
+            <button className="btn primary" onClick={() => send(true)}>{Icon.tick("#fff")}Get lead</button>
+          </div>
+        </div>
+      )}
       {pick && <SearchPicker title="When can you come?" value={at ? [at] : []} options={times} onClose={() => setPick(false)} onChange={(v) => setAt(String(v[0]))} />}
     </div>
   );

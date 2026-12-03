@@ -5,13 +5,13 @@ import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { money2, shrinkImage, validAbn } from "../lib/format";
 import { AuthScreen } from "../ui/Auth";
-import { CatIcon, Icon, Loading, Logo, SearchPicker, useToast } from "../ui/kit";
+import { CatIcon, Icon, Loading, Logo, Screen, SearchPicker, useToast } from "../ui/kit";
 import { UsersPage } from "./Users";
 import { BroadcastPage } from "./Broadcast";
 
 const CAT_ICONS: [string, string][] = [["cleaning", "Spray bottle"], ["garden", "Seedling"], ["moving", "Truck"], ["delivery", "Parcel"], ["rubbish", "Bin"], ["maintenance", "Aircon"], ["events", "Glass"], ["kids", "Blocks"], ["tech", "Laptop"], ["assembly", "Wrench"], ["handyman", "Hammer"], ["pets", "Paw"], ["errands", "Bag"], ["car", "Car"], ["pool", "Pool"], ["design", "Pen nib"], ["web", "Browser"], ["writing", "Pencil"], ["camera", "Camera"], ["admin", "Document"], ["accounting", "Calculator"], ["social", "Megaphone"], ["fitness", "Dumbbell"], ["barber", "Scissors"], ["beauty", "Lipstick"], ["cooking", "Pot"], ["bike", "Bike"], ["sewing", "Needle"], ["labour", "Shovel"], ["promo", "Name badge"], ["other", "Sparkle"]];
 
-type Tab = "overview" | "jobs" | "ids" | "licences" | "top" | "media" | "reports" | "problems" | "people" | "launch" | "areas" | "types" | "skills" | "settings" | "cancels" | "strikes" | "reviews" | "tradies" | "partners" | "money" | "gifts" | "staff" | "broadcast" | "ato";
+type Tab = "overview" | "jobs" | "ids" | "licences" | "top" | "media" | "reports" | "problems" | "people" | "launch" | "areas" | "types" | "skills" | "settings" | "cancels" | "strikes" | "reviews" | "tradies" | "partners" | "money" | "gifts" | "staff" | "broadcast" | "ato" | "prices";
 
 const STATUS_BADGE: Record<string, string> = {
   awaiting_payment: "", searching: "y", accepted: "y", in_progress: "y", finished: "y", confirmed: "g", disputed: "r", cancelled: "", refunded: "r",
@@ -73,7 +73,7 @@ export function Admin() {
     { label: "Trust", items: [["cancels", "Cancellations", counts.fees], ["strikes", "Strikes", counts.strikes], ["reviews", "Reviews"]] },
     { label: "Money", items: [["money", "Invoices", counts.money], ["gifts", "Gift cards", counts.gifts], ["ato", "ATO report", 0]] },
     { label: "Partners", items: [["partners", "Partners", counts.partners], ["tradies", "Worker fees", counts.invoices]] },
-    { label: "Setup", items: [["areas", "Areas"], ["types", "Job types"], ["skills", "Skills"], ["settings", "Settings"], ["staff", "Staff"]] },
+    { label: "Setup", items: [["areas", "Areas"], ["types", "Job types"], ["skills", "Skills"], ["prices", "Price guide"], ["settings", "Settings"], ["staff", "Staff"]] },
   ] as Group[]).map((g) => ({ ...g, items: g.items.filter(([k]) => allowed(k)) })).filter((g) => g.items.length);
   const TITLE = Object.fromEntries(GROUPS.flatMap((g) => g.items.map(([k, l]) => [k, l]))) as Record<Tab, string>;
   if (!ready) return null;
@@ -114,6 +114,7 @@ export function Admin() {
         {show === "top" && <TopChecks onChanged={recount} />}
         {show === "media" && <MediaChecks onChanged={recount} />}
         {show === "skills" && <Skills />}
+        {show === "prices" && <PriceGuide />}
         {show === "reports" && <Reports onChanged={recount} />}
         {show === "problems" && <Problems />}
         {show === "people" && <UsersPage detail={(row, back, reload) => <UserDetailFor p={row} isOwner={role === "owner"} openStaff={() => setTab("staff")} onBack={back} onChanged={reload} />} />}
@@ -1415,6 +1416,17 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "premium_year_cents", label: "Premium, per year", t: "num", unit: "$" },
     { k: "premium_upsell_cents", label: "Offer Premium once a month's jobs pass", hint: "Shown once a month, with what they've paid in fees.", t: "num", unit: "$" },
   ] },
+  { title: "Leads", text: "Tradies pay for a lead when they get a customer's details or send their first quote on a trade job. One bill a month, no refunds. The lead price goes by the job's value from the price guide.", fields: [
+    { k: "leads_on", label: "Pay per lead", hint: "Turn on when the new app ships. Off keeps the fee on jobs won.", t: "toggle", on: "on", off: "off" },
+    { k: "lead_1_cents", unit: "$", label: "Lead price, small jobs", t: "num" },
+    { k: "lead_1_upto_cents", unit: "$", label: "Small jobs go up to", t: "num" },
+    { k: "lead_2_cents", unit: "$", label: "Lead price, medium jobs", t: "num" },
+    { k: "lead_2_upto_cents", unit: "$", label: "Medium jobs go up to", t: "num" },
+    { k: "lead_3_cents", unit: "$", label: "Lead price, large jobs", t: "num" },
+    { k: "lead_3_upto_cents", unit: "$", label: "Large jobs go up to", t: "num" },
+    { k: "lead_4_cents", unit: "$", label: "Lead price, bigger jobs", t: "num" },
+    { k: "price_inflation_pct", unit: "%", label: "Price guide rise each 1 July", hint: "Prices not checked in the last 6 months go up by this.", t: "num" },
+  ] },
   { title: "Quality levels", text: "What the customer picks at step 4: Save money, Good value or Top quality. Worked out live from each tradie's numbers, nobody approves it. Top quality also needs Premium, and only Plus customers can pick it.", fields: [
     { k: "levels_auto", label: "Levels run on the numbers", hint: "Turn on when the new app ships. Off keeps the old Top tradie approvals.", t: "toggle", on: "on", off: "off" },
     { k: "top_rating", unit: "stars", label: "Top quality: rating, at least", hint: "Mahi Man and Google reviews together.", t: "num" },
@@ -1843,7 +1855,7 @@ function Reviews() {
 
 // ---------- Worker fees: what workers and businesses owe (Mahi Man's share of jobs, and Premium) to mark paid, and every business ----------
 interface TradeSummary { orders_waiting: number; waiting_cents: number; premium: number; standard: number; paid_30_cents: number; trade_jobs_30: number; no_quote_jobs: number }
-interface TradeOrder { id: number; created_at: string; worker_id: string; worker_name: string; business_name: string | null; email: string | null; kind: "plan" | "win" | "offer"; launch?: boolean; billing: "month" | "year" | null; job: string | null; amount_cents: number; status: string; renewal: boolean; paid_at: string | null; note: string | null }
+interface TradeOrder { id: number; created_at: string; worker_id: string; worker_name: string; business_name: string | null; email: string | null; kind: "plan" | "win" | "offer" | "lead"; launch?: boolean; billing: "month" | "year" | null; job: string | null; amount_cents: number; status: string; renewal: boolean; paid_at: string | null; note: string | null }
 interface Tradie { worker_id: string; full_name: string; business_name: string | null; licences: string[]; plan: "standard" | "premium" | null; premium: boolean; billing: "month" | "year" | null; launch?: boolean; renews_at: string | null; quotes_30: number; won_30: number; owed_cents: number; paid_cents: number }
 const TRADE_VIEWS: [string, string][] = [["requested", "To be paid"], ["tradies", "Businesses"], ["paid", "Paid"], ["all", "Everything"]];
 
@@ -1861,7 +1873,7 @@ function Tradies({ onChanged }: { onChanged: () => void }) {
   }, [view, toast]);
   useEffect(() => { load(); }, [load]);
   const act = async (fn: () => Promise<unknown>, msg: string) => { try { await fn(); toast(msg); load(); onChanged(); } catch (e) { toast((e as Error).message); } };
-  const what = (o: TradeOrder) => o.kind === "offer" ? "Offer" : o.kind === "plan" ? `${o.billing === "year" ? "Premium, yearly" : "Premium, monthly"}${o.renewal ? ", renewal" : ""}` : `Mahi Man fee${o.job ? `: ${o.job}` : ""}`;
+  const what = (o: TradeOrder) => o.kind === "lead" ? (o.note ?? "Leads") : o.kind === "offer" ? "Offer" : o.kind === "plan" ? `${o.billing === "year" ? "Premium, yearly" : "Premium, monthly"}${o.renewal ? ", renewal" : ""}` : `Mahi Man fee${o.job ? `: ${o.job}` : ""}`;
   const plan = (t: Tradie) => t.premium ? (t.billing === "year" ? "Premium, yearly" : "Premium, monthly") : "Pay per job";
   return (
     <>
@@ -2265,7 +2277,7 @@ type StaffArea = "all" | "people" | "checks" | "money" | "setup" | "settings" | 
 const TAB_AREA: Record<Tab, StaffArea> = {
   overview: "all", ids: "checks", licences: "checks", top: "checks", media: "checks", reports: "people", problems: "people", jobs: "people", people: "people", launch: "people",
   cancels: "people", strikes: "people", reviews: "people", money: "money", gifts: "money", ato: "money", partners: "money", tradies: "money",
-  areas: "setup", types: "setup", skills: "setup", settings: "settings", staff: "staff", broadcast: "broadcast",
+  areas: "setup", types: "setup", skills: "setup", prices: "setup", settings: "settings", staff: "staff", broadcast: "broadcast",
 };
 function roleCan(r: StaffRole, a: StaffArea | "paydetails") {
   if (a === "all" || r === "owner") return true;
@@ -2476,4 +2488,108 @@ function AtoReport() {
     )}
     {pick && <SearchPicker title="Half-year" options={halves.map((x) => ({ id: x.id, label: x.label }))} value={[half]} onClose={() => setPick(false)} onChange={(v) => setHalf(String(v[0]))} />}
   </>;
+}
+
+// Price guide: every type of work under each trade, with low, typical and high prices for Cairns, where the figures came from and when.
+// Customers see these as the usual price ranges at step 4; leads are priced from them. Rows not checked for 6 months go up by the
+// inflation figure in Settings every 1 July. Saving a row marks it checked today.
+interface PriceRow { id: number; skill_id: number; name: string; sort: number; active: boolean; price_lo_cents: number | null; price_mid_cents: number | null; price_hi_cents: number | null;
+  price_note: string | null; price_source: string | null; price_url: string | null; mid_estimated: boolean; price_checked_on: string | null; price_uplifted_on: string | null }
+function PriceGuide() {
+  const toast = useToast();
+  const [rows, setRows] = useState<PriceRow[] | null>(null);
+  const [skills, setSkills] = useState<{ id: number; name: string }[]>([]);
+  const [q, setQ] = useState("");
+  const [edit, setEdit] = useState<PriceRow | "new" | null>(null);
+  const load = () => {
+    sb.from("skill_types").select("*").order("skill_id").order("sort").then(({ data }) => setRows((data ?? []) as PriceRow[]));
+    sb.from("skills").select("id,name").eq("trade", true).eq("kind", "skill").eq("active", true).order("name").then(({ data }) => setSkills((data ?? []) as { id: number; name: string }[]));
+  };
+  useEffect(load, []);
+  if (!rows) return <Loading />;
+  const d = (c: number | null) => c == null ? "–" : "$" + (c / 100).toLocaleString("en-AU");
+  const old = (r: PriceRow) => !r.price_checked_on || Date.now() - new Date(r.price_checked_on).getTime() > 180 * 864e5;
+  const shown = skills.map((k) => ({ k, list: rows.filter((r) => r.skill_id === k.id && (!q.trim() || (k.name + " " + r.name).toLowerCase().includes(q.trim().toLowerCase()))) })).filter((g) => g.list.length || (!q.trim() && true));
+  return (
+    <div className="pg">
+      <div className="pg-top">
+        <label className="search">{Icon.search("var(--muted)")}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search trades and jobs" /></label>
+        <span className="small muted">{rows.length} prices, {rows.filter((r) => r.mid_estimated).length} with an estimated typical, {rows.filter(old).length} due a re-check</span>
+        <button className="btn primary small" onClick={() => setEdit("new")}>{Icon.plus("#fff")}Add a job type</button>
+      </div>
+      {shown.map(({ k, list }) => (
+        <section key={k.id} className="pg-sec">
+          <h2>{k.name}</h2>
+          {list.length ? (
+            <table className="adm-table">
+              <thead><tr><th>Job</th><th>Low</th><th>Typical</th><th>High</th><th>Source</th><th>Checked</th><th /></tr></thead>
+              <tbody>
+                {list.map((r) => (
+                  <tr key={r.id} className={r.active ? "" : "off"}>
+                    <td><b>{r.name}</b><br /><span className="small muted">{r.price_note}</span></td>
+                    <td>{d(r.price_lo_cents)}</td>
+                    <td>{d(r.price_mid_cents)}{r.mid_estimated && <span className="badge y" style={{ marginLeft: 6 }}>Estimated</span>}</td>
+                    <td>{d(r.price_hi_cents)}</td>
+                    <td className="small">{r.price_url ? <a href={r.price_url} target="_blank" rel="noreferrer">{r.price_source ?? "Source"}</a> : r.price_source ?? "–"}</td>
+                    <td className="small">{r.price_checked_on ? new Date(r.price_checked_on).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "–"}
+                      {old(r) && <span className="badge r" style={{ marginLeft: 6 }}>Re-check</span>}
+                      {r.price_uplifted_on && <><br /><span className="muted">Inflation {new Date(r.price_uplifted_on).toLocaleDateString("en-AU", { month: "short", year: "numeric" })}</span></>}</td>
+                    <td><button className="btn stone small" onClick={() => setEdit(r)}>Edit</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : <p className="small muted">No job types yet. Customers see no price range for {k.name.toLowerCase()}.</p>}
+        </section>
+      ))}
+      {edit && <PriceEdit row={edit === "new" ? null : edit} skills={skills} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); toast("Saved"); load(); }} />}
+    </div>
+  );
+}
+function PriceEdit({ row, skills, onClose, onSaved }: { row: PriceRow | null; skills: { id: number; name: string }[]; onClose: () => void; onSaved: () => void }) {
+  const dollars = (c: number | null | undefined) => (c == null ? "" : String(Math.round(c / 100)));
+  const [skill, setSkill] = useState<number | null>(row?.skill_id ?? null);
+  const [name, setName] = useState(row?.name ?? "");
+  const [lo, setLo] = useState(dollars(row?.price_lo_cents));
+  const [mid, setMid] = useState(dollars(row?.price_mid_cents));
+  const [hi, setHi] = useState(dollars(row?.price_hi_cents));
+  const [note, setNote] = useState(row?.price_note ?? "");
+  const [source, setSource] = useState(row?.price_source ?? "");
+  const [url, setUrl] = useState(row?.price_url ?? "");
+  const [active, setActive] = useState(row?.active ?? true);
+  const [pickSkill, setPickSkill] = useState(false);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const c = (v: string) => (v.trim() ? Math.round(Number(v.replace(/[^0-9.]/g, "")) * 100) : null);
+  const save = async () => {
+    setErr(""); setBusy(true);
+    try {
+      if (row) await rpc("admin_price_save", { p_id: row.id, p_name: name, p_lo: c(lo), p_mid: c(mid), p_hi: c(hi), p_note: note, p_source: source, p_url: url, p_active: active });
+      else {
+        if (!skill) throw new Error("Select the trade");
+        await rpc("admin_price_add", { p_skill: skill, p_name: name, p_lo: c(lo), p_mid: c(mid), p_hi: c(hi), p_note: note, p_source: source, p_url: url });
+      }
+      onSaved();
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    setBusy(false);
+  };
+  const money3 = ([k, v, set]: [string, string, (x: string) => void]) => (
+    <label key={k} className="field"><span className="k">{k}</span><input inputMode="numeric" value={v} placeholder="$" onChange={(e) => set(e.target.value.replace(/[^0-9]/g, ""))} /></label>
+  );
+  return (
+    <Screen title={row ? row.name : "Add a job type"} onBack={onClose}>
+      <div className="screen-body" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
+        {!row && <button className="field" onClick={() => setPickSkill(true)}><span className="k">Trade</span><b>{skills.find((k) => k.id === skill)?.name ?? "Select"}</b></button>}
+        <label className="field"><span className="k">Job</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="New metal roof" /></label>
+        <label className="field"><span className="k">What the price covers</span><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Full re-roof, single storey" /></label>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>{([["Low", lo, setLo], ["Typical", mid, setMid], ["High", hi, setHi]] as [string, string, (x: string) => void][]).map(money3)}</div>
+        <label className="field"><span className="k">Source</span><input value={source} onChange={(e) => setSource(e.target.value)} placeholder="Where the prices came from" /></label>
+        <label className="field"><span className="k">Source link</span><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" /></label>
+        {row && <button className="opt" onClick={() => setActive(!active)}><b>Shown to customers</b><span className="on">{active && Icon.tick("var(--emerald)")}</span></button>}
+        {err && <p className="err">{err}</p>}
+        <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Saving" : "Save"}</button>
+      </div>
+      {pickSkill && <SearchPicker title="Trade" placeholder="Search trades" value={skill ? [skill] : []} options={skills.map((k) => ({ id: k.id, label: k.name }))} onClose={() => setPickSkill(false)} onChange={(v) => { setSkill(Number(v[0])); setPickSkill(false); }} />}
+    </Screen>
+  );
 }

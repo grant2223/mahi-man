@@ -146,6 +146,8 @@ export interface Offer {
   urgent?: boolean; pay_method?: "cash" | "bank" | null;
   // Price vs quality: what the customer chose, how big the job is, getting in, and the typical price for this kind of work.
   priority?: "good" | "better" | "best"; locked?: boolean; women_only?: boolean; size?: string | null; access?: string | null; typical_cents?: number | null; gear?: boolean;
+  // Tradie leads: the customer's price range from the price guide, the types of work, and what the lead costs (null once theirs, or when leads are off).
+  band?: [number, number] | null; types?: string[]; lead_cents?: number | null;
   // Quotes: how many are in against the cap, when the window closes, and whether this worker can reply (Best quality is proven workers only).
   quotes_in?: number; quote_cap?: number; closes_at?: string | null; can_reply?: boolean; cant_reason?: string | null;
   // Serious-customer signals, worked out from what they've done, never typed in.
