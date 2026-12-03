@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { areaSuburbs } from "../lib/suburbs";
 import { Capacitor } from "@capacitor/core";
 import { SITE } from "../lib/share";
-import { api, rpc, sb, type IdStatus, type Suburb, myId } from "../lib/supabase";
+import { api, rpc, sb, type IdStatus, type Suburb, myId, confirmWrite } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { shrinkImage, validAbn } from "../lib/format";
 import { Icon, Logo, NameFields, Screen, SearchPicker, Tile, nameError, nameRow, type NameParts } from "../ui/kit";
@@ -110,8 +110,7 @@ export function PhotoStep({ onBack, onSaved, note = "A clear photo of your face.
         if (error) throw error;
       }
       if (!photo_path) throw new Error("Add a clear photo of your face");
-      const { error } = await sb.from("profiles").update({ ...nameRow(name), photo_path }).eq("id", session.user.id);
-      if (error) throw error;
+      await confirmWrite(sb.from("profiles").update({ ...nameRow(name), photo_path }).eq("id", session.user.id).select("id"));
       await reload();
       onSaved();
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
@@ -196,13 +195,13 @@ export function AbnStep({ onBack, onSaved }: { onBack: () => void; onSaved: () =
     <Screen title="Getting paid" onBack={onBack}>
       <div className="screen-body" style={{ padding: 16, background: "var(--card)" }}>
         <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>Customers pay you straight to your bank when the job's done. They only see these details then.</p>
-        <label className="field"><span className="k">PayID: your mobile or email</span><input value={payid} onChange={(e) => setPayid(e.target.value)} placeholder="0412 345 678" autoCapitalize="none" /></label>
+        <label className="field"><span className="k">PayID: your mobile or email</span><input value={payid} onChange={(e) => setPayid(e.target.value)} placeholder="Mobile or email" autoCapitalize="none" /></label>
         <div className="or-line"><span>or</span></div>
         <div className="row" style={{ gap: 10 }}>
-          <label className="field" style={{ flex: "0 0 38%" }}><span className="k">BSB</span><input inputMode="numeric" value={bsb} onChange={(e) => setBsb(e.target.value)} placeholder="064 000" /></label>
-          <label className="field" style={{ flex: 1 }}><span className="k">Account number</span><input inputMode="numeric" value={acct} onChange={(e) => setAcct(e.target.value)} placeholder="1234 5678" /></label>
+          <label className="field" style={{ flex: "0 0 38%" }}><span className="k">BSB</span><input inputMode="numeric" value={bsb} onChange={(e) => setBsb(e.target.value)} placeholder="6 digits" /></label>
+          <label className="field" style={{ flex: 1 }}><span className="k">Account number</span><input inputMode="numeric" value={acct} onChange={(e) => setAcct(e.target.value)} placeholder="Account number" /></label>
         </div>
-        <label className="field" style={{ marginTop: 26 }}><span className="k">ABN, if you have one</span><input inputMode="numeric" value={abn} onChange={(e) => setAbn(e.target.value)} placeholder="51 824 753 556" /></label>
+        <label className="field" style={{ marginTop: 26 }}><span className="k">ABN, if you have one</span><input inputMode="numeric" value={abn} onChange={(e) => setAbn(e.target.value)} placeholder="11 digits" /></label>
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 18 }}>
           <button className="btn primary" disabled={busy} onClick={async () => {

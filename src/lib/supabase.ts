@@ -103,6 +103,15 @@ export async function myId(): Promise<string> {
   return data.session?.user.id ?? "00000000-0000-0000-0000-000000000000";
 }
 
+// A change only counts once the database confirms it. When a change isn't allowed (signed out, another account),
+// the database changes nothing and reports no error, so a write that touched fewer rows than expected is a failed write.
+// Use with .select() on the query: await confirmWrite(sb.from("x").update(v).eq("id", id).select("id")).
+export async function confirmWrite(q: PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>, rows = 1): Promise<void> {
+  const { data, error } = await q;
+  if (error) throw new Error(error.message);
+  if ((data?.length ?? 0) < rows) throw new Error("That didn't save. Sign in again, then try once more.");
+}
+
 export async function rpc<T = unknown>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await sb.rpc(fn, args);
   if (error) throw new Error(error.message);

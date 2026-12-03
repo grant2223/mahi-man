@@ -1139,10 +1139,10 @@ function Areas() {
   if (area) return <AreaDetail area={area} onBack={() => setOpen(null)} onChanged={load} />;
 
   async function add() {
-    if (!name.trim()) return toast("Type the area's name");
+    if (!name.trim()) return toast("Type the area's name", "err");
     setBusy(true);
     const at = await locate(`${name.trim()}, ${state}, Australia`);
-    if (!at) { setBusy(false); return toast("Couldn't find that place on the map. Check the spelling."); }
+    if (!at) { setBusy(false); return toast("Couldn't find that place on the map. Check the spelling.", "err"); }
     const { error } = await sb.from("areas").insert({ name: name.trim(), state, lat: at.lat, lng: at.lng, active: false, sort: 100 });
     setBusy(false);
     if (error) return toast(error.message, "err");
@@ -1197,7 +1197,7 @@ function AreaDetail({ area, onBack, onChanged }: { area: AreaRow; onBack: () => 
 
   async function addSuburbs() {
     const names = [...new Set(paste.split(/[\n,]+/).map((x) => x.trim()).filter(Boolean))].filter((n) => !subs.some((s) => s.name.toLowerCase() === n.toLowerCase()));
-    if (!names.length) return toast("Paste suburb names, one per line");
+    if (!names.length) return toast("Paste suburb names, one per line", "err");
     const missed: string[] = [];
     let added = 0;
     for (const [i, n] of names.entries()) {
@@ -1211,7 +1211,7 @@ function AreaDetail({ area, onBack, onChanged }: { area: AreaRow; onBack: () => 
     toast(missed.length ? `Added ${added}. Couldn't find ${missed.length}, left in the box to check.` : `Added ${added} suburbs`);
   }
   async function setOpenState(active: boolean) {
-    if (active && !subs.length) return toast("Add suburbs before opening this area");
+    if (active && !subs.length) return toast("Add suburbs before opening this area", "err");
     const error = await confirmSave(sb.from("areas").update({ active }).eq("id", area.id).select("id"));
     if (error) return toast(error, "err");
     toast(active ? `${area.name} is open` : `${area.name} is closed to new jobs`); onChanged();
@@ -1524,12 +1524,12 @@ function Settings({ payDetails }: { payDetails: boolean }) {
   const shown = (k: string) => { const v = vals[k] ?? ""; return isCents(k) && v !== "" ? String(Number(v) / 100) : v; };
   const set = (k: string, v: string) => setVals({ ...vals, [k]: isCents(k) ? (v === "" ? "" : String(Math.round(Number(v) * 100))) : v });
   async function save() {
-    if (vals.stripe_publishable_key && !vals.stripe_publishable_key.startsWith("pk_")) return toast("The publishable key starts with pk_");
-    if (vals.pilot_mode === "false" && !vals.stripe_publishable_key) return toast("Add the Stripe publishable key before turning pilot mode off");
-    if (vals.testflight_url && !/^https:\/\/testflight\.apple\.com\/join\/\w+$/.test(vals.testflight_url)) return toast("The TestFlight link looks like https://testflight.apple.com/join/…");
-    if ((vals.fee_mode === "invoice" || vals.pilot_mode === "true") && !vals.pay_payid?.trim() && !(vals.pay_bsb?.trim() && vals.pay_account?.trim())) return toast("Add a PayID or a BSB and account under Payment details before charging the fee");
-    if (vals.pay_abn?.trim() && !validAbn(vals.pay_abn)) return toast("That ABN doesn't look right. Check the 11 digits.");
-    if (vals.pay_bsb?.trim() && !/^\d{3}-?\d{3}$/.test(vals.pay_bsb.trim())) return toast("A BSB is 6 digits");
+    if (vals.stripe_publishable_key && !vals.stripe_publishable_key.startsWith("pk_")) return toast("The publishable key starts with pk_", "err");
+    if (vals.pilot_mode === "false" && !vals.stripe_publishable_key) return toast("Add the Stripe publishable key before turning pilot mode off", "err");
+    if (vals.testflight_url && !/^https:\/\/testflight\.apple\.com\/join\/\w+$/.test(vals.testflight_url)) return toast("The TestFlight link looks like https://testflight.apple.com/join/…", "err");
+    if ((vals.fee_mode === "invoice" || vals.pilot_mode === "true") && !vals.pay_payid?.trim() && !(vals.pay_bsb?.trim() && vals.pay_account?.trim())) return toast("Add a PayID or a BSB and account under Payment details before charging the fee", "err");
+    if (vals.pay_abn?.trim() && !validAbn(vals.pay_abn)) return toast("That ABN doesn't look right. Check the 11 digits.", "err");
+    if (vals.pay_bsb?.trim() && !/^\d{3}-?\d{3}$/.test(vals.pay_bsb.trim())) return toast("A BSB is 6 digits", "err");
     for (const k of changed) {
       const error = await confirmSave(sb.from("settings").update({ value: (vals[k] ?? "").trim() }).eq("key", k).select("key"));
       if (error) return toast(error, "err");
@@ -1985,7 +1985,7 @@ function Partners({ onChanged }: { onChanged: () => void }) {
               <td className="light">{dayTime(r.created_at)}</td>
               <td style={{ whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
                 <button className="btn stone small" onClick={() => act(() => rpc("admin_partner_decide", { p_id: r.id, p_approve: false }), "Declined")}>Decline</button>{" "}
-                <button className="btn primary small" onClick={() => (r.suburb_id && r.offer_code && r.photo_path ? act(() => rpc("admin_partner_decide", { p_id: r.id, p_approve: true }), "Approved. Their first invoice is ready.") : (toast("Add their suburb, code and photo, then approve"), setOpen(r.id)))}>Approve</button>
+                <button className="btn primary small" onClick={() => (r.suburb_id && r.offer_code && r.photo_path ? act(() => rpc("admin_partner_decide", { p_id: r.id, p_approve: true }), "Approved. Their first invoice is ready.") : (toast("Add their suburb, code and photo, then approve", "err"), setOpen(r.id)))}>Approve</button>
               </td>
             </tr>))}</tbody></table></div>
       ) : (
@@ -2375,7 +2375,7 @@ function AddStaff({ onBack, onDone }: { onBack: () => void; onDone: (email: stri
   const [busy, setBusy] = useState(false);
   const send = async () => {
     const e = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return toast("Check the email address");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) return toast("Check the email address", "err");
     setBusy(true);
     try { await rpc("admin_staff_set", { p_email: e, p_role: role }); onDone(e); } catch (err) { toast((err as Error).message); } finally { setBusy(false); }
   };

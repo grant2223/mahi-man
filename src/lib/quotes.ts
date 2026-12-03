@@ -16,6 +16,8 @@ export function timeLeft(at: string | null | undefined, now = Date.now()): strin
 
 // "3 of 5 quotes in", or "Full" once the cap is reached.
 export const quotesLine = (n: number, cap: number, word = "quotes") => (n >= cap ? "Full" : `${n} of ${cap} ${word} in`);
+// What customers see: how many are in, never the limit (the limit can change).
+export const inLine = (n: number, word: "quotes" | "replies" = "quotes") => `${n} ${n === 1 ? word.slice(0, -1).replace(/ie$/, "y") : word} in`;
 
 // The paused-overnight note: true when the window ends on a later day than now (a trade quote posted in the evening).
 export const pausedOvernight = (at: string | null | undefined, now = Date.now()) => !!at && new Date(at).toDateString() !== new Date(now).toDateString();

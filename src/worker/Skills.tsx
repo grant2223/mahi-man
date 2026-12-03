@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, mediaUrls, rpc, sb, type Category, type JobType, myId } from "../lib/supabase";
+import { api, mediaUrls, rpc, sb, type Category, type JobType, myId, confirmWrite } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { blobBase64, photoForReading, shrinkImage } from "../lib/format";
 import { CatIcon, Icon, Screen, SearchPicker, useToast } from "../ui/kit";
@@ -165,7 +165,8 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setAdding(false); }
   }
   async function removeWork(w: { id: number; path: string }) {
-    await sb.from("worker_work_photos").delete().eq("id", w.id);
+    try { await confirmWrite(sb.from("worker_work_photos").delete().eq("id", w.id).select("id")); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); return; }
     await sb.storage.from("job-media").remove([w.path]);
     setWork((x) => (x ?? []).filter((y) => y.id !== w.id));
   }
@@ -191,8 +192,11 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
   async function stop() {
     if (!session) return;
     setBusy(true);
-    await sb.from("worker_skills").delete().eq("worker_id", session.user.id).in("skill_id", catSkills.map((k) => k.id));
-    await sb.from("worker_job_types").delete().eq("worker_id", session.user.id).eq("job_type_id", type.id);
+    try {
+      const r = await sb.from("worker_skills").delete().eq("worker_id", session.user.id).in("skill_id", catSkills.map((k) => k.id));
+      if (r.error) throw new Error(r.error.message);
+      await confirmWrite(sb.from("worker_job_types").delete().eq("worker_id", session.user.id).eq("job_type_id", type.id).select("job_type_id"));
+    } catch (e) { setBusy(false); toast(e instanceof Error ? e.message : String(e), "err"); return; }
     setBusy(false); toast(`Removed ${kind}`); onSaved(false);
   }
 
@@ -460,7 +464,7 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
   }
 
   return (
-    <Screen title={t ? `Add ${lc(t.name)}` : "Add a licence"} onBack={onBack}>
+    <Screen title={t ? `Add ${lc(t.name)}` : "Add a licence"} onBack={onBack} why="Jobs that need it only go to people who have it. We check it, and customers just see Verified.">
       <div className="screen-body cs-snap">
         <h2>{driver ? "Snap the front of your licence" : `Snap the ${insurance ? "certificate" : "card"}`}</h2>
         <p>We read it for you.</p>

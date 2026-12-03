@@ -147,7 +147,7 @@ export function GiveHelpPage() {
           <div className="gf2-note">
             <label className="gf2-tf"><span>To</span><input value={to} maxLength={40} placeholder="Their name" onChange={(e) => setTo(e.target.value)} /></label>
             <label className="gf2-tf"><span>From</span><input value={from} maxLength={40} placeholder="Your name" onChange={(e) => setFrom(e.target.value)} /></label>
-            <textarea className="gf2-msg" value={msg} maxLength={200} rows={2} placeholder="Merry Christmas. Get those gutters done!" onChange={(e) => setMsg(e.target.value)} />
+            <textarea className="gf2-msg" value={msg} maxLength={200} rows={2} placeholder="Add a message" onChange={(e) => setMsg(e.target.value)} />
           </div>
         </section>
 
@@ -155,9 +155,9 @@ export function GiveHelpPage() {
           <p className="gf2-h">{sendBy === "text" ? "Their mobile" : "Their email"}</p>
           {sendBy === "text" ? (
             <label className="gf2-ph"><span className="cc">🇦🇺 +61</span>
-              <input value={dest} inputMode="tel" type="tel" autoComplete="off" placeholder="412 345 678" onChange={(e) => setDest(e.target.value)} /></label>
+              <input value={dest} inputMode="tel" type="tel" autoComplete="off" placeholder="Their mobile number" onChange={(e) => setDest(e.target.value)} /></label>
           ) : (
-            <label className="gf2-ph"><input value={dest} inputMode="email" type="email" autoComplete="off" placeholder="name@example.com" onChange={(e) => setDest(e.target.value)} /></label>
+            <label className="gf2-ph"><input value={dest} inputMode="email" type="email" autoComplete="off" placeholder="Their email" onChange={(e) => setDest(e.target.value)} /></label>
           )}
           <button className="gf2-alt" onClick={() => { setSendBy(sendBy === "text" ? "email" : "text"); setDest(""); }}>{sendBy === "text" ? "Email it instead" : "Text it instead"}</button>
         </section>
@@ -322,7 +322,7 @@ export function AddCodePage() {
     <Page title="Redeem a gift card" onBack={back("/payments")}>
       <div className="cp-sec" style={{ gap: 10 }}>
         <label className="field"><span className="k">Gift code</span>
-          <input value={code} autoCapitalize="characters" autoComplete="off" placeholder="MAHI-XXXX-XXXX" onChange={(e) => setCode(e.target.value.toUpperCase())} /></label>
+          <input value={code} autoCapitalize="characters" autoComplete="off" placeholder="Gift code" onChange={(e) => setCode(e.target.value.toUpperCase())} /></label>
         <span className="t14 light muted">It's in the text or email the gift came in.</span>
         {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
       </div>

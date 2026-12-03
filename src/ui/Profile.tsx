@@ -100,7 +100,7 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
       <h4 className="pf-h">Mobile</h4>
       <div className="pf-mob">
         <button className="field sel" onClick={() => setPick("dial")}><span className="k">Country code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
-        <label className="field"><span className="k">Number</span><input inputMode="tel" autoComplete="tel-national" value={f.number} placeholder="412 345 678" onChange={(e) => set({ number: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
+        <label className="field"><span className="k">Number</span><input inputMode="tel" autoComplete="tel-national" value={f.number} placeholder="Mobile number" onChange={(e) => set({ number: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
       </div>
       <div className="pf-wa"><WaMark /><span>On WhatsApp</span>
         <button className={f.whatsapp ? "on" : ""} role="switch" aria-checked={f.whatsapp} aria-label="On WhatsApp" onClick={() => set({ whatsapp: !f.whatsapp })}><i /></button></div>
@@ -149,12 +149,12 @@ export function ContactEdit({ onBack, onDone }: { onBack: () => void; onDone: (m
   };
   const dc = f ? DIAL_CODES.find(([c]) => c === f.country) ?? DIAL_CODES[0] : DIAL_CODES[0];
   return (
-    <Screen title="Contact" onBack={onBack}>
+    <Screen title="Contact" onBack={onBack} why="So the Mahi Man team can reach you about a job. Nobody else sees it.">
       <div className="screen-body pe-body">
         {f && (<>
           <div className="pf-mob pe-mob">
             <button className="field sel" onClick={() => setPick(true)}><span className="k">Country code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
-            <label className="field"><span className="k">Number</span><input inputMode="tel" autoComplete="tel-national" value={f.number} placeholder="412 345 678" onChange={(e) => set({ number: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
+            <label className="field"><span className="k">Number</span><input inputMode="tel" autoComplete="tel-national" value={f.number} placeholder="Mobile number" onChange={(e) => set({ number: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
           </div>
           <div className="pf-wa"><span>On WhatsApp</span>
             <button className={f.whatsapp ? "on" : ""} role="switch" aria-checked={f.whatsapp} aria-label="On WhatsApp" onClick={() => set({ whatsapp: !f.whatsapp })}><i /></button></div>
@@ -203,7 +203,7 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setBusy(false); }
   };
   return (
-    <Screen title="About you" onBack={onBack}>
+    <Screen title="About you" onBack={onBack} why="Only your age can show on your profile; the Mahi Man team sees the rest. At 60 and over, booking fees are free.">
       <div className="screen-body pe-body">
         {d && (<>
           <DobField day={f.day} month={f.month} year={f.year} onChange={set} />
@@ -290,7 +290,7 @@ function SuburbPicker({ value, onClose, onPick }: { value: number | null; onClos
   };
   const many = far || (list ? new Set(list.map((s) => s.area)).size > 1 : false);
   return (
-    <Screen title="Your suburb" onBack={onClose}>
+    <Screen title="Your suburb" onBack={onClose} why="So you see jobs and help near you. Nobody sees your street.">
       <div style={{ background: "var(--card)" }}>
         <label className="search">{Icon.search("var(--muted)")}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search suburbs" /></label>
       </div>

@@ -4,11 +4,11 @@ import { GENDERS, showPhone } from "../lib/people";
 import { Capacitor } from "@capacitor/core";
 import { Reliability } from "../worker/Reliability";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, avatarUrl, mediaUrls, rpc, sb, type PersonCard } from "../lib/supabase";
+import { api, avatarUrl, mediaUrls, rpc, sb, type PersonCard, confirmWrite } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { money, shrinkImage } from "../lib/format";
-import { Icon, Screen, StepHero, useToast } from "./kit";
+import { Icon, Screen, StepHero, useToast, Loading } from "./kit";
 import { VerifyFlow } from "./Verify";
 import { AbnStep, AreaStep } from "../worker/Signup";
 import { AddDriverLicence, Credentials, DRIVER, JobsAndSkills } from "../worker/Skills";
@@ -102,11 +102,13 @@ export function Settings() {
       }).catch(() => {});
   }, [profile?.is_worker]);
 
-  const load = () => rpc<Hub>("my_hub").then((h) => {
+  const [loadFailed, setLoadFailed] = useState(false);
+  const load = () => { setLoadFailed(false); return rpc<Hub>("my_hub").then((h) => {
+    if (!h) throw new Error("empty");
     setHub(h);
     mediaUrls(h.jobs.map((j) => j.cover).filter(Boolean) as string[]).then(setCovers).catch(() => {});
-  }).catch(() => {});
-  const loadWorker = () => { if (profile?.is_worker) rpc<WorkerHomeData>("worker_home").then(setWh).catch(() => {}); };
+  }).catch(() => setLoadFailed(true)); };
+  const loadWorker = () => { if (profile?.is_worker) { setLoadFailed(false); rpc<WorkerHomeData>("worker_home").then((w) => { if (!w) throw new Error("empty"); setWh(w); }).catch(() => setLoadFailed(true)); } };
   const home = (profile as { home_suburb_id?: number | null } | null)?.home_suburb_id ?? null;
   useEffect(() => { if (session) { load(); rpc<PersonCard[]>("person_card", { p_person: session.user.id }).then((c) => setCard(c?.[0] ?? null)).catch(() => {}); } }, [session]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { loadWorker(); }, [profile?.is_worker]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -163,7 +165,7 @@ export function Settings() {
       <ProfileHero photo={profile.photo_path} name={card?.full_name ?? profile.full_name ?? ""} age={card?.age ?? null} verified={profile.id_status === "verified"}
         place={[place.suburb, place.area].filter(Boolean).join(", ")} onCard={worker ? () => setSub("card") : undefined} onCog={() => setSub("account")} />
 
-      {worker ? (wh ? <WorkerHome d={wh} onlineBusy={onlineBusy} onOnline={goOnline} onStep={finishProfile} onSkills={() => setSub("skills")} onBadge={() => setSub("creds")} trade={tw} drive={drive} onLicence={() => setSub(drive?.status === "verified" || drive?.status === "pending" ? "creds" : "licence")} onVehicles={() => setSub("vehicles")} /> : <div className="pr-sec"><p className="ac-none">Loading</p></div>) : (<>
+      {worker ? (wh ? <WorkerHome d={wh} onlineBusy={onlineBusy} onOnline={goOnline} onStep={finishProfile} onSkills={() => setSub("skills")} onBadge={() => setSub("creds")} trade={tw} drive={drive} onLicence={() => setSub(drive?.status === "verified" || drive?.status === "pending" ? "creds" : "licence")} onVehicles={() => setSub("vehicles")} /> : <div className="pr-sec"><Loading failed={loadFailed} onRetry={loadWorker} /></div>) : (<>
         <section className="pr-sec pr-3">
           <div><b>{hub?.jobs_total ?? 0}</b><small>jobs posted</small></div>
           <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "no reviews yet" : "recommend"}</small></div>
@@ -185,7 +187,7 @@ export function Settings() {
                 </button>
               ))}
             </div>
-          ) : <p className="pr-none">{hub ? "None yet" : "Loading"}</p>}
+          ) : hub ? <p className="pr-none">None yet</p> : <Loading failed={loadFailed} onRetry={load} />}
         </section>
         <section className="pr-sec">
           <h2>Your money<button onClick={() => go("/payments")}>History</button></h2>
@@ -277,10 +279,9 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
       const path = `${session.user.id}/face-${Date.now()}.jpg`;
       const up = await sb.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg" });
       if (up.error) throw up.error;
-      const { error } = await sb.from("profiles").update({ photo_path: path }).eq("id", session.user.id);
-      if (error) throw error;
+      await confirmWrite(sb.from("profiles").update({ photo_path: path }).eq("id", session.user.id).select("id"));
       await reload(); toast("Photo saved");
-    } catch (e) { toast(e instanceof Error ? e.message : "Couldn't save the photo"); }
+    } catch (e) { toast(e instanceof Error ? e.message : "Couldn't save the photo", "err"); }
   };
   const save = async () => {
     setBusy(true);
@@ -334,8 +335,8 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
             {blocked && blocked.length > 0 ? blocked.map((b) => (
               <div key={b.id} className="ax-row"><span className="ax-one">{b.name}</span>
                 <button className="ax-link" onClick={async () => {
-                  const { error } = await sb.from("blocks").delete().eq("blocker_id", session.user.id).eq("blocked_id", b.id);
-                  if (error) { toast(error.message, "err"); return; }
+                  try { await confirmWrite(sb.from("blocks").delete().eq("blocker_id", session.user.id).eq("blocked_id", b.id).select("blocked_id")); }
+                  catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); return; }
                   setBlocked((x) => (x ?? []).filter((y) => y.id !== b.id)); toast("Unblocked");
                 }}>Unblock</button></div>
             )) : <p className="ax-empty">You haven't blocked anyone.</p>}

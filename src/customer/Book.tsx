@@ -563,10 +563,6 @@ export function Book() {
             <button key={x.id} className={(d.priority ?? "good") === x.id ? "on" : ""} onClick={() => pick(x.id)}>
               <span className="lv-ph" style={shot(k) ? { backgroundImage: `url("${shot(k)}")` } : undefined} />
               <span className="lv-n"><b>{x.cost}</b>{x.label}</span>
-              <span className="lv-s">
-                <span>{Icon.star("var(--gold)", true)}{x.stars}+</span>
-                <span>{Icon.tick("var(--emerald)", 16)}{x.jobs}+ jobs</span>
-              </span>
               {bands && <span className="lv-p">{money(bands[k][0])}–{money(bands[k][1])}</span>}
             </button>
           ))}
@@ -911,6 +907,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   const soon = isSoon(useArea().area);
   const { profile: me } = useSession();
   const onPlus = !!me?.plus_until && new Date(me.plus_until) > new Date();
+  const [signIn, setSignIn] = useState(false);
   const bp = useBookingPrices();
   const plusPrice = `${money(bp.month)} a month`;
   const [recent, setRecent] = useState<Recent[] | null>(null);
@@ -965,7 +962,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
       <section className="hero" style={{ paddingBottom: 28 }}>
         <div className="hero-top" style={{ position: "relative", zIndex: 1 }}>
           <button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button>
-          {signedIn ? <AlertsBell /> : <AreaPin />}
+          {signedIn ? <AlertsBell /> : <span className="hero-acts"><AreaPin /><button className="btn white small hero-signin" onClick={() => setSignIn(true)}>Sign in</button></span>}
         </div>
         {signedIn ? <SetSide side="help" /> : <SideSwitch side="help" />}
         <img className="mascot" src="/mascot.png" alt="" style={{ top: "auto", bottom: 0, height: signedIn ? 142 : 160, right: -30 }} />
@@ -1068,12 +1065,8 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
         ) : null}
 
         {feedOffer && <FeedOfferCard o={feedOffer} side="help" style={{ margin: "0 -16px", width: "calc(100% + 32px)", borderTop: "1px solid var(--line)" }} />}
-        {!signedIn && <div className="legal-btns" style={{ margin: "18px 0 calc(var(--safe-bottom) + 18px)" }}>
-          <button className="btn stone small" onClick={() => go("/privacy")}>Privacy</button>
-          <button className="btn stone small" onClick={() => go("/terms")}>Terms</button>
-          <button className="btn stone small" onClick={() => go("/support")}>{Icon.help("currentColor", 18)}Help</button>
-        </div>}
       </div>
+      {signIn && <AuthScreen title="Sign in" reason="Sign in, or make your account with your email. It takes a minute." onBack={() => setSignIn(false)} onDone={() => setSignIn(false)} />}
       <TabBar on="help" />
       {openRepeat && <RepeatScreen r={openRepeat} pic={openRepeat.photo ? repPics[openRepeat.photo] : undefined} onClose={() => setOpenRepeat(null)} onSaved={() => { setOpenRepeat(null); loadRepeats(); }} />}
     </div>
@@ -1654,7 +1647,7 @@ function WhereStep({ d, setD, suburbs, suburb, past, bar, trade }: {
         <div className="sec">
           <h2>Where</h2>
           <label className="field"><span className="k">Street address</span>
-            <input value={d.address} onChange={(e) => { setD({ ...d, address: e.target.value }); setErr(""); }} placeholder="22 Boland Street" autoComplete="street-address" /></label>
+            <input value={d.address} onChange={(e) => { setD({ ...d, address: e.target.value }); setErr(""); }} placeholder="Number and street" autoComplete="street-address" /></label>
           <button className="field sel" onClick={() => setPick("suburb")}>
             <span className="stack" style={{ gap: 2 }}><span className="k">Suburb</span><span className={suburb ? "v" : "v ph"}>{suburb?.name ?? "Select your suburb"}</span></span>
           </button>

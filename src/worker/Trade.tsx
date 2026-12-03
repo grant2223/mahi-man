@@ -81,7 +81,7 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
     [`On a ${dollars(example)} job`, cents2(winFee(example, p)), "$0"],
   ];
   const join = async (plan: "standard" | "premium") => {
-    if (joining && !trade.trades.length) { toast("Select your trades first"); document.querySelector(".tr")?.scrollIntoView({ behavior: "smooth" }); return; }
+    if (joining && !trade.trades.length) { toast("Select your trades first", "err"); document.querySelector(".tr")?.scrollIntoView({ behavior: "smooth" }); return; }
     setBusy(true);
     try {
       if (joining) await rpc("trade_join", { p_plan: plan, p_billing: year ? "year" : "month", p_business: null });
@@ -368,7 +368,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
         <div className="fq-body" style={{ paddingBottom: 130 }}>
           <label className="qk-price">
             <span>Your price</span>
-            <span className="qk-amt"><b>$</b><input inputMode="numeric" pattern="[0-9]*" value={price} placeholder="0" style={{ width: `${Math.max(1, price.length) + 0.1}ch` }} onChange={(e) => { setPrice(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)); setErr(""); }} /></span>
+            <span className="qk-amt"><b>$</b><input inputMode="numeric" pattern="[0-9]*" value={price} placeholder="None" style={{ width: `${Math.max(1, price.length) + 0.1}ch` }} onChange={(e) => { setPrice(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)); setErr(""); }} /></span>
             <small>{o.lead_cents ? `Lead ${cents2(o.lead_cents)}, on your ${billMonth} bill` : premium(trade) ? "Premium: you keep 100%" : `Mahi Man takes ${Number(price) ? cents2(winFee(Number(price) * 100, trade.prices)) : feeRule(trade.prices)} if you're selected`}</small>
           </label>
           <button className="qk-row" onClick={() => setPick(true)}><span>When</span><b>{at ? times.find((t) => t.id === at)?.label ?? dayTime(at) : "Select a time"}</b>{Icon.chevron("var(--muted)")}</button>

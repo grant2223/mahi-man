@@ -90,7 +90,18 @@ export const Icon = {
 };
 
 /* ---------- Loading: a spinning ring, shown wherever a page is still fetching ---------- */
-export function Loading({ label = "Loading" }: { label?: string }) {
+// Every loading state gives up after 12 seconds with a way through, never a spinner forever.
+// onRetry re-runs the load; without it, Try again reloads the screen.
+export function Loading({ label = "Loading", failed, onRetry }: { label?: string; failed?: boolean; onRetry?: () => void }) {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { const t = window.setTimeout(() => setSlow(true), 12000); return () => window.clearTimeout(t); }, []);
+  if (failed || slow) return (
+    <div className="load-fail" role="alert">
+      <b>Couldn't load this</b>
+      <span>Check your connection, then try again.</span>
+      <button className="btn primary small" onClick={() => { setSlow(false); if (onRetry) onRetry(); else location.reload(); }}>Try again</button>
+    </div>
+  );
   return <div className="loading" role="status" aria-label={label}><span className="spinner" /></div>;
 }
 
@@ -101,13 +112,16 @@ export function Logo({ w = 40 }: { w?: number; light?: boolean }) {
 }
 
 /* ---------- Step header used by every booking and ID step ---------- */
-export function StepHero({ step, of, title, sub, onBack }: { step?: number; of?: number; title: string; sub?: string; onBack?: () => void }) {
+export function StepHero({ step, of, title, sub, why, onBack }: { step?: number; of?: number; title: string; sub?: string; why?: string; onBack?: () => void }) {
+  const [whyOpen, setWhyOpen] = useState(false);
   return (
     <section className="step-hero">
       <div className="top">
         {onBack ? <button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button> : <span />}
         {step && of ? <span className="count">Step {step} of {of}</span> : null}
+        {why && <button className="of-i" onClick={() => setWhyOpen(true)} aria-label="Why we ask">{Icon.info("#fff", 22)}</button>}
       </div>
+      {whyOpen && why && <WhyScreen text={why} onBack={() => setWhyOpen(false)} />}
       {step && of ? (
         <div className="bars" style={{ gridTemplateColumns: `repeat(${of}, minmax(0, 1fr))` }}>
           {Array.from({ length: of }, (_, i) => <span key={i} className={i < step ? "on" : ""} />)}
@@ -133,7 +147,9 @@ export function Tile({ name, photo, size = 56 }: { name: string; photo?: string 
 
 /* ---------- Full-bleed screen (every menu, picker and sheet) ---------- */
 // Every full-screen page has the emerald brand header. Emergency is red so it stands out; reports use dark ink.
-export function Screen({ title, onBack, children, right, tone = "brand" }: { title: string; onBack: () => void; children: ReactNode; right?: ReactNode; brand?: boolean; tone?: "brand" | "danger" | "ink" }) {
+// why: whenever a screen asks for something, an information dot in the header opens the reason, so nobody is asked for details without one.
+export function Screen({ title, onBack, children, right, why, tone = "brand" }: { title: string; onBack: () => void; children: ReactNode; right?: ReactNode; why?: string; brand?: boolean; tone?: "brand" | "danger" | "ink" }) {
+  const [whyOpen, setWhyOpen] = useState(false);
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -145,10 +161,17 @@ export function Screen({ title, onBack, children, right, tone = "brand" }: { tit
         <button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button>
         <h3>{title}</h3>
         {right}
+        {why && <button className="of-i" onClick={() => setWhyOpen(true)} aria-label="Why we ask">{Icon.info("#fff", 22)}</button>}
       </div>
       {children}
+      {whyOpen && why && <WhyScreen text={why} onBack={() => setWhyOpen(false)} />}
     </div>
   );
+}
+
+// The information dot opens this: why we ask, full screen.
+export function WhyScreen({ text, onBack }: { text: string; onBack: () => void }) {
+  return <Screen title="Why we ask" onBack={onBack}><div className="screen-body of-info"><p>{text}</p></div></Screen>;
 }
 
 /* ---------- Date field: looks like every other field, opens the phone's date wheel ---------- */
@@ -218,10 +241,11 @@ export function SearchPicker(props: {
 type ToastKind = "ok" | "err";
 const ToastCtx = createContext<(msg: string, kind?: ToastKind) => void>(() => {});
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [t, setT] = useState<{ msg: string; kind: ToastKind } | null>(null);
+  const [t, setT] = useState<{ msg: string; kind: ToastKind; id: number } | null>(null);
   const show = useCallback((msg: string, kind: ToastKind = "ok") => {
-    setT({ msg, kind });
-    window.setTimeout(() => setT((cur) => (cur?.msg === msg ? null : cur)), kind === "err" ? 5000 : 3200);
+    const id = Date.now() + Math.random();
+    setT({ msg, kind, id });
+    window.setTimeout(() => setT((cur) => (cur?.id === id ? null : cur)), kind === "err" ? 5000 : 4500);
   }, []);
   return (
     <ToastCtx.Provider value={show}>
