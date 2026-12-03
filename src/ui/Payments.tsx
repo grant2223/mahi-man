@@ -120,7 +120,7 @@ export function HowYouPay() {
         <div className="pl-row"><span>Booking fee</span><b>{dollars(r.min)} to {dollars(r.max)}</b><b className="pl-plus">None</b></div>
         <div className="pl-row"><span>To join</span><span>Free</span><span className="pl-plus">{dollars(r.month)} a month</span></div>
         <div className="pl-row"><span>Everyone nearby alerted</span><span className="pl-plus">{Icon.tick("var(--emerald)", 20)}</span><span className="pl-plus">{Icon.tick("var(--emerald)", 20)}</span></div>
-        <div className="pl-row"><span>Save your favourites</span><span>—</span><span className="pl-plus">{Icon.tick("var(--emerald)", 20)}</span></div>
+        <div className="pl-row"><span>Top quality tradies</span><span>—</span><span className="pl-plus">{Icon.tick("var(--emerald)", 20)}</span></div>
       </div>
       <div className="cp-sec" style={{ paddingBottom: Capacitor.isNativePlatform() ? 18 : "calc(var(--safe-bottom) + 32px)" }}>
         <Li b="Pay as you go" s={`${pctLabel(r.pct)} of the job price, ${dollars(r.min)} to ${dollars(r.max)}, only when you select someone. Paid by bank transfer.`} />
@@ -482,7 +482,7 @@ export function PlusPage() {
           <p className="pq-lead">Plus is on for the next 24 hours while we check your transfer. Once it lands, it's yours.</p>
           <div className="pq-steps">
             <div><b className="pq-plus">+</b><span><b>Our team has been notified</b><small>We'll confirm your payment within 24 hours</small></span></div>
-            <div><b className="pq-plus">+</b><span><b>Use Plus straight away</b><small>No booking fees, and your favourites saved</small></span></div>
+            <div><b className="pq-plus">+</b><span><b>Use Plus straight away</b><small>No booking fees, and Top quality tradies on any job</small></span></div>
           </div>
           <div className="pq-foot"><button className="pq-gold" onClick={() => go("/")}><span>Post a job</span></button></div>
         </> : <>
@@ -514,7 +514,6 @@ export function PlusPage() {
       <div className="pq-perks">
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Top quality tradies</b><small>Ask for our best-rated tradies on any job</small></span></div>
         <div><i className="pq-plus" aria-hidden="true">+</i>{p.senior ? <span><b>No booking fees</b><small>As you're 60 or over</small></span> : <span><b>No booking fees</b><small>Instead of {money(p.rates.payg_min)} to {money(p.rates.payg_max ?? 2000)} every job</small></span>}</div>
-        <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Save your favourites</b><small>Book the workers you like, again and again</small></span></div>
       </div>
 
       <div className="pq-foot">
