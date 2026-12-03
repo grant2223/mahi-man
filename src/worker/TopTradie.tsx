@@ -55,7 +55,7 @@ export function TopApply({ onBack }: { onBack: () => void }) {
           <h1>{m.top ? "You get Top quality jobs" : `${left} to go for Top quality`}</h1>
           <span className="tt-sub">Updates live from your numbers. Nobody decides it.</span>
         </section>
-        <section className="tt-sec">
+        <section className="tt-sec last">
           <h2>Top quality jobs</h2>
           {rows.map((r) => (
             <button key={r.k} className={`yl-row${r.ok ? " ok" : ""}`} disabled={!r.go} onClick={r.go}>
@@ -64,15 +64,6 @@ export function TopApply({ onBack }: { onBack: () => void }) {
               <i>{r.ok ? Icon.tick("#fff", 16) : null}</i>
             </button>
           ))}
-        </section>
-        <section className="tt-sec last">
-          <h2>Save money jobs</h2>
-          <div className={`yl-row${m.save ? " ok" : ""}`}>
-            <b className="yl-big">{s.price_pct != null ? `${s.price_pct}%` : "–"}</b>
-            <span><b>{m.save ? "You get these jobs" : "Your quotes run high for these"}</b>
-              <small>{s.price_pct != null ? `Your quotes against the middle quote. ${n.save_price_pct}% or under gets them.` : "Counts after 3 jobs quoted against others"}</small></span>
-            <i>{m.save ? Icon.tick("#fff", 16) : null}</i>
-          </div>
         </section>
       </div>
       {edit && <GoogleEdit s={{ status: "none", google_link: m.google_link, google_rating: m.google_rating, google_reviews: m.google_reviews, refs: [], need: { refs: 0 } }}

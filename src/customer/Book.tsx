@@ -504,10 +504,8 @@ export function Book() {
                 <span className="lq-ph" style={shot(k) ? { backgroundImage: `url("${shot(k)}")` } : undefined} />
                 <span className="lq-t">
                   <b>{x.label}</b>
-                  {bands ? <span className="lq-p">{money(bands[k][0])} to {money(bands[k][1])}</span> : <span className="lq-p soft">{x.price}</span>}
-                  {off ? <span className="lq-w">None near you yet</span>
-                    : x.id === "best" ? <span className="lq-c"><span>{Icon.star("var(--gold)", true)}4.8+</span><span>10+ jobs a year</span><span>Fast replies</span></span>
-                    : <span className="lq-w">{x.who}</span>}
+                  {bands ? <span className="lq-p">Usually {money(bands[k][0])} to {money(bands[k][1])}</span> : <span className="lq-p soft">{x.price}</span>}
+                  {off && <span className="lq-w">None near you yet</span>}
                 </span>
                 {x.id === "best" && bestLocked && !off && <span className="lq-plus">{Icon.lock("var(--ink)")}Plus</span>}
               </button>
@@ -784,10 +782,11 @@ const LEVELS: { id: Level; label: string; cost: string; stars: string; jobs: num
 ];
 
 // Tradie jobs: what matters most to the customer. price shows until the price guide has this work's ranges.
-const TRADE_LEVELS: { id: Level; label: string; price: string; who: string }[] = [
-  { id: "good", label: "Save money", price: "Lower prices", who: "Tradies who usually quote lower" },
-  { id: "better", label: "Good value", price: "Typical prices", who: "Any checked tradie" },
-  { id: "best", label: "Top quality", price: "Higher prices", who: "" },
+// The range is a guide from the price guide, not a promise: each tradie quotes their own price.
+const TRADE_LEVELS: { id: Level; label: string; price: string }[] = [
+  { id: "good", label: "Save money", price: "Lower prices" },
+  { id: "better", label: "Good value", price: "Typical prices" },
+  { id: "best", label: "Top quality", price: "Higher prices" },
 ];
 
 export const ProBadge = () => <span className="pro-badge">{Icon.star("currentColor", true)}PRO</span>;

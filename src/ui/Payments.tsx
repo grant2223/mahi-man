@@ -512,7 +512,7 @@ export function PlusPage() {
       <h1 className="pq-h">For our <em>loyal customers.</em></h1>
 
       <div className="pq-perks">
-        <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Top quality tradies</b><small>Only Premium tradies with 4.8 stars, 10+ jobs a year and fast replies quote you</small></span></div>
+        <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Top quality tradies</b><small>Ask for our best-rated tradies on any job</small></span></div>
         <div><i className="pq-plus" aria-hidden="true">+</i>{p.senior ? <span><b>No booking fees</b><small>As you're 60 or over</small></span> : <span><b>No booking fees</b><small>Instead of {money(p.rates.payg_min)} to {money(p.rates.payg_max ?? 2000)} every job</small></span>}</div>
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Save your favourites</b><small>Book the workers you like, again and again</small></span></div>
       </div>
