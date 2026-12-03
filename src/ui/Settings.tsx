@@ -35,7 +35,7 @@ interface Hub {
     licences: { n: number; pending: number; next: { name: string; expiry: string } | null } | null;
   };
 }
-type Sub = null | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people";
+type Sub = null | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete";
 
 const S = { fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const, strokeWidth: 1.9 };
 const ic = (d: ReactNode, c = "var(--emerald)", z = 22) => <svg width={z} height={z} viewBox="0 0 24 24" {...S} stroke={c}>{d}</svg>;
@@ -144,7 +144,7 @@ export function Settings() {
     { label: "Getting paid", hint: "Where customers pay you", act: () => setSub("payid"), worker: true },
     { label: "Help and support", hint: "Contact the Mahi Man team", act: () => go("/support") },
     { label: "Privacy policy", hint: "Your data, and deleting your account", act: () => go("/privacy") },
-    { label: "Delete account", hint: "Delete your account and data", act: () => setSub("account") },
+    { label: "Delete account", hint: "Delete your account and data", act: () => setSub("delete") },
     { label: "Terms of use", hint: "The rules for using Mahi Man", act: () => go("/terms") },
   ].filter((x) => !x.worker || worker);
   const bal = hub?.balance ?? 0, gift = Math.min(hub?.gift_balance ?? 0, bal);
@@ -207,6 +207,7 @@ export function Settings() {
       {sub === "licence" && <AddDriverLicence onBack={() => setSub(null)} onSaved={() => { setSub(null); loadDrive(); }} />}
       {sub === "vehicles" && <AreaStep onBack={() => setSub(null)} onSaved={() => { setSub(null); toast("Saved"); loadDrive(); loadWorker(); }} />}
       {sub === "creds" && <Credentials onBack={() => { setSub(null); load(); loadWorker(); }} />}
+      {sub === "delete" && <DeleteAccount onBack={() => setSub(null)} />}
       {sub === "verify" && <VerifyFlow onClose={() => { setSub(null); reload(); loadWorker(); }} />}
     </div>
   );
@@ -223,7 +224,7 @@ export function PlusRow() {
 }
 
 
-/* Account: details, photo, area, alerts, card, blocked people and sign out. Delete account is on the Privacy page. */
+/* Account: details, photo, area, alerts, card, blocked people, delete account and sign out. Delete account opens straight from here (Apple 5.1.1(v)). */
 type Item = { label: string; hint: string; act: () => void; worker?: boolean };
 /* Settings, behind the cog on the Profile tab: search, contact, about you, area, alerts, money, work, card, blocked people and sign out. */
 function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { prefs: Prefs | null; onPrefs: (p: Prefs) => void; onBack: () => void; onOpen: (s: Sub) => void; items: Item[]; balance: number; plus: boolean }) {
@@ -235,7 +236,6 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
   const [contact, setContact] = useState<{ phone: string; dial: string; whatsapp: boolean } | null>(null);
   const [q, setQ] = useState("");
   const [showBlocked, setShowBlocked] = useState(false);
-  const [delOpen, setDelOpen] = useState(false);
   const [tax, setTax] = useState(() => { const on = new URLSearchParams(location.search).has("tax") || sessionStorage.getItem("mm-tax") === "1"; sessionStorage.removeItem("mm-tax"); return on; });
   const { tax: myTax, reload: reloadTax } = useTax();
   const [radius, setRadius] = useState<number | null>(null);
@@ -317,6 +317,7 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
     cert: ic(<><rect x="4" y="3" width="16" height="13" rx="1" /><path d="M8 8h8M8 11h5M10 16l-1 5 3-2 3 2-1-5" /></>),
     wallet: ic(<><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M3 7l12-3v3M16 13.5h2" /></>),
     plus: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>),
+    bin: ic(<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />),
     gift: ic(<><rect x="3" y="8" width="18" height="13" rx="1" /><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S10 8 12 8zM12 8c2-4 6-4 6-1.5S14 8 12 8z" /></>),
     ticket: ic(<><path d="M3 8V6h18v2a2 2 0 0 0 0 4 2 2 0 0 0 0 4v2H3v-2a2 2 0 0 0 0-4 2 2 0 0 0 0-4z" /><path d="M13 6v12" strokeDasharray="2 2" /></>),
   };
@@ -327,7 +328,6 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
       {editing === "contact" && <ContactEdit onBack={() => setEditing(null)} onDone={(m) => { setEditing(null); toast(m); }} />}
       {editing === "about" && <AboutEdit onBack={() => setEditing(null)} onDone={() => { setEditing(null); toast("Saved"); }} />}
       {editing === "suburb" && <SuburbEdit value={me.home_suburb_id ?? null} onBack={() => setEditing(null)} onDone={() => { setEditing(null); toast("Saved"); }} />}
-      {delOpen && <DeleteAccount onBack={() => setDelOpen(false)} />}
       {showBlocked && (
         <Screen title="Blocked people" onBack={() => setShowBlocked(false)}>
           <div className="screen-body ax-list">
@@ -440,10 +440,10 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
         <section className="ax-sec ax-links">
           <button className="ax-row" onClick={() => setShowBlocked(true)}>{A.block}<span className="ax-one">Blocked people</span>
             <span className="ax-r">{blocked == null ? "" : blocked.length ? blocked.length : "None"}{chev}</span></button>
+          <button className="ax-row" onClick={() => onOpen("delete")}>{A.bin}<span className="ax-one">Delete account</span><span className="ax-r">{chev}</span></button>
           <button className="ax-row" onClick={() => go("/support")}>{A.help}<span className="ax-one">Help and support</span><span className="ax-r">{chev}</span></button>
           <button className="ax-row" onClick={() => go("/privacy")}>{A.doc}<span className="ax-one">Privacy and terms</span><span className="ax-r">{chev}</span></button>
           <button className="btn stone ax-out" onClick={() => signOut().then(() => go("/"))}>Sign out</button>
-          <button className="ax-row" onClick={() => setDelOpen(true)}>{A.block}<span className="ax-one">Delete account</span><span className="ax-r">{chev}</span></button>
         </section>
         </>)}
       </div>
@@ -467,9 +467,9 @@ export function DeleteAccount({ onBack }: { onBack: () => void }) {
         <label className="field"><span className="k">Type DELETE to confirm</span>
           <input value={typed} onChange={(e) => setTyped(e.target.value)} autoCapitalize="characters" /></label>
         {err && <p className="err">{err}</p>}
-        <div className="row" style={{ justifyContent: "flex-end", gap: 10, marginTop: 16 }}>
-          <button className="btn stone" onClick={onBack}>Keep my account</button>
-          <button className="btn danger" disabled={busy || typed.trim().toUpperCase() !== "DELETE"} onClick={async () => {
+        <div style={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,1fr)", gap: 10, marginTop: 16 }}>
+          <button className="btn stone" style={{ padding: "0 8px" }} onClick={onBack}>Keep account</button>
+          <button className="btn danger" style={{ padding: "0 8px" }} disabled={busy || typed.trim().toUpperCase() !== "DELETE"} onClick={async () => {
             setBusy(true); setErr("");
             try {
               await api("delete_account", { confirm: "DELETE" });

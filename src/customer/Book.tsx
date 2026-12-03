@@ -51,8 +51,11 @@ interface Draft {
   gear?: boolean;
   // Women workers only: only workers whose ID check shows a woman are alerted, and only they ever see the job and address.
   womenOnly?: boolean;
+  // Tradie jobs: the type of work under the trade (New metal roof, Gutters...). It sets the price guide and which tradies are told.
+  workType?: number | null;
 }
-const DRAFT_KEY = "mm-draft-2";
+export interface WorkType { id: number; skill_id: number; name: string; sort: number; price_lo_cents: number | null; price_mid_cents: number | null; price_hi_cents: number | null; price_note: string | null }
+const DRAFT_KEY = "mm-draft-3";
 const blank: Draft = { categoryId: null, priceCents: 8000, suburbId: null, address: "", notes: "", details: "", asap: true, startAt: "", invited: [], openAfter: 10, reuse: [], included: [], excluded: [], payMethod: "cash" };
 const MAX_PHOTOS = 6;
 // Every new job starts with the address empty: they use their current location or type it. Pay by always starts on cash.
@@ -68,13 +71,16 @@ export function Book() {
   const toast = useToast();
   const [types, setTypes] = useState<JobType[]>([]);
   const [cats, setCats] = useState<Category[]>([]);
-  // Trade skills carry a quote guide: what quotes usually come to (low, typical, high), researched and set in Admin.
-  const [skillList, setSkillList] = useState<{ id: number; category_id: number; name: string; needs: string | null; licence: string | null; trade: boolean; quote: [number, number, number] | null }[]>([]);
+  // Trade skills, and under each the types of work with their price guide (low, typical, high), researched and kept in Admin.
+  const [skillList, setSkillList] = useState<{ id: number; category_id: number; name: string; needs: string | null; licence: string | null; trade: boolean }[]>([]);
+  const [workTypes, setWorkTypes] = useState<WorkType[]>([]);
+  const [lists, setLists] = useState(0);
   useEffect(() => {
-    sb.from("skills").select("id,category_id,name,sort,trade,quote_lo_cents,quote_mid_cents,quote_hi_cents,credential_types(name,trade)").eq("kind", "skill").eq("active", true).order("sort")
-      .then(({ data }) => setSkillList(((data ?? []) as unknown as { id: number; category_id: number; name: string; trade: boolean; quote_lo_cents: number | null; quote_mid_cents: number | null; quote_hi_cents: number | null; credential_types: { name: string; trade: boolean } | null }[])
-        .map((k) => ({ id: k.id, category_id: k.category_id, name: k.name, needs: k.credential_types?.name ?? null, licence: k.credential_types?.trade ? k.credential_types.name : null, trade: !!k.trade,
-          quote: k.quote_lo_cents && k.quote_mid_cents && k.quote_hi_cents ? [k.quote_lo_cents, k.quote_mid_cents, k.quote_hi_cents] as [number, number, number] : null }))));
+    sb.from("skills").select("id,category_id,name,sort,trade,credential_types(name,trade)").eq("kind", "skill").eq("active", true).order("sort")
+      .then(({ data }) => { setSkillList(((data ?? []) as unknown as { id: number; category_id: number; name: string; trade: boolean; credential_types: { name: string; trade: boolean } | null }[])
+        .map((k) => ({ id: k.id, category_id: k.category_id, name: k.name, needs: k.credential_types?.name ?? null, licence: k.credential_types?.trade ? k.credential_types.name : null, trade: !!k.trade }))); setLists((n) => n + 1); });
+    sb.from("skill_types").select("id,skill_id,name,sort,price_lo_cents,price_mid_cents,price_hi_cents,price_note").eq("active", true).order("sort")
+      .then(({ data }) => { setWorkTypes((data ?? []) as WorkType[]); setLists((n) => n + 1); });
   }, []);
   const [suburbs, setSuburbs] = useState<Suburb[]>([]);
   const [fee, setFee] = useState(20);
@@ -205,7 +211,10 @@ export function Book() {
   const photoCount = photos.length + reusedPhotos.length;
   // The posting steps: what, photo, what matters most, price (not for trade jobs: businesses quote), when and where, check.
   // Tradie: kind, what, photo, who, when and where. Helping hand adds the price.
-  const steps = isTrade ? 5 : 6;
+  // Tradie jobs whose trade has types of work get a step to pick one; it sets the price guide.
+  const tradeTypes = isTrade && tradeSkill ? workTypes.filter((t) => t.skill_id === tradeSkill.id) : [];
+  const pickedType = tradeTypes.find((t) => t.id === d.workType) ?? null;
+  const steps = isTrade ? (tradeTypes.length ? 6 : 5) : 6;
 
   // A new job starts on the one-tap start screen; a job posted again goes straight to Check and post.
   async function startNew(prefill?: Partial<Draft>, to = "/book/kind") {
@@ -403,7 +412,7 @@ export function Book() {
       // Most are already up: they started uploading when this screen opened.
       for (const m of media) uploaded.push({ path: await upload(m), kind: m.kind });
       const invited = d.invited.filter((w) => past.some((p) => p.worker_id === w));
-      const id = await rpc<string>("create_job_v2", {
+      const id = await rpc<string>("create_job_v3", {
         p_job_type: jt.id, p_suburb: d.suburbId, p_address: d.address, p_notes: d.notes,
         p_asap: d.asap, p_start_at: d.asap ? new Date().toISOString() : new Date(d.startAt).toISOString(),
         p_details: d.details, p_media: uploaded, p_price_cents: jobCents,
@@ -415,6 +424,7 @@ export function Book() {
         p_budget_min_cents: null, p_budget_max_cents: null,
         p_pay_method: isTrade ? null : d.payMethod ?? null,
         p_priority: d.priority ?? "good", p_kind: d.kind ?? (isTrade ? "trade" : "help"), p_size: d.size?.trim() ?? null, p_access: d.access ?? null, p_women_only: !!d.womenOnly,
+        p_skill_types: isTrade && d.workType ? [d.workType] : [],
       });
       // A repeat: set up now the job is posted. If it fails the job still stands; they can set it from Home.
       if (!isTrade && d.repeatWeeks) await rpc("repeat_set", { p_job: id, p_weeks: d.repeatWeeks }).catch(() => toast("Posted. The repeat didn't save, so post it again from Home to repeat it."));
@@ -453,7 +463,7 @@ export function Book() {
   // Step 2: a photo, shown big. One tap adds one (camera or library, the phone asks). Adding the first moves on by itself.
   if (path === "/book/photo") {
     const urls = [...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)];
-    const nextStep = "/book/tier";
+    const nextStep = tradeTypes.length ? "/book/type" : "/book/tier";
     // Copy the files first: the input is cleared straight after, which empties its live FileList.
     const take = async (list: FileList | null) => { const files = Array.from(list ?? []); const had = photoCount; await addPicked(files); if (!had && files.length) go(nextStep); };
     return (
@@ -474,11 +484,32 @@ export function Book() {
     );
   }
 
+  // Tradie jobs: what kind of job it is under the trade. Each type carries its researched price guide; tradies who do that type are told.
+  if (path === "/book/type") {
+    if (lists < 2) return null;
+    if (!tradeTypes.length) { go("/book/tier", true); return null; }
+    const choose = (id: number | null) => { setD({ ...d, workType: id }); go("/book/tier"); };
+    return (
+      <WalkShell n={4} of={steps} title={`What kind of ${tradeSkill!.name.toLowerCase()} job?`} onBack={() => history.back()}>
+        <div className="wt">
+          {tradeTypes.map((t) => (
+            <button key={t.id} className={d.workType === t.id ? "on" : ""} onClick={() => choose(t.id)}>
+              <span><b>{t.name}</b>{t.price_note && <small>{t.price_note}</small>}</span>
+              <em>{t.price_lo_cents != null && t.price_hi_cents != null ? `${money(t.price_lo_cents)} to ${money(t.price_hi_cents)}` : ""}</em>
+              {Icon.chevron("var(--faint)")}
+            </button>
+          ))}
+          <button className={d.workType === null ? "on" : ""} onClick={() => choose(null)}><span><b>Something else</b><small>Tradies will price it for you</small></span><em />{Icon.chevron("var(--faint)")}</button>
+        </div>
+      </WalkShell>
+    );
+  }
+
   // Step 4: what matters most. Tradie jobs: Save money, Good value or Top quality, each with its price range and who quotes.
   // Who gets the job is decided by the numbers (trade_open_to): Save money goes to tradies whose quotes usually sit low,
   // Top quality only to Premium tradies with 4.8 stars from 10+ reviews, 10+ jobs a year and fast replies, and only Plus customers post it.
   if (path === "/book/tier") {
-    const r = isTrade ? tradeSkill?.quote ?? null : jt?.range_lo_cents && jt.range_mid_cents && jt.range_hi_cents ? [jt.range_lo_cents, jt.range_mid_cents, jt.range_hi_cents] : null;
+    const r = isTrade ? (pickedType?.price_lo_cents && pickedType.price_mid_cents && pickedType.price_hi_cents ? [pickedType.price_lo_cents, pickedType.price_mid_cents, pickedType.price_hi_cents] : null) : jt?.range_lo_cents && jt.range_mid_cents && jt.range_hi_cents ? [jt.range_lo_cents, jt.range_mid_cents, jt.range_hi_cents] : null;
     const bands: [number, number][] | null = r ? [[r[0], r[1]], [r[1], Math.round((r[1] + r[2]) / 2)], [Math.round((r[1] + r[2]) / 2), r[2]]] : null;
     const bestLocked = isTrade && !plusNow;
     // A level nobody can take yet can't be picked, so the job never goes out to no one. While there are no tradies at all, nothing is held back.
@@ -493,7 +524,7 @@ export function Book() {
     const jobName = d.title?.trim() || cat?.name || "Your job";
     const shot = (k: number) => levelShots[k] ?? null;
     if (isTrade) return (
-      <WalkShell n={4} of={steps} title="What matters most?" onBack={() => history.back()}>
+      <WalkShell n={tradeTypes.length ? 5 : 4} of={steps} title="What matters most?" onBack={() => history.back()}>
         <div className="lv-job">{photos[0] ? <span className="ph" style={{ backgroundImage: `url("${photos[0].url}")` }} /> : <span className="ic"><CatIcon name={cat?.icon} size={26} color="var(--emerald)" /></span>}<b>{jobName}</b></div>
         <div className="lq-all">{Icon.shieldTick("var(--emerald)", 18)}Every tradie is licensed, insured and ID checked</div>
         <div className="lq">
