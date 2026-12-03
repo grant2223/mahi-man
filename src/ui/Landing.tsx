@@ -38,9 +38,10 @@ const USES: [string, string, string][] = [
 type Fee = { pct: number; min: number; max: number; plus: number; plusYear: number; cancel: number; soon: number; late: number; wait: number; window: number; s30: number; off: number; s90: number; lc30: number;
   wpct: number; wmax: number; pmonth: number; pyear: number; block: number; widen: number; tquiet: number; copyCustomer: string; copyWorker: string };
 const FEE0: Fee = { pct: 20, min: 500, max: 2000, plus: 2700, plusYear: 27000, cancel: 2000, soon: 1000, late: 15, wait: 15, window: 120, s30: 3, off: 7, s90: 5, lc30: 3,
-  wpct: 20, wmax: 20000, pmonth: 9700, pyear: 97000, block: 5000, widen: 10, tquiet: 48,
-  copyCustomer: "Post it, and everyone available nearby gets alerted now. {min} to {max} to book. Use it a lot? Plus is {plus} a month with no booking fees.",
-  copyWorker: "Jobs near you, straight to your phone. Mahi Man takes {pct}, never more than {wmax} a job. Or go Premium for {premium} a month and keep 100%." };
+  wpct: 10, wmax: 15000, pmonth: 9700, pyear: 97000, block: 5000, widen: 10, tquiet: 48,
+  // Marketing lines lead with what people get, never with fees. Admin edits the live ones.
+  copyCustomer: "Find available help immediately, at a price you can afford.",
+  copyWorker: "Earn in your spare time with real work now." };
 // The live prices and rules, from the settings Admin edits. Every number on the website comes from here.
 export function useSiteFees() {
   const [fee, setFee] = useState<Fee>(FEE0);
