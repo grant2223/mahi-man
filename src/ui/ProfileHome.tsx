@@ -399,7 +399,7 @@ export function ShareCard({ onBack }: { onBack: () => void }) {
       setSlug(s);
       setQr(await QRCode.toString(`https://${SHARE_HOST}/w/${s}`, { type: "svg", margin: 0, color: { dark: "#073f2f", light: "#ffffff" } }));
       setW(await rpc<PublicWorker>("worker_public", { p_key: s }));
-    }).catch((e) => toast(e instanceof Error ? e.message : String(e)));
+    }).catch((e) => toast(e instanceof Error ? e.message : String(e), "err"));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const prev = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = prev; }; }, []);
   const save = async (k: "phone" | "print") => {

@@ -119,7 +119,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
   async function rescue(run: () => Promise<unknown>, done: string) {
     setRescueBusy(true);
     try { await run(); toast(done); onBoosted(); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e)); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
     finally { setRescueBusy(false); }
   }
   const pad = (n: number) => String(n).padStart(2, "0");

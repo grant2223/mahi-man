@@ -102,7 +102,7 @@ export function PaymentMethods({ onBack }: { onBack: () => void }) {
               <span className="stack" style={{ gap: 2 }}><b>{cardLabel(p)}</b><span className="small muted light">Expires {p.card_exp}. Used for booking fees</span></span></span>
             <button className="btn stone small" disabled={busy} onClick={async () => {
               setBusy(true);
-              try { await api("card_remove"); await reload(); toast("Card removed"); } catch (e) { toast(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+              try { await api("card_remove"); await reload(); toast("Card removed"); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
             }}>Remove</button>
           </div>
         ) : <p className="t17 light" style={{ padding: "20px 16px 0", margin: 0 }}>No card saved.</p>}

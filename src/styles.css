@@ -3793,3 +3793,4 @@ button.yl-row:disabled { opacity: 1; }
 .pg-area { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border-radius: var(--r-control); background: var(--card); border: 0; }
 .pg-area small { color: var(--muted); }
 .pg-h { margin: 8px 0 0; font-size: 17px; }
+.toast.err { background: #b3261e; }

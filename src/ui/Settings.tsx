@@ -335,7 +335,7 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
               <div key={b.id} className="ax-row"><span className="ax-one">{b.name}</span>
                 <button className="ax-link" onClick={async () => {
                   const { error } = await sb.from("blocks").delete().eq("blocker_id", session.user.id).eq("blocked_id", b.id);
-                  if (error) { toast(error.message); return; }
+                  if (error) { toast(error.message, "err"); return; }
                   setBlocked((x) => (x ?? []).filter((y) => y.id !== b.id)); toast("Unblocked");
                 }}>Unblock</button></div>
             )) : <p className="ax-empty">You haven't blocked anyone.</p>}

@@ -243,7 +243,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       await rpc("set_online", { p_online: !online }); setOnline(!online); if (online) setOffers((x) => x.filter((o) => o.trade));
       if (!online && !askedFor("work") && (await alertsState()) === "prompt") setAsk(true);
     }
-    catch (e) { if (needsPay(e)) setNeedPay("online"); else toast(e instanceof Error ? e.message : String(e)); }
+    catch (e) { if (needsPay(e)) setNeedPay("online"); else toast(e instanceof Error ? e.message : String(e), "err"); }
   }
 
   return (

@@ -124,7 +124,7 @@ export function ReviewView({ jobId, jobName, done, other, isWorker, onDone }: {
             if (!isWorker && !showPhotos) await rpc("set_portfolio_ok", { p_job: jobId, p_ok: false });
             setSaved(true); setBusy(false);
           }
-          catch (e) { toast(e instanceof Error ? e.message : String(e)); setBusy(false); }
+          catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); setBusy(false); }
         }}>{busy ? "Saving…" : ready ? "Save review" : "Rate every line"}</button>
       </ActionBar>
     </div>
@@ -322,7 +322,7 @@ export function DisputeView({ job, jobName, otherName, isWorker, onChanged, onBa
           {mine && d.response && (
             <button className="btn primary" style={{ flex: 1 }} disabled={busy} onClick={async () => {
               setBusy(true);
-              try { await rpc("dispute_accept_offer", { p_job: job.id }); toast("Sorted"); onChanged(); } catch (e) { toast(e instanceof Error ? e.message : String(e)); setBusy(false); }
+              try { await rpc("dispute_accept_offer", { p_job: job.id }); toast("Sorted"); onChanged(); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); setBusy(false); }
             }}>Agree to {otherName}'s side</button>
           )}
           {!mine && !d.response && <button className="btn primary" style={{ flex: 1 }} onClick={() => setReply(true)}>Give your side</button>}
@@ -341,7 +341,7 @@ export function DisputeView({ job, jobName, otherName, isWorker, onChanged, onBa
             <button className="btn primary" style={{ flex: 1 }} disabled={busy || text.trim().length < 5} onClick={async () => {
               setBusy(true);
               try { await rpc("dispute_respond", { p_job: job.id, p_text: text.trim() }); setReply(false); toast("Sent"); const r = await rpc<Dispute[]>("my_dispute", { p_job: job.id }); setD(r[0] ?? null); }
-              catch (e) { toast(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+              catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
             }}>Send</button>
           </ActionBar>
         </div>

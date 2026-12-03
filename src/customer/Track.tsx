@@ -131,7 +131,7 @@ export function Track({ id }: { id: string }) {
   async function confirm() {
     setBusy(true);
     try { await api("confirm_job", { job_id: id }); toast(direct ? "Done. Thanks for using Mahi Man." : "Paid. Thanks for using Mahi Man."); await load(); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
   }
 
   const approved = extras.filter((e) => e.status === "approved");
@@ -226,13 +226,13 @@ export function Track({ id }: { id: string }) {
             <button className="btn primary" style={{ flex: 1 }} disabled={busy} onClick={async () => {
               setBusy(true);
               try { await api("confirm_job", { job_id: id }); toast(`Thanks. We'll pay ${wName} on Friday`); await load(); }
-              catch (e) { toast(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+              catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
             }}>{busy ? "Saving…" : "It's done"}</button>
           ) : !paid && (
             <button className="btn primary" style={{ flex: 1 }} disabled={busy} onClick={async () => {
               setBusy(true);
               try { await rpc("customer_mark_paid", { p_job: id }); toast(`${wName} has been told`); await load(); }
-              catch (e) { toast(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+              catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
             }}>{busy ? "Saving…" : `I've paid ${wName}`}</button>
           )}
         </ActionBar>
@@ -367,7 +367,7 @@ export function Track({ id }: { id: string }) {
                   <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
                     <button className="btn stone small" onClick={() => setScreen("cancel")}>Cancel for free</button>
                     {terms.kind === "new_time" && <button className="btn primary small" onClick={async () => {
-                      try { await rpc("accept_new_time", { p_job: id }); toast(`${wName} has been told`); load(); } catch (e) { toast(e instanceof Error ? e.message : String(e)); }
+                      try { await rpc("accept_new_time", { p_job: id }); toast(`${wName} has been told`); load(); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
                     }}>OK, {hm(terms.eta_at)}</button>}
                   </div>
                 </div>
@@ -432,7 +432,7 @@ export function Track({ id }: { id: string }) {
                 <button className="btn stone small" onClick={async () => { await rpc("decline_extra", { p_request: pendingExtra.id }); load(); }}>Decline</button>
                 <button className="btn primary small" onClick={async () => {
                   if (!direct) return setScreen({ extra: pendingExtra });
-                  try { await rpc("approve_extra_pilot", { p_request: pendingExtra.id }); toast("Approved"); load(); } catch (e) { toast(e instanceof Error ? e.message : String(e)); }
+                  try { await rpc("approve_extra_pilot", { p_request: pendingExtra.id }); toast("Approved"); load(); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
                 }}>Approve</button>
               </div>
             </div>
@@ -542,7 +542,7 @@ function CancelScreen({ job, title, onBack, onDone }: { job: Job; title: string;
   const [done, setDone] = useState<CancelDone | null>(null);
   const rules = useRules();
   const { suburb, photo } = useJobLook(job.id);
-  useEffect(() => { rpc<CancelTerms>("cancel_preview", { p_job: job.id }).then(setT).catch((e) => toast(e instanceof Error ? e.message : String(e))); }, [job.id]);
+  useEffect(() => { rpc<CancelTerms>("cancel_preview", { p_job: job.id }).then(setT).catch((e) => toast(e instanceof Error ? e.message : String(e), "err")); }, [job.id]);
   const w = t?.worker ?? "your worker";
   const W = t?.worker ?? "Your worker";
   const when = job.asap ? "As soon as possible" : job.start_at ? longWhen(job.start_at) : "";
@@ -566,7 +566,7 @@ function CancelScreen({ job, title, onBack, onDone }: { job: Job; title: string;
         if (f) { setDone(receipt); setFee(f); return; }
       }
       setDone(receipt);
-    } catch (e) { toast(e instanceof Error ? e.message : String(e)); setBusy(false); }
+    } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); setBusy(false); }
   }
   if (fee) return <FeePayScreen fee={fee} onBack={() => setFee(null)} onPaid={() => setFee(null)} />;
   if (done) return <CancelledView title={title} line={line} d={done} onDone={onDone} />;

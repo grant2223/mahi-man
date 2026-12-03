@@ -73,7 +73,7 @@ export function FeePayScreen({ fee, onBack, onPaid }: { fee: OwedFee; onBack: ()
           <button className="btn primary" style={{ flex: 2 }} disabled={busy} onClick={async () => {
             setBusy(true);
             try { await rpc("mark_fee_paid", { p_id: fee.id }); toast(`Done. ${fee.to} has been told.`); onPaid(); }
-            catch (e) { toast(e instanceof Error ? e.message : String(e)); setBusy(false); }
+            catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); setBusy(false); }
           }}>{busy ? "Saving…" : "I've paid it"}</button>
         </ActionBar>
       </div>
