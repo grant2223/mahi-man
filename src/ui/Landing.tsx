@@ -83,10 +83,12 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
     ["What about jobs that need a licence?", "Electrical work, an RSA and similar jobs only go to workers whose licence we've checked and is in date."],
     ["Can I do deliveries?", "Yes, once we've checked your driver licence. Pick-up and delivery, moving and tip runs only go to licensed drivers. Goods only, never passengers."],
   ]],
-  ["Licensed jobs", [
-    ["What's a licensed job?", "Work for a business at your place: landscaping, carpentry, concreting, roofing, painting, tiling, fencing, decking, electrical, plumbing, gas, pest control, air conditioning, bond cleaning, carpet cleaning, pressure washing, window cleaning, a mobile mechanic, appliance repair and locksmiths. Businesses quote a fixed price and come to you."],
-    ["Which jobs stay normal jobs?", "Lawn mowing, yard tidy-ups, regular house cleaning, moving help, rubbish and tip runs, flat-pack assembly and small handyman jobs. You set the price and local workers take them."],
+  ["Tradies", [
+    ["Tradie or a helping hand?", "It's the first thing you pick when you post. A tradie sends you a quote. A helping hand takes the price you set."],
+    ["What's a tradie job?", "Work for a business at your place: landscaping, carpentry, concreting, roofing, painting, tiling, fencing, decking, electrical, plumbing, gas, pest control, air conditioning, bond cleaning, carpet cleaning, pressure washing, window cleaning, a mobile mechanic, appliance repair and locksmiths. Businesses quote a fixed price and come to you."],
+    ["Which jobs are a helping hand?", "Lawn mowing, yard tidy-ups, regular house cleaning, moving help, rubbish and tip runs, flat-pack assembly and small handyman jobs. You set the price and local workers take them."],
     ["Who can quote?", "Businesses with a complete business profile, whose ABN and insurance we've checked. Licensed work like electrical, plumbing, air conditioning or locksmith work needs that licence too, and in Queensland any quote over $3,300 for building work needs a QBCC licence."],
+    ["What's Top quality?", "When you post a tradie job you pick what matters most: Save money, Good value or Top quality. Top quality jobs go to our best-rated tradies, worked out from their record on Mahi Man. Plus members can ask for it."],
     ["How do I get a quote?", "Post the job with photos. Every business available nearby is alerted at once and sends a fixed quote, what it includes and when they can come. Select one, or say no to all of them."],
     ["What does it cost me?", `The same booking fee as any job, ${money(fee.min)} to ${money(fee.max)}, only when you select a quote. You pay the business their quote directly when the job's done.`],
     ["I'm a business. How does it work?", <>{workerLine(fee)}{" "}
@@ -168,12 +170,15 @@ export function Landing() {
         </div>
       </section>
 
-      <section className="ld-trust">
-        <div className="ld-wrap ld-trust-in">
-          {[["ID checked by hand", "Every worker, before their first job."], ["Licensed where it counts", "Licensed work only goes to people with the licence."],
-            ["Pay when you're happy", "Straight to them by bank transfer or cash."], ["Reviewed by locals", "Only people who booked them can review."]].map(([b, t]) => (
-            <div key={b} className="ld-trust-item">{Icon.shieldTick("var(--emerald)")}<span><b>{b}</b><span>{t}</span></span></div>
-          ))}
+      <section className="ld-why" id="why">
+        <div className="ld-wrap">
+          <h2>Why Mahi Man.</h2>
+          <div className="ld-why-row">
+            {([["clock", "Quick & Easy", "Post in under 60 seconds and receive immediate replies."], ["person", "Trusted & Reliable", "Select the right worker for you from their portfolio."],
+              ["card", "Set your budget", "Find help within your allocated budget."], ["tick", "Easy payments", "A quick cash payment or bank transfer on completion."]] as const).map(([ic, t, x]) => (
+              <div key={t} className="ld-why-item">{Icon[ic]("var(--emerald)")}<b>{t}</b><span>{x}</span></div>
+            ))}
+          </div>
         </div>
       </section>
 
@@ -204,7 +209,6 @@ export function Landing() {
 
       <HowItWorks link={link} />
 
-      <WhyUs />
 
       <section className="ld-earn" id="earn">
         <div className="ld-wrap ld-earn-in">
@@ -476,24 +480,6 @@ const HOW = {
     ["Get paid", "Do the job, add the after photos, and get paid to your bank.", "/how/paid.jpg"]] },
 } as const;
 type Side = keyof typeof HOW;
-
-// Why Mahi Man: faster, easier, safer, more reliable.
-function WhyUs() {
-  const BEN: [string, string][] = [
-    ["Faster", "Everyone available nearby is alerted the moment you post."],
-    ["Easier", "Five quick steps with a photo. Sort who's available by cheapest, best rated or soonest."],
-    ["Safer", "Every worker's ID checked by hand. Licences, ABN and insurance checked for licensed work."],
-    ["More reliable", "See how often each person turns up. Late cancels and no-shows cost them."],
-  ];
-  return (
-    <section className="ld-sec" id="why"><div className="ld-wrap">
-      <h2>Why Mahi Man.</h2>
-      <div className="wy-ben">
-        {BEN.map(([t, x]) => <div key={t}><b>{t}.</b><span>{x}</span></div>)}
-      </div>
-    </div></section>
-  );
-}
 
 function HowItWorks({ link }: { link: (to: string) => (e: React.MouseEvent) => void }) {
   const [side, setSide] = useState<Side>("help");

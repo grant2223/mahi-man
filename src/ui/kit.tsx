@@ -17,6 +17,10 @@ const CAT: Record<string, ReactNode> = {
   delivery: <><path d="M3 7.5l9-4 9 4v9l-9 4-9-4z" /><path d="M3 7.5l9 4 9-4" /><path d="M12 11.5v9" /><path d="M7.5 5.5l9 4" /></>,
   car: <><path d="M3 16v-4l2.5-5h13L21 12v4z" /><path d="M3 12h18" /><circle cx="7.5" cy="16.5" r="1.8" /><circle cx="16.5" cy="16.5" r="1.8" /></>,
   pool: <><path d="M8 15V4.5a1.5 1.5 0 0 1 3 0M16 15V4.5a1.5 1.5 0 0 0-3 0" /><path d="M8 8h8M8 12h8" /><path d="M2 18c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5" /><path d="M2 21.5c2 0 2-1.5 4-1.5s2 1.5 4 1.5 2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5" /></>,
+  // Shovel: General labour.
+  labour: <><path d="M14 3l7 7" /><path d="M17.5 6.5L9 15" /><path d="M9 15l-2.5-.5-3 3a2.8 2.8 0 0 0 4 4l3-3L10 16z" /></>,
+  // Name badge on a lanyard: Promo and event staff.
+  promo: <><path d="M9 3l3 4 3-4" /><rect x="5" y="7" width="14" height="14" rx="2" /><circle cx="12" cy="12.5" r="2" /><path d="M8.5 18c.8-1.4 2-2 3.5-2s2.7.6 3.5 2" /></>,
   rubbish: <><path d="M4 7h16" /><path d="M9 7V4h6v3" /><path d="M6 7l1 14h10l1-14" /><path d="M10 11v6M14 11v6" /></>,
   maintenance: <><path d="M3 6h18v7H3z" /><path d="M6 10h12" /><path d="M7 17c0 1.5-1 2-1 3M12 17c0 1.5-1 2-1 3M17 17c0 1.5-1 2-1 3" /></>,
   events: <><path d="M7 3h10l-1 7a4 4 0 0 1-8 0z" /><path d="M12 14v7M8.5 21h7" /><path d="M7.5 7h9" /></>,

@@ -4,6 +4,7 @@ import { Icon, Screen, SearchPicker, useToast } from "./kit";
 
 const REASONS = [
   "Unsafe or threatening",
+  "Unwanted advances or flirting",
   "Harassment or abusive messages",
   "Inappropriate photos or content",
   "Fake profile or scam",

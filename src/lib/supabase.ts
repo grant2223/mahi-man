@@ -13,6 +13,10 @@ export type JobStatus =
 
 export interface Job {
   id: string;
+  // Price vs quality, and the quotes window: the cap (5 to 8), when replies close, when the customer must select by, and
+  // when the search was widened (once, when fewer than 2 came in). Set by the server.
+  priority?: "good" | "better" | "best"; size?: string | null; access?: string | null; gear?: boolean;
+  quote_cap?: number; closes_at?: string | null; decide_by?: string | null; widened_at?: string | null;
   customer_id: string;
   worker_id: string | null;
   job_type_id: number;
@@ -58,8 +62,15 @@ export interface JobType {
   custom_price: boolean; min_price_cents: number; max_price_cents: number;
   // What Australians pay for this kind of job (cost guides), for the price slider and its bars.
   range_lo_cents?: number | null; range_mid_cents?: number | null; range_hi_cents?: number | null; hour_lo_cents?: number | null; hour_hi_cents?: number | null;
+  // Work where the worker may need their own tools or a vehicle: the suggested amount to add for gear and travel (General labour: $25).
+  gear_cents?: number | null;
 }
-export interface Category { id: number; name: string; icon: string; photo_path: string | null; sort: number; active: boolean }
+export interface Category {
+  id: number; name: string; icon: string; photo_path: string | null; sort: number; active: boolean;
+  // Replies per job (5 to 8), and how long replies stay open: "I'm available" odd jobs and ASAP jobs in minutes,
+  // trade quotes in business hours (7am to 7pm local, paused overnight). Closes at the cap or the window, whichever comes first.
+  quote_cap?: number; avail_minutes?: number; asap_minutes?: number; trade_hours?: number;
+}
 export interface Suburb { id: number; name: string; area_id?: number; lat?: number; lng?: number }
 export interface Area { id: number; name: string; state: string; country: "AU" | "NZ"; currency: string; lat: number; lng: number; active: boolean; coming_soon: boolean; sort: number }
 export type IdStatus = "none" | "pending" | "verified" | "retake" | "rejected";
@@ -123,8 +134,10 @@ export const firstPhoto = (m: { path: string; kind: string; sort: number }[] | n
 // A worker's portfolio, one kind of work: from public.work_in.
 export interface WorkPhoto { path: string; src: "job" | "work"; suburb: string | null }
 export interface Work {
-  category_id: number; category: string; icon: string; jobs: number; reviewed: number; recommended: number; years: number | null;
+  category_id: number; category: string; icon: string; jobs: number; reviewed: number; recommended: number; years: number | null; established?: number | null;
   skills: string[]; gear: string[]; photos: WorkPhoto[]; reviews: { comment: string; who: string; job: string | null; suburb: string; at: string }[];
+  // Top worker in this kind of work (recalculated nightly from the bars in Admin).
+  top?: boolean;
 }
 // After photos from Mahi Man jobs live in job-photos; photos of past work the worker added live in job-media.
 export async function workPhotoUrls(photos: WorkPhoto[]): Promise<Record<string, string>> {

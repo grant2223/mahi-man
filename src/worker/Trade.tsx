@@ -7,6 +7,9 @@ import { ActionBar, Note } from "../ui/Completion";
 import { BankPay, claimArgs } from "../ui/Payments";
 import type { Offer, MyOffer } from "./Work";
 
+// The customer's choice, shown on every lead so a tradie knows what the customer is after before quoting.
+export const LEVEL_NAME = { good: "Save money", better: "Good value", best: "Top quality" } as const;
+
 /* Licensed jobs for businesses, and Premium for everyone who works on Mahi Man.
    Every worker and business: Mahi Man takes a share of the agreed price (capped) when a customer selects them, or Premium, monthly or yearly, keeps 100%.
    Every job alerts everyone available at once. Customers don't set a budget on licensed jobs; businesses quote their price. */
@@ -22,6 +25,8 @@ export interface TradeStatus {
   // What they owe now, and the line that stops new jobs until it's paid (Admin settings).
   owing_cents?: number; block_cents?: number;
   won_this_month: number; pay: Pay;
+  // The level they have earned in their trade (rating and jobs done). Never bought: Premium only saves the fee.
+  level?: "good" | "better" | "best"; stars?: number; jobs_done?: number;
 }
 
 export function useTrade() {
@@ -81,7 +86,7 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
     try {
       if (joining) await rpc("trade_join", { p_plan: plan, p_billing: year ? "year" : "month", p_business: null });
       else await rpc("premium_request", { p_billing: year ? "year" : "month" });
-      toast(plan === "premium" ? "Invoice on its way. Premium starts once it's paid." : "You're in. Licensed jobs near you show on your jobs page.");
+      toast(plan === "premium" ? "Invoice on its way. Premium starts once it's paid." : "You're in. Jobs near you show on your jobs page.");
       onJoined(plan);
     } catch (e) {
       setBusy(false);
@@ -247,11 +252,11 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
   const [view, setView] = useState<"jobs" | "quotes">("jobs");
   const waitingN = quotes.filter((m) => m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).length;
   return (
-    <div className="screen tj" role="dialog" aria-label="Licensed jobs">
+    <div className="screen tj" role="dialog" aria-label="Jobs">
       <div className="screen-body" style={{ background: "var(--ground)" }}>
         <section className="step-hero" style={{ paddingBottom: 22 }}>
           <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button></div>
-          <h1>Licensed jobs</h1>
+          <h1>Jobs</h1>
         </section>
         {missing(trade).length > 0 && <div className="tj-sec" style={{ background: "var(--card)" }}><TradeReady trade={trade} /></div>}
         {quotes.length > 0 && (
@@ -261,17 +266,27 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
           </div>
         )}
         {view === "quotes" && quotes.length > 0 ? <TradeQuotes quotes={quotes} covers={covers} onOpen={(id) => onQuote?.(id)} /> : (<>
-        {jobs.map((o) => (
-          <div key={o.id} className="fa" role="button" tabIndex={0} onClick={() => onOpen(o)}>
-            <div className="fa-pic" style={o.cover_path && covers[o.cover_path] ? { backgroundImage: `url("${covers[o.cover_path]}")` } : undefined} />
+        {jobs.map((o) => {
+          // What the customer picked: Save money, Good value or Top quality. Top quality is only for Premium tradies who hit the numbers.
+          const locked = !!o.locked;
+          return (
+          <div key={o.id} className="fa" role="button" tabIndex={0} onClick={() => !locked && onOpen(o)}>
+            <div className="fa-pic" style={o.cover_path && covers[o.cover_path] ? { backgroundImage: `url("${covers[o.cover_path]}")` } : undefined}>
+              {o.priority && <span className={`fa-lv lv-${o.priority}`}>{LEVEL_NAME[o.priority]}</span>}
+            </div>
             <div className="fa-body">
               <b>{o.job_name}</b>
               <span className="fa-meta">{o.suburb}, {o.distance_km} km, {when(o)}</span>
-              <div className="fa-foot"><span /><button className="btn primary small" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>Send quote</button></div>
+              <div className="fa-foot">
+                {locked
+                  ? <><span className="fa-lock">{Icon.lock("var(--muted)")}<span>Top quality job</span><span className="fa-need">Premium tradies with the numbers</span></span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); go("/work/top"); }}>Your level</button></>
+                  : <><span /><button className="btn primary small" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>Send quote</button></>}
+              </div>
             </div>
           </div>
-        ))}
-        {!jobs.length && !missing(trade).length && <p className="t17 light" style={{ padding: "24px 16px", margin: 0, lineHeight: 1.45 }}>No licensed jobs near you right now. You'll get an alert when one comes in.</p>}
+          );
+        })}
+        {!jobs.length && !missing(trade).length && <p className="t17 light" style={{ padding: "24px 16px", margin: 0, lineHeight: 1.45 }}>No jobs near you right now. You'll get an alert when one comes in.</p>}
         </>)}
       </div>
     </div>
@@ -334,6 +349,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
           {pics.length > 1 && <span className="fq-n">{idx + 1} of {pics.length} photos</span>}
         </div>
         <div className="fq-body">
+          {o.priority && <span className={`fa-lv fq-lv lv-${o.priority}`}>{LEVEL_NAME[o.priority]}</span>}
           <h1 className="fq-t">{o.job_name}</h1>
           <span className="fa-meta">{o.suburb}, {o.distance_km} km, {when(o)}</span>
           <p className="fq-d">{o.details}</p>

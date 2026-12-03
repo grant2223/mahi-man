@@ -3,7 +3,7 @@ import { AboutEdit, ContactEdit, SuburbEdit } from "./Profile";
 import { GENDERS, showPhone } from "../lib/people";
 import { Capacitor } from "@capacitor/core";
 import { Reliability } from "../worker/Reliability";
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { api, avatarUrl, mediaUrls, rpc, sb, type PersonCard } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
@@ -22,7 +22,9 @@ import { ProfileHero, ShareCard, WorkerHome, type Driving, type TradeWork, type 
 /* The You page. Each band shows how things stand right now (money, jobs, work), and tapping it opens the detail.
    Account details, area, alerts, card and blocked people live on their own Account page. */
 
-type Prefs = { jobs: boolean; messages: boolean; offers: boolean };
+// kinds: which jobs a worker is alerted to, Best price jobs, Best quality jobs, or both.
+// womenOnly: a woman worker (ID checked) only gets jobs from women customers.
+type Prefs = { jobs: boolean; messages: boolean; offers: boolean; kinds?: "both" | "price" | "quality"; womenOnly?: boolean };
 interface HubJob { id: string; title: string; status: string; worker: string | null; keen: number; cover: string | null; on_way: boolean; arrived: boolean; total: number }
 interface Hub {
   balance: number; gift_balance: number; jobs_total: number; jobs: HubJob[]; prefs: Prefs | null;
@@ -70,7 +72,7 @@ export function Settings() {
   const toast = useToast();
   const [hub, setHub] = useState<Hub | null>(null);
   const [covers, setCovers] = useState<Record<string, string>>({});
-  const [sub, setSub] = useState<Sub>(() => (new URLSearchParams(location.search).has("tax") ? "account" : null));
+  const [sub, setSub] = useState<Sub>(() => { const q = new URLSearchParams(location.search); return q.has("tax") ? "account" : q.has("skills") ? "skills" : null; });
   useEffect(() => { const f = () => setSub("account"); window.addEventListener("mm-open-tax", f); return () => window.removeEventListener("mm-open-tax", f); }, []);
   const [wh, setWh] = useState<WorkerHomeData | null>(null);
   const [card, setCard] = useState<PersonCard | null>(null);
@@ -94,7 +96,10 @@ export function Settings() {
   const [tw, setTw] = useState<TradeWork | null>(null);
   useEffect(() => {
     if (profile?.is_worker) rpc<{ trades?: number[]; business_name: string | null; plan: { plan: "standard" | "premium"; premium: boolean } | null }>("trade_status")
-      .then((t) => setTw({ tradie: !!t?.trades?.length, business: t?.business_name ?? null, plan: t?.plan ? (t.plan.premium ? "premium" : "standard") : null })).catch(() => {});
+      .then(async (t) => {
+        const top = t?.trades?.length ? await rpc<{ status: TradeWork["top"] }>("top_status").then((x) => x?.status).catch(() => undefined) : undefined;
+        setTw({ tradie: !!t?.trades?.length, business: t?.business_name ?? null, plan: t?.plan ? (t.plan.premium ? "premium" : "standard") : null, top });
+      }).catch(() => {});
   }, [profile?.is_worker]);
 
   const load = () => rpc<Hub>("my_hub").then((h) => {
@@ -234,7 +239,7 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
   const { tax: myTax, reload: reloadTax } = useTax();
   const [radius, setRadius] = useState<number | null>(null);
   const [blocked, setBlocked] = useState<{ id: string; name: string }[] | null>(null);
-  const [on, setOn] = useState<Prefs>({ jobs: true, messages: true, offers: false, ...(prefs ?? {}) });
+  const [on, setOn] = useState<Prefs>({ jobs: true, messages: true, offers: false, kinds: "both", ...(prefs ?? {}) });
   const saved = useMemo(() => ({ jobs: true, messages: true, offers: false, ...(prefs ?? {}) }), [prefs]);
   const [busy, setBusy] = useState(false);
   const [phone, setPhone] = useState<"granted" | "prompt" | "denied" | "unsupported">("unsupported");
@@ -261,7 +266,9 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
   }, [me.home_suburb_id]);
   if (!session || !profile) return null;
   const worker = !!profile.is_worker;
-  const changed = on.jobs !== saved.jobs || on.messages !== saved.messages || on.offers !== saved.offers;
+  const changed = on.jobs !== saved.jobs || on.messages !== saved.messages || on.offers !== saved.offers || (on.kinds ?? "both") !== (saved.kinds ?? "both") || !!on.womenOnly !== !!saved.womenOnly;
+  // Women customers only: offered to women workers whose ID check is done (the check confirms it, not the profile alone).
+  const woman = worker && me.gender === "woman" && profile.id_status === "verified";
 
   const photo = async (f: File) => {
     try {
@@ -384,11 +391,26 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
               <div className="ax-row ax-plain"><span className="ax-one muted">{phone === "denied" ? `Off in ${settingsName}` : "Off on this phone"}</span>
                 {phone === "prompt" && <button className="ax-link" onClick={async () => setPhone(await turnOnAlerts())}>Turn on</button>}</div>
             )}
-            {rows.map(([k, label]) => (
-              <label key={k} className="ax-row ax-plain"><span className="ax-one">{label}</span>
-                <button className={`ax-sw${on[k] ? " on" : ""}`} role="switch" aria-checked={on[k]} aria-label={label} onClick={() => setOn((p) => ({ ...p, [k]: !p[k] }))}><i /></button>
+            {rows.map(([k, label]) => (<Fragment key={k}>
+              <label className="ax-row ax-plain"><span className="ax-one">{label}</span>
+                <button className={`ax-sw${on[k] ? " on" : ""}`} role="switch" aria-checked={!!on[k]} aria-label={label} onClick={() => setOn((p) => ({ ...p, [k]: !p[k] }))}><i /></button>
               </label>
-            ))}
+                {k === "jobs" && worker && on.jobs && (<>
+                  <span className="ax-kl">Which jobs</span>
+              <div className="ax-kinds" role="radiogroup" aria-label="Which jobs">
+                {([["price", "Best price"], ["quality", "Best quality"], ["both", "Both"]] as const).map(([id, label]) => (
+                  <button key={id} role="radio" aria-checked={(on.kinds ?? "both") === id} className={(on.kinds ?? "both") === id ? "on" : ""} onClick={() => setOn((p) => ({ ...p, kinds: id }))}>
+                    {label}</button>
+                ))}
+              </div>
+                {woman && (
+                  <label className="ax-row ax-plain wo-row" style={{ marginTop: 8 }}>
+                    <span className="stack" style={{ gap: 2 }}><b>Women customers only</b><small>Only get jobs posted by women.</small></span>
+                    <button className={`ax-sw${on.womenOnly ? " on" : ""}`} role="switch" aria-checked={!!on.womenOnly} aria-label="Women customers only" onClick={() => setOn((p) => ({ ...p, womenOnly: !p.womenOnly }))}><i /></button>
+                  </label>
+                )}
+                </>)}
+            </Fragment>))}
             <button className="btn ac-save" disabled={!changed || busy} onClick={save}>{busy ? "Saving" : "Save"}</button>
           </section>
         )}

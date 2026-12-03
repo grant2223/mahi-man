@@ -121,7 +121,7 @@ const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 export type Driving = { status: "verified" | "pending" | "retake" | "rejected" | "expired" | null; expiry: string | null; vehicles: string[] };
-export type TradeWork = { tradie: boolean; business: string | null; plan: "standard" | "premium" | null };
+export type TradeWork = { tradie: boolean; business: string | null; plan: "standard" | "premium" | null; top?: "none" | "applied" | "approved" | "declined" };
 export function WorkerHome({ d, onlineBusy, onOnline, onStep, onSkills, onBadge, trade, drive, onLicence, onVehicles }: {
   d: WorkerHomeData; onlineBusy: boolean; onOnline: () => void; onStep: (k: "profile") => void; onSkills: () => void; onBadge: () => void; trade?: TradeWork | null;
   drive?: Driving | null; onLicence?: () => void; onVehicles?: () => void;
@@ -182,7 +182,9 @@ export function WorkerHome({ d, onlineBusy, onOnline, onStep, onSkills, onBadge,
       <section className="pr-sec">
         <h2>Business</h2>
         {!trade.tradie ? <button className="btn tr-ask-go" onClick={() => go("/work/trade")}>Create Business Profile</button> : <>
-          <button className="pr-line" onClick={() => go("/work?trade=start")}><span><b>Licensed jobs</b><small>{trade.plan ? "New jobs and your quotes" : "Finish setting up to start quoting"}</small></span>{Icon.chevron("var(--faint)")}</button>
+          <button className="pr-line" onClick={() => go("/work?trade=start")}><span><b>Jobs</b><small>{trade.plan ? "New jobs and your quotes" : "Finish setting up to start quoting"}</small></span>{Icon.chevron("var(--faint)")}</button>
+          <button className="pr-line" onClick={() => go("/work/top")}><span><b>Your level</b><small>{trade.top === "approved" ? "You quote on Top quality jobs" : "Your numbers and what Top quality needs"}</small></span>{Icon.chevron("var(--faint)")}</button>
+          <button className="pr-line" onClick={() => go("/work/page")}><span><b>Business page</b><small>Your video, logo and work photos</small></span>{Icon.chevron("var(--faint)")}</button>
           <button className="pr-line" onClick={() => go("/work/trade")}><span><b>Business profile</b><small>{trade.business ?? "Your business, services and licences"}</small></span>{Icon.chevron("var(--faint)")}</button>
         </>}
       </section>

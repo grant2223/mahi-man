@@ -12,14 +12,15 @@ export const CAT_PHOTO: Record<string, string> = {
   writing: "1550592704-6c76defa9985", camera: "1497015289639-54688650d173", admin: "1583521214690-73421a1829a9",
   accounting: "1554224155-6726b3ff858f", fitness: "1775323005381-584af06d83d0", barber: "1503951914875-452162b0f3f1",
   beauty: "1516975080664-ed2fc6a32937", cooking: "1653233797467-1a528819fd4f", bike: "1675798227643-da319f8ee8f7",
-  sewing: "1753162660069-d4145d9a95f7", other: "1663786056091-fcb790594901",
+  sewing: "1753162660069-d4145d9a95f7",
+  labour: "1612945533817-805cc7c32720", promo: "1687293233211-6b0cc3beba70", other: "1663786056091-fcb790594901",
 };
 
 // How the services page groups the kinds of work, so people scan a handful of headings, not one long list.
 export const CAT_GROUPS: [string, string[]][] = [
-  ["Home and garden", ["cleaning", "garden", "pool", "maintenance", "handyman", "assembly"]],
+  ["Home and garden", ["cleaning", "garden", "labour", "pool", "maintenance", "handyman", "assembly"]],
   ["Moving and running around", ["moving", "delivery", "rubbish", "errands", "car", "bike"]],
   ["People and pets", ["fitness", "barber", "beauty", "kids", "pets", "sewing"]],
-  ["Food and events", ["cooking", "events"]],
+  ["Food and events", ["cooking", "events", "promo"]],
   ["Business and online", ["social", "design", "web", "camera", "writing", "admin", "accounting", "tech"]],
 ];

@@ -3147,7 +3147,7 @@ input.of-v { flex: 1; max-width: 60%; padding: 0 12px; }
 .wk-thumbs span, .wk-thumbs .add { aspect-ratio: 1; border-radius: 12px; background: var(--ground) center / cover; }
 .wk-thumbs .add { display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .wk-sel { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px; border: 0; border-radius: 99px; background: var(--ground); font: inherit; font-size: 17px; font-weight: 500; color: var(--ink); cursor: pointer; }
-.wk-pay2 { display: grid; grid-template-columns: auto 1fr 1fr; align-items: center; gap: 8px; margin-top: 22px; }
+.wk-pay2 { display: grid; grid-template-columns: 64px minmax(0,1fr) minmax(0,1fr); align-items: center; gap: 8px; margin-top: 22px; }
 .wk-pay2 > span { font-size: 16px; color: var(--muted); padding-right: 6px; }
 .wk-pay2 button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 52px; border: 0; border-radius: 14px; background: var(--ground); font: inherit; font-size: 16px; font-weight: 500; color: var(--ink); white-space: nowrap; cursor: pointer; }
 .wk-pay2 button.on { background: var(--emerald); color: #fff; }
@@ -3249,3 +3249,355 @@ button.wk-box span { font-size: 19px; justify-content: space-between; }
 @media (max-width: 899px) {
   .wy-ben { grid-template-columns: 1fr 1fr; gap: 22px; }
 }
+/* Business profile: the video wide across the top, the business name and logo, one line about them, photos one at a time. */
+.bz-vid { position: relative; display: block; width: 100%; aspect-ratio: 16 / 10; border: 0; padding: 0; background: #1d2a24 center / cover no-repeat; cursor: pointer; }
+.bz-vid::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,0.35)); }
+.bz-play { position: absolute; left: 50%; top: 50%; z-index: 1; display: grid; place-items: center; width: 68px; height: 68px; margin: -34px 0 0 -34px; border-radius: 50%; background: rgba(0,0,0,0.55); }
+.bz-play svg { width: 26px; height: 26px; margin-left: 4px; }
+.bz-len { position: absolute; right: 12px; bottom: 10px; z-index: 1; font-size: 14px; font-weight: 500; color: #fff; }
+.bz-novid { height: 12px; background: var(--card); }
+.bz-id { display: flex; align-items: center; gap: 14px; padding: 18px 20px 0; background: var(--card); }
+.bz-logo { flex: none; width: 64px; height: 64px; border-radius: 6px; object-fit: cover; background: #fff; }
+.bz-n { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.bz-n h1 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.7px; line-height: 1.1; }
+.bz-n span { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 300; color: var(--muted); }
+.bz-n span img { width: 24px; height: 24px; border-radius: 4px; object-fit: cover; }
+.bz-about { margin: 0; padding: 12px 20px 20px; background: var(--card); font-size: 17px; font-weight: 300; line-height: 1.45; }
+.bz-sw { position: relative; margin: 16px -20px 0; }
+.bz-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.bz-track::-webkit-scrollbar { display: none; }
+.bz-slide { position: relative; flex: 0 0 100%; aspect-ratio: 4 / 3; scroll-snap-align: start; background: var(--stone) center / cover no-repeat; }
+.bz-sw.small .bz-slide { aspect-ratio: 16 / 9; }
+.bz-slide .c { position: absolute; left: 12px; bottom: 10px; font-size: 13px; font-weight: 500; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,0.7); }
+.bz-arr { position: absolute; top: 50%; display: grid; place-items: center; width: 44px; height: 44px; margin-top: -22px; border: 0; border-radius: 50%; background: rgba(0,0,0,0.45); }
+.bz-arr.l { left: 12px; } .bz-arr.r { right: 12px; }
+.bz-count { position: absolute; right: 12px; bottom: 10px; padding: 3px 8px; border-radius: 3px; background: rgba(0,0,0,0.55); font-size: 13px; font-weight: 500; color: #fff; }
+.bz-player { position: fixed; inset: 0; z-index: 95; display: grid; place-items: center; background: #000; }
+.bz-player video { width: 100%; max-height: 100%; }
+.bz-x { position: absolute; top: calc(var(--safe-top) + 10px); right: 12px; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(255,255,255,0.15); }
+/* Your business page: video, logo, about, work photos, the rule. */
+.bp { background: var(--ground); }
+.bp-sec { margin-top: 8px; padding: 20px; background: var(--card); }
+.bp-sec:first-child { margin-top: 0; }
+.bp-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.bp h2 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.4px; }
+.bp-k { font-size: 14px; font-weight: 300; color: var(--muted); }
+.bp-vid { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 10; border-radius: 4px; background: #1d2a24 center / cover no-repeat; }
+.bp-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 15px; font-weight: 300; color: rgba(255,255,255,0.85); }
+.bp-empty svg { width: 36px; height: 36px; }
+.bp-st { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: 15px; font-weight: 300; color: var(--muted); }
+.bp-st.live { color: var(--emerald); font-weight: 500; }
+.bp-st.no { color: #b3261e; font-weight: 500; }
+.bp-rt .bp-st { margin-top: 2px; }
+.bp-btns { display: flex; gap: 10px; margin-top: 14px; }
+.bp-btns > .btn { flex: 1 1 0; min-width: 0; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.bp-btns.one > .btn { flex: 0 0 50%; margin-left: auto; }
+.bp-row { display: flex; align-items: center; gap: 14px; }
+.bp-rt { flex: 1; min-width: 0; }
+.bp-nologo { flex: none; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 6px; background: var(--stone); }
+.bp-about { width: 100%; box-sizing: border-box; padding: 14px; border: 0; border-radius: 4px; background: var(--stone); font: inherit; font-size: 17px; font-weight: 300; line-height: 1.4; resize: none; }
+.bp-rule { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.bp-rule > span { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.bp-rule b { font-weight: 500; }
+.bp-i { border: 0; background: none; padding: 6px; }
+.bp-rules { padding: 20px; background: var(--card); }
+.bp-rules p { margin: 0 0 14px; font-size: 17px; font-weight: 300; line-height: 1.5; }
+.bz-n span i { font-style: normal; margin-left: 4px; }
+/* Admin: business page checks, one at a time. */
+.mq { max-width: 760px; display: flex; flex-direction: column; gap: 16px; }
+.mq-head { display: flex; flex-direction: column; gap: 2px; }
+.mq-n { font-size: 14px; font-weight: 300; color: var(--muted); }
+.mq-who { font-size: 15px; font-weight: 300; } .mq-who b { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; margin-right: 4px; }
+.mq-k { font-size: 16px; font-weight: 500; color: var(--emerald); }
+.mq-view { display: grid; place-items: center; min-height: 320px; background: #1d211f; border-radius: 4px; }
+.mq-view video, .mq-view img { max-width: 100%; max-height: 520px; display: block; }
+.mq-view img.logo { width: 240px; height: 240px; object-fit: contain; background: #fff; }
+.mq-text { margin: 0; padding: 32px; font-size: 22px; font-weight: 300; line-height: 1.45; color: #fff; }
+.mq-rule { margin: 0; font-size: 15px; font-weight: 300; color: var(--muted); }
+.mq-btns { display: flex; gap: 10px; } .mq-btns .btn { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.kw-pic .kw-st { position: absolute; left: 0; right: 0; bottom: 0; padding: 4px 6px; background: rgba(0,0,0,0.6); font-style: normal; font-size: 12px; font-weight: 500; color: #fff; line-height: 1.25; }
+.kw-pic.rejected .kw-st { background: rgba(179,38,30,0.9); }
+/* Why Mahi Man: four promises, one short sentence each, a big icon above. */
+.ld-why { background: var(--card); padding: 56px 0 8px; }
+.ld-why h2 { margin: 0 0 32px; }
+.ld-why-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 40px; }
+.ld-why-item { display: flex; flex-direction: column; gap: 16px; }
+.ld-why-item svg { width: 44px; height: 44px; }
+.ld-why-item b { font-size: 24px; font-weight: 600; letter-spacing: -0.5px; line-height: 1.2; }
+@media (max-width: 899px) {
+  .ld-why { padding-top: 44px; }
+  .ld-why-row { grid-template-columns: 1fr 1fr; gap: 32px 20px; }
+  .ld-why-item svg { width: 38px; height: 38px; }
+  .ld-why-item b { font-size: 20px; }
+}
+.ld-why-item span { margin-top: -8px; font-size: 16px; font-weight: 300; line-height: 1.4; color: var(--muted); }
+
+/* Post a job: what matters most. Two photos side by side; the selected one carries the emerald tick. */
+.pq-two { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 12px; }
+.pq-two button { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 0 0 4px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.pq-ph { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; border-radius: 16px; background: var(--ground) center / cover; outline: 3px solid transparent; outline-offset: -3px; }
+.pq-two button.on .pq-ph { outline-color: var(--emerald); }
+.pq-ph i { position: absolute; top: 10px; right: 10px; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 99px; background: var(--emerald); }
+.pq-two b { margin-top: 6px; font-size: 21px; font-weight: 600; letter-spacing: -0.3px; }
+.pq-two small { font-size: 15px; font-weight: 300; line-height: 1.4; color: var(--muted); }
+.pq-note { display: flex; align-items: center; gap: 8px; margin: 6px 0 10px; font-size: 16px; color: var(--ink); }
+.pq-note svg { flex: none; width: 18px; height: 18px; }
+.pq-low { display: flex; flex-direction: column; gap: 6px; margin-top: 26px; }
+.pq-low b { font-size: 21px; font-weight: 600; letter-spacing: -0.3px; }
+.pq-low b::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; border-radius: 99px; background: var(--gold, #d4a72c); vertical-align: 2px; }
+.pq-low > span { font-size: 16px; font-weight: 300; line-height: 1.45; color: var(--ink); }
+.pq-btns { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; margin-top: 10px; }
+.pq-btns .btn { width: 100%; padding: 0 10px; font-size: 15px; white-space: nowrap; }
+.pq-btns .btn svg { flex: none; width: 18px; height: 18px; }
+.cp2-facts { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+.cp2-facts span { display: flex; align-items: center; gap: 10px; font-size: 16px; }
+.cp2-facts svg { flex: none; width: 20px; height: 20px; }
+/* Worker alert: what the customer chose, replies in against the cap, the countdown. */
+.of-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 12px; }
+.pq-tag { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 6px; background: var(--ground); font-size: 14px; font-weight: 600; color: var(--ink); }
+.pq-tag.q { background: var(--emerald); color: #fff; }
+.pq-tag svg { width: 14px; height: 14px; }
+.of-left { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 500; color: var(--ink); }
+.of-left.full { color: var(--muted); }
+.of-left svg { flex: none; width: 16px; height: 16px; }
+.of-vs { display: block; margin-top: 10px; font-size: 16px; font-weight: 500; color: var(--ink); }
+.of-vs.up { color: var(--emerald); }
+.sg-grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px 14px; padding: 4px 20px 18px; background: var(--card); }
+.sg-grid span { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 1.3; color: var(--ink); }
+.sg-grid span.no { color: var(--muted); font-weight: 300; }
+.sg-grid svg { flex: none; width: 18px; height: 18px; }
+.of-bar { flex-direction: column; align-items: stretch; gap: 8px; }
+.of-btns { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1.6fr); gap: 10px; }
+.of-btns .btn { width: 100%; padding: 0 12px; white-space: nowrap; }
+.of-btns .btn svg { flex: none; width: 20px; height: 20px; }
+.of-cant { font-size: 14px; font-weight: 300; color: var(--muted); text-align: center; }
+.job-row .t .ver svg { flex: none; width: 15px; height: 15px; }
+
+.wk-pay2.gear { margin-top: 18px; }
+/* Quotes: where the replies are at, Recommended, Top worker. */
+.qx-st { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; font-size: 16px; font-weight: 500; }
+.qx-st svg { flex: none; width: 16px; height: 16px; margin-left: 8px; }
+.qx-bar { padding: 4px 20px 12px; color: var(--ink); }
+.av-st { margin-top: 12px; color: #fff; }
+.qx-rec { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 6px; background: var(--emerald); color: #fff; font-size: 14px; font-weight: 600; }
+.cr > .qx-rec { margin: 12px 16px 0; }
+.qx-rec svg { width: 16px; height: 16px; }
+.tw-badge { display: inline-flex; align-self: flex-start; align-items: center; gap: 5px; margin: 2px 0; font-size: 14px; font-weight: 600; color: #8a6a00; }
+.tw-badge svg { flex: none; width: 15px; height: 15px; color: var(--gold); }
+.nq-btns { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; margin-top: 16px; }
+.nq-btns .btn { width: 100%; padding: 0 10px; white-space: nowrap; }
+.nq-btns .btn svg { flex: none; }
+.cr-t .tw-badge, .offer .tw-badge { display: flex; font-size: 15px; font-weight: 600; color: #7a5d00; }
+.cr-t .tw-badge svg { width: 16px; height: 16px; }
+.qx-c { display: inline-flex; align-items: center; gap: 6px; }
+.qx-st .qx-c svg { margin-left: 0; }
+.qx-st { gap: 4px 16px; }
+.ax-kinds { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin: 4px 0 10px; }
+.ax-kinds button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 48px; padding: 0 6px; border: 0; border-radius: 12px; background: var(--ground); font: inherit; font-size: 15px; font-weight: 500; color: var(--ink); white-space: nowrap; cursor: pointer; }
+.ax-kinds button.on { background: var(--emerald); color: #fff; }
+.ax-kinds svg { flex: none; }
+.ax-kl { display: block; margin: 2px 0 8px; font-size: 15px; font-weight: 300; color: var(--muted); }
+.pf-sec > .tw-badge { display: flex; margin: 2px 0 4px; font-size: 15px; }
+.pf-sec > .tw-badge svg { width: 16px; height: 16px; }
+/* Trade quote guide: what quotes usually come to, the half that matches Best price or Best quality lit. */
+.qg { margin-top: 26px; }
+.qg .wk-h { margin-top: 0; }
+.qg-bar { position: relative; height: 12px; margin-top: 12px; border-radius: 99px; background: var(--ground); overflow: hidden; }
+.qg-bar i { position: absolute; top: 0; bottom: 0; background: transparent; }
+.qg-bar i.on { background: var(--emerald); }
+.qg-ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: 15px; font-weight: 500; color: var(--ink); }
+.qg p { margin: 12px 0 0; font-size: 16px; font-weight: 300; line-height: 1.45; color: var(--ink); }
+.qg p b { font-weight: 600; }
+/* Women workers only, under the two photos. */
+.wo-row { margin-top: 26px; }
+.wo-row b { font-size: 18px; font-weight: 600; }
+.wo-row small { font-size: 15px; font-weight: 300; line-height: 1.4; color: var(--muted); }
+.pq-pr { font-style: normal; font-size: 16px; font-weight: 600; color: var(--emerald); }
+/* What do you want most / Who can come: Uber's ride list. Full-width rows, title and one line left, the price right. */
+.pq-list { display: flex; flex-direction: column; gap: 12px; margin-top: 8px; }
+.pq-list button { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 18px 20px; border: 0; border-radius: 16px; background: var(--ground); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.pq-list button.on { background: var(--emerald); color: #fff; }
+.pq-list .t { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pq-list b { font-size: 22px; font-weight: 600; letter-spacing: -0.3px; }
+.pq-list small { font-size: 16px; font-weight: 300; line-height: 1.35; opacity: 0.85; }
+.pq-list .p { flex: none; font-size: 19px; font-weight: 600; }
+/* One switch, the badge as the picture: Top workers only (gold star), Women only. */
+.sw-row { display: flex; align-items: center; gap: 14px; padding: 14px 0; cursor: pointer; }
+.sw-ic { flex: none; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; color: var(--emerald); }
+.sw-ic.gold { color: var(--gold); }
+.sw-ic svg { width: 28px; height: 28px; }
+.sw-t { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.sw-t b { font-size: 18px; font-weight: 600; color: var(--ink); }
+.sw-t small { font-size: 15px; font-weight: 300; color: var(--muted); }
+.wk-body .sw-row { margin-top: 6px; }
+/* Standard or Pro: Uber's ride list with Fiverr's Pro badge. */
+.tier { display: flex; flex-direction: column; margin: 14px 0 4px; }
+.tier button { display: flex; align-items: center; gap: 12px; min-height: 96px; padding: 0 4px; border: 0; background: none; font: inherit; color: var(--ink); cursor: pointer; }
+.tier-n { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; }
+.tier-n small { font-size: 16px; font-weight: 300; color: var(--muted); }
+.tier-n b { font-size: 20px; font-weight: 600; }
+.tier-p { font-size: 18px; font-weight: 500; }
+.tier-r { flex: none; display: flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 99px; background: var(--ground); }
+.tier button.on .tier-r { background: var(--emerald); }
+.pro-badge { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border-radius: 6px; background: #1f2328; color: var(--gold); font-size: 15px; font-weight: 700; letter-spacing: 1px; }
+.pro-badge svg { width: 15px; height: 15px; }
+/* Who do you want: the job at the top, then Good, Better, Best with stars, jobs done and the price. */
+.lv-job { display: flex; align-items: center; gap: 12px; margin: 0 0 18px; }
+.lv-job .ph { flex: none; width: 56px; height: 56px; border-radius: 12px; background: var(--ground) center / cover; }
+.lv-job .ic { flex: none; display: flex; align-items: center; justify-content: center; width: 56px; height: 56px; }
+.lv-job b { font-size: 19px; font-weight: 600; }
+.lv { display: flex; flex-direction: column; gap: 12px; }
+.lv button { display: grid; grid-template-columns: 112px 1fr auto; grid-template-areas: "ph n p" "ph s p"; align-items: center; gap: 6px 14px; padding: 10px 16px 10px 10px; border: 0; border-radius: 16px; background: var(--ground); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.lv button.on { background: var(--emerald); color: #fff; }
+.lv-ph { grid-area: ph; width: 112px; height: 96px; border-radius: 10px; background: var(--line, #dfe3e2) center / cover; }
+.lv-n { grid-area: n; display: flex; flex-direction: column; gap: 2px; align-self: end; font-size: 16px; font-weight: 400; }
+.lv-n b { font-size: 24px; font-weight: 700; letter-spacing: 1px; }
+.lv-s { grid-area: s; display: flex; gap: 12px; align-self: start; font-size: 15px; font-weight: 500; }
+.lv-s span { display: inline-flex; align-items: center; gap: 4px; }
+.lv-s svg { width: 15px; height: 15px; }
+.lv button.on .lv-s svg path { stroke: #fff; }
+.lv-p { grid-area: p; display: none; }
+/* The best ($$$$): the level on the job photo, Premium only for everyone else, and the $20 a customer pays to send it. */
+.fa-pic { position: relative; }
+.fa-lv { position: absolute; left: 12px; top: 12px; display: inline-flex; align-items: baseline; gap: 6px; padding: 6px 10px; border-radius: 4px; background: var(--lime); color: var(--ink); font-size: 15px; font-weight: 500; }
+.fa-lv b { font-size: 16px; font-weight: 700; letter-spacing: 1px; }
+.fa-lock { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; color: var(--muted); }
+.fa-lock svg { width: 18px; height: 18px; }
+.lv button { position: relative; }
+.lv-fee { position: absolute; left: 10px; bottom: 10px; width: 112px; display: flex; align-items: baseline; justify-content: center; gap: 5px; padding: 5px 0; border-radius: 0 0 10px 10px; background: var(--lime); color: var(--ink); font-size: 13px; font-weight: 500; }
+.lv-fee b { font-size: 16px; font-weight: 700; }
+.fa-foot .btn.hx-go { margin-top: 0; align-self: auto; }
+.fa-lock { flex-wrap: wrap; row-gap: 2px; }
+.fa-lock > span:first-of-type { font-weight: 500; color: var(--ink); }
+.fa-need { flex-basis: 100%; display: inline-flex; align-items: center; gap: 3px; padding-left: 24px; font-size: 14px; font-weight: 300; }
+.fa-need svg { width: 14px; height: 14px; }
+.cp2-best { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 12px 14px; border-radius: 6px; background: var(--ground); font-size: 15px; }
+.cp2-best .fa-lv { position: static; flex: none; }
+.fq-lv { position: static; align-self: flex-start; margin-bottom: 8px; }
+.pb { padding: 22px 20px 120px; display: flex; flex-direction: column; gap: 12px; background: var(--card); }
+.pb-job { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.pb-job .ph { flex: none; width: 72px; height: 72px; border-radius: 6px; background: var(--ground) center / cover; }
+.pb-job > span:last-child { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.pb-job .fa-lv { position: static; }
+.pb-job b { font-size: 19px; font-weight: 600; }
+.pb-amt { font-size: 64px; font-weight: 700; letter-spacing: -1.5px; line-height: 1; margin-top: 6px; }
+.pb-what { font-size: 18px; color: var(--muted); margin-bottom: 8px; }
+.pb-li { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 300; }
+.pb-li svg { width: 20px; height: 20px; flex: none; }
+.pb-bar { display: flex; gap: 10px; }
+.pb-bar .btn { flex: 1; }
+/* Step 1: a tradie or a helping hand. Two big photos, one tap. */
+.kd { display: flex; flex-direction: column; gap: 14px; }
+.kd button { display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: var(--ground); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.kd button.on { background: var(--emerald); color: #fff; }
+.kd-ph { height: 170px; background: var(--stone) center / cover; }
+.kd-t { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px 16px; }
+.kd-t b { font-size: 22px; font-weight: 600; }
+.kd-t span { font-size: 16px; font-weight: 300; }
+.lv-lock { position: absolute; left: 10px; bottom: 10px; width: 112px; display: flex; justify-content: center; align-items: center; gap: 5px; padding: 6px 0; border-radius: 0 0 10px 10px; background: var(--lime); color: var(--ink); font-size: 15px; font-weight: 600; }
+.lv-lock svg { width: 16px; height: 16px; }
+/* Top tradie: apply with the record they already have; the badge is earned, never bought. */
+.tt .screen-body { background: var(--card); }
+.tt-hero { background: var(--hero); color: #fff; padding: calc(var(--safe-top) + 14px) 20px 26px; display: flex; flex-direction: column; gap: 8px; }
+.tt-hero .top { margin-bottom: 10px; }
+.tt-badge { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 4px; background: var(--lime); color: var(--ink); font-size: 15px; font-weight: 600; }
+.tt-badge svg { width: 16px; height: 16px; }
+.tt-hero h1 { margin: 0; font-size: 32px; font-weight: 600; letter-spacing: -0.8px; }
+.tt-sub { font-size: 17px; font-weight: 300; opacity: 0.9; }
+.tt-dec { margin: 16px 20px 0; padding: 14px 16px; border-radius: 6px; background: #fbeceb; display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.tt-dec b { color: var(--danger); font-weight: 600; }
+.tt-sec { padding: 22px 20px 4px; display: flex; flex-direction: column; gap: 10px; }
+.tt-sec.last { padding-bottom: 120px; }
+.tt-sec h2 { margin: 0 0 4px; font-size: 20px; font-weight: 600; }
+.tt-h { display: flex; align-items: center; justify-content: space-between; }
+.tt-chk { display: flex; align-items: center; gap: 12px; }
+.tt-chk i { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--stone); display: flex; align-items: center; justify-content: center; }
+.tt-chk.ok i { background: var(--emerald); }
+.tt-chk span { display: flex; flex-direction: column; }
+.tt-chk b { font-size: 17px; font-weight: 500; }
+.tt-chk small { font-size: 14px; font-weight: 300; color: var(--muted); }
+.tt-pics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.tt-pics span { aspect-ratio: 4 / 3; border-radius: 4px; background: var(--ground) center / cover; }
+.tt-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fa-foot .fa-lock + .btn { flex: none; }
+.adm-top-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.adm-top-nums span { display: flex; flex-direction: column; padding: 14px 16px; border-radius: 6px; background: var(--ground); }
+.adm-top-nums b { font-size: 30px; font-weight: 600; letter-spacing: -0.6px; }
+.adm-top-nums small { font-size: 14px; color: var(--muted); }
+.adm-top-pics { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.adm-top-pics a { aspect-ratio: 4 / 3; border-radius: 4px; background: var(--ground) center / cover; }
+.fa-lock { flex: 1; min-width: 0; } .fa-need { white-space: nowrap; padding-left: 0; flex-basis: 100%; }
+button.tt-chk { border: 0; background: none; padding: 8px 0; font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
+button.tt-chk > span { flex: 1; }
+button.tt-chk:disabled { cursor: default; opacity: 1; }
+.tt-form { padding: 20px 20px 120px; display: flex; flex-direction: column; gap: 10px; background: var(--card); }
+.tt-ref { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.tt-ref > b { font-size: 17px; font-weight: 600; }
+.tt-ph { display: grid; grid-template-columns: 86px 1fr; gap: 8px; }
+/* Customer side: the badge and the checks behind it, on a Top tradie's quote and profile. */
+.tt-cust { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 6px; background: var(--ground); }
+.tt-cust > b { font-size: 18px; font-weight: 600; }
+.tt-cust-g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.tt-cust-g > span { display: flex; gap: 6px; align-items: flex-start; }
+.tt-cust-g > span > span { display: flex; flex-direction: column; }
+.tt-cust-g b { font-size: 15px; font-weight: 500; }
+.tt-cust-g small { font-size: 13px; color: var(--muted); }
+.adm-top-rows { display: flex; flex-direction: column; gap: 8px; }
+.adm-top-rows > div { display: grid; grid-template-columns: 130px 1fr auto; align-items: center; gap: 14px; padding: 12px 16px; border-radius: 6px; background: var(--ground); }
+.adm-top-rows b { font-size: 16px; font-weight: 600; }
+.adm-top-rows span { font-size: 16px; }
+.tt-cust { background: none; padding: 18px 0 6px; } .tt-cust > b { font-size: 20px; }
+
+/* Step 1, What do you need?: search first, then a helping hand or a qualified tradie. One tap moves on. */
+.kq-search { display: flex; align-items: center; gap: 12px; height: 54px; padding: 0 16px; border-radius: 10px; background: var(--ground); margin-bottom: 16px; }
+.kq-search input { flex: 1; min-width: 0; border: 0; background: transparent; font: inherit; font-size: 17px; color: var(--ink); outline: none; }
+.kq { display: flex; flex-direction: column; }
+.kq button { display: flex; flex-direction: column; padding: 0; border: 0; border-radius: 14px; overflow: hidden; background: var(--ground); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.kq button:active { background: var(--emerald); color: #fff; }
+.kq button:active .kq-t span { color: #cfe3da; }
+.kq-art { height: 170px; display: flex; align-items: flex-end; justify-content: center; background: #f3f5f4; }
+.kq-mascot { height: 166px; width: auto; display: block; }
+.kq-crew { width: 100%; height: auto; display: block; }
+.kq-t { display: flex; flex-direction: column; gap: 2px; padding: 12px 16px 14px; }
+.kq-t b { font-size: 22px; font-weight: 600; }
+.kq-t span { font-size: 15px; font-weight: 300; color: var(--muted); }
+.kq-or { text-align: center; font-size: 16px; font-weight: 500; color: var(--muted); padding: 10px 0; }
+.kq-hits { display: flex; flex-direction: column; gap: 8px; }
+.kq-hits button { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 56px; padding: 12px 16px; border: 0; border-radius: 10px; background: var(--ground); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.kq-hits b { font-size: 17px; font-weight: 500; }
+.kq-hits span { font-size: 14px; font-weight: 300; color: var(--muted); white-space: nowrap; }
+
+/* Step 4, tradie jobs: Save money, Good value, Top quality. Photo, name, price range, who quotes. Top quality on emerald. */
+.lq-all { display: flex; align-items: center; gap: 8px; margin: -6px 0 16px; font-size: 15px; font-weight: 500; color: var(--ink); }
+.lq { display: flex; flex-direction: column; gap: 10px; }
+.lq button { position: relative; display: grid; grid-template-columns: 104px 1fr; align-items: center; gap: 14px; padding: 10px 14px 10px 10px; border: 0; border-radius: 14px; background: var(--ground); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.lq button.top { background: var(--emerald); color: #fff; }
+.lq button.on { box-shadow: inset 0 0 0 3px var(--ink); }
+.lq button.top.on { box-shadow: inset 0 0 0 3px var(--lime); }
+.lq button.off { opacity: .45; cursor: default; }
+.lq-ph { width: 104px; height: 92px; border-radius: 10px; background: var(--line, #dfe3e2) center / cover; }
+.lq-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.lq-t > b { font-size: 21px; font-weight: 700; letter-spacing: -.2px; }
+.lq-p { font-size: 17px; font-weight: 600; color: var(--emerald); }
+.lq button.top .lq-p { color: var(--lime); }
+.lq-p.soft { font-weight: 500; }
+.lq-w { font-size: 14px; font-weight: 400; color: var(--muted); }
+.lq button.top .lq-w { color: rgba(255,255,255,.8); }
+.lq-c { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 14px; font-weight: 500; }
+.lq-c span { display: inline-flex; align-items: center; gap: 3px; }
+.lq-c svg { width: 14px; height: 14px; }
+.lq-plus { position: absolute; left: 10px; bottom: 10px; width: 104px; display: flex; justify-content: center; align-items: center; gap: 5px; padding: 5px 0; border-radius: 0 0 10px 10px; background: var(--lime); color: var(--ink); font-size: 14px; font-weight: 600; }
+.lq-plus svg { width: 15px; height: 15px; }
+.fa-lv.lv-good, .fa-lv.lv-better { background: #fff; }
+.fa-lv.lv-best { background: var(--lime); font-weight: 600; }
+/* Your level: their number big on the left, what it needs, a tick when it's there. */
+.yl-row { display: grid; grid-template-columns: 84px 1fr 28px; align-items: center; gap: 12px; width: 100%; padding: 12px; border: 0; border-radius: 12px; background: var(--ground); font: inherit; color: var(--ink); text-align: left; }
+button.yl-row:not(:disabled) { cursor: pointer; }
+button.yl-row:disabled { opacity: 1; }
+.yl-big { font-size: 26px; font-weight: 700; letter-spacing: -.4px; color: var(--muted); }
+.yl-row.ok .yl-big { color: var(--emerald); }
+.yl-row > span { display: flex; flex-direction: column; gap: 2px; }
+.yl-row > span b { font-size: 16px; font-weight: 600; }
+.yl-row > span small { font-size: 14px; font-weight: 300; color: var(--muted); }
+.yl-row i { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--stone); }
+.yl-row.ok i { background: var(--emerald); }
