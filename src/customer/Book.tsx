@@ -907,6 +907,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   const soon = isSoon(useArea().area);
   const { profile: me } = useSession();
   const onPlus = !!me?.plus_until && new Date(me.plus_until) > new Date();
+  const [signIn, setSignIn] = useState(false);
   const bp = useBookingPrices();
   const plusPrice = `${money(bp.month)} a month`;
   const [recent, setRecent] = useState<Recent[] | null>(null);
@@ -961,7 +962,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
       <section className="hero" style={{ paddingBottom: 28 }}>
         <div className="hero-top" style={{ position: "relative", zIndex: 1 }}>
           <button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button>
-          {signedIn ? <AlertsBell /> : <AreaPin />}
+          {signedIn ? <AlertsBell /> : <span className="hero-acts"><AreaPin /><button className="btn white small hero-signin" onClick={() => setSignIn(true)}>Sign in</button></span>}
         </div>
         {signedIn ? <SetSide side="help" /> : <SideSwitch side="help" />}
         <img className="mascot" src="/mascot.png" alt="" style={{ top: "auto", bottom: 0, height: signedIn ? 142 : 160, right: -30 }} />
@@ -1065,6 +1066,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
 
         {feedOffer && <FeedOfferCard o={feedOffer} side="help" style={{ margin: "0 -16px", width: "calc(100% + 32px)", borderTop: "1px solid var(--line)" }} />}
       </div>
+      {signIn && <AuthScreen title="Sign in" reason="Sign in, or make your account with your email. It takes a minute." onBack={() => setSignIn(false)} onDone={() => setSignIn(false)} />}
       <TabBar on="help" />
       {openRepeat && <RepeatScreen r={openRepeat} pic={openRepeat.photo ? repPics[openRepeat.photo] : undefined} onClose={() => setOpenRepeat(null)} onSaved={() => { setOpenRepeat(null); loadRepeats(); }} />}
     </div>
