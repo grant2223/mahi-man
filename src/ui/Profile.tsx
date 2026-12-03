@@ -232,7 +232,7 @@ export function SuburbEdit({ value, onBack, onDone }: { value: number | null; on
         p_gender: x.gender ?? "", p_nationality: x.nationality ?? "", p_suburb: sub.id, p_heard: x.heard_from ?? "" });
       await reload();
       onDone();
-    } catch (e) { toast(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
   }} />;
 }
 

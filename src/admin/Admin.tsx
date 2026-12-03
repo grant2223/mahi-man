@@ -7,6 +7,15 @@ import { money2, shrinkImage, validAbn } from "../lib/format";
 import { AuthScreen } from "../ui/Auth";
 import { CatIcon, Icon, Loading, Logo, Screen, SearchPicker, useToast } from "../ui/kit";
 import { UsersPage } from "./Users";
+
+// Admin only says Saved once the database confirms the change. Without permission (signed out, or another account)
+// the database changes nothing and reports no error, so a save that changed no rows is a failed save.
+async function confirmSave(q: PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>, rows = 1): Promise<string | null> {
+  const { data, error } = await q;
+  if (error) return error.message;
+  if ((data?.length ?? 0) < rows) return "Not saved. Sign in to Admin again, then save once more.";
+  return null;
+}
 import { BroadcastPage } from "./Broadcast";
 
 const CAT_ICONS: [string, string][] = [["cleaning", "Spray bottle"], ["garden", "Seedling"], ["moving", "Truck"], ["delivery", "Parcel"], ["rubbish", "Bin"], ["maintenance", "Aircon"], ["events", "Glass"], ["kids", "Blocks"], ["tech", "Laptop"], ["assembly", "Wrench"], ["handyman", "Hammer"], ["pets", "Paw"], ["errands", "Bag"], ["car", "Car"], ["pool", "Pool"], ["design", "Pen nib"], ["web", "Browser"], ["writing", "Pencil"], ["camera", "Camera"], ["admin", "Document"], ["accounting", "Calculator"], ["social", "Megaphone"], ["fitness", "Dumbbell"], ["barber", "Scissors"], ["beauty", "Lipstick"], ["cooking", "Pot"], ["bike", "Bike"], ["sewing", "Needle"], ["labour", "Shovel"], ["promo", "Name badge"], ["other", "Sparkle"]];
@@ -395,7 +404,7 @@ function Problems() {
               <td style={{ whiteSpace: "nowrap" }}>
                 {i.resolved ? <span className="badge g">{i.outcome ? DECIDE_LABEL[i.outcome] ?? "Resolved" : "Resolved"}</span>
                   : i.jobs?.status === "disputed" ? <button className="btn primary small" onClick={() => setOpen(i)}>Decide</button>
-                  : <button className="btn stone small" onClick={async () => { await sb.from("incidents").update({ resolved: true }).eq("id", i.id); toast("Saved"); load(); }}>Mark resolved</button>}
+                  : <button className="btn stone small" onClick={async () => { const e = await confirmSave(sb.from("incidents").update({ resolved: true }).eq("id", i.id).select("id")); if (e) toast(e, "err"); else toast("Saved"); load(); }}>Mark resolved</button>}
               </td>
             </tr>
           ))}
@@ -885,8 +894,8 @@ function Skills() {
   const val = <K extends keyof SkillRow>(r: SkillRow, k: K): SkillRow[K] => (dirty[r.id]?.[k] ?? r[k]) as SkillRow[K];
   async function save() {
     for (const [id, p] of Object.entries(dirty)) {
-      const { error } = await sb.from("skills").update(p).eq("id", Number(id));
-      if (error) return toast(error.message);
+      const error = await confirmSave(sb.from("skills").update(p).eq("id", Number(id)).select("id"));
+      if (error) return toast(error, "err");
     }
     toast("Saved"); load();
   }
@@ -894,7 +903,7 @@ function Skills() {
     if (cat == null) return;
     const n = rows.filter((r) => r.kind === kind).length + 1;
     const { error } = await sb.from("skills").insert({ category_id: cat, kind, name: kind === "skill" ? `New skill ${n}` : `New gear ${n}`, sort: n });
-    if (error) toast(error.message); else load();
+    if (error) toast(error.message, "err"); else load();
   }
   return (
     <>
@@ -957,8 +966,8 @@ function Reports({ onChanged }: { onChanged: () => void }) {
   }, []);
   useEffect(() => { load(); }, [load]);
   async function close(r: Report, status: "actioned" | "dismissed") {
-    const { error } = await sb.from("reports").update({ status, handled_at: new Date().toISOString() }).eq("id", r.id);
-    if (error) return toast(error.message);
+    const error = await confirmSave(sb.from("reports").update({ status, handled_at: new Date().toISOString() }).eq("id", r.id).select("id"));
+    if (error) return toast(error, "err");
     toast("Saved"); load(); onChanged();
   }
   return (
@@ -1136,7 +1145,7 @@ function Areas() {
     if (!at) { setBusy(false); return toast("Couldn't find that place on the map. Check the spelling."); }
     const { error } = await sb.from("areas").insert({ name: name.trim(), state, lat: at.lat, lng: at.lng, active: false, sort: 100 });
     setBusy(false);
-    if (error) return toast(error.message);
+    if (error) return toast(error.message, "err");
     setName(""); setAdding(false); toast("Area added. Add its suburbs, then open it."); load();
   }
 
@@ -1203,8 +1212,8 @@ function AreaDetail({ area, onBack, onChanged }: { area: AreaRow; onBack: () => 
   }
   async function setOpenState(active: boolean) {
     if (active && !subs.length) return toast("Add suburbs before opening this area");
-    const { error } = await sb.from("areas").update({ active }).eq("id", area.id);
-    if (error) return toast(error.message);
+    const error = await confirmSave(sb.from("areas").update({ active }).eq("id", area.id).select("id"));
+    if (error) return toast(error, "err");
     toast(active ? `${area.name} is open` : `${area.name} is closed to new jobs`); onChanged();
   }
   async function remove(id: number, n: string) {
@@ -1281,12 +1290,12 @@ function Types() {
   const toList = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
   async function save() {
     for (const [id, p] of Object.entries(catDirty)) {
-      const { error } = await sb.from("categories").update(p).eq("id", Number(id));
-      if (error) return toast(error.message);
+      const error = await confirmSave(sb.from("categories").update(p).eq("id", Number(id)).select("id"));
+      if (error) return toast(error, "err");
     }
     for (const [id, p] of Object.entries(dirty)) {
-      const { error } = await sb.from("job_types").update(p).eq("id", Number(id));
-      if (error) return toast(error.message);
+      const error = await confirmSave(sb.from("job_types").update(p).eq("id", Number(id)).select("id"));
+      if (error) return toast(error, "err");
     }
     toast("Saved"); load();
   }
@@ -1318,7 +1327,7 @@ function Types() {
         </table>
       </div>
       <div className="row" style={{ margin: "10px 0 28px" }}>
-        <button className="btn stone small" onClick={async () => { const { error } = await sb.from("categories").insert({ name: "New category", sort: cats.length + 1, active: false }); if (error) toast(error.message); else load(); }}>Add a category</button>
+        <button className="btn stone small" onClick={async () => { const { error } = await sb.from("categories").insert({ name: "New category", sort: cats.length + 1, active: false }); if (error) toast(error.message, "err"); else load(); }}>Add a category</button>
       </div>
 
       {/* Replies per job and how long they stay open, per kind of work. A job closes at the cap or the window, whichever comes
@@ -1378,7 +1387,7 @@ function Types() {
         </table>
       </div>
       <div className="row between" style={{ marginTop: 16 }}>
-        <button className="btn stone small" onClick={async () => { const { error } = await sb.from("job_types").insert({ name: "New job", price_cents: 5000, max_hours: 2, sort: rows.length + 1, active: false }); if (error) toast(error.message); else load(); }}>Add a job type</button>
+        <button className="btn stone small" onClick={async () => { const { error } = await sb.from("job_types").insert({ name: "New job", price_cents: 5000, max_hours: 2, sort: rows.length + 1, active: false }); if (error) toast(error.message, "err"); else load(); }}>Add a job type</button>
         <button className="btn primary" disabled={!anyDirty} onClick={save}>Save</button>
       </div>
       <p className="small muted">Photos show on the customer's home screen. Changes only apply to new bookings.</p>
@@ -1522,8 +1531,8 @@ function Settings({ payDetails }: { payDetails: boolean }) {
     if (vals.pay_abn?.trim() && !validAbn(vals.pay_abn)) return toast("That ABN doesn't look right. Check the 11 digits.");
     if (vals.pay_bsb?.trim() && !/^\d{3}-?\d{3}$/.test(vals.pay_bsb.trim())) return toast("A BSB is 6 digits");
     for (const k of changed) {
-      const { error } = await sb.from("settings").update({ value: (vals[k] ?? "").trim() }).eq("key", k);
-      if (error) return toast(error.message);
+      const error = await confirmSave(sb.from("settings").update({ value: (vals[k] ?? "").trim() }).eq("key", k).select("key"));
+      if (error) return toast(error, "err");
     }
     setOrig(vals); toast("Saved");
   }
@@ -1576,7 +1585,7 @@ function LaunchList() {
   const toast = useToast();
   const [rows, setRows] = useState<Signup[] | null>(null);
   const load = useCallback(() => {
-    sb.from("launch_signups").select("*").order("created_at", { ascending: false }).then(({ data, error }) => { if (error) toast(error.message); setRows((data ?? []) as Signup[]); });
+    sb.from("launch_signups").select("*").order("created_at", { ascending: false }).then(({ data, error }) => { if (error) toast(error.message, "err"); setRows((data ?? []) as Signup[]); });
   }, [toast]);
   useEffect(() => { load(); }, [load]);
   const waiting = (rows ?? []).filter((r) => !r.invited_at);
@@ -1589,12 +1598,12 @@ function LaunchList() {
     a.click();
   }
   async function markAll() {
-    const { error } = await sb.from("launch_signups").update({ invited_at: new Date().toISOString() }).in("id", waiting.map((r) => r.id));
-    if (error) toast(error.message); else { toast("Saved"); load(); }
+    const error = await confirmSave(sb.from("launch_signups").update({ invited_at: new Date().toISOString() }).in("id", waiting.map((r) => r.id)).select("id"), waiting.length);
+    if (error) toast(error, "err"); else { toast("Saved"); load(); }
   }
   async function toggle(r: Signup) {
-    const { error } = await sb.from("launch_signups").update({ invited_at: r.invited_at ? null : new Date().toISOString() }).eq("id", r.id);
-    if (error) toast(error.message); else load();
+    const error = await confirmSave(sb.from("launch_signups").update({ invited_at: r.invited_at ? null : new Date().toISOString() }).eq("id", r.id).select("id"));
+    if (error) toast(error, "err"); else load();
   }
   if (!rows) return <Loading />;
   return (
@@ -2125,7 +2134,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
   const [d, setD] = useState<MoneyData | null>(null);
   const [pick, setPick] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const load = useCallback(() => rpc<MoneyData>("admin_money", { p_view: view }).then(setD).catch((e) => toast(e.message)), [view, toast]);
+  const load = useCallback(() => rpc<MoneyData>("admin_money", { p_view: view }).then(setD).catch((e) => toast(e.message, "err")), [view, toast]);
   useEffect(() => { load(); }, [load]);
   const paid = async (r: MoneyRow) => {
     setBusy(`${r.kind}${r.id}`);
@@ -2138,7 +2147,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
       else await rpc("admin_partner_paid", { p_invoice: r.id });
       toast(`${r.ref} marked paid`); load(); onChanged();
       rpc<MoneyData>("admin_money", { p_view: "all" }).then((a) => { const now = a.rows.find((x) => x.kind === r.kind && x.id === r.id); if (now) setOpen(now); }).catch(() => {});
-    } catch (e) { toast(e instanceof Error ? e.message : String(e)); } finally { setBusy(null); }
+    } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(null); }
   };
   // The customer's transfer receipt shows right on the row, so it can be checked against the bank without opening anything.
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -2159,7 +2168,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
   const notReceived = async (r: MoneyRow) => {
     setBusy(`${r.kind}${r.id}`);
     try { await rpc("admin_plus_not_received", { p_id: r.id }); toast(`${r.ref}: Plus switched off`); setOpen(null); load(); onChanged(); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e)); } finally { setBusy(null); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(null); }
   };
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "Australia/Brisbane" }).replace(",", "");
   const month = new Date().toLocaleDateString("en-AU", { month: "long", timeZone: "Australia/Brisbane" });
@@ -2238,7 +2247,7 @@ function GiftCardsAdmin({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
   const [d, setD] = useState<GiftsData | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
-  const load = useCallback(() => rpc<GiftsData>("admin_gifts").then(setD).catch((e) => toast(e.message)), [toast]);
+  const load = useCallback(() => rpc<GiftsData>("admin_gifts").then(setD).catch((e) => toast(e.message, "err")), [toast]);
   useEffect(() => { load(); }, [load]);
   if (!d) return <Loading />;
   const month = new Date().toLocaleDateString("en-AU", { month: "long", timeZone: "Australia/Brisbane" });
@@ -2247,7 +2256,7 @@ function GiftCardsAdmin({ onChanged }: { onChanged: () => void }) {
   const paid = async (r: PayoutRow) => {
     setBusy(r.id);
     try { await rpc("admin_payout_paid", { p_id: r.id }); toast(`${r.worker} marked paid`); load(); onChanged(); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e)); } finally { setBusy(null); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(null); }
   };
   return (
     <>

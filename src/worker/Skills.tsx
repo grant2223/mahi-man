@@ -76,7 +76,7 @@ export function JobsAndSkills({ onBack }: { onBack: () => void }) {
   async function addTypes(ids: number[]) {
     if (!ids.length || !session) return;
     const { error } = await sb.from("worker_job_types").upsert(ids.map((id) => ({ worker_id: session.user.id, job_type_id: id })), { onConflict: "worker_id,job_type_id", ignoreDuplicates: true });
-    if (error) { toast(error.message); return; }
+    if (error) { toast(error.message, "err"); return; }
     toast(ids.length === 1 ? "Added" : `${ids.length} added`); load(); rpc("worker_status").catch(() => {});
   }
 

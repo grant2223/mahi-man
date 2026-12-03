@@ -179,7 +179,7 @@ export function PaymentsPage() {
     if (plan === "fortnightly" && !anchorOpts.some((d) => isoDay(d) === anchor)) { setPick("anchor"); return; }
     setBusy(true);
     try { await rpc("set_payment_plan", { p_plan: plan, p_payday: payday, p_anchor: plan === "fortnightly" ? anchor : null }); toast("Saved"); reload(); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
   };
   const hist = histRows;
   const tagC = <span className="ph-tag">Checking</span>, tagW = <span className="ph-tag">Not paid yet</span>;
@@ -196,7 +196,7 @@ export function PaymentsPage() {
     ...(p.next.total > 0 ? [{ key: "next", icon: Icon.clock("var(--ink)"), title: "Next invoice", sub: `${p.next.lines.length} job${p.next.lines.length === 1 ? "" : "s"}${pd ? `, ready ${dayShort(noonIso(new Date(pd.getTime() - 86400_000)))}` : ""}`,
       amount: p.next.total, tag: null }] : []),
   ];
-  const stopPlus = async () => { try { await rpc("plus_stop"); toast("Plus won't renew"); reload(); } catch (e) { toast(e instanceof Error ? e.message : String(e)); } };
+  const stopPlus = async () => { try { await rpc("plus_stop"); toast("Plus won't renew"); reload(); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } };
 
   return (
     <Page title="Payments">
@@ -411,7 +411,7 @@ export function BankPay({ title, sub, amount, pay, reference, note, onConfirm, o
       </button>
       <button className="pq-gold" disabled={busy || uploading || !agree || !proof || from.trim().length < 2} onClick={async () => {
         setBusy(true);
-        try { await onConfirm({ proof: proof!.path, paid_on: paidOn, paid_part: part, paid_from: from.trim() }); } catch (e) { toast(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+        try { await onConfirm({ proof: proof!.path, paid_on: paidOn, paid_part: part, paid_from: from.trim() }); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
       }}><span>{busy ? "One moment…" : "Confirm payment"}</span></button>
       {onCancel && <button className="pq-cancel" onClick={onCancel}>{cancelLabel}</button>}
     </div>
@@ -463,7 +463,7 @@ export function PlusPage() {
   async function start(months: 1 | 12) {
     setBusy(true);
     try { setOrder(await rpc<PlusOrder & { pay: PayDetails }>("plus_request", { p_months: months })); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
   }
 
   if (order) {

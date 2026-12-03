@@ -90,7 +90,7 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
       onJoined(plan);
     } catch (e) {
       setBusy(false);
-      if (e instanceof Error && e.message.startsWith("Add your PayID") && onNeedPay) onNeedPay(); else toast(e instanceof Error ? e.message : String(e));
+      if (e instanceof Error && e.message.startsWith("Add your PayID") && onNeedPay) onNeedPay(); else toast(e instanceof Error ? e.message : String(e), "err");
     }
   };
   return (
@@ -188,7 +188,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
   const due = o && o.status !== "claimed" ? { id: o.id, amount: o.amount_cents, name: oName } : null;
   const run = async (fn: string, done: string) => {
     setBusy(true);
-    try { await rpc(fn, {}); toast(done); onChanged(); } catch (e) { toast(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    try { await rpc(fn, {}); toast(done); onChanged(); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
   };
   const payRows = ([["PayID", pay.payid], ["BSB", pay.bsb], ["Account", pay.account], ["Account name", pay.account_name || pay.trading_name]] as [string, string | undefined][]).filter(([, v]) => v);
   return (

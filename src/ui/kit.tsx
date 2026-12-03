@@ -214,17 +214,19 @@ export function SearchPicker(props: {
 }
 
 /* ---------- Toast ---------- */
-const ToastCtx = createContext<(msg: string) => void>(() => {});
+// The full-width strap across the top. "err" is for anything that didn't work: red, no tick.
+type ToastKind = "ok" | "err";
+const ToastCtx = createContext<(msg: string, kind?: ToastKind) => void>(() => {});
 export function ToastProvider({ children }: { children: ReactNode }) {
-  const [msg, setMsg] = useState<string | null>(null);
-  const show = useCallback((m: string) => {
-    setMsg(m);
-    window.setTimeout(() => setMsg((cur) => (cur === m ? null : cur)), 3200);
+  const [t, setT] = useState<{ msg: string; kind: ToastKind } | null>(null);
+  const show = useCallback((msg: string, kind: ToastKind = "ok") => {
+    setT({ msg, kind });
+    window.setTimeout(() => setT((cur) => (cur?.msg === msg ? null : cur)), kind === "err" ? 5000 : 3200);
   }, []);
   return (
     <ToastCtx.Provider value={show}>
       {children}
-      {msg && <div className="toast" role="status">{Icon.tick("#fff")}{msg}</div>}
+      {t && <div className={`toast${t.kind === "err" ? " err" : ""}`} role={t.kind === "err" ? "alert" : "status"}>{t.kind === "ok" && Icon.tick("#fff")}{t.msg}</div>}
     </ToastCtx.Provider>
   );
 }
