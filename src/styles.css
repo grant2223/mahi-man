@@ -3790,3 +3790,6 @@ button.yl-row:disabled { opacity: 1; }
 .pg-sec .adm-table th:nth-child(5) { width: 20%; }
 .pg-sec .adm-table th:nth-child(6) { width: 12%; }
 .pg-sec .adm-table th:nth-child(7) { width: 8%; }
+.pg-area { flex: none; display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 16px; border-radius: var(--r-control); background: var(--card); border: 0; }
+.pg-area small { color: var(--muted); }
+.pg-h { margin: 8px 0 0; font-size: 17px; }

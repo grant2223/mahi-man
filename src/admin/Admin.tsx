@@ -2490,31 +2490,40 @@ function AtoReport() {
   </>;
 }
 
-// Price guide: every type of work under each trade, with low, typical and high prices for Cairns, where the figures came from and when.
-// Customers see these as the usual price ranges at step 4; leads are priced from them. Rows not checked for 6 months go up by the
-// inflation figure in Settings every 1 July. Saving a row marks it checked today.
-interface PriceRow { id: number; skill_id: number; name: string; sort: number; active: boolean; price_lo_cents: number | null; price_mid_cents: number | null; price_hi_cents: number | null;
-  price_note: string | null; price_source: string | null; price_url: string | null; mid_estimated: boolean; price_checked_on: string | null; price_uplifted_on: string | null }
+// Price guide: every type of work under each trade, with low, typical and high prices for one area at a time, where the figures came from and when.
+// Customers only see a range where a price is marked as shown: a real, sourced price for that area. Anything else shows no number and tradies price it.
+// Leads are sized from these figures either way. Prices not checked for 6 months go up by the inflation figure in Settings every 1 July. Saving marks it checked today.
+interface PriceRow { id: number; skill_id: number; name: string; sort: number; active: boolean; lo: number | null; mid: number | null; hi: number | null;
+  note: string | null; source: string | null; url: string | null; known: boolean; checked_on: string | null; uplifted_on: string | null }
+type AreaOpt = { id: number; name: string; state: string };
 function PriceGuide() {
   const toast = useToast();
+  const [areas, setAreas] = useState<AreaOpt[]>([]);
+  const [area, setArea] = useState<number | null>(null);
+  const [pickArea, setPickArea] = useState(false);
   const [rows, setRows] = useState<PriceRow[] | null>(null);
   const [skills, setSkills] = useState<{ id: number; name: string }[]>([]);
   const [q, setQ] = useState("");
   const [edit, setEdit] = useState<PriceRow | "new" | null>(null);
-  const load = () => {
-    sb.from("skill_types").select("*").order("skill_id").order("sort").then(({ data }) => setRows((data ?? []) as PriceRow[]));
+  useEffect(() => {
+    sb.from("areas").select("id,name,state").eq("active", true).order("sort").then(({ data }) => { const a = (data ?? []) as AreaOpt[]; setAreas(a); setArea((x) => x ?? a[0]?.id ?? null); });
     sb.from("skills").select("id,name").eq("trade", true).eq("kind", "skill").eq("active", true).order("name").then(({ data }) => setSkills((data ?? []) as { id: number; name: string }[]));
-  };
-  useEffect(load, []);
-  if (!rows) return <Loading />;
+  }, []);
+  const load = () => { if (area != null) rpc<PriceRow[]>("admin_price_guide", { p_area: area }).then((x) => setRows(x ?? [])).catch(() => setRows([])); };
+  useEffect(() => { setRows(null); load(); }, [area]);
+  if (!rows || area == null) return <Loading />;
+  const here = areas.find((a) => a.id === area);
   const d = (c: number | null) => c == null ? "–" : "$" + (c / 100).toLocaleString("en-AU");
-  const old = (r: PriceRow) => !r.price_checked_on || Date.now() - new Date(r.price_checked_on).getTime() > 180 * 864e5;
-  const shown = skills.map((k) => ({ k, list: rows.filter((r) => r.skill_id === k.id && (!q.trim() || (k.name + " " + r.name).toLowerCase().includes(q.trim().toLowerCase()))) })).filter((g) => g.list.length || (!q.trim() && true));
+  const old = (r: PriceRow) => r.lo != null && (!r.checked_on || Date.now() - new Date(r.checked_on).getTime() > 180 * 864e5);
+  const shown = skills.map((k) => ({ k, list: rows.filter((r) => r.skill_id === k.id && (!q.trim() || (k.name + " " + r.name).toLowerCase().includes(q.trim().toLowerCase()))) }))
+    .filter((g) => g.list.length || !q.trim());
+  const nShown = rows.filter((r) => r.known && r.active).length;
   return (
     <div className="pg">
       <div className="pg-top">
+        <button className="pg-area" onClick={() => setPickArea(true)}><small>Area</small><b>{here ? here.name : "Select"}</b>{Icon.chevron("var(--muted)")}</button>
         <label className="search">{Icon.search("var(--muted)")}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search trades and jobs" /></label>
-        <span className="small muted">{rows.length} prices, {rows.filter((r) => r.mid_estimated).length} with an estimated typical, {rows.filter(old).length} due a re-check</span>
+        <span className="small muted">{nShown} of {rows.length} shown to customers{rows.filter(old).length ? `, ${rows.filter(old).length} due a re-check` : ""}</span>
         <button className="btn primary small" onClick={() => setEdit("new")}>{Icon.plus("#fff")}Add a job type</button>
       </div>
       {shown.map(({ k, list }) => (
@@ -2522,18 +2531,19 @@ function PriceGuide() {
           <h2>{k.name}</h2>
           {list.length ? (
             <table className="adm-table">
-              <thead><tr><th>Job</th><th>Low</th><th>Typical</th><th>High</th><th>Source</th><th>Checked</th><th /></tr></thead>
+              <thead><tr><th>Job</th><th>Low</th><th>Typical</th><th>High</th><th>Source</th><th>Customers</th><th /></tr></thead>
               <tbody>
                 {list.map((r) => (
                   <tr key={r.id} className={r.active ? "" : "off"}>
-                    <td><b>{r.name}</b><br /><span className="small muted">{r.price_note}</span></td>
-                    <td>{d(r.price_lo_cents)}</td>
-                    <td>{d(r.price_mid_cents)}{r.mid_estimated && <span className="badge y" style={{ marginLeft: 6 }}>Estimated</span>}</td>
-                    <td>{d(r.price_hi_cents)}</td>
-                    <td className="small">{r.price_url ? <a href={r.price_url} target="_blank" rel="noreferrer">{r.price_source ?? "Source"}</a> : r.price_source ?? "–"}</td>
-                    <td className="small">{r.price_checked_on ? new Date(r.price_checked_on).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "–"}
-                      {old(r) && <span className="badge r" style={{ marginLeft: 6 }}>Re-check</span>}
-                      {r.price_uplifted_on && <><br /><span className="muted">Inflation {new Date(r.price_uplifted_on).toLocaleDateString("en-AU", { month: "short", year: "numeric" })}</span></>}</td>
+                    <td><b>{r.name}</b><br /><span className="small muted">{r.note}</span></td>
+                    <td>{d(r.lo)}</td>
+                    <td>{d(r.mid)}</td>
+                    <td>{d(r.hi)}</td>
+                    <td className="small">{r.url ? <a href={r.url} target="_blank" rel="noreferrer">{r.source ?? "Source"}</a> : r.source ?? "–"}
+                      {r.checked_on && <><br /><span className="muted">Checked {new Date(r.checked_on).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}</span></>}
+                      {r.uplifted_on && <><br /><span className="muted">Inflation {new Date(r.uplifted_on).toLocaleDateString("en-AU", { month: "short", year: "numeric" })}</span></>}</td>
+                    <td>{!r.active ? <span className="badge">Job type off</span> : r.known ? <span className="badge g">Shown</span> : <span className="badge y">No price shown</span>}
+                      {old(r) && <span className="badge r" style={{ marginLeft: 6 }}>Re-check</span>}</td>
                     <td><button className="btn stone small" onClick={() => setEdit(r)}>Edit</button></td>
                   </tr>
                 ))}
@@ -2542,33 +2552,38 @@ function PriceGuide() {
           ) : <p className="small muted">No job types yet. Customers see no price range for {k.name.toLowerCase()}.</p>}
         </section>
       ))}
-      {edit && <PriceEdit row={edit === "new" ? null : edit} skills={skills} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); toast("Saved"); load(); }} />}
+      {pickArea && <SearchPicker title="Area" placeholder="Search areas" value={[area]} options={areas.map((a) => ({ id: a.id, label: `${a.name}, ${a.state}` }))} onClose={() => setPickArea(false)} onChange={(v) => { setArea(Number(v[0])); setPickArea(false); }} />}
+      {edit && <PriceEdit row={edit === "new" ? null : edit} area={here ?? null} skills={skills} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); toast("Saved"); load(); }} />}
     </div>
   );
 }
-function PriceEdit({ row, skills, onClose, onSaved }: { row: PriceRow | null; skills: { id: number; name: string }[]; onClose: () => void; onSaved: () => void }) {
+function PriceEdit({ row, area, skills, onClose, onSaved }: { row: PriceRow | null; area: AreaOpt | null; skills: { id: number; name: string }[]; onClose: () => void; onSaved: () => void }) {
   const dollars = (c: number | null | undefined) => (c == null ? "" : String(Math.round(c / 100)));
   const [skill, setSkill] = useState<number | null>(row?.skill_id ?? null);
   const [name, setName] = useState(row?.name ?? "");
-  const [lo, setLo] = useState(dollars(row?.price_lo_cents));
-  const [mid, setMid] = useState(dollars(row?.price_mid_cents));
-  const [hi, setHi] = useState(dollars(row?.price_hi_cents));
-  const [note, setNote] = useState(row?.price_note ?? "");
-  const [source, setSource] = useState(row?.price_source ?? "");
-  const [url, setUrl] = useState(row?.price_url ?? "");
+  const [lo, setLo] = useState(dollars(row?.lo));
+  const [mid, setMid] = useState(dollars(row?.mid));
+  const [hi, setHi] = useState(dollars(row?.hi));
+  const [note, setNote] = useState(row?.note ?? "");
+  const [source, setSource] = useState(row?.source ?? "");
+  const [url, setUrl] = useState(row?.url ?? "");
+  const [known, setKnown] = useState(row?.known ?? false);
   const [active, setActive] = useState(row?.active ?? true);
   const [pickSkill, setPickSkill] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const c = (v: string) => (v.trim() ? Math.round(Number(v.replace(/[^0-9.]/g, "")) * 100) : null);
   const save = async () => {
-    setErr(""); setBusy(true);
+    setErr("");
+    if (!area) return setErr("Select an area");
+    setBusy(true);
     try {
-      if (row) await rpc("admin_price_save", { p_id: row.id, p_name: name, p_lo: c(lo), p_mid: c(mid), p_hi: c(hi), p_note: note, p_source: source, p_url: url, p_active: active });
-      else {
+      let id = row?.id;
+      if (!id) {
         if (!skill) throw new Error("Select the trade");
-        await rpc("admin_price_add", { p_skill: skill, p_name: name, p_lo: c(lo), p_mid: c(mid), p_hi: c(hi), p_note: note, p_source: source, p_url: url });
+        id = await rpc<number>("admin_type_add", { p_skill: skill, p_name: name });
       }
+      await rpc("admin_type_price_save", { p_id: id, p_area: area.id, p_name: name, p_active: active, p_lo: c(lo), p_mid: c(mid), p_hi: c(hi), p_note: note, p_source: source, p_url: url, p_known: known });
       onSaved();
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
     setBusy(false);
@@ -2581,11 +2596,16 @@ function PriceEdit({ row, skills, onClose, onSaved }: { row: PriceRow | null; sk
       <div className="screen-body" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
         {!row && <button className="field" onClick={() => setPickSkill(true)}><span className="k">Trade</span><b>{skills.find((k) => k.id === skill)?.name ?? "Select"}</b></button>}
         <label className="field"><span className="k">Job</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="New metal roof" /></label>
+        <h3 className="pg-h">Price in {area?.name ?? "this area"}</h3>
         <label className="field"><span className="k">What the price covers</span><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Full re-roof, single storey" /></label>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>{([["Low", lo, setLo], ["Typical", mid, setMid], ["High", hi, setHi]] as [string, string, (x: string) => void][]).map(money3)}</div>
-        <label className="field"><span className="k">Source</span><input value={source} onChange={(e) => setSource(e.target.value)} placeholder="Where the prices came from" /></label>
+        <label className="field"><span className="k">Source</span><input value={source} onChange={(e) => setSource(e.target.value)} placeholder={`Where the ${area?.name ?? ""} prices came from`} /></label>
         <label className="field"><span className="k">Source link</span><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://" /></label>
-        {row && <button className="opt" onClick={() => setActive(!active)}><b>Shown to customers</b><span className="on">{active && Icon.tick("var(--emerald)")}</span></button>}
+        <button className="opt" onClick={() => setKnown(!known)}>
+          <span className="stack" style={{ gap: 2 }}><b>Show this range to customers in {area?.name ?? "this area"}</b><span className="small muted light">Only for a real price from a source for this area. Off: customers see no number.</span></span>
+          <span className="on">{known && Icon.tick("var(--emerald)")}</span>
+        </button>
+        {row && <button className="opt" onClick={() => setActive(!active)}><span className="stack" style={{ gap: 2 }}><b>Job type in use</b><span className="small muted light">Off hides it from customers and tradies in every area</span></span><span className="on">{active && Icon.tick("var(--emerald)")}</span></button>}
         {err && <p className="err">{err}</p>}
         <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Saving" : "Save"}</button>
       </div>

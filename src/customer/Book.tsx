@@ -54,7 +54,7 @@ interface Draft {
   // Tradie jobs: the type of work under the trade (New metal roof, Gutters...). It sets the price guide and which tradies are told.
   workType?: number | null;
 }
-export interface WorkType { id: number; skill_id: number; name: string; sort: number; price_lo_cents: number | null; price_mid_cents: number | null; price_hi_cents: number | null; price_note: string | null }
+export interface WorkType { id: number; skill_id: number; name: string; sort: number; price_lo_cents?: number | null; price_mid_cents?: number | null; price_hi_cents?: number | null; price_note?: string | null }
 const DRAFT_KEY = "mm-draft-3";
 const blank: Draft = { categoryId: null, priceCents: 8000, suburbId: null, address: "", notes: "", details: "", asap: true, startAt: "", invited: [], openAfter: 10, reuse: [], included: [], excluded: [], payMethod: "cash" };
 const MAX_PHOTOS = 6;
@@ -79,7 +79,7 @@ export function Book() {
     sb.from("skills").select("id,category_id,name,sort,trade,credential_types(name,trade)").eq("kind", "skill").eq("active", true).order("sort")
       .then(({ data }) => { setSkillList(((data ?? []) as unknown as { id: number; category_id: number; name: string; trade: boolean; credential_types: { name: string; trade: boolean } | null }[])
         .map((k) => ({ id: k.id, category_id: k.category_id, name: k.name, needs: k.credential_types?.name ?? null, licence: k.credential_types?.trade ? k.credential_types.name : null, trade: !!k.trade }))); setLists((n) => n + 1); });
-    sb.from("skill_types").select("id,skill_id,name,sort,price_lo_cents,price_mid_cents,price_hi_cents,price_note").eq("active", true).order("sort")
+    sb.from("skill_types").select("id,skill_id,name,sort").eq("active", true).order("sort")
       .then(({ data }) => { setWorkTypes((data ?? []) as WorkType[]); setLists((n) => n + 1); });
   }, []);
   const [suburbs, setSuburbs] = useState<Suburb[]>([]);
@@ -140,6 +140,13 @@ export function Book() {
   // Only the suburbs of the area they're in.
   useEffect(() => {
     if (area) areaSuburbs<Suburb>(area.id, "id,name,area_id,lat,lng").then(setSuburbs).catch(() => {});
+  }, [area?.id]);
+  // Price ranges only where we know what the job costs in their area. Anywhere else, no number: tradies price it.
+  const [areaPrices, setAreaPrices] = useState<Record<number, { lo: number; mid: number; hi: number; note: string | null }>>({});
+  useEffect(() => {
+    setAreaPrices({});
+    if (area) rpc<{ id: number; lo: number; mid: number; hi: number; note: string | null }[]>("type_prices", { p_area: area.id })
+      .then((x) => setAreaPrices(Object.fromEntries((x ?? []).map((p) => [p.id, p])))).catch(() => {});
   }, [area?.id]);
   useEffect(() => {
     sb.from("job_types").select("*").eq("active", true).eq("custom_price", true).order("sort").then(({ data }) => setTypes((data ?? []) as JobType[]));
@@ -212,7 +219,10 @@ export function Book() {
   // The posting steps: what, photo, what matters most, price (not for trade jobs: businesses quote), when and where, check.
   // Tradie: kind, what, photo, who, when and where. Helping hand adds the price.
   // Tradie jobs whose trade has types of work get a step to pick one; it sets the price guide.
-  const tradeTypes = isTrade && tradeSkill ? workTypes.filter((t) => t.skill_id === tradeSkill.id) : [];
+  const tradeTypes: WorkType[] = isTrade && tradeSkill ? workTypes.filter((t) => t.skill_id === tradeSkill.id).map((t) => {
+    const p = areaPrices[t.id];
+    return { ...t, price_lo_cents: p?.lo ?? null, price_mid_cents: p?.mid ?? null, price_hi_cents: p?.hi ?? null, price_note: p?.note ?? null };
+  }) : [];
   const pickedType = tradeTypes.find((t) => t.id === d.workType) ?? null;
   const steps = isTrade ? (tradeTypes.length ? 6 : 5) : 6;
 
