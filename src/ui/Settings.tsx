@@ -144,7 +144,7 @@ export function Settings() {
     { label: "Getting paid", hint: "Where customers pay you", act: () => setSub("payid"), worker: true },
     { label: "Help and support", hint: "Contact the Mahi Man team", act: () => go("/support") },
     { label: "Privacy policy", hint: "Your data, and deleting your account", act: () => go("/privacy") },
-    { label: "Delete account", hint: "On the Privacy page", act: () => go("/privacy") },
+    { label: "Delete account", hint: "Delete your account and data", act: () => setSub("account") },
     { label: "Terms of use", hint: "The rules for using Mahi Man", act: () => go("/terms") },
   ].filter((x) => !x.worker || worker);
   const bal = hub?.balance ?? 0, gift = Math.min(hub?.gift_balance ?? 0, bal);
@@ -235,6 +235,7 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
   const [contact, setContact] = useState<{ phone: string; dial: string; whatsapp: boolean } | null>(null);
   const [q, setQ] = useState("");
   const [showBlocked, setShowBlocked] = useState(false);
+  const [delOpen, setDelOpen] = useState(false);
   const [tax, setTax] = useState(() => { const on = new URLSearchParams(location.search).has("tax") || sessionStorage.getItem("mm-tax") === "1"; sessionStorage.removeItem("mm-tax"); return on; });
   const { tax: myTax, reload: reloadTax } = useTax();
   const [radius, setRadius] = useState<number | null>(null);
@@ -326,6 +327,7 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
       {editing === "contact" && <ContactEdit onBack={() => setEditing(null)} onDone={(m) => { setEditing(null); toast(m); }} />}
       {editing === "about" && <AboutEdit onBack={() => setEditing(null)} onDone={() => { setEditing(null); toast("Saved"); }} />}
       {editing === "suburb" && <SuburbEdit value={me.home_suburb_id ?? null} onBack={() => setEditing(null)} onDone={() => { setEditing(null); toast("Saved"); }} />}
+      {delOpen && <DeleteAccount onBack={() => setDelOpen(false)} />}
       {showBlocked && (
         <Screen title="Blocked people" onBack={() => setShowBlocked(false)}>
           <div className="screen-body ax-list">
@@ -441,6 +443,7 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
           <button className="ax-row" onClick={() => go("/support")}>{A.help}<span className="ax-one">Help and support</span><span className="ax-r">{chev}</span></button>
           <button className="ax-row" onClick={() => go("/privacy")}>{A.doc}<span className="ax-one">Privacy and terms</span><span className="ax-r">{chev}</span></button>
           <button className="btn stone ax-out" onClick={() => signOut().then(() => go("/"))}>Sign out</button>
+          <button className="ax-row" onClick={() => setDelOpen(true)}>{A.block}<span className="ax-one">Delete account</span><span className="ax-r">{chev}</span></button>
         </section>
         </>)}
       </div>
