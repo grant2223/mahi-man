@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { rpc, sb } from "../lib/supabase";
 import { areaSuburbs } from "../lib/suburbs";
-import { Icon, Screen, SearchPicker, useToast } from "./kit";
+import { Icon, Screen, SearchPicker, useToast, WhyScreen } from "./kit";
 
 /* Tax details for workers and tradies. Mahi Man reports what they earn to the ATO twice a year (Sharing Economy Reporting Regime).
    Name and date of birth come from the ID check; bank details from Getting paid. Only the home address and ABN are asked for here. Never a TFN. */
@@ -105,7 +105,15 @@ function AddressScreen({ t, onBack, onSaved }: { t: MyTax; onBack: () => void; o
 
 // The slim reminder on the worker's profile while tax details are missing.
 export function TaxNudge({ missing, onOpen }: { missing: string[]; onOpen: () => void }) {
+  const [why, setWhy] = useState(false);
   if (!missing.length) return null;
   const what = missing.includes("home address") ? "your home address" : missing.includes("ABN") ? "your ABN" : missing.includes("bank account") ? "your bank account" : "your details";
-  return <div className="tx-nudge"><span>Add {what}. The ATO needs it for what you earn.</span><button className="btn primary small" onClick={onOpen}>Add</button></div>;
+  return (
+    <div className="tx-nudge">
+      <span>Add {what}</span>
+      <button className="tx-i" onClick={() => setWhy(true)} aria-label="Why we ask">{Icon.info("var(--muted)", 22)}</button>
+      <button className="btn primary small" onClick={onOpen}>Add</button>
+      {why && <WhyScreen text="The law says Mahi Man reports what you earn to the ATO twice a year, with your home address. Nobody else sees it. We never ask for your tax file number." onBack={() => setWhy(false)} />}
+    </div>
+  );
 }

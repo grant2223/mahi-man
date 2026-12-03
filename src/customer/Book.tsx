@@ -563,10 +563,6 @@ export function Book() {
             <button key={x.id} className={(d.priority ?? "good") === x.id ? "on" : ""} onClick={() => pick(x.id)}>
               <span className="lv-ph" style={shot(k) ? { backgroundImage: `url("${shot(k)}")` } : undefined} />
               <span className="lv-n"><b>{x.cost}</b>{x.label}</span>
-              <span className="lv-s">
-                <span>{Icon.star("var(--gold)", true)}{x.stars}+</span>
-                <span>{Icon.tick("var(--emerald)", 16)}{x.jobs}+ jobs</span>
-              </span>
               {bands && <span className="lv-p">{money(bands[k][0])}–{money(bands[k][1])}</span>}
             </button>
           ))}

@@ -16,7 +16,7 @@ import { api } from "../lib/supabase";
 import { money2 } from "../lib/format";
 import { VerifyFlow } from "../ui/Verify";
 import { JobLine, PostedView, postedAgo, useJobLook } from "./Posted";
-import { pausedOvernight, quotesLine, timeLeft } from "../lib/quotes";
+import { inLine, pausedOvernight, timeLeft } from "../lib/quotes";
 
 const fmtAt = (at: string) => new Date(at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(":00", "");
 // Top worker in a kind of work: earned, never bought. Shown on quotes, the profile and job cards.
@@ -108,10 +108,10 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
   const stuck = !shown.length && (closesAt ? closed && !!widenedAt : !trade && now - new Date(searchingAt).getTime() >= 10 * 60000);
   const decideLeft = timeLeft(decideBy, now);
   const word = trade ? "quotes" : "replies";
-  // Where the replies are at: "3 of 5 quotes in" and the countdown, or once closed, how long they have to select.
+  // Where the replies are at: "3 quotes in" (never the limit) and the countdown, or once closed, how long they have to select.
   const status = shown.length >= cap || closed
     ? (decideLeft ? <span className="qx-st">{shown.length >= cap ? "Full" : "Replies closed"}. Select one by {fmtAt(decideBy!)}</span> : null)
-    : <span className="qx-st">{quotesLine(shown.length, cap, word)}{left && <span className="qx-c">{Icon.clock("currentColor", 16)}{pausedOvernight(closesAt, now) ? `Closes ${left}, paused overnight` : `${left} left`}</span>}</span>;
+    : <span className="qx-st">{inLine(shown.length, word)}{left && <span className="qx-c">{Icon.clock("currentColor", 16)}{pausedOvernight(closesAt, now) ? `Closes ${left}, paused overnight` : `${left} left`}</span>}</span>;
   const [rescueBusy, setRescueBusy] = useState(false);
   const [pickWhen, setPickWhen] = useState<null | "day" | "time">(null);
   const [pickRaise, setPickRaise] = useState(false);

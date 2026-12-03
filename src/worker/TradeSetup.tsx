@@ -208,7 +208,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     const allOk = list.every((id) => latest.has(id) && latest.get(id).status !== "rejected");
     return (
       <div className="screen" style={{ background: "var(--card)" }}>
-        <StepHero title="Licences and certificates" sub="Licensed jobs only go to tradies with the right licence. Customers just see Verified." onBack={back} />
+        <StepHero title="Licences and certificates" why="Licensed jobs only go to tradies with the right licence. We check it, and customers just see Verified." onBack={back} />
         <div className="step-body">
           <button className="field sel" onClick={() => setPick("doc")}><span className="v">{list.length > 1 ? "Add another" : "Select what you have"}</span></button>
           {list.map((id) => {
