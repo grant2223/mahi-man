@@ -4,6 +4,7 @@ import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { AuthScreen } from "../ui/Auth";
 import { Icon, Loading, SearchPicker } from "../ui/kit";
+import { loadMapKit } from "../ui/LiveMap";
 import { AddCredential, latestCreds, useCatalog, useMine } from "../worker/Skills";
 import type { Offer } from "../worker/Work";
 
@@ -13,7 +14,7 @@ import type { Offer } from "../worker/Work";
    profile customers see, licences and insurance, and the leads they get (the jobs they tick, where they work).
    How they run the job after that (visits, quotes, their own software) is up to them. */
 
-type Page = "leads" | "billing" | "business";
+type Page = "home" | "leads" | "billing" | "business";
 interface Biz { kind: string | null; abn: string | null; name: string | null; address: string | null; dial: string | null; phone: string | null; email: string | null; website: string | null; established: number | null }
 interface LeadJob { id: string; title: string; details: string | null; customer: string; suburb: string | null; postcode: string | null; got_at: string; cents: number; status: string;
   size: string | null; access: string | null; asap: boolean; start_at: string | null; band: [number, number] | null; priority: string | null; types: string[]; photos: string[]; won: boolean }
@@ -40,57 +41,171 @@ const thisMonth = () => new Date().toLocaleString("en-AU", { month: "long" });
 
 export function Console() {
   const { session, profile, ready } = useSession();
-  const [page, setPage] = useState<Page>(() => (new URLSearchParams(location.search).get("p") as Page) || "leads");
+  const [page, setPage] = useState<Page>(() => (new URLSearchParams(location.search).get("p") as Page) || "home");
   const [biz, setBiz] = useState<Biz | null>(null);
   const [isWorker, setIsWorker] = useState<boolean | null>(null);
   const [newCount, setNewCount] = useState(0);
   const [bizTab, setBizTab] = useState<"profile" | "leads">("profile");
-  useEffect(() => {
+  const [trades, setTrades] = useState<number | null>(null);
+  const [insured, setInsured] = useState<boolean | null>(null);
+  const loadStatus = () => {
     if (!session) return;
     rpc<Biz | null>("trade_business").then((b) => { setBiz(b); setIsWorker(true); }).catch(() => setIsWorker(false));
-  }, [session?.user.id]);
+    rpc<{ trades?: number[] }>("trade_status").then((t) => setTrades(t?.trades?.length ?? 0)).catch(() => setTrades(0));
+    sb.from("worker_credentials").select("id,credential_types!inner(name)").eq("worker_id", session.user.id).eq("credential_types.name", INSURANCE).neq("status", "rejected").limit(1)
+      .then(({ data }) => setInsured(!!data?.length));
+  };
+  useEffect(loadStatus, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // New leads for Home and the menu badge, once they're taking leads.
+  const live0 = !!(biz?.kind && biz?.abn && biz?.name && biz?.address) && (trades ?? 0) > 0 && !!insured;
+  useEffect(() => {
+    if (!live0) return;
+    const f = () => rpc<Offer[]>("available_jobs_v2").then((x) => setNewCount((x ?? []).filter((o) => (o as Offer & { trade?: boolean }).trade !== false && o.can_reply !== false).length)).catch(() => {});
+    f(); const t = setInterval(f, 60000); return () => clearInterval(t);
+  }, [live0]);
   if (!ready) return null;
   if (!session) return <div className="bz-auth"><AuthScreen title="Business sign in" reason="Sign in with your Mahi Man business account." askProfile={false} onBack={() => go("/")} onDone={() => {}} /></div>;
   if (isWorker === null) return <div className="bz-auth"><Loading /></div>;
-  const setUp = !!(biz?.kind && biz?.abn && biz?.name && biz?.address);
+  // Set up means: sign-in (always done here), business details, at least one trade, and insurance sent in.
+  const details = !!(biz?.kind && biz?.abn && biz?.name && biz?.address);
+  const steps = { details, trades: (trades ?? 0) > 0, licences: !!insured };
+  const done = 1 + Object.values(steps).filter(Boolean).length;
+  const live = done === 4;
   const open = (p: Page, tab?: "profile" | "leads") => { setPage(p); if (tab) setBizTab(tab); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
+  const nav: [Page, string, (c: string) => React.ReactNode][] = [["home", "Home", (c) => Icon.home(c)], ["leads", "Leads", (c) => Icon.msg(c)], ["billing", "Billing", (c) => Icon.doc(c)], ["business", "Your business", (c) => bizIcon(c)]];
   return (
     <div className="bz">
       <aside className="bz-side">
         <span className="bz-brand"><img src="/mascot.png" alt="" />Mahi Man</span>
-        <span className="bz-biz"><b>{biz?.name || profile?.full_name || "Your business"}</b><small>{biz?.address?.split(",").slice(-1)[0]?.trim() || ""}</small></span>
+        <span className="bz-biz"><b>{biz?.name || profile?.full_name || "Your business"}</b>{biz?.address && <small>{biz.address.split(",").slice(-1)[0]?.trim()}</small>}
+          <em className={live ? "live" : ""}>{live ? "Taking leads" : `Setting up, ${done} of 4`}</em></span>
         <nav>
-          <button className={page === "leads" ? "on" : ""} onClick={() => open("leads")}>{Icon.msg(page === "leads" ? "#fff" : "var(--ink)")}<span>Leads</span>{newCount > 0 && <i>{newCount}</i>}</button>
-          <button className={page === "billing" ? "on" : ""} onClick={() => open("billing")}>{Icon.doc(page === "billing" ? "#fff" : "var(--ink)")}<span>Billing</span></button>
-          <button className={page === "business" ? "on" : ""} onClick={() => open("business")}>{Icon.home(page === "business" ? "#fff" : "var(--ink)")}<span>Your business</span></button>
+          {nav.map(([k, l, ic]) => <button key={k} className={page === k ? "on" : ""} onClick={() => open(k)}>{ic(page === k ? "#fff" : "var(--ink)")}<span>{l}</span>{k === "leads" && newCount > 0 && <i>{newCount}</i>}</button>)}
         </nav>
         <div className="bz-foot">
           <a href="mailto:hello@mahiman.app">{Icon.help("var(--ink)")}<span>Help</span></a>
-          <button onClick={() => sb.auth.signOut()}>{Icon.back("var(--muted)")}<span>Sign out</span></button>
+          <button onClick={() => sb.auth.signOut()}>{outIcon("var(--ink)")}<span>Sign out</span></button>
         </div>
       </aside>
       <main className="bz-main">
-        {!setUp && page !== "business"
-          ? <SetUp biz={biz} onOpen={() => open("business", "profile")} />
-          : page === "leads" ? <LeadsPage onCount={setNewCount} onSettings={() => open("business", "leads")} />
+        {page === "home" ? <Home first={(profile?.full_name ?? "").split(" ")[0]} email={session.user.email ?? ""} name={profile?.full_name ?? ""} steps={steps} done={done} newCount={newCount} onOpen={open} />
+          : page === "leads" ? (live ? <LeadsPage onCount={setNewCount} onSettings={() => open("business", "leads")} /> : <LeadsLocked done={done} onSetUp={() => open("home")} />)
           : page === "billing" ? <Billing />
-          : <Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={setBiz} />}
+          : <Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={(b) => { setBiz(b); loadStatus(); }} />}
       </main>
     </div>
   );
 }
 
-// Before any leads: the business details customers and Mahi Man need.
-function SetUp({ biz, onOpen }: { biz: Biz | null; onOpen: () => void }) {
-  const steps: [string, boolean][] = [["Sole trader or company", !!biz?.kind], ["ABN", !!biz?.abn], ["Business name", !!biz?.name], ["Business address", !!biz?.address]];
+const INSURANCE = "Public liability insurance";
+const bizIcon = (c: string) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 20.5h17M5 20.5V9l7-5 7 5v11.5M10 20.5v-5h4v5" /></svg>;
+const outIcon = (c: string) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4.5H5.5v15H14M10 12h10M16.5 8.5 20 12l-3.5 3.5" /></svg>;
+const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
+
+// ---------- Home: the set-up guide, the numbers, and how leads work ----------
+function Home({ first, email, name, steps, done, newCount, onOpen }: { first: string; email: string; name: string; steps: { details: boolean; trades: boolean; licences: boolean }; done: number; newCount: number;
+  onOpen: (p: Page, tab?: "profile" | "leads") => void }) {
+  const [l, setL] = useState<Leads | null>(null);
+  useEffect(() => { rpc<Leads>("my_leads").then(setL).catch(() => {}); }, []);
+  const rows: [string, string, boolean, string, () => void][] = [
+    ["Your sign-in", [name, email].filter(Boolean).join(", "), true, "", () => {}],
+    ["Business details", "Sole trader or company, ABN, name and address. Customers see your business name on every quote.", steps.details, "Add details", () => onOpen("business", "profile")],
+    ["Trades you take", "Pick your trades and tick the jobs you do. You only get leads for those.", steps.trades, "Pick trades", () => onOpen("business", "leads")],
+    ["Licences and insurance", "Public liability, plus the licence for licensed trades. We check them before you quote.", steps.licences, "Upload", () => onOpen("business", "profile")],
+  ];
+  const at = rows.findIndex((r) => !r[2]);
   return (
-    <div className="bz-setup">
-      <h1>Get set up</h1>
-      <p className="bz-sub">A few details and you start getting leads</p>
-      <div className="bz-card">
-        {steps.map(([l, ok]) => <div key={l} className={`bz-step${ok ? " ok" : ""}`}><i>{ok && Icon.tick("#fff", 14)}</i>{l}</div>)}
-        <button className="btn primary" onClick={onOpen}>Add your details {Icon.arrow("#fff")}</button>
+    <div className="bz-home">
+      <h1>{greet()}{first ? `, ${first}` : ""}</h1>
+      <p className="bz-sub">{at === -1 ? "You're set up and taking leads" : `${4 - done} step${4 - done === 1 ? "" : "s"} and you start getting leads`}</p>
+      <div className="bz-hgrid">
+        <div>
+          {at !== -1 && (
+            <section className="bz-pn bz-guide">
+              <div className="gh"><b>Set up your business</b><span>{done} of 4 done</span></div>
+              <div className="bz-prog"><u style={{ width: `${(done / 4) * 100}%` }} /></div>
+              {rows.map(([t, sub, ok, btn, act], i) => (
+                <div key={t} className={`bz-gstep${ok ? " done" : i === at ? " now" : ""}`}>
+                  <span className="n">{ok ? Icon.tick("#fff", 16) : i + 1}</span>
+                  <span className="t"><b>{t}</b><small>{sub}</small></span>
+                  {!ok && <button className={`btn ${i === at ? "primary" : "stone"} small`} onClick={act}>{btn}{i === at && Icon.arrow("#fff")}</button>}
+                </div>
+              ))}
+            </section>
+          )}
+          <div className="bz-kpis3">
+            <button className="bz-pn" onClick={() => onOpen("leads")}><small>New leads</small><b>{newCount}</b><span>{at === -1 ? "Jobs in your trades now" : "Start once you're set up"}</span></button>
+            <button className="bz-pn g" onClick={() => onOpen("billing")}><small>Leads this month</small><b>{l?.month_count ?? 0}</b><span>Jobs you paid to quote on</span></button>
+            <button className="bz-pn b" onClick={() => onOpen("billing")}><small>{thisMonth()} bill</small><b>{$(l?.month_cents ?? 0)}</b><span>Billed {nextMonth()}</span></button>
+          </div>
+        </div>
+        <aside><h2 className="bz-h2">How leads work</h2><Tour from={l?.prices[0]?.cents ?? null} /></aside>
       </div>
+    </div>
+  );
+}
+
+// How leads work, as a tap-through of the real screens: customer side first, then the tradie's.
+function Tour({ from }: { from: number | null }) {
+  const [i, setI] = useState(0);
+  const fee = from != null ? $(from) : "the lead fee";
+  const lock = <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#6b6960" strokeWidth="2"><rect x="5" y="11" width="14" height="9" rx="1.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>;
+  const slides: [string, string, string, React.ReactNode][] = [
+    ["Customer", "A customer posts a job", "They describe it, add photos and post it in the Mahi Man app.",
+      <div className="bz-tphone"><div className="hd">Post a job</div><div className="ph" /><div className="r"><b>Replace 2 power points</b><small>Kitchen, both stopped working</small></div><div className="r"><small>Edge Hill, this week</small></div><div className="go">Post job</div></div>],
+    ["You", "You get an alert", "Only for jobs in your trades and your area. Nothing else.",
+      <div className="bz-tphone lock"><div className="time">9:41</div><div className="note"><b><img src="/mascot.png" alt="" />Mahi Man</b><br />New electrical job in Edge Hill: Replace 2 power points</div></div>],
+    ["You", "See the whole job, free", "Photos, details, size and timing. Contact details stay hidden.",
+      <div className="bz-tcard"><div className="ph" /><div className="bd"><b>Replace 2 power points</b><small>Electrical, posted 5 minutes ago</small>
+        <div className="f"><span>Job size</span><span>Up to $5k</span></div><div className="f"><span>Where</span><span>Edge Hill</span></div><div className="f"><span>When</span><span>This week</span></div>
+        <div className="lk">{lock}<span>Name <i>Sarah K</i>, phone <i>0400 000</i></span></div></div></div>],
+    ["You", "Want to quote? Pay the lead fee", "Set by the size of the job, added to your monthly bill.",
+      <div className="bz-tcard"><div className="bd pad"><b className="big">Pay {fee} to quote this job?</b><small>Replace 2 power points, Edge Hill</small>
+        <div className="f"><span>Lead fee</span><span><b>{fee}</b></span></div><div className="go">Yes, quote this job</div></div></div>],
+    ["You", "Call them and send your quote", "Their name, phone and address open straight away.",
+      <div className="bz-tcard"><div className="bd pad"><b>Sarah K</b><small>Replace 2 power points</small><div className="f"><span>Phone</span><span>0400 000 000</span></div>
+        <div className="f"><span>Address</span><span>12 Example St, Edge Hill</span></div><div className="ok">Contact details open</div><div className="go">Call Sarah</div></div></div>],
+  ];
+  const [who, t, sub, vis] = slides[i];
+  return (
+    <section className="bz-pn bz-tour">
+      <div className="vis">{vis}</div>
+      <div className="tx">
+        <small>Step {i + 1} of {slides.length}. {who}</small><b>{t}</b><span>{sub}</span>
+        <div className="nav">
+          <div className="dots">{slides.map((_, j) => <i key={j} className={j === i ? "on" : ""} onClick={() => setI(j)} />)}</div>
+          <button className="arr" disabled={i === 0} onClick={() => setI(i - 1)} aria-label="Back">{Icon.back("currentColor")}</button>
+          <button className="arr" disabled={i === slides.length - 1} onClick={() => setI(i + 1)} aria-label="Next">{Icon.chevron("currentColor")}</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+// Lead prices, set by the size of the job (from settings).
+function Prices({ prices }: { prices: Leads["prices"] }) {
+  return <div className="bz-prices">{prices.map((p, n) => <div key={n}><span>{p.upto ? `Jobs up to ${$k(p.upto)}` : `Jobs over ${$k(prices[n - 1]?.upto ?? 0)}`}</span><b>{$(p.cents)}</b></div>)}</div>;
+}
+
+// Leads before set-up: its own page, saying plainly when leads start and how far along they are.
+function LeadsLocked({ done, onSetUp }: { done: number; onSetUp: () => void }) {
+  const [l, setL] = useState<Leads | null>(null);
+  useEffect(() => { rpc<Leads>("my_leads").then(setL).catch(() => {}); }, []);
+  return (
+    <div>
+      <h1>Leads</h1>
+      <p className="bz-sub">Jobs near you in your trades</p>
+      <section className="bz-pn bz-locked">
+        <div className="im" />
+        <div className="tx">
+          <h2>Leads start once you're set up</h2>
+          <p>Finish your business details, trades and licences. Then jobs in your trades show here the moment they're posted. See every job free, and pay the lead fee only when you want to quote.</p>
+          <div className="bz-prog"><u style={{ width: `${(done / 4) * 100}%` }} /></div>
+          <small>{done} of 4 done</small>
+          <button className="btn primary" onClick={onSetUp}>Finish setting up {Icon.arrow("#fff")}</button>
+        </div>
+      </section>
+      {l && <section className="bz-pn bz-box" style={{ maxWidth: 560 }}><h2 className="bz-h2">What a lead costs</h2><p className="bz-meta">Paid only when you choose to quote. Added to one bill a month.</p><Prices prices={l.prices} /></section>}
     </div>
   );
 }
@@ -130,7 +245,7 @@ function LeadsPage({ onCount, onSettings }: { onCount: (n: number) => void; onSe
         <button className="btn stone bz-change" onClick={onSettings}>{Icon.filter("var(--ink)")}Change the leads I get</button>
       </div>
       {!list ? <Loading /> : !list.length ? (
-        <div className="bz-empty">{tab === "new" ? "No new leads right now. New jobs show here as they're posted, and you get an alert." : "Leads you get show here, with the customer's details."}</div>
+        <div className="bz-empty">{tab === "new" ? "No new jobs in your trades right now. They show here the moment they're posted, and you get an alert." : "Jobs you paid to quote on show here, with the customer's name, phone and address."}</div>
       ) : (
         <div className={tab === "new" ? "bz-split" : "bz-split three"}>
           <div className="bz-list">
@@ -140,7 +255,7 @@ function LeadsPage({ onCount, onSettings }: { onCount: (n: number) => void; onSe
                 <button key={o.id} className={sel === o.id ? "on" : ""} onClick={() => setSel(o.id)}>
                   <span className="ph" style={cover ? { backgroundImage: `url("${cover}")` } : undefined} />
                   <span className="t"><b>{o.job_name}</b><small>{o.suburb}</small></span>
-                  <span className="r">{o.lead_cents != null && <b>{$(o.lead_cents)}</b>}{o.quote_cap ? <small>{o.quotes_in ?? 0} of {o.quote_cap}</small> : null}</span>
+                  <span className="r">{o.lead_cents != null && <b>{$(o.lead_cents)}</b>}</span>
                 </button>
               );
             }) : (mine ?? []).map((j) => (
@@ -200,17 +315,17 @@ function NewLead({ o, onGot, onGone }: { o: Offer; onGot: (id: string) => void; 
   };
   if (sure && o.lead_cents != null) return (
     <div className="bz-detail bz-confirm">
-      <h2>Get this lead for {$(o.lead_cents)}?</h2>
+      <h2>Pay {$(o.lead_cents)} to quote this job?</h2>
       <div className="bz-cjob"><b>{o.job_name}</b><small>{o.suburb}{o.band ? `, ${$k(o.band[0])} to ${$k(o.band[1])}` : ""}</small></div>
       <div className="bz-sum">
-        <span><small>Lead</small><b>{$(o.lead_cents)}</b></span>
+        <span><small>Lead fee</small><b>{$(o.lead_cents)}</b></span>
         <span><small>{thisMonth()} bill so far</small><b>{$((bill ?? 0) + o.lead_cents)}</b></span>
       </div>
-      <p className="bz-fine">Billed on {nextMonth()}. Leads can't be refunded once you have the customer's details.</p>
+      <p className="bz-fine">You get their name, phone and address straight away. Billed on {nextMonth()}. The fee can't be refunded once you have their details.</p>
       {err && <p className="err">{err}</p>}
       <div className="bz-btns">
         <button className="btn stone" onClick={() => setSure(false)}>{Icon.back("var(--ink)")}Back</button>
-        <button className="btn primary" disabled={busy} onClick={get}>{Icon.tick("#fff")}{busy ? "Getting it" : "Yes, get it"}</button>
+        <button className="btn primary" disabled={busy} onClick={get}>{Icon.tick("#fff")}{busy ? "Paying" : "Yes, quote this job"}</button>
       </div>
     </div>
   );
@@ -227,12 +342,12 @@ function NewLead({ o, onGot, onGone }: { o: Offer; onGot: (id: string) => void; 
           {x.customer_card && <span>{Icon.tick("var(--emerald)", 16)}Card on file</span>}
           {!!x.customer_paid_jobs && <span>{Icon.tick("var(--emerald)", 16)}{x.customer_paid_jobs} jobs done on Mahi Man</span>}
         </div>
-        <span className="bz-lock">{Icon.lock("var(--muted)")}Name, phone and street address open when you get the lead</span>
+        <span className="bz-lock">{Icon.lock("var(--muted)")}Name, phone and street address open when you pay to quote</span>
       </div>
       <div className="bz-buy">
         {o.lead_cents != null ? <b>{$(o.lead_cents)}</b> : <b className="off">Leads open soon</b>}
-        <span>{o.quote_cap ? <><strong>{o.quotes_in ?? 0} of {o.quote_cap}</strong> have this lead</> : null}<br />Goes on your {thisMonth()} bill</span>
-        <button className="btn primary" disabled={o.lead_cents == null} onClick={() => setSure(true)}>Get this lead {Icon.arrow("#fff")}</button>
+        <span>Lead fee to quote. Goes on your {thisMonth()} bill</span>
+        <button className="btn primary" disabled={o.lead_cents == null} onClick={() => setSure(true)}>Quote this job{o.lead_cents != null ? `, ${$(o.lead_cents)}` : ""} {Icon.arrow("#fff")}</button>
       </div>
       {err && <p className="err" style={{ padding: "0 28px 20px" }}>{err}</p>}
     </div>
@@ -318,38 +433,32 @@ function Messages({ jobId, first }: { jobId: string; first: string }) {
 // ---------- Billing: one bill a month for leads ----------
 function Billing() {
   const [l, setL] = useState<Leads | null>(null);
-  useEffect(() => { rpc<Leads>("my_leads").then(setL).catch(() => {}); }, []);
-  if (!l) return <Loading />;
+  const [failed, setFailed] = useState(false);
+  const load = () => { setFailed(false); rpc<Leads>("my_leads").then(setL).catch(() => setFailed(true)); };
+  useEffect(load, []);
+  if (!l) return <Loading failed={failed} onRetry={load} />;
   const open = l.items.filter((i) => !i.billed);
   return (
     <div className="bz-billing">
       <h1>Billing</h1>
-      <p className="bz-sub">One bill a month for the leads you get</p>
-      <div className="bz-kpis">
-        <span className="hi"><small>{thisMonth()} so far</small><b>{$(l.month_cents)}</b></span>
-        <span><small>Leads this month</small><b>{l.month_count}</b></span>
-        <span><small>Billed on</small><b>{nextMonth()}</b></span>
+      <p className="bz-sub">One bill a month for the jobs you paid to quote on</p>
+      <div className="bz-kpis3">
+        <div className="bz-pn"><small>{thisMonth()} so far</small><b>{$(l.month_cents)}</b><span>{l.month_count} lead{l.month_count === 1 ? "" : "s"}</span></div>
+        <div className="bz-pn g"><small>Billed on</small><b>{nextMonth()}</b><span>Emailed with the bank details</span></div>
+        <div className="bz-pn b"><small>Due</small><b>14 days</b><span>After the bill is sent</span></div>
       </div>
-      <div className="bz-bill-grid">
-        <section>
-          <h2>This month</h2>
-          {open.length ? (
-            <table className="bz-table">
-              <thead><tr><th>Date</th><th>Lead</th><th>Price</th></tr></thead>
-              <tbody>{open.map((i, n) => <tr key={n}><td>{new Date(i.at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</td><td><b>{i.job}{i.suburb ? `, ${i.suburb}` : ""}</b></td><td>{$(i.cents)}</td></tr>)}</tbody>
-            </table>
-          ) : <p className="bz-empty">No leads yet this month.</p>}
+      <div className="bz-cols">
+        <section className="bz-pn bz-box">
+          <h2 className="bz-h2">This month</h2><p className="bz-meta">Each job you paid to quote on, with the price</p>
+          {open.length ? <div className="bz-prices">{open.map((i, n) => <div key={n}><span>{new Date(i.at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}, {i.job}{i.suburb ? `, ${i.suburb}` : ""}</span><b>{$(i.cents)}</b></div>)}</div>
+            : <div className="bz-none">No leads yet this month</div>}
         </section>
-        <section>
-          <h2>Past bills</h2>
-          {l.bills.length ? l.bills.map((b) => (
-            <div key={b.id} className="bz-row"><span>{b.note ?? "Leads"}</span><b>{$(b.cents)}, {b.status === "paid" ? "paid" : b.status === "claimed" ? "checking payment" : "to pay"}</b></div>
-          )) : <p className="bz-empty">No bills yet.</p>}
-          <h2 style={{ marginTop: 24 }}>Lead prices</h2>
-          {l.prices.map((p, n) => (
-            <div key={n} className="bz-row"><span>{p.upto ? `Jobs up to ${$k(p.upto)}` : `Jobs over ${$k(l.prices[n - 1]?.upto ?? 0)}`}</span><b>{$(p.cents)}</b></div>
-          ))}
-          <p className="bz-fine">Each bill is emailed with the bank details, due 14 days after it's sent.</p>
+        <section className="bz-pn bz-box">
+          <h2 className="bz-h2">Lead prices</h2><p className="bz-meta">Set by the size of the job</p>
+          <Prices prices={l.prices} />
+          <h2 className="bz-h2" style={{ marginTop: 22 }}>Past bills</h2>
+          {l.bills.length ? <div className="bz-prices">{l.bills.map((b) => <div key={b.id}><span>{b.note ?? "Leads"}</span><b>{$(b.cents)}, {b.status === "paid" ? "paid" : b.status === "claimed" ? "checking payment" : "to pay"}</b></div>)}</div>
+            : <div className="bz-none">Your bills show here</div>}
         </section>
       </div>
     </div>
@@ -361,10 +470,10 @@ function Business({ biz, tab, setTab, onSaved }: { biz: Biz | null; tab: "profil
   return (
     <div className="bz-business">
       <h1>Your business</h1>
-      <p className="bz-sub">{biz?.name || "Add your details"}</p>
-      <div className="bz-tabs" style={{ marginBottom: 20 }}>
-        <button className={tab === "profile" ? "on" : ""} onClick={() => setTab("profile")}>Profile</button>
-        <button className={tab === "leads" ? "on" : ""} onClick={() => setTab("leads")}>Leads you get</button>
+      <p className="bz-sub">What customers see, and the leads you get</p>
+      <div className="bz-seg2">
+        <button className={tab === "profile" ? "on" : ""} onClick={() => setTab("profile")}>Details and licences</button>
+        <button className={tab === "leads" ? "on" : ""} onClick={() => setTab("leads")}>Trades and area</button>
       </div>
       {tab === "profile" ? <Profile biz={biz} onSaved={onSaved} /> : <LeadsYouGet />}
     </div>
@@ -424,7 +533,7 @@ function Profile({ biz, onSaved }: { biz: Biz | null; onSaved: (b: Biz) => void 
             </div>
           ))}
           {!latest.size && <p className="bz-empty">Nothing added yet.</p>}
-          <button className="btn stone" onClick={() => setAdd(true)}>{Icon.plus("var(--ink)")}Upload a licence or insurance</button>
+          <button className="btn primary" onClick={() => setAdd(true)}>{Icon.plus("#fff")}Upload a licence or insurance</button>
         </section>
       </div>
       <div className="bz-savebar">{err && <span className="err">{err}</span>}<button className="btn primary" disabled={busy} onClick={save}>{Icon.tick("#fff")}{busy ? "Saving" : "Save"}</button></div>
@@ -487,29 +596,33 @@ function LeadsYouGet() {
     <>
       <Saved on={saved} />
       <div className="bz-cols">
-        <div className="bz-stack">
+        <section className="bz-pn bz-box bz-trades">
+          <h2 className="bz-h2">Trades you take</h2>
+          <p className="bz-meta">You only get leads for the trades and jobs you tick</p>
           {mineTrades.map((k) => {
             const list = types.filter((t) => t.skill_id === k.id);
+            const photo = tradePhoto(k.name);
             return (
-              <section key={k.id} className="bz-card">
-                <h2>{k.name} work you do</h2>
-                <p className="bz-meta">You only see leads for what's ticked</p>
-                {list.length ? list.map((t) => {
+              <div key={k.id} className="bz-trade">
+                <div className="h"><i style={photo ? { backgroundImage: `url(${photo})` } : undefined} /><span><b>{k.name}</b><small>{list.length ? `${list.filter((t) => picked.includes(t.id)).length} of ${list.length} jobs ticked` : `All ${k.name.toLowerCase()} jobs come to you`}</small></span>
+                  <button className="btn stone small" onClick={() => setTrades(trades.filter((x) => x !== k.id))}>Remove</button></div>
+                {list.length > 0 && <div className="bz-ticks2">{list.map((t) => {
                   const on = picked.includes(t.id);
                   return <button key={t.id} className={`bz-check${on ? " on" : ""}`} onClick={() => { setErr(""); setPicked(on ? picked.filter((x) => x !== t.id) : [...picked, t.id]); }}><i>{on && Icon.tick("#fff", 14)}</i>{t.name}</button>;
-                }) : <p className="bz-empty">All {k.name.toLowerCase()} jobs come to you.</p>}
-                <button className="bz-remove" onClick={() => setTrades(trades.filter((x) => x !== k.id))}>Stop {k.name.toLowerCase()} leads</button>
-              </section>
+                })}</div>}
+              </div>
             );
           })}
-          <button className="btn stone" style={{ alignSelf: "flex-start" }} onClick={() => setAddTrade(true)}>{Icon.plus("var(--ink)")}Add another trade</button>
-        </div>
-        <section className="bz-card">
-          <h2>Where you work</h2>
+          {!mineTrades.length && <div className="bz-none left">Add every trade you do. Each one gets its own list of jobs to tick.</div>}
+          <button className="btn primary bz-addtrade" onClick={() => setAddTrade(true)}>{Icon.plus("#fff")}{mineTrades.length ? "Add another trade" : "Add a trade"}</button>
+        </section>
+        <section className="bz-pn bz-box">
+          <h2 className="bz-h2">Where you work</h2>
           <p className="bz-meta">Distance from your base, plus any suburbs or postcodes further out</p>
+          {areas?.base && <AreaMap suburb={areas.base.id} km={radius} />}
           <div className="bz-radius"><b>{radius} km</b><input type="range" min={5} max={150} step={5} value={radius} onChange={(e) => setRadius(Number(e.target.value))} /><small>from {areas?.base ? `${areas.base.name} ${areas.base.postcode ?? ""}` : "your base"}</small></div>
           <div className="bz-codes">{codes.map((c) => <button key={c} onClick={() => setExtra(extra.filter((a) => (a.postcode ?? "Other") !== c))}>{c} {extra.filter((a) => (a.postcode ?? "Other") === c).map((a) => a.name).slice(0, 2).join(", ")}{extra.filter((a) => (a.postcode ?? "Other") === c).length > 2 ? "…" : ""}{Icon.x("#fff", 14)}</button>)}</div>
-          <label className="bz-f"><span>Add an area</span><input value={q} placeholder="Search a suburb or postcode to add" onChange={(e) => setQ(e.target.value)} /></label>
+          <label className="bz-f"><span>Add a suburb or postcode further out</span><input value={q} placeholder="Suburb or postcode" onChange={(e) => setQ(e.target.value)} /></label>
           {(pc.length > 0 || hits.length > 0) && (
             <div className="bz-hits">
               {pc.length > 0 && <button onClick={() => addAreas(pc)}><b>All of {q.trim()}</b><small>{pc.map((h) => h.name).join(", ")}</small></button>}
@@ -523,4 +636,38 @@ function LeadsYouGet() {
         onClose={() => setAddTrade(false)} onChange={(v) => setTrades(v.map(Number))} />}
     </>
   );
+}
+
+// A trade's photo, where we have one.
+const TRADE_PHOTOS: [RegExp, string][] = [[/electric/i, "electrical"], [/plumb|gas/i, "plumbing"], [/roof|gutter/i, "roofing"], [/carpent|build|deck/i, "carpentry"], [/concret|paving/i, "concreting"], [/landscap|garden|tree|fenc/i, "landscaping"]];
+function tradePhoto(name: string) { const m = TRADE_PHOTOS.find(([r]) => r.test(name)); return m ? `/tradies/${m[1]}.jpg` : null; }
+
+// Where you work on a real map: the base suburb and the distance as a circle. No map loads, nothing shows.
+function AreaMap({ suburb, km }: { suburb: number; km: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  const st = useRef<{ mk: any; map: any; circle: any; at: any } | null>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const [shown, setShown] = useState(true);
+  useEffect(() => {
+    let dead = false;
+    Promise.all([loadMapKit(), sb.from("suburbs").select("lat,lng").eq("id", suburb).maybeSingle()]).then(([mk, { data }]) => {
+      if (dead || !box.current) return;
+      if (!mk || !data?.lat) { setShown(false); return; }
+      const at = new mk.Coordinate(data.lat, data.lng);
+      const map = new mk.Map(box.current, { showsCompass: mk.FeatureVisibility.Hidden, showsMapTypeControl: false, showsZoomControl: false, showsUserLocationControl: false, isRotationEnabled: false, isScrollEnabled: false, isZoomEnabled: false });
+      map.addAnnotation(new mk.MarkerAnnotation(at, { color: "#0b6b4f" }));
+      st.current = { mk, map, circle: null, at };
+      draw(km);
+    });
+    return () => { dead = true; st.current?.map?.destroy?.(); st.current = null; };
+  }, [suburb]); // eslint-disable-line react-hooks/exhaustive-deps
+  const draw = (r: number) => {
+    const c = st.current; if (!c) return;
+    if (c.circle) c.map.removeOverlay(c.circle);
+    c.circle = new c.mk.CircleOverlay(c.at, r * 1000, { style: new c.mk.Style({ fillColor: "#0b6b4f", fillOpacity: 0.14, strokeColor: "#0b6b4f", lineWidth: 2 }) });
+    c.map.addOverlay(c.circle);
+    const d = (r * 2.3) / 111;
+    c.map.region = new c.mk.CoordinateRegion(c.at, new c.mk.CoordinateSpan(d, d));
+  };
+  useEffect(() => { draw(km); }, [km]); // eslint-disable-line react-hooks/exhaustive-deps
+  return shown ? <div className="bz-map" ref={box} /> : null;
 }
