@@ -579,7 +579,8 @@ td input, td select { height: 40px; border: 0; border-radius: var(--r-control); 
 .confirm-bar b { font-size: 18px; font-weight: 600; }
 .confirm-bar > .stack > span { font-size: 15px; font-weight: 300; line-height: 1.4; }
 
-.btn.apple { background: #000; color: #fff; }
+.btn.apple { background: #000; color: #fff; gap: 0; }
+.btn.apple .apple-logo { width: 44px; height: 44px; margin-left: -10px; } /* Apple's official logo art from appleid.cdn-apple.com; it has its own padding */
 .or-line { display: flex; align-items: center; gap: 12px; margin: 18px 0; color: var(--faint); font-size: 14px; }
 .or-line::before, .or-line::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .code-in { letter-spacing: 8px; font-size: 26px !important; font-variant-numeric: tabular-nums; }
