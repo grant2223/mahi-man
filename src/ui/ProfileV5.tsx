@@ -1,0 +1,239 @@
+import { useEffect, useState, type ReactNode } from "react";
+import { rpc, sb } from "../lib/supabase";
+import { useSession } from "../lib/session";
+import { go } from "../lib/router";
+import { money } from "../lib/format";
+import { CatIcon, Icon, Screen } from "./kit";
+import { useTax } from "./Tax";
+import { Badge, LEVELS, NearMap, type Driving, type TradeWork, type WorkerHomeData } from "./ProfileHome";
+
+/* The Profile tab and its four doors, built to the approved mock of 4 Dec 2026 (profile-flow-5):
+   Profile tab (you, your numbers, QR card, four doors, the next step, Register as a tradie),
+   Money, Work, Account, and the Register as a tradie screen. Grouped panels on cool grey, every status shown where it lives. */
+
+const S = { fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const, strokeWidth: 1.8 };
+export const ln = (d: ReactNode, s = 28, c = "var(--emerald)") => <svg width={s} height={s} viewBox="0 0 24 24" {...S} stroke={c} aria-hidden="true">{d}</svg>;
+export const P = {
+  money: <><rect x="2.5" y="6" width="19" height="13" rx="2" /><path d="M2.5 10h19M6.5 15h4" /></>,
+  work: <><rect x="3" y="7" width="18" height="13" rx="2" /><path d="M8.5 7V5.5A1.5 1.5 0 0 1 10 4h4a1.5 1.5 0 0 1 1.5 1.5V7M3 12.5h18" /></>,
+  me: <><circle cx="12" cy="8.5" r="4" /><path d="M4.5 20.5c1.2-3.8 4-5.5 7.5-5.5s6.3 1.7 7.5 5.5" /></>,
+  help: <><circle cx="12" cy="12" r="9" /><path d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.6v.4M12 17h.01" /></>,
+  jobs: <><path d="M6 3h9l4 4v14H6z" /><path d="M9 11h7M9 15h7" /></>,
+  qr: <><path d="M3.5 3.5h6.5v6.5H3.5zM14 3.5h6.5v6.5H14zM3.5 14h6.5v6.5H3.5z" /><path d="M14 14h3v3M20.5 14v6.5H17" /></>,
+  card: <><rect x="2.5" y="5.5" width="19" height="13" rx="2" /><path d="M2.5 10h19" /></>,
+  gift: <><rect x="3.5" y="8.5" width="17" height="12" rx="1" /><path d="M2.5 8.5h19V12h-19zM12 8.5v12M12 8.5C10 4 6.5 4.5 7.5 7.2 8 8.4 12 8.5 12 8.5zM12 8.5c2-4.5 5.5-4 4.5-1.3-.5 1.2-4.5 1.3-4.5 1.3z" /></>,
+  cert: <><rect x="3.5" y="3.5" width="17" height="12" rx="1" /><path d="M8 20.5v-4l2 1 2-1v4M7 8h10M7 11.5h6" /></>,
+  car: <><path d="M4 16.5V12l2-5h12l2 5v4.5zM4 12h16" /><circle cx="7.5" cy="16.5" r="1.8" /><circle cx="16.5" cy="16.5" r="1.8" /></>,
+  chart: <path d="M5 20V12M10 20V5M15 20v-9M20 20v-5" />,
+  share: <path d="M12 15V3M7 8l5-5 5 5M5 13v8h14v-8" />,
+  plus: <path d="M12 5v14M5 12h14" />,
+  biz: <path d="M3.5 20.5h17M5 20.5V9l7-5 7 5v11.5M10 20.5v-5h4v5" />,
+  quote: <><path d="M6 3h9l4 4v14H6z" /><path d="M9 12h6M9 16h4" /></>,
+  star: <path d="m12 3 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 2.8 1.1-6.1-4.5-4.3 6.1-.8z" />,
+  pin: <><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></>,
+};
+const plusMark = <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 1.9 3.2-.1 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2.1z" fill="#f5c518" /><path d="M12 7.5v9M7.5 12h9" stroke="#14211c" strokeWidth="2.4" strokeLinecap="round" /></svg>;
+
+// How far along something is: a ring with "2 of 4" in the middle. Red when the thing still blocks them.
+export function Ring({ n, of, warn }: { n: number; of: number; warn?: boolean }) {
+  const c = 2 * Math.PI * 23, f = of ? (c * Math.min(n, of)) / of : 0;
+  return (
+    <span className="p5-ring" aria-label={`${n} of ${of} done`}>
+      <svg viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="27" r="23" fill="none" stroke="#e3ebe7" strokeWidth="5" />
+        <circle cx="27" cy="27" r="23" fill="none" stroke={warn ? "var(--danger)" : "var(--emerald)"} strokeWidth="5" strokeLinecap="round" strokeDasharray={`${f} ${c}`} transform="rotate(-90 27 27)" /></svg>
+      {n}/{of}
+    </span>
+  );
+}
+
+// A big square door on the Profile tab: icon, name, and where you're at.
+export function Door({ icon, name, line, tone, onClick }: { icon: ReactNode; name: string; line: string; tone?: "red" | "ok"; onClick: () => void }) {
+  return <button className="p5-door" onClick={onClick}>{ln(icon, 30)}<span><b>{name}</b><small className={tone ?? ""}>{line}</small></span></button>;
+}
+// A small square quick button: icon, name, status.
+export function Sq({ icon, name, line, tone, onClick }: { icon: ReactNode; name: string; line: string; tone?: "red" | "ok"; onClick: () => void }) {
+  return <button className="p5-sq" onClick={onClick}>{icon}<b>{name}</b><small className={tone ?? ""}>{line}</small></button>;
+}
+// A panel with progress on the left, what it is in the middle and one button on the right.
+export function Step({ n, of, warn, title, line, tone, btn, soft, onClick, img }: { n: number; of: number; warn?: boolean; title: string; line: string; tone?: "red" | "ok"; btn?: string; soft?: boolean; onClick: () => void; img?: string }) {
+  return (
+    <button className="p5-step" onClick={onClick}>
+      <Ring n={n} of={of} warn={warn} />
+      <span className="t"><b>{title}</b><small className={tone ?? ""}>{line}</small></span>
+      {img ? <i className="im" style={{ backgroundImage: `url(${img})` }} /> : btn && <span className={`btn small ${soft ? "p5-soft" : "primary"}`}>{btn}</span>}
+    </button>
+  );
+}
+
+/* ---------- Money ---------- */
+type Pay = { payid: string | null; bsb: string | null; account_number: string | null };
+export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onBack, onCards, onPayid, onTax }: {
+  balance: number; gift: number; plus: boolean; worker: boolean; earnedMonth: number; trade: TradeWork | null; onBack: () => void; onCards: () => void; onPayid: () => void; onTax: () => void;
+}) {
+  const { session, profile } = useSession();
+  const { tax } = useTax();
+  const [pay, setPay] = useState<Pay | null>(null);
+  const [weeks, setWeeks] = useState<number[] | null>(null);
+  const [gifts, setGifts] = useState(false);
+  useEffect(() => {
+    if (!worker || !session) return;
+    sb.from("workers").select("payid,bsb,account_number").eq("id", session.user.id).maybeSingle().then(({ data }) => setPay((data as Pay | null) ?? { payid: null, bsb: null, account_number: null }));
+    // Earnings, the last 8 weeks: confirmed jobs, by the week they were confirmed.
+    const from = new Date(Date.now() - 56 * 864e5);
+    sb.from("jobs").select("price_cents,extra_cents,confirmed_at").eq("worker_id", session.user.id).eq("status", "confirmed").gte("confirmed_at", from.toISOString())
+      .then(({ data }) => {
+        const w = Array(8).fill(0) as number[];
+        (data ?? []).forEach((j: { price_cents: number; extra_cents: number | null; confirmed_at: string }) => {
+          const i = 7 - Math.floor((Date.now() - new Date(j.confirmed_at).getTime()) / (7 * 864e5));
+          if (i >= 0 && i < 8) w[i] += j.price_cents + (j.extra_cents ?? 0);
+        });
+        setWeeks(w);
+      });
+  }, [worker, session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const paid = !!pay && (!!pay.payid?.trim() || ((pay.bsb ?? "").replace(/\D/g, "").length === 6 && (pay.account_number ?? "").replace(/\D/g, "").length >= 5));
+  const taxLeft = tax?.missing.length ?? 0;
+  const top = Math.max(1, ...(weeks ?? []));
+  return (
+    <Screen title="Money" onBack={onBack} right={<button className="p5-hist" onClick={() => go("/payments")}>History</button>}>
+      <div className="screen-body p5">
+        <section className={`p5-money${worker ? "" : " one"}`}>
+          <div><small>Credit</small><b>{money(balance)}</b><span>{gift > 0 ? `Gift card ${money(gift)}` : "Pays booking fees"}</span></div>
+          {worker && <div><small>Earned this month</small><b>{money(earnedMonth)}</b><span>Paid to your account</span></div>}
+        </section>
+        <div className="p5-sqs">
+          <Sq icon={ln(P.card)} name="Card" line={profile?.card_last4 ? `Ends ${profile.card_last4}` : "Add"} tone={profile?.card_last4 ? undefined : "red"} onClick={onCards} />
+          <Sq icon={ln(P.gift)} name="Gift cards" line="Buy or redeem" onClick={() => setGifts(true)} />
+          <Sq icon={plusMark} name="Plus" line={plus ? "On Plus" : "Not on Plus"} tone={plus ? "ok" : undefined} onClick={() => go("/plus")} />
+        </div>
+        {worker && <>
+          <Step n={paid ? 1 : 0} of={1} warn={!paid} title="Getting paid" line={pay == null ? "" : paid ? (pay.payid ? "PayID set" : "Bank account set") : "Add where customers pay you"} tone={paid ? "ok" : "red"}
+            btn={paid ? "View" : "Add"} soft={paid} onClick={onPayid} />
+          <Step n={3 - Math.min(3, taxLeft)} of={3} warn={taxLeft > 0} title="Tax details" line={taxLeft ? `${tax!.missing[0].replace(/^./, (c) => c.toUpperCase())} needed` : "All done"} tone={taxLeft ? "red" : "ok"}
+            btn={taxLeft ? "Add" : "View"} soft={!taxLeft} onClick={onTax} />
+          {trade?.tradie && <Step n={trade.plan ? 1 : 0} of={1} title={trade.plan === "premium" ? "Premium" : "How you pay"} line={trade.plan === "premium" ? "You keep 100% of every job" : trade.plan ? "Pay per job" : "Pick how you pay to start quoting"}
+            tone={trade.plan ? undefined : "red"} btn={trade.plan ? "View" : "Pick"} soft={!!trade.plan} onClick={() => go("/work?trade=plan")} />}
+          <section className="p5-panel p5-chart">
+            <div className="h"><b>Earnings</b><small>{weeks && weeks.some(Boolean) ? "Last 8 weeks" : "Your first job shows here"}</small></div>
+            <div className="bars">{(weeks ?? Array(8).fill(0)).map((c, i) => <i key={i} className={i === 7 ? "on" : ""} style={{ height: `${Math.max(4, (c / top) * 100)}%` }} title={money(c)} />)}</div>
+          </section>
+        </>}
+      </div>
+      {gifts && (
+        <Screen title="Gift cards" onBack={() => setGifts(false)}>
+          <div className="screen-body p5">
+            <div className="p5-two">
+              <button className="btn primary" onClick={() => go("/gift")}>{ln(P.gift, 22, "#fff")}Buy</button>
+              <button className="btn primary" onClick={() => go("/gift-code")}>{ln(<path d="M4 12h16M14 6l6 6-6 6" />, 22, "#fff")}Redeem</button>
+            </div>
+          </div>
+        </Screen>
+      )}
+    </Screen>
+  );
+}
+
+/* ---------- Work ---------- */
+const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
+const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds, onDrive, onArea, onReliability, onOnline, onlineBusy }: {
+  d: WorkerHomeData; drive: Driving | null; radius: number | null; alertsOn: boolean; onBack: () => void; onSkills: () => void; onCreds: () => void; onDrive: () => void; onArea: () => void; onReliability: () => void; onOnline: () => void; onlineBusy: boolean;
+}) {
+  const [busy, setBusy] = useState(false);
+  let li = LEVELS.length - 1; while (li > 0 && d.done < LEVELS[li][0]) li--;
+  const next = LEVELS[li + 1] ?? null;
+  const recPct = d.reviewed ? Math.round((d.recommended / d.reviewed) * 100) : null;
+  const creds = d.badges.filter((b) => b.status === "verified").length, checking = d.badges.filter((b) => b.status === "pending").length;
+  const driveLine = !drive ? "" : drive.status === "verified" ? "Licensed" : drive.status === "pending" ? "Being checked" : drive.status === "expired" ? "Expired" : drive.status ? "Send again" : "Add licence";
+  const busyMax = Math.max(0, ...(d.busy ?? []));
+  return (
+    <Screen title="Work" onBack={onBack} why="Your level grows with every job you do well. Customers see your turn-up score and reviews, and jobs only reach you for the skills you add.">
+      <div className="screen-body p5">
+        <section className="p5-panel p5-lv">
+          <div className="top"><Badge name="tick" on={d.done > 0} s={48} /><div><b>{d.done > 0 ? LEVELS[li][1] : "New"}</b><small>Grows with every job you do well</small></div></div>
+          <button className="bar" onClick={onReliability}><span>Turn up</span><i><u style={{ width: `${d.turns_up ?? 0}%` }} /></i><em>{d.turns_up == null ? "New" : `${d.turns_up}%`}</em></button>
+          <div className="bar"><span>Recommend</span><i><u style={{ width: `${recPct ?? 0}%` }} /></i><em>{recPct == null ? "New" : `${recPct}%`}</em></div>
+          <div className="bar"><span>Jobs done</span><i><u style={{ width: `${next ? Math.min(100, (d.done / next[0]) * 100) : 100}%` }} /></i><em>{d.done}</em></div>
+        </section>
+
+        <h2 className="p5-h">Your skills</h2>
+        <div className="p5-skills">
+          {d.does.map((c) => <button key={c.name} onClick={onSkills}><CatIcon name={c.icon} size={40} color="var(--emerald)" /><b>{c.name.replace(" removal", "")}</b></button>)}
+          <button className="add" onClick={onSkills}>{ln(P.plus, 30)}<b>Add skill</b></button>
+        </div>
+
+        <section className="p5-panel p5-map">
+          <NearMap me={d.me} near={d.near} />
+          <button className="p5-tx" onClick={onArea}>
+            <span className="w"><b>{d.area ?? "Your area"}{radius ? `, ${radius} km` : ""}</b><small>{d.near.length ? `${d.near.length} job${d.near.length === 1 ? "" : "s"} near you now` : "No open jobs right now"}. Job alerts {alertsOn ? "on" : "off"}</small></span>
+            {Icon.chevron("var(--faint)")}
+          </button>
+          {!d.online && <div className="go"><button className="btn primary" disabled={onlineBusy} onClick={onOnline}>{onlineBusy ? "Going online…" : "Go online"}</button></div>}
+        </section>
+
+        <div className="p5-sqs">
+          <Sq icon={ln(P.cert)} name="Licences" line={creds ? `${creds} verified` : checking ? "Being checked" : "None yet"} tone={creds ? "ok" : undefined} onClick={onCreds} />
+          <Sq icon={ln(P.car)} name="Driving" line={driveLine} tone={drive?.status === "verified" ? "ok" : drive?.status === "pending" ? undefined : "red"} onClick={onDrive} />
+          <Sq icon={ln(P.chart)} name="Busy times" line="Where work is" onClick={() => setBusy(true)} />
+        </div>
+      </div>
+      {busy && (
+        <Screen title="Busy times" onBack={() => setBusy(false)}>
+          <div className="screen-body p5">
+            {busyMax > 0 ? (
+              <section className="p5-panel p5-chart">
+                <div className="h"><b>Jobs by day</b><small>Busiest: {DAY_NAMES[(d.busy ?? []).indexOf(busyMax)]}{d.busy_part ? ` ${d.busy_part}` : ""}</small></div>
+                <div className="bars days">{(d.busy ?? []).map((n, i) => <i key={i} className={n === busyMax ? "on" : ""} style={{ height: `${Math.max(4, (n / busyMax) * 100)}%` }}><em>{DAYS[i]}</em></i>)}</div>
+              </section>
+            ) : <section className="p5-panel p5-empty"><b>Not enough jobs yet</b><small>Busy times show once jobs come in near you.</small></section>}
+            {d.popular.length > 0 && <>
+              <h2 className="p5-h">Popular this week</h2>
+              <section className="p5-panel">{d.popular.map((p) => (
+                <div key={p.name} className="p5-li"><CatIcon name={p.icon} size={26} color="var(--emerald)" /><span>{p.name}</span>{p.mine ? <b>{p.n}</b> : <button className="btn small primary" onClick={onSkills}>Add</button>}</div>
+              ))}</section>
+            </>}
+            {d.suburbs.length > 0 && <>
+              <h2 className="p5-h">Where the work is</h2>
+              <section className="p5-panel">{d.suburbs.map((p) => <div key={p.name} className="p5-li">{ln(P.pin, 24)}<span>{p.name}</span><b>{p.n}</b></div>)}</section>
+            </>}
+          </div>
+        </Screen>
+      )}
+    </Screen>
+  );
+}
+
+/* ---------- Register as a tradie ---------- */
+// From helping hand to tradie: the four steps of the business profile, each with where they're at. Nothing shows to customers until it's checked.
+type Biz = { business_kind: string | null; abn: string | null; business_name: string | null; insurance_path: string | null };
+export function TradieHub({ onBack }: { onBack: () => void }) {
+  const { session } = useSession();
+  const [b, setB] = useState<Biz | null>(null);
+  const [trades, setTrades] = useState(0);
+  const [insured, setInsured] = useState(false);
+  useEffect(() => {
+    if (!session) return;
+    sb.from("workers").select("business_kind,abn,business_name,insurance_path").eq("id", session.user.id).maybeSingle().then(({ data }) => setB((data as Biz | null) ?? { business_kind: null, abn: null, business_name: null, insurance_path: null }));
+    rpc<{ trades?: number[] }>("trade_status").then((t) => setTrades(t?.trades?.length ?? 0)).catch(() => {});
+    sb.from("worker_credentials").select("id,credential_types!inner(name)").eq("worker_id", session.user.id).eq("credential_types.name", "Public liability insurance").limit(1)
+      .then(({ data }) => setInsured(!!data?.length));
+  }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const done = [!!b?.business_kind, !!b?.abn && !!b?.business_name, trades > 0, insured || !!b?.insurance_path];
+  const at = done.findIndex((x) => !x);
+  const steps: [string, string][] = [["How you trade", "Sole trader or company"], ["Your business", "ABN, name, address, contact"], ["Your trades", "Each trade and the jobs you do"], ["Licences and insurance", "Public liability, plus the licence or card for each trade"]];
+  return (
+    <Screen title="Register as a tradie" onBack={onBack} why="Customers pay a tradie's own price, so we check your ABN, insurance and licences before you quote. Your details only show to customers once checked.">
+      <div className="screen-body p5">
+        <div className="p5-photo" style={{ backgroundImage: "url(/tradies/electrical.jpg)" }} />
+        <div className="p5-lead"><b>From helping hand to tradie</b><small>We check everything before you quote, so customers trust your price.</small></div>
+        {steps.map(([t, s], i) => (
+          <button key={t} className="p5-panel p5-num" onClick={() => go("/work/trade")}>
+            <span className={`n${done[i] ? " done" : i === at ? " now" : ""}`}>{done[i] ? Icon.tick("#fff", 16) : i + 1}</span>
+            <span className="t"><b>{t}</b><small>{s}</small></span>
+            {i === at && <span className="btn small primary">{at === 0 ? "Start" : "Continue"}</span>}
+          </button>
+        ))}
+        <p className="p5-note">{at === -1 ? "All sent. We'll tell you when you can quote." : "Your normal jobs keep running while we check."}</p>
+      </div>
+    </Screen>
+  );
+}

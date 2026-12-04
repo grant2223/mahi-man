@@ -4,7 +4,7 @@ import { GENDERS, showPhone } from "../lib/people";
 import { Capacitor } from "@capacitor/core";
 import { Reliability } from "../worker/Reliability";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, avatarUrl, mediaUrls, rpc, sb, type PersonCard, confirmWrite } from "../lib/supabase";
+import { api, avatarUrl, rpc, sb, type PersonCard, confirmWrite } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { money, shrinkImage } from "../lib/format";
@@ -12,12 +12,13 @@ import { Icon, Screen, StepHero, useToast, Loading } from "./kit";
 import { VerifyFlow } from "./Verify";
 import { AbnStep, AreaStep } from "../worker/Signup";
 import { AddDriverLicence, Credentials, DRIVER, JobsAndSkills } from "../worker/Skills";
-import { PaymentMethods, cardLabel } from "../customer/Cards";
+import { PaymentMethods } from "../customer/Cards";
 import { alertsState, pushSupported, signOut, turnOnAlerts } from "../lib/push";
-import { isSoon, useArea } from "../lib/area";
+import { useArea } from "../lib/area";
 import { TabBar } from "./TabBar";
 import { PeopleScreen, YourPeople } from "../customer/People";
-import { ProfileHero, ShareCard, WorkerHome, type Driving, type TradeWork, type WorkerHomeData } from "./ProfileHome";
+import { ProfileHero, ShareCard, type Driving, type TradeWork, type WorkerHomeData } from "./ProfileHome";
+import { Door, MoneyPage, P, Sq, Step, TradieHub, WorkPage, ln, Ring } from "./ProfileV5";
 
 /* The You page. Each band shows how things stand right now (money, jobs, work), and tapping it opens the detail.
    Account details, area, alerts, card and blocked people live on their own Account page. */
@@ -35,45 +36,24 @@ interface Hub {
     licences: { n: number; pending: number; next: { name: string; expiry: string } | null } | null;
   };
 }
-type Sub = null | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete";
+type Sub = null | "money" | "work" | "tradie" | "tax" | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete";
 
-const S = { fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const, strokeWidth: 1.9 };
-const ic = (d: ReactNode, c = "var(--emerald)", z = 22) => <svg width={z} height={z} viewBox="0 0 24 24" {...S} stroke={c}>{d}</svg>;
-const I = {
-  card: () => ic(<><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></>),
-  tool: () => ic(<path d="M14.5 5.5a4 4 0 0 0 4.9 5L20 11l-9 9-3-3 9-9 .5.6a4 4 0 0 0-3-5.1z" />),
-  cert: () => ic(<><rect x="4" y="3" width="16" height="13" rx="1" /><path d="M8 8h8M8 11h5M10 16l-1 5 3-2 3 2-1-5" /></>),
-  plus: () => ic(<><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>),
-  gift: () => ic(<><rect x="3" y="8" width="18" height="13" rx="1" /><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S10 8 12 8zM12 8c2-4 6-4 6-1.5S14 8 12 8z" /></>),
-  ticket: () => ic(<><path d="M3 8V6h18v2a2 2 0 0 0 0 4 2 2 0 0 0 0 4v2H3v-2a2 2 0 0 0 0-4 2 2 0 0 0 0-4z" /><path d="M13 6v12" strokeDasharray="2 2" /></>),
-  help: () => ic(<><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" /></>),
-  doc: () => ic(<><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></>),
-};
 // The chat-bubble mark used beside a number that's on WhatsApp.
 export const waMark = (s = 18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="#1a9c4a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M4 20l1.4-4A8 8 0 1 1 8 18.6z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z" fill="#1a9c4a" stroke="none" /></svg>;
 
 
-function jobLine(j: HubJob): string {
-  const w = j.worker ?? "Your worker";
-  switch (j.status) {
-    case "searching": return j.keen ? `${j.keen} keen, pick one` : "Finding someone";
-    case "accepted": return j.on_way ? `${w} is on the way` : `${w} is booked`;
-    case "in_progress": return `${w} is there now`;
-    case "finished": return "Done, check and confirm";
-    case "confirmed": return `Done, ${money(j.total)}`;
-    case "disputed": return "Being sorted";
-    case "refunded": return "Refunded";
-    default: return "";
-  }
-}
 
 export function Settings() {
   const { session, profile, reload, ready } = useSession();
   const toast = useToast();
   const [hub, setHub] = useState<Hub | null>(null);
-  const [covers, setCovers] = useState<Record<string, string>>({});
-  const [sub, setSub] = useState<Sub>(() => { const q = new URLSearchParams(location.search); return q.has("tax") ? "account" : q.has("skills") ? "skills" : null; });
-  useEffect(() => { const f = () => setSub("account"); window.addEventListener("mm-open-tax", f); return () => window.removeEventListener("mm-open-tax", f); }, []);
+  const [sub, setSub] = useState<Sub>(() => { const q = new URLSearchParams(location.search); return q.has("tax") ? "tax" : q.has("skills") ? "skills" : null; });
+  // One level of memory: a screen opened from Money, Work or Account goes back there, not to the Profile tab.
+  const [from, setFrom] = useState<Sub>(null);
+  const open = (x: Sub) => { setFrom(sub); setSub(x); };
+  const close = () => { setSub(from); setFrom(null); };
+  const [radius, setRadius] = useState<number | null>(null);
+  useEffect(() => { const f = () => setSub("tax"); window.addEventListener("mm-open-tax", f); return () => window.removeEventListener("mm-open-tax", f); }, []);
   const [wh, setWh] = useState<WorkerHomeData | null>(null);
   const [card, setCard] = useState<PersonCard | null>(null);
   const [place, setPlace] = useState<{ suburb: string; area: string }>({ suburb: "", area: "" });
@@ -91,7 +71,8 @@ export function Settings() {
       setDrive({ status: last ? (expired ? "expired" : last.status) : null, expiry: last?.expiry ?? null, vehicles: ((w.data?.vehicles as string[] | null) ?? []) });
     });
   };
-  useEffect(loadDrive, [profile?.is_worker]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(loadDrive, [profile?.is_worker]);
+  useEffect(() => { if (profile?.is_worker) sb.from("workers").select("radius_km").eq("id", profile.id).maybeSingle().then(({ data }) => setRadius(data?.radius_km ?? null)); }, [profile?.is_worker, sub]); // eslint-disable-line react-hooks/exhaustive-deps // eslint-disable-line react-hooks/exhaustive-deps
   // Fees and business work on their profile: how they pay, Premium, and Create Business Profile or their licensed jobs and business profile.
   const [tw, setTw] = useState<TradeWork | null>(null);
   useEffect(() => {
@@ -103,10 +84,10 @@ export function Settings() {
   }, [profile?.is_worker]);
 
   const [loadFailed, setLoadFailed] = useState(false);
+  const tax = useTax().tax;
   const load = () => { setLoadFailed(false); return rpc<Hub>("my_hub").then((h) => {
     if (!h) throw new Error("empty");
     setHub(h);
-    mediaUrls(h.jobs.map((j) => j.cover).filter(Boolean) as string[]).then(setCovers).catch(() => {});
   }).catch(() => setLoadFailed(true)); };
   const loadWorker = () => { if (profile?.is_worker) { setLoadFailed(false); rpc<WorkerHomeData>("worker_home").then((w) => { if (!w) throw new Error("empty"); setWh(w); }).catch(() => setLoadFailed(true)); } };
   const home = (profile as { home_suburb_id?: number | null } | null)?.home_suburb_id ?? null;
@@ -123,32 +104,6 @@ export function Settings() {
   const worker = !!profile.is_worker;
   const idLabel = { none: "Not verified", pending: "ID being checked", verified: "ID verified", retake: "ID retake needed", rejected: "ID not approved" }[profile.id_status];
 
-  // Everything on this page and the Account page, so search finds it.
-  const items: { label: string; hint: string; act: () => void; worker?: boolean }[] = [
-    { label: "Photo", hint: "Change your photo", act: () => setSub("account") },
-    { label: "Contact", hint: "Mobile, WhatsApp and email", act: () => setSub("account") },
-    { label: "Your share card", hint: "QR code and link to book you", act: () => setSub("card"), worker: true },
-    { label: "Verify your ID", hint: idLabel, act: () => setSub(profile.id_status === "verified" ? "account" : "verify") },
-    { label: "Your area", hint: "Where you use Mahi Man", act: () => setSub("account") },
-    { label: "Alerts", hint: "New jobs, messages and local offers", act: () => setSub("account") },
-    { label: "Payment card", hint: "Card for fees", act: () => setSub("cards") },
-    { label: "Blocked people", hint: "People you've blocked", act: () => setSub("account") },
-    { label: "Sign out", hint: "At the bottom of Settings", act: () => setSub("account") },
-    { label: "Balance and history", hint: "Payments, invoices and receipts", act: () => go("/payments") },
-    { label: "Mahi Man Plus", hint: "No booking fees", act: () => go("/plus") },
-    { label: "Buy a gift card", hint: "Mahi Man help for someone else", act: () => go("/gift") },
-    { label: "Redeem a gift card", hint: "Add a gift code", act: () => go("/gift-code") },
-    { label: "How payment works", hint: "Who you pay and when", act: () => go("/pricing") },
-    { label: "Your jobs", hint: "Jobs you've posted", act: () => go("/jobs") },
-    { label: "Turns up score", hint: "Reliability and strikes", act: () => setSub("reliability"), worker: true },
-    { label: "Skills", hint: "What customers see when you're available", act: () => setSub("skills"), worker: true },
-    { label: "Licences and certificates", hint: "Insurance, RSA, Blue Card, trade licences", act: () => setSub("creds"), worker: true },
-    { label: "Getting paid", hint: "Where customers pay you", act: () => setSub("payid"), worker: true },
-    { label: "Help and support", hint: "Contact the Mahi Man team", act: () => go("/support") },
-    { label: "Privacy policy", hint: "Your data, and deleting your account", act: () => go("/privacy") },
-    { label: "Delete account", hint: "Delete your account and data", act: () => setSub("delete") },
-    { label: "Terms of use", hint: "The rules for using Mahi Man", act: () => go("/terms") },
-  ].filter((x) => !x.worker || worker);
   const bal = hub?.balance ?? 0, gift = Math.min(hub?.gift_balance ?? 0, bal);
   const plus = !!profile.plus_until && new Date(profile.plus_until) > new Date();
   const goOnline = async () => {
@@ -160,57 +115,90 @@ export function Settings() {
   const finishProfile = () => setSub(profile.id_status !== "verified" ? "verify" : !profile.photo_path ? "account" : "payid");
   const recPct = card?.reviewed ? Math.round(((card.recommended ?? 0) / card.reviewed) * 100) : null;
 
-  return (
-    <div className="app pr">
-      <ProfileHero photo={profile.photo_path} name={card?.full_name ?? profile.full_name ?? ""} age={card?.age ?? null} verified={profile.id_status === "verified"}
-        place={[place.suburb, place.area].filter(Boolean).join(", ")} onCard={worker ? () => setSub("card") : undefined} onCog={() => setSub("account")} />
+  // Work door: what still stops jobs reaching them (no skills, tax details, PayID).
+  const workLeft = worker && wh ? (wh.does.length ? 0 : 1) + (tax?.missing.length ? 1 : 0) + (wh.steps.profile ? 0 : 1) : 0;
+  const s5 = wh?.steps;
+  const stepsDone = s5 ? [s5.profile, s5.online, s5.job, s5.review].filter(Boolean).length : 0;
+  const nextLine = !s5 ? "" : !wh!.does.length ? "Next: add a skill so jobs find you" : !s5.profile ? "Next: finish your profile" : !s5.online ? "Next: go online" : "Next: say you're keen on a job";
+  const nextAct = () => (!wh!.does.length ? setSub("skills") : !s5!.profile ? finishProfile() : !s5!.online ? goOnline() : go("/work", true));
 
-      {worker ? (wh ? <WorkerHome d={wh} onlineBusy={onlineBusy} onOnline={goOnline} onStep={finishProfile} onSkills={() => setSub("skills")} onBadge={() => setSub("creds")} trade={tw} drive={drive} onLicence={() => setSub(drive?.status === "verified" || drive?.status === "pending" ? "creds" : "licence")} onVehicles={() => setSub("vehicles")} /> : <div className="pr-sec"><Loading failed={loadFailed} onRetry={loadWorker} /></div>) : (<>
-        <section className="pr-sec pr-3">
-          <div><b>{hub?.jobs_total ?? 0}</b><small>jobs posted</small></div>
-          <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "no reviews yet" : "recommend"}</small></div>
+  return (
+    <div className="app pr p5">
+      <ProfileHero photo={profile.photo_path} name={card?.full_name ?? profile.full_name ?? ""} age={card?.age ?? null} verified={profile.id_status === "verified"}
+        place={[place.suburb, place.area].filter(Boolean).join(", ")} />
+
+      {worker ? (<>
+        <section className="p5-stats">
+          <div><b>{wh?.done ?? 0}</b><small>Jobs done</small></div>
+          <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommend"}</small></div>
+          <div><b>{wh?.turns_up == null ? "New" : `${wh.turns_up}%`}</b><small>Turn up</small></div>
+        </section>
+        <button className="p5-panel p5-qr" onClick={() => setSub("card")}>{ln(P.qr, 50)}<span className="t"><b>Your QR card</b><small>Customers scan it to book you</small></span>
+          <span className="btn small primary">{ln(P.share, 18, "#fff")}Share</span></button>
+      </>) : (
+        <section className="p5-stats">
+          <div><b>{hub?.jobs_total ?? 0}</b><small>Jobs posted</small></div>
+          <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommend"}</small></div>
           <div><b>{profile.id_status === "verified" ? "Yes" : "No"}</b><small>ID checked</small></div>
         </section>
-        {profile.id_status !== "verified" && (
-          <section className="pr-sec pr-tight"><button className="pr-line" onClick={() => setSub("verify")}><span><b>Verify your ID</b><small>{profile.id_status === "pending" ? "We're checking it now" : "Passport or national ID, plus a selfie"}</small></span>{Icon.chevron("var(--faint)")}</button></section>
-        )}
-        {!plus && <section className="pr-sec pr-tight"><PlusRow /></section>}
-        <YourPeople onAll={() => setSub("people")} />
-        <section className="pr-sec">
-          <h2>Your jobs{(hub?.jobs_total ?? 0) > 0 && <button onClick={() => go("/jobs")}>All {hub!.jobs_total}</button>}</h2>
-          {hub && hub.jobs.length > 0 ? (
-            <div className="hb-jobs">
-              {hub.jobs.map((j) => (
-                <button key={j.id} onClick={() => go(`/job/${j.id}`)}>
-                  {j.cover && covers[j.cover] ? <img src={covers[j.cover]} alt="" /> : <i className="hb-nocover" />}
-                  <b>{j.title}</b><span>{jobLine(j)}</span>
-                </button>
-              ))}
-            </div>
-          ) : hub ? <p className="pr-none">None yet</p> : <Loading failed={loadFailed} onRetry={load} />}
-        </section>
-        <section className="pr-sec">
-          <h2>Your money<button onClick={() => go("/payments")}>History</button></h2>
-          <div className="pr-bal"><b>{money(bal)}</b><small>{gift > 0 ? `credit, gift card ${money(gift)}` : "credit"}</small></div>
-          <button className="pr-line" onClick={() => go("/gift")}>{I.gift()}<span><b>Buy a gift card</b></span></button>
-          <button className="pr-line" onClick={() => go("/gift-code")}>{I.ticket()}<span><b>Redeem a gift card</b></span></button>
+      )}
+
+      <div className="p5-doors">
+        <Door icon={P.money} name="Money" line={`${money(bal)} credit`} onClick={() => setSub("money")} />
+        {worker ? <Door icon={P.work} name="Work" line={!wh ? "" : workLeft ? `${workLeft} thing${workLeft === 1 ? "" : "s"} to finish` : `${wh.does.length} skill${wh.does.length === 1 ? "" : "s"}`} tone={workLeft ? "red" : undefined} onClick={() => setSub("work")} />
+          : <Door icon={P.jobs} name="Your jobs" line={hub?.jobs_total ? `${hub.jobs_total} posted` : "None yet"} onClick={() => go("/jobs")} />}
+        <Door icon={P.me} name="Account" line={idLabel} tone={profile.id_status === "verified" ? "ok" : "red"} onClick={() => setSub("account")} />
+        <Door icon={P.help} name="Help" line="We reply within hours" onClick={() => go("/support")} />
+      </div>
+
+      {worker && !wh && <div className="p5-pad"><Loading failed={loadFailed} onRetry={loadWorker} /></div>}
+      {worker && wh && wh.done === 0 && <Step n={stepsDone} of={4} title="Get your first job" line={nextLine} onClick={nextAct} img="/tradies/crew.webp" />}
+
+      {worker && tw && !tw.tradie && (<>
+        <h2 className="p5-h">Are you a tradie?</h2>
+        <section className="p5-panel p5-tradie">
+          <div className="ph" style={{ backgroundImage: "url(/tradies/electrical.jpg)" }} />
+          <div className="p5-tx"><b>Register as a tradie</b><small>Quote your own price on trade jobs. You'll need your ABN, insurance, and the licence or card for each trade.</small>
+            <button className="btn primary" onClick={() => setSub("tradie")}>Register as a tradie</button></div>
         </section>
       </>)}
+      {worker && tw?.tradie && (<>
+        <h2 className="p5-h">{tw.business ?? "Your trade business"}</h2>
+        <div className="p5-sqs four">
+          <Sq icon={ln(P.quote)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : "Finish setting up"} tone={tw.plan ? undefined : "red"} onClick={() => go("/work?trade=start")} />
+          <Sq icon={ln(P.star)} name="Your level" line={tw.top === "approved" ? "Top quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
+          <Sq icon={ln(P.biz)} name="Business page" line="Video, logo, photos" onClick={() => go("/work/page")} />
+          <Sq icon={ln(P.cert)} name="Business profile" line="Services and licences" onClick={() => go("/work/trade")} />
+        </div>
+      </>)}
+
+      {!worker && <>
+        {!plus && <section className="p5-panel p5-tight"><PlusRow /></section>}
+        <YourPeople onAll={() => setSub("people")} />
+      </>}
+      <div className="p5-end" />
 
       <TabBar on="you" />
       {sub === "account" && <Account prefs={hub?.prefs ?? null} onPrefs={(p) => setHub((h) => (h ? { ...h, prefs: p } : h))}
-        items={items} balance={bal} plus={plus} onBack={() => { setSub(null); load(); loadWorker(); }} onOpen={(s) => setSub(s)} />}
-      {sub === "card" && <ShareCard onBack={() => setSub(null)} />}
-      {sub === "payid" && <AbnStep onBack={() => setSub(null)} onSaved={() => { setSub(null); toast("Saved"); loadWorker(); }} />}
-      {sub === "cards" && <PaymentMethods onBack={() => setSub(null)} />}
-      {sub === "reliability" && <Reliability onBack={() => setSub(null)} />}
-      {sub === "skills" && <JobsAndSkills onBack={() => { setSub(null); load(); loadWorker(); }} />}
-      {sub === "people" && <PeopleScreen onBack={() => setSub(null)} />}
-      {sub === "licence" && <AddDriverLicence onBack={() => setSub(null)} onSaved={() => { setSub(null); loadDrive(); }} />}
-      {sub === "vehicles" && <AreaStep onBack={() => setSub(null)} onSaved={() => { setSub(null); toast("Saved"); loadDrive(); loadWorker(); }} />}
-      {sub === "creds" && <Credentials onBack={() => { setSub(null); load(); loadWorker(); }} />}
-      {sub === "delete" && <DeleteAccount onBack={() => setSub(null)} />}
-      {sub === "verify" && <VerifyFlow onClose={() => { setSub(null); reload(); loadWorker(); }} />}
+        onBack={() => { setSub(null); load(); loadWorker(); }} onOpen={open} />}
+      {sub === "money" && <MoneyPage balance={bal} gift={gift} plus={plus} worker={worker} earnedMonth={wh?.earned_month ?? 0} trade={tw}
+        onBack={() => { setSub(null); load(); }} onCards={() => open("cards")} onPayid={() => open("payid")} onTax={() => open("tax")} />}
+      {sub === "work" && wh && <WorkPage d={wh} drive={drive} radius={radius} alertsOn={hub?.prefs?.jobs ?? true} onlineBusy={onlineBusy} onOnline={goOnline} onBack={() => { setSub(null); loadWorker(); }}
+        onSkills={() => open("skills")} onCreds={() => open("creds")} onDrive={() => open(drive?.status === "verified" || drive?.status === "pending" ? "creds" : "licence")}
+        onArea={() => open("vehicles")} onReliability={() => open("reliability")} />}
+      {sub === "tradie" && <TradieHub onBack={() => setSub(null)} />}
+      {sub === "tax" && <TaxDetails onBack={() => { close(); if (location.search.includes("tax")) history.replaceState(null, "", "/settings"); }} onBank={() => open("payid")} />}
+      {sub === "card" && <ShareCard onBack={close} />}
+      {sub === "payid" && <AbnStep onBack={close} onSaved={() => { close(); toast("Saved"); loadWorker(); }} />}
+      {sub === "cards" && <PaymentMethods onBack={close} />}
+      {sub === "reliability" && <Reliability onBack={close} />}
+      {sub === "skills" && <JobsAndSkills onBack={() => { close(); load(); loadWorker(); }} />}
+      {sub === "people" && <PeopleScreen onBack={close} />}
+      {sub === "licence" && <AddDriverLicence onBack={close} onSaved={() => { close(); loadDrive(); }} />}
+      {sub === "vehicles" && <AreaStep onBack={close} onSaved={() => { close(); toast("Saved"); loadDrive(); loadWorker(); }} />}
+      {sub === "creds" && <Credentials onBack={() => { close(); load(); loadWorker(); }} />}
+      {sub === "delete" && <DeleteAccount onBack={close} />}
+      {sub === "verify" && <VerifyFlow onClose={() => { close(); reload(); loadWorker(); }} />}
     </div>
   );
 }
@@ -226,21 +214,17 @@ export function PlusRow() {
 }
 
 
-/* Account: details, photo, area, alerts, card, blocked people, delete account and sign out. Delete account opens straight from here (Apple 5.1.1(v)). */
-type Item = { label: string; hint: string; act: () => void; worker?: boolean };
-/* Settings, behind the cog on the Profile tab: search, contact, about you, area, alerts, money, work, card, blocked people and sign out. */
-function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { prefs: Prefs | null; onPrefs: (p: Prefs) => void; onBack: () => void; onOpen: (s: Sub) => void; items: Item[]; balance: number; plus: boolean }) {
+/* Account, the third door: you, what's still missing, your details, settings, safety, and Sign out on its own.
+   Built to the approved mock of 4 Dec 2026. Delete account opens straight from Safety (Apple 5.1.1(v)), well away from Sign out. */
+function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPrefs: (p: Prefs) => void; onBack: () => void; onOpen: (s: Sub) => void }) {
   const { session, profile, reload } = useSession();
   const toast = useToast();
   const { area } = useArea();
   const [editing, setEditing] = useState<"contact" | "about" | "suburb" | null>(null);
   const [subName, setSubName] = useState("");
-  const [contact, setContact] = useState<{ phone: string; dial: string; whatsapp: boolean } | null>(null);
-  const [q, setQ] = useState("");
+  const [contact, setContact] = useState<{ phone: string; dial: string; whatsapp: boolean } | null | undefined>(undefined);
   const [showBlocked, setShowBlocked] = useState(false);
-  const [tax, setTax] = useState(() => { const on = new URLSearchParams(location.search).has("tax") || sessionStorage.getItem("mm-tax") === "1"; sessionStorage.removeItem("mm-tax"); return on; });
-  const { tax: myTax, reload: reloadTax } = useTax();
-  const [radius, setRadius] = useState<number | null>(null);
+  const [alerts, setAlerts] = useState(false);
   const [blocked, setBlocked] = useState<{ id: string; name: string }[] | null>(null);
   const [on, setOn] = useState<Prefs>({ jobs: true, messages: true, offers: false, kinds: "both", ...(prefs ?? {}) });
   const saved = useMemo(() => ({ jobs: true, messages: true, offers: false, ...(prefs ?? {}) }), [prefs]);
@@ -249,13 +233,8 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
-  }, []);
-  useEffect(() => {
     if (!session) return;
     rpc<{ id: string; name: string }[]>("my_blocks").then((r) => setBlocked(r ?? [])).catch(() => setBlocked([]));
-    if (profile?.is_worker) sb.from("workers").select("radius_km").eq("id", session.user.id).maybeSingle().then(({ data }) => setRadius(data?.radius_km ?? null));
     alertsState().then(setPhone).catch(() => {});
   }, [session?.user.id]);
   // Read again after Edit, so a new number shows straight away.
@@ -263,7 +242,7 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
     if (!session || editing) return;
     sb.from("profile_contact").select("phone,dial,whatsapp").eq("id", session.user.id).maybeSingle().then(({ data }) => setContact(data ?? null));
   }, [session?.user.id, editing]);
-  const me = (profile ?? {}) as { birth_date?: string | null; gender?: string | null; nationality?: string | null; home_suburb_id?: number | null };
+  const me = (profile ?? {}) as { birth_date?: string | null; gender?: string | null; nationality?: string | null; home_suburb_id?: number | null; created_at?: string | null };
   useEffect(() => {
     if (me.home_suburb_id) sb.from("suburbs").select("name").eq("id", me.home_suburb_id).maybeSingle().then(({ data }) => setSubName(data?.name ?? ""));
   }, [me.home_suburb_id]);
@@ -286,7 +265,7 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
   const save = async () => {
     setBusy(true);
     try { await rpc("set_alert_prefs", { p: on }); onPrefs(on); toast("Saved"); }
-    catch (e) { toast(e instanceof Error ? e.message : "Couldn't save"); }
+    catch (e) { toast(e instanceof Error ? e.message : "Couldn't save", "err"); }
     setBusy(false);
   };
   const rows: [keyof Prefs, string][] = [
@@ -294,161 +273,125 @@ function Account({ prefs, onPrefs, onBack, onOpen, items, balance, plus }: { pre
     ["messages", "Messages"], ["offers", "Offers from local businesses"],
   ];
   const settingsName = Capacitor.getPlatform() === "android" ? "your phone's Settings, Apps" : "iPhone Settings";
-
-  const t = q.trim().toLowerCase();
-  const found = t ? items.filter((x) => (!x.worker || worker) && `${x.label} ${x.hint}`.toLowerCase().includes(t)) : [];
   const bday = me.birth_date ? new Date(me.birth_date + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "";
+  const gender = GENDERS.find(([k]) => k === me.gender)?.[1] ?? "";
   const pic = avatarUrl(profile.photo_path);
-  const ic = (d: ReactNode) => <svg className="ax-ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+  const since = me.created_at ? new Date(me.created_at).toLocaleDateString("en-AU", { month: "short", year: "numeric" }) : "";
+  const chev = Icon.chevron("var(--faint)");
+  const ic = (d: ReactNode, c = "var(--emerald)") => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
   const A = {
     phone: ic(<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2" />),
-    mail: ic(<><rect x="3" y="5" width="18" height="14" rx="1" /><path d="M3 7l9 6 9-6" /></>),
-    id: ic(<><rect x="3" y="5" width="18" height="14" rx="1.5" /><circle cx="9" cy="11" r="2.3" /><path d="M5.8 16c.7-1.6 1.8-2.4 3.2-2.4s2.5.8 3.2 2.4M14.5 10h4M14.5 13h3" /></>),
-    cake: ic(<path d="M4 21h16M5 21v-8h14v8M12 13V9M12 6.5a1.5 1.5 0 0 0 0-3" />),
-    person: ic(<><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>),
-    globe: ic(<><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></>),
     pin: ic(<><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>),
-    card: ic(<><rect x="3" y="6" width="18" height="13" rx="1" /><path d="M3 10h18M7 15h4" /></>),
-    block: ic(<><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></>),
-    help: ic(<><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.7-2.4 2.1-2.4 3.6M12 17h.01" /></>),
+    id: ic(<><rect x="3" y="5" width="18" height="14" rx="1.5" /><circle cx="9" cy="11" r="2.3" /><path d="M5.8 16c.7-1.6 1.8-2.4 3.2-2.4s2.5.8 3.2 2.4M14.5 10h4M14.5 13h3" /></>),
+    cam: ic(<><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>),
+    cake: ic(<path d="M4 21h16M5 21v-8h14v8M12 13V9M12 6.5a1.5 1.5 0 0 0 0-3" />),
+    bell: ic(<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" />),
     doc: ic(<><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></>),
-    bank: ic(<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" />),
-    clock: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>),
-    tool: ic(<path d="M14.5 5.5a4 4 0 0 0 4.9 5L20 11l-9 9-3-3 9-9 .5.6a4 4 0 0 0-3-5.1z" />),
-    cert: ic(<><rect x="4" y="3" width="16" height="13" rx="1" /><path d="M8 8h8M8 11h5M10 16l-1 5 3-2 3 2-1-5" /></>),
-    wallet: ic(<><path d="M3 7h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><path d="M3 7l12-3v3M16 13.5h2" /></>),
-    plus: ic(<><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>),
-    bin: ic(<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />),
-    gift: ic(<><rect x="3" y="8" width="18" height="13" rx="1" /><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S10 8 12 8zM12 8c2-4 6-4 6-1.5S14 8 12 8z" /></>),
-    ticket: ic(<><path d="M3 8V6h18v2a2 2 0 0 0 0 4 2 2 0 0 0 0 4v2H3v-2a2 2 0 0 0 0-4 2 2 0 0 0 0-4z" /><path d="M13 6v12" strokeDasharray="2 2" /></>),
+    block: ic(<><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></>),
+    bin: ic(<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />, "var(--danger)"),
+    out: ic(<path d="M14 4.5H5.5v15H14M10 12h10M16.5 8.5 20 12l-3.5 3.5" />, "#fff"),
   };
-  const chev = Icon.chevron("var(--faint)");
+  // What a complete account has. The missing ones sit at the top with their own Add button.
+  const todo: [boolean, string, ReactNode, () => void][] = [
+    [!!pic, "Photo", A.cam, () => file.current?.click()],
+    [profile.id_status === "verified", profile.id_status === "pending" ? "ID being checked" : "Verify your ID", A.id, () => onOpen("verify")],
+    [!!contact, "Mobile number", A.phone, () => setEditing("contact")],
+    [true, "Email", null, () => {}],
+    [!!me.home_suburb_id, "Home suburb", A.pin, () => setEditing("suburb")],
+    [!!me.birth_date && !!me.gender && !!me.nationality, "About you", A.cake, () => setEditing("about")],
+  ];
+  const left = todo.filter(([ok]) => !ok);
 
   return (
-    <div className="screen hb hb-acct ax" role="dialog" aria-label="Your account">
+    <Screen title="Account" onBack={onBack} why="Your details are private. Customers and workers only see your photo, first name, age, suburb and whether your ID is checked.">
       {editing === "contact" && <ContactEdit onBack={() => setEditing(null)} onDone={(m) => { setEditing(null); toast(m); }} />}
       {editing === "about" && <AboutEdit onBack={() => setEditing(null)} onDone={() => { setEditing(null); toast("Saved"); }} />}
       {editing === "suburb" && <SuburbEdit value={me.home_suburb_id ?? null} onBack={() => setEditing(null)} onDone={() => { setEditing(null); toast("Saved"); }} />}
       {showBlocked && (
         <Screen title="Blocked people" onBack={() => setShowBlocked(false)}>
-          <div className="screen-body ax-list">
-            {blocked && blocked.length > 0 ? blocked.map((b) => (
-              <div key={b.id} className="ax-row"><span className="ax-one">{b.name}</span>
-                <button className="ax-link" onClick={async () => {
+          <div className="screen-body p5">
+            {blocked && blocked.length > 0 ? <section className="p5-panel">{blocked.map((b) => (
+              <div key={b.id} className="p5-li"><span>{b.name}</span>
+                <button className="btn small primary" onClick={async () => {
                   try { await confirmWrite(sb.from("blocks").delete().eq("blocker_id", session.user.id).eq("blocked_id", b.id).select("blocked_id")); }
                   catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); return; }
                   setBlocked((x) => (x ?? []).filter((y) => y.id !== b.id)); toast("Unblocked");
                 }}>Unblock</button></div>
-            )) : <p className="ax-empty">You haven't blocked anyone.</p>}
+            ))}</section> : <section className="p5-panel p5-empty"><b>Nobody blocked</b><small>Block someone from a chat or their profile.</small></section>}
           </div>
         </Screen>
       )}
-      {tax && <TaxDetails onBack={() => { setTax(false); reloadTax(); if (location.search.includes("tax")) history.replaceState(null, "", "/settings"); }} onBank={() => onOpen("payid")} />}
-      <div className="screen-body">
-        <div className="ax-head"><button onClick={onBack} aria-label="Back">{Icon.back("var(--ink)")}</button><h1>Settings</h1></div>
-        <label className="search ax-search">{Icon.search("var(--muted)")}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search settings" /></label>
-        {t ? (
-          <section className="ax-sec ax-found">
-            {found.map((x) => <button key={x.label} className="ax-row ax-plain" onClick={() => { setQ(""); x.act(); }}><span className="ax-t"><b>{x.label}</b><small>{x.hint}</small></span>{chev}</button>)}
-            {found.length === 0 && <p className="ax-empty">Nothing matches "{q}".</p>}
-          </section>
-        ) : (<>
-        <section className="ax-sec">
-          <h2>Photo<button onClick={() => file.current?.click()}>Change</button></h2>
-          <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) photo(f); }} />
-          <button className="ax-photo" onClick={() => file.current?.click()} aria-label="Change photo" style={pic ? { backgroundImage: `url(${pic})` } : undefined}>{!pic && Icon.camera("var(--muted)")}</button>
-        </section>
-
-        <section className="ax-sec">
-          <h2>Contact<button onClick={() => setEditing("contact")}>Edit</button></h2>
-          <button className="ax-row" onClick={() => !contact && setEditing("contact")}>{A.phone}
-            <span className="ax-t"><small>Mobile</small>{contact ? <b>{showPhone(contact.phone, contact.dial)}</b> : <b className="none">Not added yet</b>}</span>
-            {contact?.whatsapp && <span className="ax-wa">{waMark(20)}</span>}</button>
-          <div className="ax-row">{A.mail}<span className="ax-t"><small>Email</small><b>{session.user.email ?? ""}</b></span></div>
-          {profile.id_status !== "verified" && (
-            <button className="ax-row" onClick={() => onOpen("verify")}>{A.id}
-              <span className="ax-t"><small>ID</small><b className="add">{profile.id_status === "pending" ? "Being checked" : "Verify your ID"}</b></span></button>
-          )}
-        </section>
-
-        <section className="ax-sec">
-          <h2>About you<button onClick={() => setEditing("about")}>Edit</button></h2>
-          <div className="ax-3 ax-cells">
-            <div>{A.cake}<small>Birthday</small><b>{bday || "Not added"}</b></div>
-            <div>{A.person}<small>Gender</small><b>{GENDERS.find(([k]) => k === me.gender)?.[1] ?? "Not added"}</b></div>
-            <div>{A.globe}<small>Nationality</small><b>{me.nationality || "Not added"}</b></div>
-          </div>
-        </section>
-
-        {area && (
-          <section className="ax-sec">
-            <h2>Your area<button onClick={() => setEditing("suburb")}>Change</button></h2>
-            <div className="ax-row">{A.pin}<span className="ax-t"><small>{isSoon(area) ? "Coming soon" : worker && radius ? `Jobs within ${radius} km` : area.state}</small><b>{[subName, area.name].filter(Boolean).join(", ")}</b></span></div>
-          </section>
-        )}
-
-        {pushSupported() && (
-          <section className="ax-sec">
-            <h2>Alerts</h2>
+      {alerts && (
+        <Screen title="Alerts" onBack={() => { setAlerts(false); setOn({ jobs: true, messages: true, offers: false, kinds: "both", ...(prefs ?? {}) }); }}>
+          <div className="screen-body p5">
             {phone !== "granted" && (
-              <div className="ax-row ax-plain"><span className="ax-one muted">{phone === "denied" ? `Off in ${settingsName}` : "Off on this phone"}</span>
-                {phone === "prompt" && <button className="ax-link" onClick={async () => setPhone(await turnOnAlerts())}>Turn on</button>}</div>
+              <section className="p5-panel"><div className="p5-li"><span>{phone === "denied" ? `Off in ${settingsName}` : phone === "unsupported" ? "Alerts work in the app on your phone" : "Off on this phone"}</span>
+                {phone === "prompt" && <button className="btn small primary" onClick={async () => setPhone(await turnOnAlerts())}>Turn on</button>}</div></section>
             )}
-            {rows.map(([k, label]) => (<Fragment key={k}>
-              <label className="ax-row ax-plain"><span className="ax-one">{label}</span>
-                <button className={`ax-sw${on[k] ? " on" : ""}`} role="switch" aria-checked={!!on[k]} aria-label={label} onClick={() => setOn((p) => ({ ...p, [k]: !p[k] }))}><i /></button>
-              </label>
+            <section className="p5-panel">
+              {rows.map(([k, label]) => (<Fragment key={k}>
+                <label className="p5-li"><span>{label}</span>
+                  <button className={`ax-sw${on[k] ? " on" : ""}`} role="switch" aria-checked={!!on[k]} aria-label={label} onClick={() => setOn((p) => ({ ...p, [k]: !p[k] }))}><i /></button></label>
                 {k === "jobs" && worker && on.jobs && (<>
                   <span className="ax-kl">Which jobs</span>
-              <div className="ax-kinds" role="radiogroup" aria-label="Which jobs">
-                {([["price", "Best price"], ["quality", "Best quality"], ["both", "Both"]] as const).map(([id, label]) => (
-                  <button key={id} role="radio" aria-checked={(on.kinds ?? "both") === id} className={(on.kinds ?? "both") === id ? "on" : ""} onClick={() => setOn((p) => ({ ...p, kinds: id }))}>
-                    {label}</button>
-                ))}
-              </div>
-                {woman && (
-                  <label className="ax-row ax-plain wo-row" style={{ marginTop: 8 }}>
-                    <span className="stack" style={{ gap: 2 }}><b>Women customers only</b><small>Only get jobs posted by women.</small></span>
-                    <button className={`ax-sw${on.womenOnly ? " on" : ""}`} role="switch" aria-checked={!!on.womenOnly} aria-label="Women customers only" onClick={() => setOn((p) => ({ ...p, womenOnly: !p.womenOnly }))}><i /></button>
-                  </label>
-                )}
+                  <div className="ax-kinds" role="radiogroup" aria-label="Which jobs">
+                    {([["price", "Best price"], ["quality", "Best quality"], ["both", "Both"]] as const).map(([id, l]) => (
+                      <button key={id} role="radio" aria-checked={(on.kinds ?? "both") === id} className={(on.kinds ?? "both") === id ? "on" : ""} onClick={() => setOn((p) => ({ ...p, kinds: id }))}>{l}</button>
+                    ))}
+                  </div>
+                  {woman && (
+                    <label className="p5-li"><span className="stack" style={{ gap: 2 }}><b>Women customers only</b><small>Only get jobs posted by women.</small></span>
+                      <button className={`ax-sw${on.womenOnly ? " on" : ""}`} role="switch" aria-checked={!!on.womenOnly} aria-label="Women customers only" onClick={() => setOn((p) => ({ ...p, womenOnly: !p.womenOnly }))}><i /></button></label>
+                  )}
                 </>)}
-            </Fragment>))}
-            <button className="btn ac-save" disabled={!changed || busy} onClick={save}>{busy ? "Saving" : "Save"}</button>
+              </Fragment>))}
+            </section>
+            <div className="p5-pad"><button className="btn primary p5-wide" disabled={!changed || busy} onClick={save}>{busy ? "Saving…" : "Save"}</button></div>
+          </div>
+        </Screen>
+      )}
+      <div className="screen-body p5">
+        <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) photo(f); }} />
+        <section className="p5-panel p5-me">
+          <button className="pic" onClick={() => file.current?.click()} aria-label="Change photo" style={pic ? { backgroundImage: `url(${pic})` } : undefined}>{!pic && Icon.camera("var(--muted)")}</button>
+          <span className="t"><b>{profile.full_name}</b>{since && <small>Member since {since}</small>}
+            {profile.id_status === "verified" ? <i className="p5-ok">{Icon.tick("var(--emerald)", 14)}ID verified</i> : <i className="p5-need">{profile.id_status === "pending" ? "ID being checked" : "ID not verified"}</i>}</span>
+          <button className="btn small primary" onClick={() => file.current?.click()}>Photo</button>
+        </section>
+
+        {left.length > 0 && (
+          <section className="p5-panel p5-chk">
+            <div className="h"><Ring n={todo.length - left.length} of={todo.length} /><span><b>Finish your account</b><small>{left.length} thing{left.length === 1 ? "" : "s"} left</small></span></div>
+            {left.map(([, label, icon, act]) => <div key={label} className="p5-li">{icon}<span>{label}</span><button className="btn small primary" onClick={act}>{label === "Verify your ID" ? "Verify" : label === "ID being checked" ? "View" : "Add"}</button></div>)}
           </section>
         )}
 
-        {worker && (
-          <section className="ax-sec ax-links">
-            <h2>Your work</h2>
-            <button className="ax-row" onClick={() => onOpen("payid")}>{A.bank}<span className="ax-one">Getting paid</span><span className="ax-r">{chev}</span></button>
-            <button className="ax-row" onClick={() => setTax(true)}>{A.doc}<span className="ax-one">Tax details</span><span className="ax-r">{myTax?.missing.length ? <span className="tx-need">{myTax.missing[0].replace(/^./, (c) => c.toUpperCase())} needed</span> : null}{chev}</span></button>
-            <button className="ax-row" onClick={() => onOpen("reliability")}>{A.clock}<span className="ax-one">Turn-up score</span><span className="ax-r">{chev}</span></button>
-            <button className="ax-row" onClick={() => onOpen("skills")}>{A.tool}<span className="ax-one">Skills</span><span className="ax-r">{chev}</span></button>
-            <button className="ax-row" onClick={() => onOpen("creds")}>{A.cert}<span className="ax-one">Licences and certificates</span><span className="ax-r">{chev}</span></button>
-          </section>
-        )}
-
-        <section className="ax-sec ax-links">
-          <h2>Money<button onClick={() => go("/payments")}>History</button></h2>
-          <div className="ax-row">{A.wallet}<span className="ax-t"><small>Credit</small><b>{money(balance)}</b></span></div>
-          <button className="ax-row" onClick={() => go("/gift")}>{A.gift}<span className="ax-one">Buy a gift card</span><span className="ax-r">{chev}</span></button>
-          <button className="ax-row" onClick={() => go("/gift-code")}>{A.ticket}<span className="ax-one">Redeem a gift card</span><span className="ax-r">{chev}</span></button>
-          <button className="ax-row" onClick={() => onOpen("cards")}>{A.card}<span className="ax-t"><small>Payment card</small><b>{profile.card_last4 ? cardLabel(profile) : "Add a card"}</b></span><span className="ax-r">{chev}</span></button>
-          {!plus && <PlusRow />}
+        <h2 className="p5-h">Your details</h2>
+        <section className="p5-panel p5-facts">
+          <button onClick={() => setEditing("contact")}><small>Mobile</small><b>{contact ? showPhone(contact.phone, contact.dial) : contact === null ? "Add" : ""}</b>{contact?.whatsapp && <span className="ax-wa">{waMark(16)}</span>}</button>
+          <div><small>Email</small><b>{session.user.email ?? ""}</b></div>
+          <button onClick={() => setEditing("suburb")}><small>Home suburb</small><b>{subName ? [subName, area?.name].filter(Boolean).join(", ") : "Add"}</b></button>
+          <button onClick={() => setEditing("about")}><small>Birthday</small><b>{bday || "Add"}</b></button>
+          <button onClick={() => setEditing("about")}><small>Gender</small><b>{gender || "Add"}</b></button>
+          <button onClick={() => setEditing("about")}><small>Nationality</small><b>{me.nationality || "Add"}</b></button>
         </section>
 
-        <section className="ax-sec ax-links">
-          <button className="ax-row" onClick={() => setShowBlocked(true)}>{A.block}<span className="ax-one">Blocked people</span>
-            <span className="ax-r">{blocked == null ? "" : blocked.length ? blocked.length : "None"}{chev}</span></button>
-          <button className="ax-row" onClick={() => onOpen("delete")}>{A.bin}<span className="ax-one">Delete account</span><span className="ax-r">{chev}</span></button>
-          <button className="ax-row" onClick={() => go("/support")}>{A.help}<span className="ax-one">Help and support</span><span className="ax-r">{chev}</span></button>
-          <button className="ax-row" onClick={() => go("/privacy")}>{A.doc}<span className="ax-one">Privacy and terms</span><span className="ax-r">{chev}</span></button>
-          <button className="btn stone ax-out" onClick={() => signOut().then(() => go("/"))}>Sign out</button>
+        <h2 className="p5-h">Settings</h2>
+        <section className="p5-panel">
+          {pushSupported() && <button className="p5-li" onClick={() => setAlerts(true)}>{A.bell}<span>Alerts</span><small>{[saved.jobs && worker && "Jobs", saved.messages && "Messages", saved.offers && "Offers"].filter(Boolean).join(", ") || "Off"}</small>{chev}</button>}
+          <button className="p5-li" onClick={() => go("/terms")}>{A.doc}<span>Terms of use</span>{chev}</button>
+          <button className="p5-li" onClick={() => go("/privacy")}>{A.doc}<span>Privacy policy</span>{chev}</button>
         </section>
-        </>)}
+
+        <h2 className="p5-h">Safety</h2>
+        <section className="p5-panel">
+          <button className="p5-li" onClick={() => setShowBlocked(true)}>{A.block}<span>Blocked people</span><small>{blocked == null ? "" : blocked.length || "None"}</small>{chev}</button>
+          <button className="p5-li" onClick={() => onOpen("delete")}>{A.bin}<span className="red">Delete account</span>{chev}</button>
+        </section>
+
+        <div className="p5-pad"><button className="btn primary p5-wide" onClick={() => signOut().then(() => go("/"))}>{A.out}Sign out</button></div>
       </div>
-    </div>
+    </Screen>
   );
 }
 

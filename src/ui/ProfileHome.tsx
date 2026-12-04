@@ -1,12 +1,9 @@
-import { TaxNudge, useTax } from "./Tax";
 import { cardName } from "../lib/format";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
 import { Capacitor } from "@capacitor/core";
 import { avatarUrl, rpc } from "../lib/supabase";
-import { money } from "../lib/format";
 import { shareLink } from "../lib/share";
-import { go } from "../lib/router";
 import { loadMapKit } from "./LiveMap";
 import { CatIcon, Icon, useToast } from "./kit";
 import { GoldTick } from "../customer/Offers";
@@ -28,12 +25,6 @@ export type WorkerHomeData = {
 
 // Levels by jobs done. A level badge and a bar to the next one, the way Uber Pro and DoorDash show progress.
 export const LEVELS: [number, string][] = [[1, "Rising"], [5, "Trusted"], [25, "Top"]];
-function levelOf(done: number) {
-  let i = LEVELS.length - 1;
-  while (i > 0 && done < LEVELS[i][0]) i--;
-  const next = LEVELS[i + 1] ?? null;
-  return { name: LEVELS[i][1], from: LEVELS[i][0], next };
-}
 
 const ROS = "M12 1.5l2.6 1.9 3.2-.1 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2.1z";
 const BADGE_ICON: Record<string, ReactNode> = {
@@ -45,7 +36,6 @@ const BADGE_ICON: Record<string, ReactNode> = {
   "Forklift licence": <path d="M4 20V8h6l3 5v7M13 13h4V4M17 20h4M4 20h9" />,
 };
 const badgeIcon = (name: string) => BADGE_ICON[name] ?? <path d="M6 12.5l4 4 8-9" />;
-const badgeLabel = (name: string) => (name === "Forklift licence" ? "Forklift" : name);
 
 export function Badge({ name, on, s = 64 }: { name: string; on: boolean; s?: number }) {
   return (
@@ -55,13 +45,10 @@ export function Badge({ name, on, s = 64 }: { name: string; on: boolean; s?: num
     </svg>
   );
 }
-const tick = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2a2d32" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M6 12.5l4 4 8-9" /></svg>;
-const pinPath = <><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>;
-const ln = (d: ReactNode, s = 28) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 
-/* Photo first, with name, age and the gold ID tick. The QR icon (workers) opens the share card, the cog opens Settings. */
+/* Photo first, with name, age and the gold ID tick. The Profile tab passes neither icon: the QR card and Account sit on the page itself. */
 export function ProfileHero({ photo, name, age, verified, place, onCard, onCog }: {
-  photo: string | null; name: string; age: number | null; verified: boolean; place: string; onCard?: () => void; onCog: () => void;
+  photo: string | null; name: string; age: number | null; verified: boolean; place: string; onCard?: () => void; onCog?: () => void;
 }) {
   const pic = avatarUrl(photo);
   return (
@@ -69,7 +56,7 @@ export function ProfileHero({ photo, name, age, verified, place, onCard, onCog }
       {!pic && <span className="pr-ini">{name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</span>}
       <div className="pr-bar">
         {onCard && <button onClick={onCard} aria-label="Your share card"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" /><path d="M14 14h2v2h-2zM18 14h2M14 18v2M18 18h2v2" /></svg></button>}
-        <button onClick={onCog} aria-label="Settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg></button>
+        {onCog && <button onClick={onCog} aria-label="Settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg></button>}
       </div>
       <div className="pr-who">
         <div className="n">{cardName(name)}{age != null && <> <i>{age}</i></>}{verified && <GoldTick s={26} />}</div>
@@ -80,7 +67,7 @@ export function ProfileHero({ photo, name, age, verified, place, onCard, onCog }
 }
 
 /* Jobs near you: a map with a pin for each open job the worker can take. */
-function NearMap({ me, near }: { me: { lat: number; lng: number } | null; near: WorkerHomeData["near"] }) {
+export function NearMap({ me, near }: { me: { lat: number; lng: number } | null; near: WorkerHomeData["near"] }) {
   const box = useRef<HTMLDivElement>(null);
   const [noMap, setNoMap] = useState(false);
   useEffect(() => {
@@ -117,154 +104,9 @@ const CAT_SVG: Record<string, string> = {
   other: '<circle cx="12" cy="12" r="4"/>',
 };
 
-const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
-const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 export type Driving = { status: "verified" | "pending" | "retake" | "rejected" | "expired" | null; expiry: string | null; vehicles: string[] };
 export type TradeWork = { tradie: boolean; business: string | null; plan: "standard" | "premium" | null; top?: "none" | "applied" | "approved" | "declined" };
-export function WorkerHome({ d, onlineBusy, onOnline, onStep, onSkills, onBadge, trade, drive, onLicence, onVehicles }: {
-  d: WorkerHomeData; onlineBusy: boolean; onOnline: () => void; onStep: (k: "profile") => void; onSkills: () => void; onBadge: () => void; trade?: TradeWork | null;
-  drive?: Driving | null; onLicence?: () => void; onVehicles?: () => void;
-}) {
-  const { tax } = useTax();
-  const s = d.steps;
-  const steps: [keyof typeof s, string][] = [["profile", "Profile"], ["online", "Go online"], ["job", "First job"], ["review", "First review"]];
-  const nowAt = steps.findIndex(([k]) => !s[k]);
-  const lv = levelOf(d.done);
-  const recPct = d.reviewed ? Math.round((d.recommended / d.reviewed) * 100) : null;
-  const busyMax = Math.max(0, ...(d.busy ?? []));
-  const busyDay = busyMax ? (d.busy ?? []).indexOf(busyMax) : -1;
-  const popMax = Math.max(1, ...d.popular.map((p) => p.n));
-  const subMax = Math.max(1, ...d.suburbs.map((p) => p.n));
-  const goBtn = !d.online && <button className="btn pr-go" disabled={onlineBusy} onClick={onOnline}>{onlineBusy ? "Going online…" : "Go online"}</button>;
-  return (<>
-    {tax && <TaxNudge missing={tax.missing} onOpen={() => { sessionStorage.setItem("mm-tax", "1"); window.dispatchEvent(new Event("mm-open-tax")); }} />}
-    {d.done === 0 ? (
-      <section className="pr-jr">
-        <div className="big">{!s.profile ? "Finish your profile" : !s.online ? "Go online for your first job" : "Your first job is next"}</div>
-        <div className="pr-trk">
-          <i className="fill" style={{ width: `${(Math.max(0, nowAt) / 4) * 100}%` }} />
-          {steps.map(([k, l], i) => (
-            <button key={k} className={`st${s[k] ? " done" : i === nowAt ? " now" : ""}`} onClick={() => k === "profile" && !s.profile && onStep("profile")} disabled={k !== "profile" || s.profile}>
-              <span className="d">{s[k] && tick}</span>{l}</button>
-          ))}
-        </div>
-        {!s.profile ? <button className="btn pr-go" onClick={() => onStep("profile")}>Finish profile</button> : goBtn}
-      </section>
-    ) : (
-      <section className="pr-lv">
-        <div className="top"><Badge name="tick" on s={56} /><div><b>{lv.name}</b><span>{d.done} job{d.done === 1 ? "" : "s"} done</span></div></div>
-        {lv.next && <>
-          <div className="pb"><i style={{ width: `${((d.done - lv.from) / (lv.next[0] - lv.from)) * 100}%` }} /></div>
-          <div className="pl"><span>{lv.from}</span><span>{lv.next[0] - d.done} job{lv.next[0] - d.done === 1 ? "" : "s"} to {lv.next[1]}</span><span>{lv.next[0]}</span></div>
-        </>}
-      </section>
-    )}
-
-    {d.done > 0 && (
-      <section className="pr-sec pr-nums">
-        <div><b className="g">{money(d.earned_month)}</b><small>this month</small></div>
-        <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "no reviews yet" : "recommend"}</small></div>
-        <div><b>{d.done}</b><small>jobs done</small></div>
-        <div><b>{d.turns_up == null ? "New" : `${d.turns_up}%`}</b><small>turned up</small></div>
-      </section>
-    )}
-
-    {trade && (
-      <section className="pr-sec">
-        <h2>Fees</h2>
-        <button className="pr-line" onClick={() => go("/work?trade=plan")}><span><b>How you pay</b><small>{trade.plan === "premium" ? "Premium, you keep 100%" : "Pay per job"}</small></span>{Icon.chevron("var(--faint)")}</button>
-        {trade.plan !== "premium" && <button className="pr-line" onClick={() => go("/work?trade=premium")}><span><b>Premium</b><small>Keep 100% of every job</small></span>{Icon.chevron("var(--faint)")}</button>}
-      </section>
-    )}
-
-    {trade && (
-      <section className="pr-sec">
-        <h2>Business</h2>
-        {!trade.tradie ? <button className="btn tr-ask-go" onClick={() => go("/work/trade")}>Create Business Profile</button> : <>
-          <button className="pr-line" onClick={() => go("/work?trade=start")}><span><b>Jobs</b><small>{trade.plan ? "New jobs and your quotes" : "Finish setting up to start quoting"}</small></span>{Icon.chevron("var(--faint)")}</button>
-          <button className="pr-line" onClick={() => go("/work/top")}><span><b>Your level</b><small>{trade.top === "approved" ? "You quote on Top quality jobs" : "Your numbers and what Top quality needs"}</small></span>{Icon.chevron("var(--faint)")}</button>
-          <button className="pr-line" onClick={() => go("/work/page")}><span><b>Business page</b><small>Your video, logo and work photos</small></span>{Icon.chevron("var(--faint)")}</button>
-          <button className="pr-line" onClick={() => go("/work/trade")}><span><b>Business profile</b><small>{trade.business ?? "Your business, services and licences"}</small></span>{Icon.chevron("var(--faint)")}</button>
-        </>}
-      </section>
-    )}
-
-    {drive && (
-      <section className="pr-sec">
-        <h2>Driving</h2>
-        <button className="pr-line" onClick={onLicence}>
-          <span><b className={drive.status === "verified" ? "pr-drv" : undefined}>{drive.status === "verified" ? <>{Icon.tick("var(--emerald)", 18)}Licensed driver</> : "Driver licence"}</b>
-            <small>{drive.status === "verified" ? `Valid to ${new Date(drive.expiry + "T00:00:00").toLocaleDateString("en-AU", { month: "short", year: "numeric" })}`
-              : drive.status === "pending" ? "Being checked, usually within a few hours"
-              : drive.status === "expired" ? "Expired. Add the new one to get driving jobs again"
-              : drive.status === "retake" || drive.status === "rejected" ? "Not approved. Tap to send it again"
-              : "Add it for deliveries, moving and tip runs"}</small></span>
-          {drive.status === "verified" || drive.status === "pending" ? Icon.chevron("var(--faint)") : <span className="btn primary small">Add</span>}
-        </button>
-        <button className="pr-line" onClick={onVehicles}>
-          <span><b>{drive.vehicles.length ? drive.vehicles.map((v) => `Has ${v.toLowerCase()}`).join(", ") : "No vehicle"}</b><small>Your vehicles</small></span>
-          {Icon.chevron("var(--faint)")}
-        </button>
-      </section>
-    )}
-
-    <section className="pr-sec">
-      <h2>{d.near.length ? "Jobs near you" : `Work in ${d.area ?? "your area"}`}</h2>
-      <NearMap me={d.me} near={d.near} />
-      {d.near.length ? (
-        <div className="pr-row2"><div><b>{d.near.length} job{d.near.length === 1 ? "" : "s"}</b><small>near you right now</small></div>
-          {d.online ? <button className="btn primary pr-small" onClick={() => go("/work", true)}>See them</button> : <button className="btn primary pr-small" disabled={onlineBusy} onClick={onOnline}>Go online</button>}</div>
-      ) : (
-        <div className="pr-empty"><b>{d.done === 0 ? "You're one of the first" : "No open jobs right now"}</b><span>Stay online and you're first in line</span></div>
-      )}
-    </section>
-
-    {d.popular.length > 0 && (
-      <section className="pr-sec"><h2>Popular this week</h2>
-        <div className="pr-pop">
-          {d.popular.map((p) => (
-            <div key={p.name} className="r"><CatIcon name={p.icon} size={32} color="var(--emerald)" />
-              <span className="t">{p.name}<i className={p.mine ? "" : "g"} style={{ width: `${(p.n / popMax) * 100}%` }} /></span>
-              {p.mine ? <b>{p.n}</b> : <button className="pr-add" onClick={onSkills}>Add</button>}</div>
-          ))}
-        </div>
-      </section>
-    )}
-
-    {busyMax > 0 && (
-      <section className="pr-sec"><h2>Busy times</h2>
-        <div className="pr-bars">{(d.busy ?? []).map((n, i) => <div key={i}><i className={n === busyMax ? "hot" : ""} style={{ height: `${Math.max(4, (n / busyMax) * 100)}%` }} />{DAYS[i]}</div>)}</div>
-        <div className="pr-peak">Busiest: <b>{DAY_NAMES[busyDay]}{d.busy_part ? ` ${d.busy_part}` : ""}</b></div>
-      </section>
-    )}
-
-    {d.suburbs.length > 0 && (
-      <section className="pr-sec"><h2>Where the work is</h2>
-        <div className="pr-pop">
-          {d.suburbs.map((p) => <div key={p.name} className="r">{ln(pinPath)}<span className="t">{p.name}<i style={{ width: `${(p.n / subMax) * 100}%` }} /></span><b>{p.n}</b></div>)}
-        </div>
-      </section>
-    )}
-
-    <section className="pr-sec"><h2>What you do<button onClick={onSkills}>Edit</button></h2>
-      <div className="pr-do">
-        {d.does.map((c) => <button key={c.name} onClick={onSkills}><CatIcon name={c.icon} size={44} color="var(--emerald)" />{c.name.replace(" removal", "")}</button>)}
-        {d.does.length < 4 && <button className="add" onClick={onSkills}>{ln(<path d="M12 5v14M5 12h14" />, 44)}Add</button>}
-      </div>
-    </section>
-
-    <section className="pr-sec"><h2>Upskill</h2>
-      <div className="pr-bg">
-        {d.badges.map((b) => (
-          <button key={b.id} className={b.status === "verified" ? "" : "off"} onClick={onBadge}>
-            <Badge name={b.name} on={b.status === "verified"} />{badgeLabel(b.name)}{b.status === "pending" && <small>Being checked</small>}</button>
-        ))}
-      </div>
-    </section>
-  </>);
-}
-
 /* ---------- The share card ---------- */
 export type PublicWorker = { id: string; name: string; first: string; age: number | null; photo: string | null; verified: boolean; suburb: string | null; area: string | null;
   jobs: number; reviewed: number; recommended: number; turns_up: number | null; does: { name: string; icon: string }[]; online?: boolean };
