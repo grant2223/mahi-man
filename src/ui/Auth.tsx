@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { sb, confirmWrite } from "../lib/supabase";
 import { Icon, Screen } from "./kit";
-import { ProfileForm, profileComplete } from "./Profile";
+import { ProfileForm, QuickProfileForm, profileComplete } from "./Profile";
 import type { Profile } from "../lib/supabase";
 
 // Full-bleed sign in. Shown only when an action needs an account (so nobody signs up
@@ -29,14 +29,17 @@ async function nameIfBlank(first: string, last: string) {
 }
 
 // Signed in: carry on if the profile is complete, otherwise fill it in first.
-async function hasProfile() {
+async function hasProfile(quick?: "customer" | "worker") {
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return false;
   const { data: p } = await sb.from("profiles").select("*").eq("id", u.user.id).single();
-  return profileComplete(p as Profile | null);
+  if (!quick) return profileComplete(p as Profile | null);
+  const x = p as (Profile & { home_suburb_id?: number | null }) | null;
+  const { data: c } = await sb.from("profile_contact").select("phone").eq("id", u.user.id).maybeSingle();
+  return !!x?.first_name?.trim() && !!x?.last_name?.trim() && !!c?.phone && (quick === "customer" || !!x?.home_suburb_id);
 }
 
-export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean }) {
+export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker"; nameTitle?: string }) {
   const [step, setStep] = useState<"start" | "code" | "name">("start");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -55,7 +58,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     setErr(""); setNote(""); setBusy(true);
     try { await f(); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
   };
-  const finish = async () => { if (!askProfile || (await hasProfile())) onDone(); else setStep("name"); };
+  const finish = async () => { if (!askProfile || (await hasProfile(quick))) onDone(); else setStep("name"); };
 
   const apple = () => run(async () => {
     const raw = crypto.randomUUID();
@@ -94,7 +97,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
   const back = step === "start" ? onBack : step === "name" ? onBack : () => { setStep("start"); setErr(""); setNote(""); };
 
   return (
-    <Screen title={step === "code" ? "Enter the code" : step === "name" ? "Your profile" : title} onBack={back}
+    <Screen title={step === "code" ? "Enter the code" : step === "name" ? (nameTitle ?? "Your profile") : title} onBack={back}
       right={<button className="of-i" onClick={() => go("/support")} aria-label="Help">{Icon.help("#fff", 22)}</button>}>
       <div className="screen-body" style={{ padding: "20px 16px" }}>
         {step === "start" && <>
@@ -131,8 +134,8 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
         </>}
 
         {step === "name" && <>
-          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>So people know who they're dealing with.</p>
-          <ProfileForm button="Continue" onSaved={onDone} />
+          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{quick === "worker" ? "So customers know who's coming." : quick ? "Three things, then your job." : "So people know who they're dealing with."}</p>
+          {quick ? <QuickProfileForm worker={quick === "worker"} button={quick === "worker" ? "Done" : "Continue to your job"} onSaved={onDone} /> : <ProfileForm button="Continue" onSaved={onDone} />}
         </>}
 
       </div>

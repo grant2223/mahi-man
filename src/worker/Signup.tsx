@@ -32,7 +32,8 @@ export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { 
     : idStatus === "rejected" ? `Not approved: ${idNote ?? "try a different ID"}`
     : idStatus === "verified" && !pilot && !steps.id_and_bank ? "ID verified. Now add your bank for payouts"
     : "Passport or national ID, plus a selfie";
-  const info = STEP_INFO.map((s) => (s.key === "id_and_bank" ? { ...s, hint: idHint } : s));
+  // Three steps before the first job. Where you work comes from the phone's location and skills are suggested from the jobs they open; both stay in Settings.
+  const info = STEP_INFO.filter((s) => s.key === "photo" || s.key === "id_and_bank" || s.key === "abn").map((s) => (s.key === "id_and_bank" ? { ...s, hint: idHint } : s));
   const done = info.filter((s) => steps[s.key]).length;
   const waiting = (k: keyof Steps) => k === "id_and_bank" && idStatus === "pending";
   const next = info.find((s) => !steps[s.key] && !waiting(s.key))?.key;
@@ -47,12 +48,13 @@ export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { 
           </span>
           <span className="t15 light" style={{ color: "rgba(255,255,255,0.85)" }}>Worker</span>
         </div>
-        <h1 className="mid">Get ready<br />to earn</h1>
+        <h1 className="mid">Before your<br />first job</h1>
+        <p className="lede" style={{ marginBottom: 14 }}>So customers know who's coming and how to pay you.</p>
         <div className="row" style={{ alignItems: "baseline", gap: 8 }}>
-          <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: -1.5, color: "var(--lime)" }}>{done} of 5</span>
-          <span className="t15 light" style={{ color: "rgba(255,255,255,0.88)" }}>done. {5 - done} {5 - done === 1 ? "step" : "steps"} to your first job.</span>
+          <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: -1.5, color: "var(--lime)" }}>{done} of {info.length}</span>
+          <span className="t15 light" style={{ color: "rgba(255,255,255,0.88)" }}>done</span>
         </div>
-        <div className="progress" style={{ gridTemplateColumns: "repeat(5, minmax(0,1fr))" }}>
+        <div className="progress" style={{ gridTemplateColumns: `repeat(${info.length}, minmax(0,1fr))` }}>
           {info.map((s) => <span key={s.key} className={steps[s.key] ? "on" : ""} />)}
         </div>
       </section>

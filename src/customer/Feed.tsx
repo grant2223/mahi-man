@@ -7,6 +7,8 @@ import { CatIcon, Icon, Loading, Logo, SearchPicker } from "../ui/kit";
 import { SetSide, SideSwitch } from "../ui/SideSwitch";
 import { TabBar } from "../ui/TabBar";
 import { AreaPin, ComingSoon, isSoon, useArea, useHere } from "../lib/area";
+import { AuthScreen } from "../ui/Auth";
+import { OfferScreen, type Offer } from "../worker/Work";
 
 interface FeedJob {
   id: string; job_name: string; category_id: number | null; category: string | null; icon: string; suburb: string;
@@ -20,8 +22,11 @@ let lastCats: Category[] = [];
 // "Do work": the home screen. Every job open right now, filtered by category.
 // A worker still setting up sees the same jobs first, with their progress and one button to finish.
 export function Feed({ setup }: { setup?: { done: number; total: number; onFinish: () => void } } = {}) {
-  const { session, profile } = useSession();
-  const isWorker = !!profile?.is_worker;
+  const { session, profile, reload } = useSession();
+  // Signed out: Sign in and Join now sit at the top, and tapping a job asks them to sign in first.
+  const [auth, setAuth] = useState<null | "join" | "signin" | { job: string }>(null);
+  const [open, setOpen] = useState<Offer | null>(null);
+  const openJob = (id: string) => rpc<Offer | null>("job_preview", { p_job: id }).then((o) => o && setOpen(o)).catch(() => {});
   const [jobs, setJobsState] = useState<FeedJob[] | null>(lastJobs);
   const [cats, setCats] = useState<Category[]>(lastCats);
   const setJobs = (j: FeedJob[]) => { lastJobs = j; setJobsState(j); };
@@ -66,23 +71,16 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
       <section className="hero" style={{ paddingBottom: 24 }}>
         <div className="hero-top" style={{ position: "relative", zIndex: 1 }}>
           <button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button>
-          {!session && <AreaPin />}
+          {!session && <span className="hero-acts"><AreaPin /><button className="btn white small hero-signin" onClick={() => setAuth("signin")}>Sign in</button></span>}
         </div>
         {session ? <SetSide side="work" /> : <SideSwitch side="work" />}
-        <img className="mascot" src="/mascot.png" alt="" style={{ top: "auto", bottom: 0, height: 168, right: -32 }} />
-        <h1 className="mid" style={{ position: "relative", margin: "22px 0 10px" }}>Want more<br />mahi?</h1>
-        <p className="lede" style={{ position: "relative", maxWidth: 200 }}>Which job could you help with?</p>
-        {soon ? null : setup ? (
-          <div className="start-row stack" style={{ gap: 12, alignItems: "flex-start" }}>
-            <span className="stack" style={{ gap: 2, position: "relative" }}>
-              <span style={{ fontSize: 32, fontWeight: 600, letterSpacing: -1, color: "var(--lime)", whiteSpace: "nowrap" }}>{setup.done} of {setup.total} done</span>
-              <span className="t15 light" style={{ color: "rgba(255,255,255,0.88)" }}>Finish your profile to take jobs.</span>
-            </span>
-            <button className="btn white" style={{ position: "relative" }} onClick={setup.onFinish}>Finish now {Icon.arrow("var(--emerald)")}</button>
-          </div>
-        ) : !isWorker && (
-          <div className="start-row">
-            <button className="btn white" onClick={() => go("/work")}>Start earning {Icon.arrow("var(--emerald)")}</button>
+        <img className="mascot" src="/mascot.png" alt="" style={{ top: "auto", bottom: 0, height: 150, right: -40 }} />
+        {session ? (
+          <h1 className="mid" style={{ position: "relative", margin: "22px 0 6px" }}>Jobs<br />near you</h1>
+        ) : (
+          <div className="fd-join">
+            <h1 className="mid">Looking<br />for work?</h1>
+            <button className="btn gold" onClick={() => setAuth("join")}>Join now {Icon.arrow("var(--ink)")}</button>
           </div>
         )}
       </section>
@@ -105,7 +103,7 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
       <div className="feed-list" style={soon ? { display: "none" } : undefined}>
         {!jobs && <Loading label="Loading jobs" />}
         {shown.map((j) => (
-          <button key={j.id} className="job-row" onClick={() => (setup ? setup.onFinish() : go("/work"))}>
+          <button key={j.id} className="job-row" onClick={() => (session ? openJob(j.id) : setAuth({ job: j.id }))}>
             {j.cover_path && urls[j.cover_path]
               ? <span className="pic" style={{ backgroundImage: `url("${urls[j.cover_path]}")` }}>{j.has_video && <span className="vid">{Icon.play("#fff")} Video</span>}</span>
               : <span className="pic cat-pic"><CatIcon name={j.icon} size={34} />{j.has_video && <span className="vid">{Icon.play("#fff")} Video</span>}</span>}
@@ -129,6 +127,12 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
         )}
       </div>
       <TabBar on="work" />
+      {auth && <AuthScreen title={auth === "join" ? "Join Mahi Man" : "Sign in"} quick="worker" nameTitle="Your details"
+        reason={auth === "join" ? "Find work near you. It takes a minute." : typeof auth === "object" ? "Sign in to see this job." : "Sign in, or make your account with your email. It takes a minute."}
+        onBack={() => setAuth(null)}
+        onDone={async () => { const a = auth; setAuth(null); await rpc("become_worker").catch(() => {}); await reload(); if (typeof a === "object" && a) openJob(a.job); else go("/work", true); }} />}
+      {open && <OfferScreen o={open} pilot trade={null} onBack={() => setOpen(null)} onPass={() => setOpen(null)} onOffered={() => setOpen(null)} onGone={() => setOpen(null)} onOwing={() => setOpen(null)}
+        beforeFirst={setup ? () => { setOpen(null); setup.onFinish(); } : !profile?.is_worker ? () => go("/work") : undefined} />}
 
       {pick && (
         <SearchPicker title="Show jobs in" placeholder="Search categories" value={[cat]}

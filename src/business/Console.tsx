@@ -1,3 +1,4 @@
+import { tradePhoto } from "../lib/catPhotos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, mediaUrls, rpc, sb } from "../lib/supabase";
 import { useSession } from "../lib/session";
@@ -639,8 +640,6 @@ function LeadsYouGet() {
 }
 
 // A trade's photo, where we have one.
-const TRADE_PHOTOS: [RegExp, string][] = [[/electric/i, "electrical"], [/plumb|gas/i, "plumbing"], [/roof|gutter/i, "roofing"], [/carpent|build|deck/i, "carpentry"], [/concret|paving/i, "concreting"], [/landscap|garden|tree|fenc/i, "landscaping"]];
-function tradePhoto(name: string) { const m = TRADE_PHOTOS.find(([r]) => r.test(name)); return m ? `/tradies/${m[1]}.jpg` : null; }
 
 // Where you work on a real map: the base suburb and the distance as a circle. No map loads, nothing shows.
 function AreaMap({ suburb, km }: { suburb: number; km: number }) {

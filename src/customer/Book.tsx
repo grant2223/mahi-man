@@ -11,19 +11,17 @@ import { money, money2, photoForReading, priceAbout, priceWords, shrinkImage, UN
 import { draftMedia, type DraftItem } from "../lib/draftMedia";
 import { CatIcon, Icon, Logo, Screen, SearchPicker, StepHero, useToast } from "../ui/kit";
 import { AuthScreen } from "../ui/Auth";
-import { VerifyFlow } from "../ui/Verify";
 import { VoiceScreen, voiceSupported } from "../ui/Voice";
 import { JobCamera } from "../ui/JobCamera";
 import { PayScreen } from "./Pay";
 import { AddCardScreen, cardLabel } from "./Cards";
 import { lc } from "../worker/Skills";
-import { PlaceMap } from "../ui/PlaceMap";
 import { loadMapKit } from "../ui/LiveMap";
 import { SetSide, SideSwitch } from "../ui/SideSwitch";
 import { TabBar } from "../ui/TabBar";
 import { FeedOfferCard, useFeedOffer } from "../ui/LocalOffers";
 import { UpsellScreen, upsellStatus, wantsPlusUpsell, type UpsellStatus } from "../ui/Upsell";
-import { PhotoStep } from "../worker/Signup";
+import { tradePhoto } from "../lib/catPhotos";
 import { AreaPin, ComingSoon, isSoon, useArea, useChangeArea, useHere } from "../lib/area";
 
 /* Post a job: price, show the job, who can take it, where, when, check. */
@@ -90,10 +88,6 @@ export function Book() {
   const feeMode = pilot ? "invoice" : feeSetting;
   const [cardScreen, setCardScreen] = useState(false);
   const cardAdded = useRef(false);
-  const [photoScreen, setPhotoScreen] = useState(false);
-  const photoAdded = useRef(false);
-  const [verifyScreen, setVerifyScreen] = useState(false);
-  const verifySent = useRef(false);
   const [feePct, setFeePct] = useState(20);
   const [feeMin, setFeeMin] = useState(500);
   const [feeMax, setFeeMax] = useState(1000);
@@ -224,7 +218,7 @@ export function Book() {
     return { ...t, price_lo_cents: p?.lo ?? null, price_mid_cents: p?.mid ?? null, price_hi_cents: p?.hi ?? null, price_note: p?.note ?? null };
   }) : [];
   const pickedType = tradeTypes.find((t) => t.id === d.workType) ?? null;
-  const steps = isTrade ? (tradeTypes.length ? 6 : 5) : 6;
+  const steps = isTrade ? 8 : 4;
 
   // A new job starts on the one-tap start screen; a job posted again goes straight to Check and post.
   async function startNew(prefill?: Partial<Draft>, to = "/book/kind") {
@@ -257,7 +251,6 @@ export function Book() {
   }, [path, session?.user.id, media]);
   const mediaIn = useRef<HTMLInputElement>(null);
   const [pickUnit, setPickUnit] = useState(false);
-  const [pickWhen, setPickWhen] = useState(false);
   const [pickSuburb, setPickSuburb] = useState(false);
   // Pick a day and time, right here: the next 6 days, then a start time from 6am to 8pm, at least an hour away.
   const [pickDay, setPickDay] = useState(false);
@@ -300,8 +293,10 @@ export function Book() {
   const addrBox = useRef<HTMLInputElement>(null);
   // Current location: the phone's position, turned into the street address by Apple Maps (Uber's "Current location").
   const [locating, setLocating] = useState(false);
+  const [locOff, setLocOff] = useState(false);
   const useMyLocation = () => {
-    if (!navigator.geolocation) return setErr("Location isn't available on this phone. Type the address instead.");
+    setLocOff(false);
+    if (!navigator.geolocation) { setLocOff(true); return; }
     setLocating(true);
     navigator.geolocation.getCurrentPosition(async (p) => {
       const { latitude, longitude } = p.coords;
@@ -312,7 +307,7 @@ export function Book() {
         if (e || !r?.results?.length) { const sub = suburbFor(null, latitude, longitude); if (sub) setD({ ...d, suburbId: sub.id }); return; }
         applyPlace(r.results[0]);
       });
-    }, () => { setLocating(false); setErr("Couldn't get your location. Type the address instead."); }, { enableHighAccuracy: true, timeout: 10000 });
+    }, () => { setLocating(false); setLocOff(true); window.setTimeout(() => addrBox.current?.focus(), 100); }, { enableHighAccuracy: true, timeout: 10000 });
   };
   // Typing the address: Apple Maps suggestions under the box, the way Uber's "Enter destination" works.
   const [addrSug, setAddrSug] = useState<{ line1: string; line2: string; raw: unknown }[]>([]);
@@ -389,26 +384,18 @@ export function Book() {
   const upsellDone = useRef(false);
   const [upsell, setUpsell] = useState<UpsellStatus | null>(null);
   async function book() {
-    if (!isTrade && !d.payMethod) { setPickMethod(true); return; }
     setErr("");
     if (!jt) return go("/book/details");
     if (d.details.trim().length < 15) return go("/book/details");
     if (!photoCount && !video && !reusedVideo) { mediaIn.current?.click(); return; }
     if (!photoCount) { setErr("Add at least one photo. A video on its own isn't enough."); return; }
     if (!isTrade && (d.priceCents < LO || jobCents > HI)) { setErr(`Set a price from ${money(LO)} to ${money(HI)}.`); return; }
-    if (!d.size?.trim()) return go("/book/start");
-    if (!d.access) { retTo("/book/check"); return go("/book/when-where"); }
     if (!suburb || d.address.trim().length < 3) return go("/book/where");
     if (!d.asap && !/T\d/.test(d.startAt)) return go("/book/when");
     if (!session) { setAuth(true); return; }
-    // A face to go with the job: workers see it before they offer.
-    if (!profile?.photo_path && !photoAdded.current) { setPhotoScreen(true); return; }
+    // No selfie or ID before posting: both are asked on the Your job is posted screen, and the ID within the hours set in Admin.
     if (bookingFee > 0 && !profile?.card_last4 && !cardAdded.current) { setCardScreen(true); return; }
     // Customers can book a few jobs before verifying their ID (Admin, Settings); after that, verify first and the job posts straight after.
-    if (profile?.id_status !== "verified" && profile?.id_status !== "pending" && !verifySent.current) {
-      const g = await rpc<{ verify_now: boolean } | null>("booking_gate").catch(() => null);
-      if (g?.verify_now) { setVerifyScreen(true); return; }
-    }
     // Their 2nd job this month: what they've paid in booking fees, and Plus. Once a month; Not now posts the job.
     if (!upsellDone.current) {
       upsellDone.current = true;
@@ -432,7 +419,7 @@ export function Book() {
         p_included: (() => { const inc = (d.included ?? []).map((x) => x.trim()).filter(Boolean); return inc.length ? inc : [(d.title?.trim() || jt?.name || "The job as described").slice(0, 80)]; })(), p_excluded: (d.excluded ?? []).map((x) => x.trim()).filter(Boolean), p_skills: jobSkills.map((k) => k.id),
         p_title: d.title?.trim() || null, p_extra_categories: d.extraCats ?? [],
         p_budget_min_cents: null, p_budget_max_cents: null,
-        p_pay_method: isTrade ? null : d.payMethod ?? null,
+        p_pay_method: isTrade ? null : d.payMethod ?? "cash",
         p_priority: d.priority ?? "good", p_kind: d.kind ?? (isTrade ? "trade" : "help"), p_size: d.size?.trim() ?? null, p_access: d.access ?? null, p_women_only: !!d.womenOnly,
         p_skill_types: isTrade && d.workType ? [d.workType] : [],
       });
@@ -456,6 +443,18 @@ export function Book() {
     </div>
   );
 
+  // What posting can still ask for, on whichever screen has Post my job: a card, signing in, paying, Plus.
+  const postOverlays = (<>
+    {upsell && <UpsellScreen kind="plus" s={upsell} onSelect={() => { setUpsell(null); go("/plus"); }} onLater={() => { setUpsell(null); book(); }} />}
+    {cardScreen && <AddCardScreen onBack={() => setCardScreen(false)} onSaved={() => { cardAdded.current = true; setCardScreen(false); window.setTimeout(book, 300); }} />}
+    {auth && (
+      <AuthScreen title="Almost there" reason="Sign in and your job posts straight away. Your photos are saved."
+        onBack={() => setAuth(false)} onDone={() => { setAuth(false); window.setTimeout(book, 300); }} />
+    )}
+    {payJob && <PayScreen jobId={payJob} amountLabel={money2(total)} onBack={() => setPayJob(null)}
+      onPaid={async () => { sessionStorage.removeItem(DRAFT_KEY); await draftMedia.clear(); go(`/job/${payJob}`); }} />}
+  </>);
+
   // ---------- Screens ----------
   if (path === "/book/price" && isTrade) { go("/book/check", true); return null; }
   if (path === "/book/price") {
@@ -463,24 +462,27 @@ export function Book() {
   }
 
   if (path === "/book/kind") {
-    const pick = (k: "trade" | "help", extra: Partial<Draft> = {}) => { setD({ ...d, kind: k, ...(k !== d.kind ? { skills: [], categoryId: null, priority: undefined } : {}), ...extra }); go("/book/start"); };
-    return <KindStep skills={skillList} onPick={pick} of={steps} />;
+    const pick = (k: "trade" | "help", extra: Partial<Draft> = {}) => { setD({ ...d, kind: k, ...(k !== d.kind ? { skills: [], categoryId: null, priority: undefined, workType: null } : {}), ...extra }); go(k === "trade" ? "/book/when-where" : "/book/start"); };
+    return <KindStep onPick={(k) => pick(k)} of={steps} />;
   }
   if (path === "/book/start") {
-    return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList.filter((k) => !d.kind || (d.kind === "trade" ? k.trade : !k.trade))} suggest={(id) => types.find((t) => t.category_id === id)?.price_cents ?? null} of={steps} />;
+    const urls = [...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)];
+    return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList.filter((k) => !d.kind || (d.kind === "trade" ? k.trade : !k.trade))} suggest={(id) => types.find((t) => t.category_id === id)?.price_cents ?? null} of={steps}
+      trade={isTrade} photoUrls={urls} onPhotos={(l) => { void addPicked(l); }} />;
   }
 
   // Step 2: a photo, shown big. One tap adds one (camera or library, the phone asks). Adding the first moves on by itself.
+  if (path === "/book/photo" && !isTrade) { go("/book/w-price", true); return null; }
   if (path === "/book/photo") {
     const urls = [...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)];
-    const nextStep = tradeTypes.length ? "/book/type" : "/book/tier";
+    const nextStep = "/book/check";
     // Copy the files first: the input is cleared straight after, which empties its live FileList.
     const take = async (list: FileList | null) => { const files = Array.from(list ?? []); const had = photoCount; await addPicked(files); if (!had && files.length) go(nextStep); };
     return (
-      <WalkShell n={3} of={steps} title="Add a photo" onBack={() => history.back()} err={err}
-        onNext={() => { if (!photoCount) return setErr("Add a photo so workers can see the job."); setErr(""); go(nextStep); }}>
+      <WalkShell n={7} of={steps} title="Add photos or video" onBack={() => history.back()} err={err}
+        onNext={() => { if (!photoCount) return setErr("Add a photo so tradies can see the job."); setErr(""); go(nextStep); }}>
         <label className={urls.length ? "wk-hero" : "wk-hero empty"} style={urls[0] ? { backgroundImage: `url("${urls[0]}")` } : undefined}>
-          {!urls.length && <span>{Icon.camera("var(--emerald)")}<b>Add a photo</b></span>}
+          {!urls.length && <span>{Icon.camera("var(--emerald)")}<b>Add photos or video</b></span>}
           <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { take(e.target.files); e.target.value = ""; }} />
         </label>
         {urls.length > 0 && (
@@ -495,12 +497,18 @@ export function Book() {
   }
 
   // Tradie jobs: what kind of job it is under the trade. Each type carries its researched price guide; tradies who do that type are told.
+  // Tradie step 4: which trade. Every trade from Admin, searchable, each with its own photo and the jobs it covers.
+  if (path === "/book/trade") {
+    if (!isTrade) { go("/book/start", true); return null; }
+    return <TradeStep trades={skillList.filter((k) => k.trade)} cats={cats} workTypes={workTypes} of={steps} value={tradeSkill?.id ?? null}
+      onPick={(k) => { setD({ ...d, skills: [k.id], categoryId: k.category_id, extraCats: [], workType: null }); go("/book/type"); }} />;
+  }
   if (path === "/book/type") {
     if (lists < 2) return null;
-    if (!tradeTypes.length) { go("/book/tier", true); return null; }
-    const choose = (id: number | null) => { setD({ ...d, workType: id }); go("/book/tier"); };
+    if (!tradeTypes.length) { go("/book/start", true); return null; }
+    const choose = (id: number | null) => { setD({ ...d, workType: id }); go("/book/start"); };
     return (
-      <WalkShell n={4} of={steps} title={`What kind of ${tradeSkill!.name.toLowerCase()} job?`} onBack={() => history.back()}>
+      <WalkShell n={5} of={steps} title={`What kind of ${tradeSkill!.name.replace(/ work$/i, "").toLowerCase()} job?`} onBack={() => history.back()}>
         <div className="wt">
           {tradeTypes.map((t) => (
             <button key={t.id} className={d.workType === t.id ? "on" : ""} onClick={() => choose(t.id)}>
@@ -518,6 +526,7 @@ export function Book() {
   // Step 4: what matters most. Tradie jobs: Save money, Good value or Top quality, each with its price range and who quotes.
   // Who gets the job is decided by the numbers (trade_open_to): Save money goes to tradies whose quotes usually sit low,
   // Top quality only to Premium tradies with 4.8 stars from 10+ reviews, 10+ jobs a year and fast replies, and only Plus customers post it.
+  if (path === "/book/tier" && !isTrade) { go("/book/w-price", true); return null; }
   if (path === "/book/tier") {
     const r = isTrade ? (pickedType?.price_lo_cents && pickedType.price_mid_cents && pickedType.price_hi_cents ? [pickedType.price_lo_cents, pickedType.price_mid_cents, pickedType.price_hi_cents] : null) : jt?.range_lo_cents && jt.range_mid_cents && jt.range_hi_cents ? [jt.range_lo_cents, jt.range_mid_cents, jt.range_hi_cents] : null;
     const bands: [number, number][] | null = r ? [[r[0], r[1]], [r[1], Math.round((r[1] + r[2]) / 2)], [Math.round((r[1] + r[2]) / 2), r[2]]] : null;
@@ -529,13 +538,12 @@ export function Book() {
       if (v === "best" && bestLocked) { retTo("/book/tier"); go("/plus"); return; }
       const k = LEVELS.findIndex((x) => x.id === v);
       setD({ ...d, priority: v, ...(!isTrade && bands && d.priceCents < bands[k][0] ? { priceCents: bands[k][0], priceSet: true } : {}) });
-      after(isTrade ? "/book/when-where" : "/book/w-price");
+      after(isTrade ? "/book/trade" : "/book/w-price");
     };
     const jobName = d.title?.trim() || cat?.name || "Your job";
     const shot = (k: number) => levelShots[k] ?? null;
     if (isTrade) return (
-      <WalkShell n={tradeTypes.length ? 5 : 4} of={steps} title="What matters most?" onBack={() => history.back()}>
-        <div className="lv-job">{photos[0] ? <span className="ph" style={{ backgroundImage: `url("${photos[0].url}")` }} /> : <span className="ic"><CatIcon name={cat?.icon} size={26} color="var(--emerald)" /></span>}<b>{jobName}</b></div>
+      <WalkShell n={3} of={steps} title="What matters most?" onBack={() => history.back()}>
         <div className="lq-all">{Icon.shieldTick("var(--emerald)", 18)}Every tradie is licensed, insured and ID checked</div>
         <div className="lq">
           {TRADE_LEVELS.map((x, k) => {
@@ -591,7 +599,7 @@ export function Book() {
     const startAt = (u: string) => u === "hour" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 / 500) * 500
       : u === "day" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 * 7 / 500) * 500 : jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
     return (
-      <WalkShell n={5} of={steps} title="What will you pay?" onBack={() => history.back()} onNext={() => after("/book/when-where")}>
+      <WalkShell n={3} of={steps} title="What will you pay?" onBack={() => history.back()} onNext={() => after("/book/when-where")}>
         <p className="wk-sub">Most people pay {money(lo)} to {money(hi)} {per}.</p>
         <div className="wk-hist" aria-hidden="true">
           {Array.from({ length: 36 }, (_, k) => {
@@ -634,35 +642,47 @@ export function Book() {
   // Step 4: when and where, the Uber way: When is one quick select, starting on Now. Where is the address itself, typed straight in,
   // with Use my current location under it, and the pin on the map to confirm.
   if (path === "/book/when-where") {
-    const when = d.asap ? "Now" : new Date(d.startAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    const later = !d.asap;
+    const whenLabel = new Date(d.startAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    const next = () => {
+      if (d.address.trim().length < 3) return setErr("Add the street address, or use your current location.");
+      if (!suburb) return setErr("Select your suburb.");
+      if (later && !/T\d/.test(d.startAt)) return setErr("Pick a day and time, or select Now.");
+      setErr("");
+      if (isTrade) after("/book/tier"); else void book();
+    };
     return (
-      <WalkShell n={steps} of={steps} title="When and where?" onBack={() => history.back()} err={err}
-        onNext={() => { if (d.address.trim().length < 3) return setErr("Add the street address, or use your current location."); if (!suburb) return setErr("Select your suburb."); if (!d.access) return setErr("Select how workers get in and park."); setErr(""); after("/book/check"); }}>
-        <h2 className="wk-h">When</h2>
-        <button className="wk-ww" onClick={() => setPickWhen(true)}>{Icon.clock("var(--emerald)", 26)}<span><b>{when}</b></span>{Icon.down("var(--ink)")}</button>
-        <h2 className="wk-h">Where</h2>
-        <label className="wk-ww wk-in">{Icon.pin("var(--emerald)")}
-          <span><input ref={addrBox} value={d.address} placeholder="Street address" autoComplete="street-address" onChange={(e) => { setNeedNumber(false); typeAddress(e.target.value); }} />
-            {needNumber && <small className="em">{needNumber === "number" ? "Add your street number" : "Type your street address"}</small>}</span></label>
-        {/* The suburb, always selectable: filled in by a suggestion or current location, or picked here if Apple Maps can't help. */}
-        <button className="wk-ww wk-suburb" onClick={() => setPickSuburb(true)}><span><small>Suburb</small><b className={suburb ? "" : "ph"}>{suburb?.name ?? "Select your suburb"}</b></span>{Icon.down("var(--ink)")}</button>
+      <WalkShell n={isTrade ? 2 : 4} of={steps} title="When and where?" onBack={() => history.back()} err={err} busy={busy}
+        onNext={next} next={isTrade ? "Next" : "Post my job"}>
+        <h2 className="wk-h">When do you need it?</h2>
+        <div className="ww-when">
+          <button className={later ? "" : "on"} onClick={() => setD({ ...d, asap: true })}>{Icon.clock(later ? "var(--emerald)" : "#fff", 22)}<b>Now</b><span>As soon as possible</span></button>
+          <button className={later ? "on" : ""} onClick={() => setPickDay(true)}>{Icon.cal(later ? "#fff" : "var(--emerald)", 22)}<b>Later</b><span>{later && /T\d/.test(d.startAt) ? whenLabel : "Pick a day and time"}</span></button>
+        </div>
+        <h2 className="wk-h">Where is the job?</h2>
+        <button className="btn primary block ww-loc" onClick={useMyLocation} disabled={locating}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button>
+        {locOff && <p className="qp-off">Location is off for Mahi Man. Type the address below, or turn it on in your phone's Settings.</p>}
+        <span className="ww-or">or type the address</span>
+        <div className="ww-addr">
+          <label className="field"><span className="k">Street address</span><input ref={addrBox} value={d.address} placeholder="Like 14 Grove St" autoComplete="street-address" onChange={(e) => { setNeedNumber(false); typeAddress(e.target.value); }} />
+            {needNumber && <small className="em">{needNumber === "number" ? "Add your street number" : "Type your street address"}</small>}</label>
+          <button className="field sel" onClick={() => setPickSuburb(true)}><span className="k">Suburb</span><span className={suburb ? "v" : "v ph"}>{suburb?.name ?? "Select"}</span></button>
+        </div>
         {addrSug.length > 0 && (
           <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
         )}
-        <button className="wk-loc" onClick={useMyLocation} disabled={locating}>{Icon.pin("var(--emerald)")}{locating ? "Finding you…" : "Use my current location"}</button>
-        <div className="wk-where"><div className="wk-map"><PlaceMap lat={suburb?.lat ?? null} lng={suburb?.lng ?? null} /></div></div>
-        <h2 className="wk-h">Getting in and parking</h2>
-        <button className="wk-ww" onClick={() => setPickAccess(true)}>{Icon.home("var(--emerald)")}<span><b className={d.access ? "" : "ph"}>{d.access ?? "Select"}</b></span>{Icon.down("var(--ink)")}</button>
+        <h2 className="wk-h">Getting in and parking <small className="ww-opt">Optional</small></h2>
+        <button className="field sel" onClick={() => setPickAccess(true)}><span className="k">Tell your {isTrade ? "tradie" : "worker"}</span><span className={d.access ? "v" : "v ph"}>{d.access ?? "Select"}</span></button>
+        <p className="qp-why">{Icon.info("var(--emerald)")}<span>Workers see your suburb. The street address shows once you choose someone.</span></p>
         {pickAccess && <SearchPicker title="Getting in and parking" value={d.access ? [d.access] : []} options={ACCESS.map((a) => ({ id: a, label: a }))}
           onClose={() => setPickAccess(false)} onChange={(v) => { setPickAccess(false); setD({ ...d, access: String(v[0]) }); setErr(""); }} />}
         {pickSuburb && <SearchPicker title="Suburb" value={suburb ? [suburb.id] : []} options={suburbs.map((x) => ({ id: x.id, label: x.name }))}
           onClose={() => setPickSuburb(false)} onChange={(v) => { setPickSuburb(false); setD({ ...d, suburbId: Number(v[0]) }); setErr(""); }} />}
-        {pickWhen && <SearchPicker title="When" value={[d.asap ? "now" : "pick"]} options={[{ id: "now", label: "Now" }, { id: "pick", label: "Pick a day and time" }]}
-          onClose={() => setPickWhen(false)} onChange={(v) => { if (v[0] === "now") setD({ ...d, asap: true }); else { setPickWhen(false); setPickDay(true); } }} />}
         {pickDay && <SearchPicker title="Which day?" value={[]} options={walkDays} onClose={() => setPickDay(false)}
           onChange={(v) => { setPickDay(false); setDayPick(String(v[0])); window.setTimeout(() => setPickTime(true), 0); }} />}
         {pickTime && dayPick && <SearchPicker title="What time?" value={[]} options={walkTimes(dayPick)} onClose={() => setPickTime(false)}
-          onChange={(v) => { setPickTime(false); setD({ ...d, asap: false, startAt: `${dayPick}T${v[0]}` }); }} />}
+          onChange={(v) => { setPickTime(false); setD({ ...d, asap: false, startAt: `${dayPick}T${v[0]}` }); setErr(""); }} />}
+        {postOverlays}
       </WalkShell>
     );
   }
@@ -687,7 +707,8 @@ export function Book() {
     return (
       <div className="app wk">
         {(() => {
-          const jobName = d.title?.trim() || jobSkills.map((k) => k.name).join(", ") || cat?.name || "The job";
+          // A tradie job is named by its trade and the kind of job picked, never by the category the trade sits under.
+          const jobName = isTrade && tradeSkill ? [tradeSkill.name, pickedType?.name].filter(Boolean).join(", ") : d.title?.trim() || jobSkills.map((k) => k.name).join(", ") || cat?.name || "The job";
           const when = d.asap ? "Now" : new Date(d.startAt).toLocaleString("en-AU", { weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
           // The booking fee Mahi Man charges. Invoiced (bank transfer) in the pilot, by card after it.
           const connCents = invoiceFee ? invoiceFee.cents : bookingFee > 0 ? bookingFee : connFee(jobCents, feePct, feeMin, feeMax);
@@ -696,7 +717,7 @@ export function Book() {
             {/* Check and post: the job, then four plain rows. Lists, skills and the rest live in Edit. */}
             <div className="wk-head">
               <div className="wk-prog" style={{ gridTemplateColumns: `repeat(${steps}, 1fr)` }} aria-label={`Step ${steps} of ${steps}`}>{Array.from({ length: steps }, (_, k) => <i key={k} className="on" />)}</div>
-              <h1>Check and post</h1>
+              <h1>{isTrade ? "Confirm your job" : "Check and post"}</h1>
             </div>
             {/* The photos and video, straight under the job: a job needs at least one photo to post. */}
             <section className="ck-media">
@@ -774,7 +795,6 @@ export function Book() {
           </div>
           <span className="ck-terms">{discard ? "This job and its photos will be deleted." : <>By posting, you agree to the <a href="/terms" onClick={(e) => { e.preventDefault(); go("/terms"); }}>terms and conditions</a>.</>}</span>
         </div>
-        {upsell && <UpsellScreen kind="plus" s={upsell} onSelect={() => { setUpsell(null); go("/plus"); }} onLater={() => { setUpsell(null); book(); }} />}
         {pickWho === "people" && <SearchPicker title="Ask first" multi placeholder="Search by name" value={d.invited}
           options={past.map((p) => ({ id: p.worker_id, label: p.full_name, hint: p.jobs_for_me ? `Did ${p.jobs_for_me} job${p.jobs_for_me === 1 ? "" : "s"} for you` : "Saved from their code" }))}
           onClose={() => setPickWho(null)} onChange={(v) => { setD({ ...d, invited: v.map(String) }); if (v.length) window.setTimeout(() => setPickWho("after"), 0); }} />}
@@ -786,16 +806,7 @@ export function Book() {
           onClose={() => setPickRepeat(false)} onChange={(v) => setD({ ...d, repeatWeeks: Number(v[0]) as Draft["repeatWeeks"] })} />}
         {pickMethod && <SearchPicker title="How will you pay?" value={d.payMethod ? [d.payMethod] : []} options={PAY_METHODS.map((m) => ({ id: m.id, label: m.label, hint: m.hint }))}
           onChange={(v) => setD({ ...d, payMethod: String(v[0]) as Draft["payMethod"] })} onClose={() => setPickMethod(false)} />}
-        {verifyScreen && <VerifyFlow onClose={() => setVerifyScreen(false)} onSubmitted={() => { verifySent.current = true; setVerifyScreen(false); window.setTimeout(book, 300); }} />}
-        {photoScreen && <PhotoStep note="Workers see it before they say they're available, so they know who they're meeting." saveLabel="Save and post" photoOnly
-          onBack={() => setPhotoScreen(false)} onSaved={() => { photoAdded.current = true; setPhotoScreen(false); window.setTimeout(book, 300); }} />}
-        {cardScreen && <AddCardScreen onBack={() => setCardScreen(false)} onSaved={() => { cardAdded.current = true; setCardScreen(false); window.setTimeout(book, 300); }} />}
-        {auth && (
-          <AuthScreen title="Almost there" reason="Sign in and your job posts straight away. Your photos are saved."
-            onBack={() => setAuth(false)} onDone={() => { setAuth(false); window.setTimeout(book, 300); }} />
-        )}
-        {payJob && <PayScreen jobId={payJob} amountLabel={money2(total)} onBack={() => setPayJob(null)}
-          onPaid={async () => { sessionStorage.removeItem(DRAFT_KEY); await draftMedia.clear(); go(`/job/${payJob}`); }} />}
+        {postOverlays}
       </div>
     );
   }
@@ -908,6 +919,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   const { profile: me } = useSession();
   const onPlus = !!me?.plus_until && new Date(me.plus_until) > new Date();
   const [signIn, setSignIn] = useState(false);
+  const [signUp, setSignUp] = useState(false);
   const bp = useBookingPrices();
   const plusPrice = `${money(bp.month)} a month`;
   const [recent, setRecent] = useState<Recent[] | null>(null);
@@ -977,7 +989,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
       {soon && <ComingSoon side="help" />}
       {/* In an area that isn't open yet you can't post, but your own jobs (live, repeats, recent) still show. */}
       <div className="post-body">
-        {!soon && <button className="post-btn" onClick={() => (owed.length ? setPaying(owed[0]) : paused ? go(`/invoice/${paused.id}`) : onStart())}>
+        {!soon && <button className="post-btn" onClick={() => (!signedIn ? setSignUp(true) : owed.length ? setPaying(owed[0]) : paused ? go(`/invoice/${paused.id}`) : onStart())}>
           <span>Post a job</span>
           {Icon.arrow("var(--lime)")}
         </button>}
@@ -1067,6 +1079,8 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
         {feedOffer && <FeedOfferCard o={feedOffer} side="help" style={{ margin: "0 -16px", width: "calc(100% + 32px)", borderTop: "1px solid var(--line)" }} />}
       </div>
       {signIn && <AuthScreen title="Sign in" reason="Sign in, or make your account with your email. It takes a minute." onBack={() => setSignIn(false)} onDone={() => setSignIn(false)} />}
+      {signUp && <AuthScreen title="Post your first job" reason="Sign up or sign in first. It takes a minute, then you go straight to your job." quick="customer" nameTitle="About you"
+        onBack={() => setSignUp(false)} onDone={() => { setSignUp(false); onStart(); }} />}
       <TabBar on="help" />
       {openRepeat && <RepeatScreen r={openRepeat} pic={openRepeat.photo ? repPics[openRepeat.photo] : undefined} onClose={() => setOpenRepeat(null)} onSaved={() => { setOpenRepeat(null); loadRepeats(); }} />}
     </div>
@@ -1191,46 +1205,59 @@ function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", 
 
 // Step 1: what do you need? Type it, or pick a helping hand or a qualified tradie. One tap moves on, there's no Next.
 // Typing shows the kinds of work that match; picking one sets helping hand or tradie and carries the words into the next step.
-function KindStep({ skills, onPick, of }: { skills: { id: number; category_id: number; name: string; trade: boolean }[]; onPick: (k: "trade" | "help", extra?: Partial<Draft>) => void; of: number }) {
+function KindStep({ onPick, of }: { onPick: (k: "trade" | "help") => void; of: number }) {
+  return (
+    <WalkShell n={1} of={of} title="Who do you need?" onBack={() => history.back()}>
+      <div className="kq">
+        <button onClick={() => onPick("help")}>
+          <span className="kq-art"><img src="/mascot.png" alt="" className="kq-mascot" /></span>
+          <span className="kq-t"><b>A helping hand</b><span>Odd jobs and everyday help. You set the price</span></span>
+        </button>
+        <span className="kq-or">or</span>
+        <button onClick={() => onPick("trade")}>
+          <span className="kq-art"><img src="/tradies/crew.webp" alt="" className="kq-crew" /></span>
+          <span className="kq-t"><b>A qualified tradie</b><span>Plumbers, sparkies, builders and more. Tradies quote you</span></span>
+        </button>
+      </div>
+    </WalkShell>
+  );
+}
+
+// Tradie step 4: which trade. A search box, then every trade with its own photo and the jobs it covers.
+function TradeStep({ trades, cats, workTypes, of, value, onPick }: {
+  trades: { id: number; category_id: number; name: string }[]; cats: Category[]; workTypes: WorkType[]; of: number; value: number | null;
+  onPick: (k: { id: number; category_id: number; name: string }) => void;
+}) {
   const [q, setQ] = useState("");
   const t = q.trim().toLowerCase();
-  const hits = t.length < 2 ? [] : skills.filter((k) => k.name.toLowerCase().includes(t)).slice(0, 6);
-  const withText = (k: "trade" | "help", extra: Partial<Draft> = {}) => onPick(k, { details: q.trim(), ...extra });
+  const list = [...trades].sort((a, b) => a.name.localeCompare(b.name))
+    .filter((k) => !t || k.name.toLowerCase().includes(t) || workTypes.some((w) => w.skill_id === k.id && w.name.toLowerCase().includes(t)));
   return (
-    <WalkShell n={1} of={of} title="What do you need?" onBack={() => history.back()}>
+    <WalkShell n={4} of={of} title="Which trade?" onBack={() => history.back()}>
       <label className="kq-search">{Icon.search("var(--ink)")}
-        <input value={q} placeholder="Wash a wall, bake a cake, fix a leak" onChange={(e) => setQ(e.target.value)} aria-label="What do you need?" />
-      </label>
-      {t.length >= 2 ? (
-        <div className="kq-hits">
-          {hits.map((k) => (
-            <button key={k.id} onClick={() => withText(k.trade ? "trade" : "help", { skills: [k.id], categoryId: k.category_id })}>
-              <b>{k.name}</b><span>{k.trade ? "Qualified tradie" : "Helping hand"}</span>
+        <input value={q} placeholder="Search, like plumber or roof leak" onChange={(e) => setQ(e.target.value)} aria-label="Search trades" /></label>
+      <div className="tr-list">
+        {list.map((k) => {
+          const ph = tradePhoto(k.name, cats.find((c) => c.id === k.category_id)?.icon);
+          const jobs = workTypes.filter((w) => w.skill_id === k.id).slice(0, 3).map((w) => w.name).join(", ");
+          return (
+            <button key={k.id} className={value === k.id ? "on" : ""} onClick={() => onPick(k)}>
+              <span className="tr-ph" style={ph ? { backgroundImage: `url("${ph}")` } : undefined} />
+              <span className="tr-t"><b>{k.name}</b>{jobs && <small>{jobs}</small>}</span>
+              {Icon.chevron("var(--faint)")}
             </button>
-          ))}
-          <button onClick={() => withText("help")}><b>A helping hand</b><span>You set the price</span></button>
-          <button onClick={() => withText("trade")}><b>A qualified tradie</b><span>Tradies quote you</span></button>
-        </div>
-      ) : (
-        <div className="kq">
-          <button onClick={() => onPick("help")}>
-            <span className="kq-art"><img src="/mascot.png" alt="" className="kq-mascot" /></span>
-            <span className="kq-t"><b>A helping hand</b><span>Anything at all. You set the price</span></span>
-          </button>
-          <span className="kq-or">or</span>
-          <button onClick={() => onPick("trade")}>
-            <span className="kq-art"><img src="/tradies/crew.webp" alt="" className="kq-crew" /></span>
-            <span className="kq-t"><b>A qualified tradie</b><span>Licensed work. Tradies quote you</span></span>
-          </button>
-        </div>
-      )}
+          );
+        })}
+        {!list.length && <p className="t15 light muted">No trade matches "{q}". Try another word, or go Back and pick A helping hand.</p>}
+      </div>
     </WalkShell>
   );
 }
 
 // Step 1: what needs doing, typed or said. Claude writes up the job and suggests a price.
-function WalkWhat({ d, setD, cats, skillList, suggest, of }: {
+function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, onPhotos }: {
   of: number; d: Draft; setD: (d: Draft) => void; cats: Category[]; skillList: { id: number; category_id: number; name: string }[]; suggest: (catId: number) => number | null;
+  trade: boolean; photoUrls: string[]; onPhotos: (files: FileList | null) => void;
 }) {
   const { fill, filling } = useFill(d, setD, cats, skillList, suggest);
   const [text, setText] = useState(d.details);
@@ -1239,18 +1266,28 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of }: {
   const [err, setErr] = useState("");
   const go2 = async (t: string) => {
     if (t.trim().length < 4) return setErr("Say what you need done.");
-    if (size.trim().length < 2) return setErr("Add how big the job is.");
-    setErr(""); await fill(t.trim(), [], { size: size.trim() }); go("/book/photo");
+    if (!trade && !photoUrls.length) return setErr("Add a photo so workers can see the job.");
+    setErr(""); await fill(t.trim(), [], { size: size.trim() || undefined }); go(trade ? "/book/photo" : "/book/w-price");
   };
   return (
-    <WalkShell n={2} of={of} title="What do you need done?" onBack={() => history.back()} onNext={() => go2(text)} busy={filling} err={err}>
+    <WalkShell n={trade ? 6 : 2} of={of} title="What needs doing?" onBack={() => history.back()} onNext={() => go2(text)} busy={filling} err={err}>
       <label className="wk-say">
-        <textarea autoFocus value={text} rows={4} placeholder="Like: mow the back lawn and clear the rubbish" onChange={(e) => { setText(e.target.value); setErr(""); }} />
+        <textarea autoFocus value={text} rows={4} placeholder={trade ? "Like: kitchen sink drains slowly and the outside drain gurgles" : "Like: move a bar fridge from Edge Hill to Manunda"} onChange={(e) => { setText(e.target.value); setErr(""); }} />
         {voiceSupported() && <button type="button" className="wk-mic" onClick={() => setVoice(true)} aria-label="Say it">{Icon.mic("#fff")}</button>}
       </label>
-      <h2 className="wk-h">How big is it?</h2>
-      <label className="wk-ww wk-in">{Icon.layers("var(--emerald)")}
-        <span><input value={size} placeholder="Like 3 tonnes, or 2 rooms" onChange={(e) => { setSize(e.target.value); setErr(""); }} /></span></label>
+      {trade ? (<>
+        <h2 className="wk-h">Size or measurements</h2>
+        <label className="wk-ww wk-in">{Icon.layers("var(--emerald)")}
+          <span><input value={size} placeholder="Like 2 m of pipe, or a 3 x 4 m room" onChange={(e) => { setSize(e.target.value); setErr(""); }} /></span></label>
+      </>) : (<>
+        <h2 className="wk-h">Add a photo</h2>
+        <div className="wk-thumbs wk-ph1">
+          {photoUrls.map((u) => <span key={u} style={{ backgroundImage: `url("${u}")` }} />)}
+          {photoUrls.length < MAX_PHOTOS && <label className="add" aria-label="Add a photo">{Icon.camera("var(--emerald)")}
+            <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setErr(""); onPhotos(e.target.files); e.target.value = ""; }} /></label>}
+        </div>
+        <p className="qp-why">{Icon.info("var(--emerald)")}<span>Workers see your photo before they say they're available. It gets quicker replies.</span></p>
+      </>)}
       {voice && <VoiceScreen jobName="Job" onBack={() => setVoice(false)} raw onDone={(t) => { setVoice(false); setText(t); go2(t); }} />}
     </WalkShell>
   );
@@ -1338,6 +1375,9 @@ function useFill(d: Draft, setD: (d: Draft) => void, cats: Category[], skillList
     try { r = await api("fill_job", { text, images, categories: payload }); } catch { /* offline: the simple match below */ }
     if (!r.ai && !text.trim()) { setFilling(false); return false; }
     const out = r.ai ? r : { ...guessJob(text, cats, skillList), title: null, extra_category_ids: [] as number[] };
+    // A tradie job keeps the trade the customer picked: the words only fill in the details, never swap the trade.
+    const locked = d.kind === "trade" && (d.skills ?? []).length > 0;
+    if (locked) { out.category_id = d.categoryId; out.extra_category_ids = d.extraCats ?? []; out.skill_ids = d.skills; }
     const catId = out.category_id ?? d.categoryId;
     const sp = catId ? suggest(catId) : null;
     setD({

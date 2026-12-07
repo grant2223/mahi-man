@@ -24,3 +24,11 @@ export const CAT_GROUPS: [string, string[]][] = [
   ["Food and events", ["cooking", "events", "promo"]],
   ["Business and online", ["social", "design", "web", "camera", "writing", "admin", "accounting", "tech"]],
 ];
+
+// A trade's own photo: the tradie photos we hold, otherwise the photo of the kind of work it sits under.
+const TRADE_PHOTOS: [RegExp, string][] = [[/electric|solar|ev charger|smoke/i, "electrical"], [/plumb|gas/i, "plumbing"], [/roof|gutter/i, "roofing"], [/carpent|build|deck/i, "carpentry"], [/concret|paving/i, "concreting"], [/landscap|garden|tree|fenc/i, "landscaping"]];
+export function tradePhoto(name: string, icon?: string | null) {
+  const m = TRADE_PHOTOS.find(([r]) => r.test(name));
+  if (m) return `/tradies/${m[1]}.jpg`;
+  return icon && CAT_PHOTO[icon] ? UNS(CAT_PHOTO[icon], 300) : null;
+}

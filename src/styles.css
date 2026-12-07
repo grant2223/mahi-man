@@ -4006,3 +4006,51 @@ button.p5-panel { cursor: pointer; }
 .bz-map { height: 170px; border-radius: 6px; overflow: hidden; margin-bottom: 14px; background: #dfe9e4; }
 @media (max-width: 1100px) { .bz-hgrid { grid-template-columns: 1fr; } .bz-locked { grid-template-columns: 1fr; } .bz-locked .im { height: 180px; } }
 .bz-ticks2 .bz-check i { background: #dfe7e3; } .bz-ticks2 .bz-check.on i { background: var(--emerald); }
+
+/* Short sign-up: names side by side, mobile, why lines. */
+.qp-names { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.qp-names .field { min-width: 0; }
+.qp-gap { margin-top: 8px; }
+.qp-why { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 0; font-size: 14px; font-weight: 300; line-height: 1.45; color: var(--muted); }
+.qp-why svg { flex: none; margin-top: 1px; width: 18px; height: 18px; }
+.qp-off { margin: 10px 0 0; font-size: 15px; line-height: 1.4; color: #8a3a2b; }
+
+/* When and where: Now and Later side by side, then location first. */
+.ww-when { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ww-when button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 92px; padding: 14px 16px; border: 0; border-radius: var(--r-control); background: var(--ground); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.ww-when button b { font-size: 20px; font-weight: 600; margin-top: 4px; }
+.ww-when button span { font-size: 14px; font-weight: 300; color: var(--muted); }
+.ww-when button.on { background: linear-gradient(180deg, var(--emerald-hi), var(--emerald)); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 6px 14px rgba(11,107,79,0.25); }
+.ww-when button.on span { color: rgba(255,255,255,0.88); }
+.ww-loc { gap: 10px; }
+.ww-or { display: block; text-align: center; margin: 12px 0 8px; font-size: 14px; color: var(--muted); }
+.ww-addr { display: grid; grid-template-columns: 1.5fr 1fr; gap: 8px; }
+.ww-addr .field { min-width: 0; }
+.ww-addr .field input { border: 0; background: transparent; outline: none; padding: 0; font: inherit; font-size: 17px; font-weight: 500; color: var(--ink); min-width: 0; }
+.ww-opt { font-size: 14px; font-weight: 300; color: var(--muted); margin-left: 6px; }
+/* Which trade: photo, name and the jobs it covers. */
+.tr-list { display: flex; flex-direction: column; gap: 4px; }
+.tr-list button { display: grid; grid-template-columns: 96px 1fr 18px; align-items: center; gap: 14px; padding: 6px 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.tr-ph { width: 96px; height: 64px; border-radius: var(--r-control); background: var(--ground) center / cover; }
+.tr-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tr-t b { font-size: 17px; font-weight: 500; }
+.tr-t small { font-size: 14px; font-weight: 300; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wk-ph1 { margin-top: 0; }
+
+/* Your job is posted: While you wait. */
+.ps-wait { padding: 6px 20px 8px; background: var(--card); }
+.ps-wait h2 { margin: 14px 0 4px; font-size: 19px; font-weight: 600; }
+.ps-wr { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 14px; width: 100%; padding: 12px 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.ps-wr > span:nth-child(2) { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ps-wr b { font-size: 17px; font-weight: 600; }
+.ps-wr small { font-size: 14px; font-weight: 300; color: var(--muted); line-height: 1.35; }
+.ps-wr small.due { color: #9a6a00; font-weight: 500; }
+.ps-look.waiting { padding-top: 16px; padding-bottom: 6px; }
+.ps-look.waiting .sb-radar { width: 130px; height: 130px; margin-bottom: 10px; }
+.ps-look.waiting .sb-radar .pin { width: 46px; height: 46px; margin: -23px 0 0 -23px; }
+.ps-look.waiting .sb-s { font-size: 15px; }
+
+/* Do work, signed out: the headline with Join now beside it. */
+.fd-join { position: relative; display: flex; align-items: flex-end; gap: 14px; margin: 22px 0 4px; }
+.fd-join h1.mid { margin: 0; }
+.btn.gold { background: linear-gradient(180deg, #f8d33a, #f5c518); color: var(--ink); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 6px 14px rgba(0,0,0,0.18); height: 48px; padding: 0 16px; font-size: 17px; margin-bottom: 2px; }

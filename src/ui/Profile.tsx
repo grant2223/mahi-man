@@ -118,6 +118,79 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
   );
 }
 
+/* Sign-up, the short version: first and last name and mobile. Workers also give where they're based.
+   Date of birth and nationality come from the ID check; gender and how they heard about us are asked later and never block. */
+export function QuickProfileForm({ worker = false, button, onSaved }: { worker?: boolean; button: string; onSaved: () => void }) {
+  const { session, reload } = useSession();
+  const [first, setFirst] = useState("");
+  const [last, setLast] = useState("");
+  const [country, setCountry] = useState("AU");
+  const [number, setNumber] = useState("");
+  const [sub, setSub] = useState<Sub | null>(null);
+  const [pick, setPick] = useState<"dial" | "suburb" | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [locNote, setLocNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    if (!session) return;
+    sb.from("profiles").select("first_name,last_name").eq("id", session.user.id).maybeSingle().then(({ data }) => {
+      if (data?.first_name) setFirst(String(data.first_name));
+      if (data?.last_name) setLast(String(data.last_name));
+    });
+  }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const here = async () => {
+    setLocNote(""); setLocating(true);
+    const p = await currentPosition();
+    const s = p ? await near(p.lat, p.lng).catch(() => null) : null;
+    setLocating(false);
+    if (s) { setSub(s); setErr(""); } else setLocNote("Location is off for Mahi Man. Select your suburb instead, or turn it on in your phone's Settings.");
+  };
+  const save = async () => {
+    setErr("");
+    if (!first.trim()) return setErr("Add your first name");
+    if (!last.trim()) return setErr("Add your last name");
+    const dial = DIAL_CODES.find(([c]) => c === country)?.[2] ?? "";
+    const digits = number.replace(/\D/g, "").replace(/^0+/, "");
+    if (digits.length < 6 || dial.length + digits.length > 15) return setErr("Add your mobile number");
+    if (worker && !sub) return setErr("Add where you're based");
+    setBusy(true);
+    try {
+      await rpc("save_basics", { p_first: first.trim(), p_last: last.trim(), p_suburb: sub?.id ?? null });
+      await rpc("save_contact", { p_country: country, p_dial: dial, p_number: digits, p_whatsapp: false });
+      await reload();
+      onSaved();
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    setBusy(false);
+  };
+  const dc = DIAL_CODES.find(([c]) => c === country) ?? DIAL_CODES[0];
+  return (
+    <>
+      <div className="qp-names">
+        <label className="field"><span className="k">First name</span><input value={first} onChange={(e) => { setFirst(e.target.value); setErr(""); }} autoComplete="given-name" autoCapitalize="words" /></label>
+        <label className="field"><span className="k">Last name</span><input value={last} onChange={(e) => { setLast(e.target.value); setErr(""); }} autoComplete="family-name" autoCapitalize="words" /></label>
+      </div>
+      <div className="pf-mob qp-gap">
+        <button className="field sel" onClick={() => setPick("dial")}><span className="k">Country code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
+        <label className="field"><span className="k">Mobile</span><input inputMode="tel" autoComplete="tel-national" value={number} placeholder="Mobile number" onChange={(e) => { setNumber(e.target.value.replace(/[^\d ]/g, "").slice(0, 16)); setErr(""); }} /></label>
+      </div>
+      <p className="qp-why">{Icon.info("var(--emerald)")}<span>{worker ? "Customers see your first name. Your mobile is for the customer you're working for and the Mahi Man team." : "Your worker sees your first name. Your mobile is so your worker can reach you on the day."}</span></p>
+      {worker && <>
+        <h4 className="pf-h">Where you're based</h4>
+        <button className="btn primary block" disabled={locating} onClick={here}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button>
+        {locNote && <p className="qp-off">{locNote}</p>}
+        <button className="field sel qp-gap" onClick={() => setPick("suburb")}><span className="k">Suburb</span><span className={sub ? "v" : "v ph"}>{sub ? `${sub.name}, ${sub.state}` : "Select your suburb"}</span></button>
+        <p className="qp-why">{Icon.info("var(--emerald)")}<span>So we show you jobs near you. Change it any time in Settings.</span></p>
+      </>}
+      {err && <p className="err">{err}</p>}
+      <button className="btn primary block" style={{ marginTop: 18 }} disabled={busy} onClick={save}>{busy ? "Saving…" : button}</button>
+      {pick === "suburb" && <SuburbPicker value={sub?.id ?? null} onClose={() => setPick(null)} onPick={(s) => { setSub(s); setPick(null); setErr(""); }} />}
+      {pick === "dial" && <SearchPicker title="Country code" placeholder="Search countries" value={[country]}
+        options={DIAL_CODES.map(([c, n, d]) => ({ id: c, label: `${flag(c)}  ${n}`, right: `+${d}` }))} onClose={() => setPick(null)} onChange={(v) => setCountry(String(v[0]))} />}
+    </>
+  );
+}
+
 /* Your account, Contact, Edit: only the mobile and the email. */
 export function ContactEdit({ onBack, onDone }: { onBack: () => void; onDone: (msg: string) => void }) {
   const { session } = useSession();

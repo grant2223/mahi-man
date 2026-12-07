@@ -112,7 +112,7 @@ export function BusinessPage() {
           <div className="bz-calc-out">
             <div><span>Booking fees in a year</span><b>{money(fees)}</b></div>
             <div><span>Mahi Man for Business</span><b>{money(s.price)}</b></div>
-            <div className="bz-save"><span>{saved > 0 ? "You save" : "Worth it from about 2 jobs a month"}</span><b>{saved > 0 ? money(saved) : ""}</b></div>
+            <div className="bz-save"><span>{saved > 0 ? "You save" : breakEven(s.price, s.max)}</span><b>{saved > 0 ? money(saved) : ""}</b></div>
           </div>
         </div>
       </section>
@@ -135,4 +135,12 @@ export function BusinessPage() {
       <SiteFooter />
     </div>
   );
+}
+
+// Where the yearly price pays for itself: the price over the most a booking fee can be, in jobs a year, put in words.
+function breakEven(priceCents: number, feeMaxCents: number) {
+  const perYear = Math.round(priceCents / Math.max(1, feeMaxCents));
+  const perWeek = perYear / 52;
+  const roughly = perWeek < 0.75 ? `roughly ${Math.max(1, Math.round(perYear / 12))} a month` : perWeek < 1.5 ? "roughly one a week" : `roughly ${Math.round(perWeek)} a week`;
+  return `Pays for itself at about ${perYear} jobs a year, ${roughly}`;
 }

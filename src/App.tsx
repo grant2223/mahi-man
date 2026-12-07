@@ -1,4 +1,3 @@
-import { ProfileScreen, profileComplete } from "./ui/Profile";
 import { WorkerPage } from "./ui/WorkerPage";
 import { startOpens } from "./lib/opens";
 import { PartnerPage } from "./ui/PartnerPage";
@@ -29,7 +28,7 @@ import { lastSide } from "./ui/SideSwitch";
 import { GetAppPage, Landing } from "./ui/Landing";
 import { useEffect } from "react";
 import { sb } from "./lib/supabase";
-import { forgetThisPhone, startPush } from "./lib/push";
+import { startPush } from "./lib/push";
 
 void startPush();
 startOpens();
@@ -56,8 +55,6 @@ function Routes() {
   // The business console: leads, billing and the business profile on a desktop, for businesses that take tradie leads.
   if (location.hostname.startsWith("business.") || path.startsWith("/console")) return <Console />;
   // Signed in on the app with a profile from before these details were asked: finish it first, once.
-  if (Capacitor.isNativePlatform() && session && profile && !profileComplete(profile))
-    return <div className="app"><ProfileScreen mode="finish" onDone={() => {}} onBack={() => { void forgetThisPhone().finally(() => sb.auth.signOut()); }} /></div>;
   if (path.startsWith("/work")) return <Work />;
   // The scanned code: phones go to the store when the app is listed there, otherwise straight into Mahi Man.
   if (path === "/get") return <GetRedirect />;
