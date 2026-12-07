@@ -69,7 +69,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
   const onPlus = !!me?.plus_until && new Date(me.plus_until) > new Date();
   const look = useJobLook(jobId);
   const shareThis = async () => {
-    const r = await shareLink(`Paid job on Mahi Man: ${title}, ${price}. Workers keep 100%.`, `${SITE}/work`);
+    const r = await shareLink(`Paid job on Mahi Man: ${title}, ${price}.`, `${SITE}/work`);
     if (r === "copied") toast("Link copied. Paste it in a message.");
   };
   useEffect(() => {
@@ -243,7 +243,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
   // Nobody free after 10 minutes: the same look as the posted screen, ways to get it taken faster, and Share, Cancel, Home. No clock.
   if (!shown.length && stuck) {
     const shareJob = async () => {
-      const r = await shareLink(`Paid job on Mahi Man: ${title}, ${price}. Workers keep 100%.`, `${SITE}/work`);
+      const r = await shareLink(`Paid job on Mahi Man: ${title}, ${price}.`, `${SITE}/work`);
       if (r === "copied") toast("Link copied. Paste it in a message.");
     };
     return (

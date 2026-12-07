@@ -24,7 +24,7 @@ import { Offline } from "./Offline";
 import { Feed } from "../customer/Feed";
 import { FeedOfferCard, useFeedOffer } from "../ui/LocalOffers";
 import { TopApply } from "./TopTradie";
-import { feesBlocked, joined, PayFees, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, useTrade } from "./Trade";
+import { feesBlocked, joined, PayFees, premium, winFee, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, useTrade } from "./Trade";
 import { UpsellScreen, upsellStatus, wantsPremiumUpsell, type UpsellStatus } from "../ui/Upsell";
 
 
@@ -328,7 +328,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       </>)}
       <History />
       <TabBar on="work" />
-      {open && <OfferScreen o={open} pilot={pilot} onBack={() => setOpen(null)} onOwing={() => { setOpen(null); reloadTrade(); setTradeScreen("fees"); }}
+      {open && <OfferScreen o={open} pilot={pilot} trade={trade} onBack={() => setOpen(null)} onOwing={() => { setOpen(null); reloadTrade(); setTradeScreen("fees"); }}
         onPass={async () => { await rpc("pass_job", { p_job: open.id }); setOpen(null); poll(); }}
         onOffered={() => { const id = open.id; setOpen(null); setWaiting(id); poll(); }} onGone={() => { setOpen(null); poll(); }} />}
       {ask && <AlertsAsk role="work" onDone={() => setAsk(false)} />}
@@ -364,7 +364,7 @@ function customerLine(o: Offer, since: string) {
   return bits.join(", ");
 }
 
-function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwing }: { o: Offer; pilot: boolean; onBack: () => void; onPass: () => void; onOffered: () => void; onGone: () => void; onOwing: () => void }) {
+function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone, onOwing }: { o: Offer; pilot: boolean; trade: ReturnType<typeof useTrade>["trade"]; onBack: () => void; onPass: () => void; onOffered: () => void; onGone: () => void; onOwing: () => void }) {
   const toast = useToast();
   const [items, setItems] = useState<{ kind: string; url: string }[]>([]);
   const [idx, setIdx] = useState(0);
@@ -437,9 +437,11 @@ function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwing }: {
           <div className="of-title"><h1>{o.job_name}</h1>{(() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <span className="em">{p}{w && <small className="pu">{w}</small>}</span>; })()}</div>
           {o.price_unit && o.price_unit !== "fixed" && <span className="t15 w5" style={{ display: "block", marginTop: 6 }}>{priceAbout({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents, unit_qty: o.unit_qty })}</span>}
           <span className="t15 light muted" style={{ display: "block", marginTop: 6 }}>
-            {o.pay_method === "cash" ? "Paid to you in cash when it's done. You keep all of it."
-              : o.pay_method === "bank" ? "Paid to you by bank transfer when it's done. You keep all of it."
-              : pilot ? "Customer pays you directly when it's done. You keep all of it." : "Paid to your bank once the customer confirms. You keep all of it."}</span>
+            {o.pay_method === "cash" ? "Paid to you in cash when it's done."
+              : o.pay_method === "bank" ? "Paid to you by bank transfer when it's done."
+              : pilot ? "Customer pays you directly when it's done." : "Paid to your bank once the customer confirms."}
+            {/* The Mahi Man fee, the same rule as the invoice: a share of the job price, capped. Premium keeps it all. */}
+            {premium(trade) ? " Premium: you keep all of it." : trade?.prices ? ` Mahi Man's fee is ${money(winFee(o.earn_cents, trade.prices))} if you're selected.` : ""}</span>
         </div>
         <div className="stat3">
           <span><b>{o.distance_km} km</b><span>{o.suburb}</span></span>
