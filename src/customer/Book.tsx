@@ -462,7 +462,7 @@ export function Book() {
   }
 
   if (path === "/book/kind") {
-    const pick = (k: "trade" | "help", extra: Partial<Draft> = {}) => { setD({ ...d, kind: k, ...(k !== d.kind ? { skills: [], categoryId: null, priority: undefined, workType: null } : {}), ...extra }); go(k === "trade" ? "/book/when-where" : "/book/start"); };
+    const pick = (k: "trade" | "help", extra: Partial<Draft> = {}) => { setD({ ...d, kind: k, ...(k !== d.kind ? { skills: [], categoryId: null, priority: undefined, workType: null } : {}), ...extra }); go("/book/when-where"); };
     return <KindStep onPick={(k) => pick(k)} of={steps} />;
   }
   if (path === "/book/start") {
@@ -599,7 +599,7 @@ export function Book() {
     const startAt = (u: string) => u === "hour" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 / 500) * 500
       : u === "day" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 * 7 / 500) * 500 : jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
     return (
-      <WalkShell n={3} of={steps} title="What will you pay?" onBack={() => history.back()} onNext={() => after("/book/when-where")}>
+      <WalkShell n={4} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} onNext={() => { setErr(""); void book(); }} next="Post my job">
         <p className="wk-sub">Most people pay {money(lo)} to {money(hi)} {per}.</p>
         <div className="wk-hist" aria-hidden="true">
           {Array.from({ length: 36 }, (_, k) => {
@@ -635,6 +635,7 @@ export function Book() {
             reviewed can reply, and the price moves up to the typical price if it's under it. */}
         {pickUnit && <SearchPicker title="Price is" value={[unit]} options={UNITS.map((u) => ({ id: u.id, label: u.label }))}
           onClose={() => setPickUnit(false)} onChange={(v) => { const u = String(v[0]) as NonNullable<Draft["priceUnit"]>; setD({ ...d, priceUnit: u, unitQty: u === "hour" ? 2 : 1, priceCents: startAt(u), priceSet: true }); }} />}
+        {postOverlays}
       </WalkShell>
     );
   }
@@ -649,11 +650,10 @@ export function Book() {
       if (!suburb) return setErr("Select your suburb.");
       if (later && !/T\d/.test(d.startAt)) return setErr("Pick a day and time, or select Now.");
       setErr("");
-      if (isTrade) after("/book/tier"); else void book();
+      after(isTrade ? "/book/tier" : "/book/start");
     };
     return (
-      <WalkShell n={isTrade ? 2 : 4} of={steps} title="When and where?" onBack={() => history.back()} err={err} busy={busy}
-        onNext={next} next={isTrade ? "Next" : "Post my job"}>
+      <WalkShell n={2} of={steps} title="When and where?" onBack={() => history.back()} err={err} onNext={next}>
         <h2 className="wk-h">When do you need it?</h2>
         <div className="ww-when">
           <button className={later ? "" : "on"} onClick={() => setD({ ...d, asap: true })}>{Icon.clock(later ? "var(--emerald)" : "#fff", 22)}<b>Now</b><span>As soon as possible</span></button>
@@ -682,7 +682,6 @@ export function Book() {
           onChange={(v) => { setPickDay(false); setDayPick(String(v[0])); window.setTimeout(() => setPickTime(true), 0); }} />}
         {pickTime && dayPick && <SearchPicker title="What time?" value={[]} options={walkTimes(dayPick)} onClose={() => setPickTime(false)}
           onChange={(v) => { setPickTime(false); setD({ ...d, asap: false, startAt: `${dayPick}T${v[0]}` }); setErr(""); }} />}
-        {postOverlays}
       </WalkShell>
     );
   }
@@ -1270,15 +1269,15 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, onP
     setErr(""); await fill(t.trim(), [], { size: size.trim() || undefined }); go(trade ? "/book/photo" : "/book/w-price");
   };
   return (
-    <WalkShell n={trade ? 6 : 2} of={of} title="What needs doing?" onBack={() => history.back()} onNext={() => go2(text)} busy={filling} err={err}>
+    <WalkShell n={trade ? 6 : 3} of={of} title="What needs doing?" onBack={() => history.back()} onNext={() => go2(text)} busy={filling} err={err}>
       <label className="wk-say">
         <textarea autoFocus value={text} rows={4} placeholder={trade ? "Like: kitchen sink drains slowly and the outside drain gurgles" : "Like: move a bar fridge from Edge Hill to Manunda"} onChange={(e) => { setText(e.target.value); setErr(""); }} />
         {voiceSupported() && <button type="button" className="wk-mic" onClick={() => setVoice(true)} aria-label="Say it">{Icon.mic("#fff")}</button>}
       </label>
       {trade ? (<>
         <h2 className="wk-h">Size or measurements</h2>
-        <label className="wk-ww wk-in">{Icon.layers("var(--emerald)")}
-          <span><input value={size} placeholder="Like 2 m of pipe, or a 3 x 4 m room" onChange={(e) => { setSize(e.target.value); setErr(""); }} /></span></label>
+        <label className="wk-say wk-size">
+          <textarea value={size} rows={4} placeholder="Like: about 4 m of pipe from the sink to the outside drain, one storey, easy access under the house" onChange={(e) => { setSize(e.target.value); setErr(""); }} /></label>
       </>) : (<>
         <h2 className="wk-h">Add a photo</h2>
         <div className="wk-thumbs wk-ph1">
