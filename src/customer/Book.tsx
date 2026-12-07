@@ -96,7 +96,7 @@ export function Book() {
   const verifySent = useRef(false);
   const [feePct, setFeePct] = useState(20);
   const [feeMin, setFeeMin] = useState(500);
-  const [feeMax, setFeeMax] = useState(2000);
+  const [feeMax, setFeeMax] = useState(1000);
   const [d, setD] = useState<Draft>(() => { try { return { ...blank, ...JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "{}") }; } catch { return blank; } });
   const [media, setMedia] = useState<(DraftItem & { url: string })[]>([]);
   const [reuseUrls, setReuseUrls] = useState<Record<string, string>>({});

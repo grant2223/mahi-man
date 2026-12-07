@@ -34,7 +34,7 @@ const WHO: [string, string, string][] = [
 ];
 
 export function BusinessPage() {
-  const [s, setS] = useState({ price: 49900, pct: 20, min: 500, max: 2000, seats: 5 });
+  const [s, setS] = useState({ price: 49900, pct: 10, min: 200, max: 1000, seats: 5 });
   const [jobs, setJobs] = useState(4);
   useEffect(() => {
     sb.from("settings").select("key,value").in("key", ["business_year_cents", "business_seats", "booking_fee_percent", "booking_fee_min_cents", "booking_fee_max_cents"]).then(({ data }) => {

@@ -48,12 +48,12 @@ What's ready, and what's left. Ticked items are done.
 Card payments for real-world services (jobs done in person) are allowed outside Apple's and Google's in-app purchase systems, so Stripe is fine on both stores.
 Mahi Man gift cards are the same: they only pay for real-world jobs (the worker and the booking fee), so they're sold outside in-app purchase too. If a reviewer asks, say that.
 
-## Pricing (from 24 Nov 2026, all set in Admin → Settings)
+## Pricing (launch, from 8 Dec 2026, all set in Admin → Settings)
 
-- Customers: booking fee 20% of the job price, $5 minimum, $20 maximum, when they select someone (invoiced in the pilot). Plus $27 a month or $270 a year, no booking fees. 60 and over pay none.
-- Workers and businesses: Mahi Man takes 20% of the agreed price, never more than $200 a job, invoiced when selected, 7 days to pay. Owing $50 or more stops new jobs and quotes. Premium $97 a month or $970 a year, 0%.
+- Customers: booking fee 10% of the job price, $2 minimum, never more than $10, when they select someone (invoiced while pilot mode is on). Plus $27 a month or $270 a year, no booking fees. 60 and over pay none.
+- Tradies and businesses on trade jobs: Mahi Man takes 10% of the selected quote, never more than $100 a job, invoiced when selected, 7 days to pay. Owing $50 or more stops new jobs and quotes. Premium $97 a month or $970 a year, 0%. Helping-hands workers keep 100%.
 - Every job alerts everyone available nearby at once.
-- Store wording: "Post it, and everyone available nearby gets alerted now. $5 to $20 to book. Use it a lot? Plus is $27 a month with no booking fees." and "Jobs near you, straight to your phone. Mahi Man takes 20%, never more than $200 a job. Or go Premium for $97 a month and keep 100%."
+- The App Store link (app_store_url) is set, so the website, /get and emails send iPhones to the App Store instead of TestFlight.
 
 ## 4. Submit
 

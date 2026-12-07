@@ -137,7 +137,7 @@ export function HowYouPay() {
 }
 // The live booking fee and Plus prices, from the settings Admin edits.
 export function useBookingPrices() {
-  const [r, setR] = useState({ pct: 20, min: 500, max: 2000, month: 2700, year: 27000 });
+  const [r, setR] = useState({ pct: 10, min: 200, max: 1000, month: 2700, year: 27000 });
   useEffect(() => {
     sb.from("settings").select("key,value").in("key", ["booking_fee_percent", "booking_fee_min_cents", "booking_fee_max_cents", "plus_cents", "plus_year_cents"]).then(({ data }) => {
       const m = Object.fromEntries((data ?? []).map((x) => [x.key, Number(x.value)]));
@@ -170,7 +170,7 @@ export function PaymentsPage() {
   const plus = isPlus(p);
   const line = p.senior ? "Plus, no booking fees, as you're 60 or over"
     : plus ? `Plus, no booking fees${p.plus_renew ? `, renews ${dayShort(p.plus_until!)}` : `, ends ${dayShort(p.plus_until!)}`}`
-    : p.balance > 0 ? "Booking fees come off your credit first" : `Pay as you go, ${money(p.rates.payg_min)} to ${money(p.rates.payg_max ?? 2000)} a booking`;
+    : p.balance > 0 ? "Booking fees come off your credit first" : `Pay as you go, ${money(p.rates.payg_min)} to ${money(p.rates.payg_max ?? 1000)} a booking`;
   // Fortnightly needs to know which week: the next two of that weekday.
   const anchorOpts = [7, 14].map((n) => { const t = brisDate(); const d = new Date(t.getTime() + 86400_000 * (((payday - t.getUTCDay() + 7) % 7) || 7)); return new Date(d.getTime() + (n - 7) * 86400_000); });
   const dirty = plan !== p.plan || (plan !== "now" && payday !== p.payday) || (plan === "fortnightly" && anchor !== p.anchor);
@@ -513,7 +513,7 @@ export function PlusPage() {
 
       <div className="pq-perks">
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Top quality tradies</b><small>Ask for our best-rated tradies on any job</small></span></div>
-        <div><i className="pq-plus" aria-hidden="true">+</i>{p.senior ? <span><b>No booking fees</b><small>As you're 60 or over</small></span> : <span><b>No booking fees</b><small>Instead of {money(p.rates.payg_min)} to {money(p.rates.payg_max ?? 2000)} every job</small></span>}</div>
+        <div><i className="pq-plus" aria-hidden="true">+</i>{p.senior ? <span><b>No booking fees</b><small>As you're 60 or over</small></span> : <span><b>No booking fees</b><small>Instead of {money(p.rates.payg_min)} to {money(p.rates.payg_max ?? 1000)} every job</small></span>}</div>
       </div>
 
       <div className="pq-foot">

@@ -87,7 +87,7 @@ export function render(kind: string, d: Record<string, any>, ctx: Ctx): { subjec
   }
 
   if (kind === "launch_welcome") {
-    const ios = d.link || ctx.testflight || ctx.appStore || `${site}/get`;
+    const ios = ctx.appStore || d.link || ctx.testflight || `${site}/get`;
     const body = p("Mahi Man is open in Cairns and you're one of the first in. Post a job and local people say they're keen within minutes, or pick up work near you.")
       + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 6px"><tr>
 <td class="stack" valign="top" width="50%" style="padding-right:6px">${btn(ios, "Get it on iPhone")}</td>
