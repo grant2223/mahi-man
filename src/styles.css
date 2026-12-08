@@ -4055,3 +4055,44 @@ button.p5-panel { cursor: pointer; }
 .fd-join h1.mid { margin: 0; }
 .btn.gold { background: linear-gradient(180deg, #f8d33a, #f5c518); color: var(--ink); box-shadow: inset 0 1px 0 rgba(255,255,255,0.4), 0 6px 14px rgba(0,0,0,0.18); height: 48px; padding: 0 16px; font-size: 17px; margin-bottom: 2px; }
 .wk-size textarea { min-height: 130px; padding: 14px 16px; font-size: 17px; }
+
+/* Who do you need: the art stands on the page, no box, the words under it. */
+.kq2 { display: flex; flex-direction: column; gap: 22px; margin-top: 2px; }
+.kq2 button { display: grid; grid-template-columns: 1fr 22px; grid-template-rows: auto auto; align-items: center; column-gap: 12px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.kq2 button img { grid-column: 1 / -1; width: 100%; height: 150px; object-fit: contain; object-position: center bottom; }
+.kq2-crew { object-fit: contain !important; }
+.kq2-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; padding-top: 10px; }
+.kq2-t b { font-size: 23px; font-weight: 600; letter-spacing: -0.4px; line-height: 1.1; }
+.kq2-t span { font-size: 15px; font-weight: 300; color: var(--muted); line-height: 1.35; }
+.kq2-t em { font-style: normal; font-size: 15px; font-weight: 500; color: var(--emerald); }
+.kq2 button > svg { align-self: end; margin-bottom: 4px; }
+/* What needs doing: one big photo area, then the photos in a row. */
+.jp-big { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; height: 170px; border-radius: var(--r-control); background: var(--ground); color: var(--emerald); cursor: pointer; }
+.jp-big svg { width: 40px; height: 40px; }
+.jp-big b { font-size: 18px; font-weight: 600; }
+.jp-big small { font-size: 14px; font-weight: 300; color: var(--muted); }
+.jp-row { display: grid; grid-template-columns: 2fr 1fr; grid-auto-rows: 84px; gap: 8px; }
+.jp-row span, .jp-row .add { border-radius: var(--r-control); background: var(--ground) center / cover; }
+.jp-row span:first-child { grid-row: span 2; }
+.jp-row .add { display: flex; align-items: center; justify-content: center; cursor: pointer; }
+/* What will you pay: the job, so they see it once before posting. */
+.pr-job { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; margin: 0 0 14px; }
+.pr-job .ph { width: 64px; height: 48px; border-radius: var(--r-control); background: var(--ground) center / cover; }
+.pr-job b { display: block; font-size: 17px; font-weight: 600; }
+.pr-job small { font-size: 14px; font-weight: 300; color: var(--muted); }
+
+/* Short sign-up: same white step look as posting. */
+.wk-auth { background: var(--card); }
+.wk-auth .wk-head { padding-top: calc(var(--safe-top) + 10px); }
+.wk-auth-top { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; gap: 12px; }
+.wk-auth-back { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border: 0; border-radius: var(--r-control); background: var(--ground); cursor: pointer; }
+/* The code: six boxes, one input under them. */
+.code6 { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 4px 0 14px; }
+.code6 span { height: 64px; border-radius: var(--r-control); background: var(--ground); display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 600; color: var(--ink); }
+.code6 span.cur { box-shadow: inset 0 0 0 2px var(--emerald); }
+.code6.bad span { box-shadow: inset 0 0 0 2px var(--danger); }
+.code6 input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; font-size: 16px; border: 0; }
+.tr-top { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }
+.tr-top button { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.tr-top-ph { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: var(--r-control); background: var(--ground) center / cover; }
+.tr-top b { font-size: 16px; font-weight: 500; }

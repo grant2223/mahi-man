@@ -69,14 +69,6 @@ export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { 
         ))}
       </div>
 
-      <section className="row" style={{ margin: "22px 20px 0", alignItems: "flex-start", gap: 14 }}>
-        {Icon.shield("var(--ink)")}
-        <span className="stack" style={{ flex: 1, gap: 4 }}>
-          <span className="t17 w5">Licences and certificates <span className="light muted">optional</span></span>
-          <span className="small light muted" style={{ lineHeight: 1.45 }}>Insurance, RSA, Blue Card, trade licences. Unlocks jobs that need them.</span>
-        </span>
-        <button className="btn stone small" onClick={() => setOpen("creds")}>Add</button>
-      </section>
 
       {open === "photo" && <PhotoStep onBack={() => setOpen(null)} onSaved={() => { setOpen(null); onChanged(); }} />}
       {open === "id_and_bank" && (idStatus === "verified"

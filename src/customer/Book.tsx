@@ -105,7 +105,6 @@ export function Book() {
   const [pickMethod, setPickMethod] = useState(false);
   const [pickWho, setPickWho] = useState<null | "people" | "after">(null);
   const [pickRepeat, setPickRepeat] = useState(false);
-  const [pickAccess, setPickAccess] = useState(false);
   // A photo of real finished work for each level, from the best-rated worker at that level in this kind of work.
   const [levelShots, setLevelShots] = useState<(string | null)[]>([]);
   // How many tradies can take each level for this work (level_counts).
@@ -600,6 +599,10 @@ export function Book() {
       : u === "day" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 * 7 / 500) * 500 : jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
     return (
       <WalkShell n={4} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} onNext={() => { setErr(""); void book(); }} next="Post my job">
+        <div className="pr-job">
+          {photos[0] ? <span className="ph" style={{ backgroundImage: `url("${photos[0].url}")` }} /> : <span className="ph" />}
+          <span><b>{d.title?.trim() || cat?.name || "Your job"}</b><small>{[suburb?.name, d.asap ? "Now" : new Date(d.startAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })].filter(Boolean).join(", ")}</small></span>
+        </div>
         <p className="wk-sub">Most people pay {money(lo)} to {money(hi)} {per}.</p>
         <div className="wk-hist" aria-hidden="true">
           {Array.from({ length: 36 }, (_, k) => {
@@ -671,11 +674,7 @@ export function Book() {
         {addrSug.length > 0 && (
           <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
         )}
-        <h2 className="wk-h">Getting in and parking <small className="ww-opt">Optional</small></h2>
-        <button className="field sel" onClick={() => setPickAccess(true)}><span className="k">Tell your {isTrade ? "tradie" : "worker"}</span><span className={d.access ? "v" : "v ph"}>{d.access ?? "Select"}</span></button>
         <p className="qp-why">{Icon.info("var(--emerald)")}<span>Workers see your suburb. The street address shows once you choose someone.</span></p>
-        {pickAccess && <SearchPicker title="Getting in and parking" value={d.access ? [d.access] : []} options={ACCESS.map((a) => ({ id: a, label: a }))}
-          onClose={() => setPickAccess(false)} onChange={(v) => { setPickAccess(false); setD({ ...d, access: String(v[0]) }); setErr(""); }} />}
         {pickSuburb && <SearchPicker title="Suburb" value={suburb ? [suburb.id] : []} options={suburbs.map((x) => ({ id: x.id, label: x.name }))}
           onClose={() => setPickSuburb(false)} onChange={(v) => { setPickSuburb(false); setD({ ...d, suburbId: Number(v[0]) }); setErr(""); }} />}
         {pickDay && <SearchPicker title="Which day?" value={[]} options={walkDays} onClose={() => setPickDay(false)}
@@ -814,8 +813,6 @@ export function Book() {
 }
 
 
-// How workers get in and park: shown on the alert, so they know before they reply.
-const ACCESS = ["Easy, park out front", "Driveway parking", "Street parking nearby", "Paid parking only", "Stairs, no lift", "Tight access, carry in by hand"];
 
 // Top workers only, and Women only: one switch each, the badge as the picture. Fiverr's Pro switch, TaskRabbit's Elite badge.
 // Good, Better, Best: the trade's own three-option menu (ServiceTitan's Good, Better, Best), set by the worker's record in
@@ -1207,21 +1204,23 @@ function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", 
 function KindStep({ onPick, of }: { onPick: (k: "trade" | "help") => void; of: number }) {
   return (
     <WalkShell n={1} of={of} title="Who do you need?" onBack={() => history.back()}>
-      <div className="kq">
+      <div className="kq2">
         <button onClick={() => onPick("help")}>
-          <span className="kq-art"><img src="/mascot.png" alt="" className="kq-mascot" /></span>
-          <span className="kq-t"><b>A helping hand</b><span>Odd jobs and everyday help. You set the price</span></span>
+          <img src="/mascot.png" alt="" className="kq2-mascot" />
+          <span className="kq2-t"><b>A helping hand</b><span>Odd jobs and everyday help</span><em>You set the price</em></span>
+          {Icon.chevron("var(--emerald)")}
         </button>
-        <span className="kq-or">or</span>
         <button onClick={() => onPick("trade")}>
-          <span className="kq-art"><img src="/tradies/crew.webp" alt="" className="kq-crew" /></span>
-          <span className="kq-t"><b>A qualified tradie</b><span>Plumbers, sparkies, builders and more. Tradies quote you</span></span>
+          <img src="/tradies/crew.webp" alt="" className="kq2-crew" />
+          <span className="kq2-t"><b>A qualified tradie</b><span>Plumbers, sparkies, builders and more</span><em>Tradies quote you</em></span>
+          {Icon.chevron("var(--emerald)")}
         </button>
       </div>
     </WalkShell>
   );
 }
 
+const TOP_TRADES = ["Plumbing work", "Electrical work", "Carpentry", "Roofing", "Concreting", "Landscaping"];
 // Tradie step 4: which trade. A search box, then every trade with its own photo and the jobs it covers.
 function TradeStep({ trades, cats, workTypes, of, value, onPick }: {
   trades: { id: number; category_id: number; name: string }[]; cats: Category[]; workTypes: WorkType[]; of: number; value: number | null;
@@ -1235,6 +1234,18 @@ function TradeStep({ trades, cats, workTypes, of, value, onPick }: {
     <WalkShell n={4} of={of} title="Which trade?" onBack={() => history.back()}>
       <label className="kq-search">{Icon.search("var(--ink)")}
         <input value={q} placeholder="Search, like plumber or roof leak" onChange={(e) => setQ(e.target.value)} aria-label="Search trades" /></label>
+      {!t && (<>
+        <h2 className="wk-h">Most asked</h2>
+        <div className="tr-top">
+          {TOP_TRADES.map((n) => trades.find((k) => k.name === n)).filter((k): k is NonNullable<typeof k> => !!k).map((k) => (
+            <button key={k.id} className={value === k.id ? "on" : ""} onClick={() => onPick(k)}>
+              <span className="tr-top-ph" style={{ backgroundImage: `url("${tradePhoto(k.name)}")` }} />
+              <b>{k.name.replace(/ work$/i, "")}</b>
+            </button>
+          ))}
+        </div>
+        <h2 className="wk-h">All trades</h2>
+      </>)}
       <div className="tr-list">
         {list.map((k) => {
           const ph = tradePhoto(k.name, cats.find((c) => c.id === k.category_id)?.icon);
@@ -1280,11 +1291,16 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, onP
           <textarea value={size} rows={4} placeholder="Like: about 4 m of pipe from the sink to the outside drain, one storey, easy access under the house" onChange={(e) => { setSize(e.target.value); setErr(""); }} /></label>
       </>) : (<>
         <h2 className="wk-h">Add a photo</h2>
-        <div className="wk-thumbs wk-ph1">
-          {photoUrls.map((u) => <span key={u} style={{ backgroundImage: `url("${u}")` }} />)}
-          {photoUrls.length < MAX_PHOTOS && <label className="add" aria-label="Add a photo">{Icon.camera("var(--emerald)")}
-            <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setErr(""); onPhotos(e.target.files); e.target.value = ""; }} /></label>}
-        </div>
+        {photoUrls.length === 0 ? (
+          <label className="jp-big">{Icon.camera("var(--emerald)")}<b>Add a photo</b><small>Take one or choose from your phone</small>
+            <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setErr(""); onPhotos(e.target.files); e.target.value = ""; }} /></label>
+        ) : (
+          <div className="jp-row">
+            {photoUrls.map((u) => <span key={u} style={{ backgroundImage: `url("${u}")` }} />)}
+            {photoUrls.length < MAX_PHOTOS && <label className="add" aria-label="Add another photo">{Icon.plus("var(--emerald)")}
+              <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setErr(""); onPhotos(e.target.files); e.target.value = ""; }} /></label>}
+          </div>
+        )}
         <p className="qp-why">{Icon.info("var(--emerald)")}<span>Workers see your photo before they say they're available. It gets quicker replies.</span></p>
       </>)}
       {voice && <VoiceScreen jobName="Job" onBack={() => setVoice(false)} raw onDone={(t) => { setVoice(false); setText(t); go2(t); }} />}
