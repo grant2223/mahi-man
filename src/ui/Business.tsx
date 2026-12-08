@@ -55,17 +55,29 @@ export function BusinessPage() {
         <LdLinks />
       </div></header>
 
-      <section className="bz-hero">
-        <div className="ld-wrap bz-hero-in">
-          <div>
-            <h1>Extra hands for your business, on demand.</h1>
-            <p>A busy shift, social media posts, a delivery or a quick clean-up. Checked locals. No agency, no hiring.</p>
+      {/* Who it's for and what it does, at a glance: a real photo of a busy business, and the app's own moments on top of it. */}
+      <section className="bz-hero2">
+        <div className="ld-wrap bz-hero2-in">
+          <div className="bz-hero2-copy">
+            <span className="bz-eyebrow">Mahi Man for Business</span>
+            <h1>Extra hands, booked fast</h1>
+            <p>Post a shift or a job. Checked locals who are free reply. You pick who comes, and pay them directly.</p>
             <div className="row ld-ctas">
-              <a className="btn lime" href="/post" onClick={nav("/post")}>Post a job {Icon.arrow("var(--ink)")}</a>
-              <a className="btn ghost" href="/business/account" onClick={nav("/business/account")}>Get Business</a>
+              <a className="btn primary" href="/business/account" onClick={nav("/business/account")}>Get Business {Icon.arrow("#fff")}</a>
+              <a className="btn stone" href="/post" onClick={nav("/post")}>Post a job</a>
             </div>
+            <ul className="bz-ticks">
+              <li>{Icon.tick("var(--emerald)", 18)}No booking fees</li>
+              <li>{Icon.tick("var(--emerald)", 18)}Your staff on one account</li>
+              <li>{Icon.tick("var(--emerald)", 18)}A statement every month</li>
+            </ul>
           </div>
-          <img className="bz-hero-img" src={UNS("1743130940714-91b221fa49ec", 900)} alt="A local worker in hi-vis" />
+          <div className="bz-hero2-vis">
+            <img src={UNS("1653233797467-1a528819fd4f", 1100)} alt="A cook plating up in a busy café kitchen" />
+            <div className="bz-float f1"><span className="bz-fface">S</span><span><b>Sam is on the way</b><small>Kitchen hand, lunch shift. Arrives 11:00 am</small></span></div>
+            <div className="bz-float f2"><b>3</b><span><b>people can do it</b><small>Pick who comes</small></span></div>
+            <div className="bz-float f3"><small>Booking fee</small><b>$0</b></div>
+          </div>
         </div>
       </section>
 
@@ -82,6 +94,17 @@ export function BusinessPage() {
               <b>{b}</b><span>{t}</span>
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="bz-product">
+        <div className="ld-wrap bz-product-in">
+          <div>
+            <h2>Run it from your desk</h2>
+            <p>See who's coming today, what needs you, what you've spent and the fees you've saved. Book your regulars again in one click.</p>
+            <a className="btn stone" href="/console">Open the console {Icon.arrow("currentColor")}</a>
+          </div>
+          <img src="/business/console.jpg" alt="The Mahi Man console: jobs that need you, who's coming today, spend by week" loading="lazy" />
         </div>
       </section>
 
