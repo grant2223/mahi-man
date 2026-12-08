@@ -22,6 +22,7 @@ import { TabBar } from "../ui/TabBar";
 import { FeedOfferCard, useFeedOffer } from "../ui/LocalOffers";
 import { UpsellScreen, upsellStatus, wantsPlusUpsell, type UpsellStatus } from "../ui/Upsell";
 import { tradePhoto } from "../lib/catPhotos";
+import { PlaceMap } from "../ui/PlaceMap";
 import { AreaPin, ComingSoon, isSoon, useArea, useChangeArea, useHere } from "../lib/area";
 
 /* Post a job: price, show the job, who can take it, where, when, check. */
@@ -253,10 +254,8 @@ export function Book() {
   const [pickSuburb, setPickSuburb] = useState(false);
   // Pick a day and time, right here: the next 6 days, then a start time from 6am to 8pm, at least an hour away.
   const [pickDay, setPickDay] = useState(false);
-  const [pickTime, setPickTime] = useState(false);
-  const [dayPick, setDayPick] = useState("");
   const pad2 = (n: number) => String(n).padStart(2, "0");
-  const walkDays = Array.from({ length: 6 }, (_, i) => {
+  const walkDays = Array.from({ length: 14 }, (_, i) => {
     const x = new Date(); x.setDate(x.getDate() + i);
     const nice = x.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
     return { id: `${x.getFullYear()}-${pad2(x.getMonth() + 1)}-${pad2(x.getDate())}`, label: i === 0 ? `Today, ${nice}` : i === 1 ? `Tomorrow, ${nice}` : nice };
@@ -454,6 +453,30 @@ export function Book() {
       onPaid={async () => { sessionStorage.removeItem(DRAFT_KEY); await draftMedia.clear(); go(`/job/${payJob}`); }} />}
   </>);
 
+  // What they've answered so far, one line each, tap to change (Airbnb's search: answered questions fold up above the open one).
+  const recap = (keys: ("who" | "when" | "where" | "matters" | "trade" | "job")[]) => {
+    const when = d.asap ? "Now" : /T\d/.test(d.startAt) ? new Date(d.startAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Later";
+    const rows: { k: string; label: string; v: string; to: string; ph?: string }[] = [];
+    for (const k of keys) {
+      if (k === "who") rows.push({ k, label: "Who", v: isTrade ? "A qualified tradie" : "A helping hand", to: "/book/kind" });
+      if (k === "when") rows.push({ k, label: "When, where", v: [when, d.address?.trim(), suburb?.name].filter(Boolean).join(", "), to: "/book/when-where" });
+      if (k === "matters" && d.priority) rows.push({ k, label: "Priority", v: TRADE_LEVELS.find((x) => x.id === d.priority)?.label ?? "", to: "/book/tier" });
+      if (k === "trade" && tradeSkill) rows.push({ k, label: "Trade", v: [tradeSkill.name.replace(/ work$/i, ""), pickedType?.name].filter(Boolean).join(", "), to: "/book/trade" });
+      if (k === "job" && d.details.trim()) rows.push({ k, label: "Job", v: d.title?.trim() || d.details.trim(), to: "/book/start", ph: photos[0]?.url });
+    }
+    if (!rows.length) return null;
+    return (
+      <div className="rc">
+        {rows.map((r) => (
+          <button key={r.k} className="rc-row" onClick={() => go(r.to)}>
+            {r.ph && <span className="rc-ph" style={{ backgroundImage: `url("${r.ph}")` }} />}
+            <span className="rc-l">{r.label}</span><b>{r.v}</b><span className="rc-ch">Change</span>
+          </button>
+        ))}
+      </div>
+    );
+  };
+
   // ---------- Screens ----------
   if (path === "/book/price" && isTrade) { go("/book/check", true); return null; }
   if (path === "/book/price") {
@@ -467,7 +490,7 @@ export function Book() {
   if (path === "/book/start") {
     const urls = [...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)];
     return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList.filter((k) => !d.kind || (d.kind === "trade" ? k.trade : !k.trade))} suggest={(id) => types.find((t) => t.category_id === id)?.price_cents ?? null} of={steps}
-      trade={isTrade} photoUrls={urls} onPhotos={(l) => { void addPicked(l); }} />;
+      trade={isTrade} photoUrls={urls} onPhotos={(l) => { void addPicked(l); }} recap={recap(isTrade ? ["who", "when", "where", "matters", "trade"] : ["who", "when", "where"])} />;
   }
 
   // Step 2: a photo, shown big. One tap adds one (camera or library, the phone asks). Adding the first moves on by itself.
@@ -478,7 +501,7 @@ export function Book() {
     // Copy the files first: the input is cleared straight after, which empties its live FileList.
     const take = async (list: FileList | null) => { const files = Array.from(list ?? []); const had = photoCount; await addPicked(files); if (!had && files.length) go(nextStep); };
     return (
-      <WalkShell n={7} of={steps} title="Add photos or video" onBack={() => history.back()} err={err}
+      <WalkShell n={7} of={steps} title="Add photos or video" onBack={() => history.back()} err={err} recap={recap(["who", "when", "where", "matters", "trade", "job"])}
         onNext={() => { if (!photoCount) return setErr("Add a photo so tradies can see the job."); setErr(""); go(nextStep); }}>
         <label className={urls.length ? "wk-hero" : "wk-hero empty"} style={urls[0] ? { backgroundImage: `url("${urls[0]}")` } : undefined}>
           {!urls.length && <span>{Icon.camera("var(--emerald)")}<b>Add photos or video</b></span>}
@@ -496,10 +519,53 @@ export function Book() {
   }
 
   // Tradie jobs: what kind of job it is under the trade. Each type carries its researched price guide; tradies who do that type are told.
-  // Tradie step 4: which trade. Every trade from Admin, searchable, each with its own photo and the jobs it covers.
+  // Later: one full screen. The days in a row to swipe, the times underneath to tap, then one button that says what's set.
+function WhenPicker({ days, times, value, onClose, onSet }: {
+  days: { id: string; label: string }[]; times: (day: string) => { id: string; label: string }[]; value: string;
+  onClose: () => void; onSet: (at: string) => void;
+}) {
+  const open = days.filter((x) => times(x.id).length > 0);
+  const [day, setDay] = useState(value ? value.slice(0, 10) : open[0]?.id ?? "");
+  const [time, setTime] = useState(value ? value.slice(11, 16) : "");
+  const slots = day ? times(day) : [];
+  const parts = (id: string) => { const x = new Date(`${id}T12:00`); return { wd: x.toLocaleDateString("en-AU", { weekday: "short" }), dn: x.getDate(), mo: x.toLocaleDateString("en-AU", { month: "short" }) }; };
+  const today = days[0]?.id, tomorrow = days[1]?.id;
+  const label = day && time ? `${new Date(`${day}T${time}`).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}, ${slots.find((x) => x.id === time)?.label ?? ""}` : "";
+  const groups: [string, { id: string; label: string }[]][] = [
+    ["Morning", slots.filter((x) => x.id < "12:00")], ["Afternoon", slots.filter((x) => x.id >= "12:00" && x.id < "17:00")], ["Evening", slots.filter((x) => x.id >= "17:00")],
+  ];
+  return (
+    <div className="screen wp" role="dialog" aria-label="Pick a day and time">
+      <div className="wp-head">
+        <button className="wk-auth-back" onClick={onClose} aria-label="Back">{Icon.back("var(--ink)")}</button>
+        <h1>Pick a day and time</h1>
+      </div>
+      <div className="wp-days">
+        {open.map((x) => { const p = parts(x.id); return (
+          <button key={x.id} className={x.id === day ? "on" : ""} onClick={() => { setDay(x.id); setTime(""); }}>
+            <small>{x.id === today ? "Today" : x.id === tomorrow ? "Tomorrow" : p.wd}</small><b>{p.dn}</b><small>{p.mo}</small>
+          </button>
+        ); })}
+      </div>
+      <div className="wp-body">
+        {groups.filter(([, g]) => g.length).map(([n, g]) => (
+          <div key={n} className="wp-g">
+            <h2>{n}</h2>
+            <div className="wp-times">{g.map((x) => <button key={x.id} className={x.id === time ? "on" : ""} onClick={() => setTime(x.id)}>{x.label}</button>)}</div>
+          </div>
+        ))}
+      </div>
+      <div className="wp-foot">
+        <button className="btn primary block" disabled={!day || !time} onClick={() => onSet(`${day}T${time}`)}>{label ? `Set ${label}` : "Pick a time"}</button>
+      </div>
+    </div>
+  );
+}
+
+// Tradie step 4: which trade. Every trade from Admin, searchable, each with its own photo and the jobs it covers.
   if (path === "/book/trade") {
     if (!isTrade) { go("/book/start", true); return null; }
-    return <TradeStep trades={skillList.filter((k) => k.trade)} cats={cats} workTypes={workTypes} of={steps} value={tradeSkill?.id ?? null}
+    return <TradeStep recap={recap(["who", "when", "where", "matters"])} trades={skillList.filter((k) => k.trade)} cats={cats} workTypes={workTypes} of={steps} value={tradeSkill?.id ?? null}
       onPick={(k) => { setD({ ...d, skills: [k.id], categoryId: k.category_id, extraCats: [], workType: null }); go("/book/type"); }} />;
   }
   if (path === "/book/type") {
@@ -507,7 +573,7 @@ export function Book() {
     if (!tradeTypes.length) { go("/book/start", true); return null; }
     const choose = (id: number | null) => { setD({ ...d, workType: id }); go("/book/start"); };
     return (
-      <WalkShell n={5} of={steps} title={`What kind of ${tradeSkill!.name.replace(/ work$/i, "").toLowerCase()} job?`} onBack={() => history.back()}>
+      <WalkShell n={5} of={steps} recap={recap(["who", "when", "where", "matters", "trade"])} title={`What kind of ${tradeSkill!.name.replace(/ work$/i, "").toLowerCase()} job?`} onBack={() => history.back()}>
         <div className="wt">
           {tradeTypes.map((t) => (
             <button key={t.id} className={d.workType === t.id ? "on" : ""} onClick={() => choose(t.id)}>
@@ -542,7 +608,7 @@ export function Book() {
     const jobName = d.title?.trim() || cat?.name || "Your job";
     const shot = (k: number) => levelShots[k] ?? null;
     if (isTrade) return (
-      <WalkShell n={3} of={steps} title="What matters most?" onBack={() => history.back()}>
+      <WalkShell n={3} of={steps} title="What matters most?" onBack={() => history.back()} recap={recap(["who", "when", "where"])}>
         <div className="lq-all">{Icon.shieldTick("var(--emerald)", 18)}Every tradie is licensed, insured and ID checked</div>
         <div className="lq">
           {TRADE_LEVELS.map((x, k) => {
@@ -598,11 +664,7 @@ export function Book() {
     const startAt = (u: string) => u === "hour" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 / 500) * 500
       : u === "day" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 * 7 / 500) * 500 : jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
     return (
-      <WalkShell n={4} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} onNext={() => { setErr(""); void book(); }} next="Post my job">
-        <div className="pr-job">
-          {photos[0] ? <span className="ph" style={{ backgroundImage: `url("${photos[0].url}")` }} /> : <span className="ph" />}
-          <span><b>{d.title?.trim() || cat?.name || "Your job"}</b><small>{[suburb?.name, d.asap ? "Now" : new Date(d.startAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })].filter(Boolean).join(", ")}</small></span>
-        </div>
+      <WalkShell n={4} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} onNext={() => { setErr(""); void book(); }} next="Post my job" recap={recap(["who", "when", "where", "job"])}>
         <p className="wk-sub">Most people pay {money(lo)} to {money(hi)} {per}.</p>
         <div className="wk-hist" aria-hidden="true">
           {Array.from({ length: 36 }, (_, k) => {
@@ -656,7 +718,7 @@ export function Book() {
       after(isTrade ? "/book/tier" : "/book/start");
     };
     return (
-      <WalkShell n={2} of={steps} title="When and where?" onBack={() => history.back()} err={err} onNext={next}>
+      <WalkShell n={2} of={steps} title="When and where?" onBack={() => history.back()} err={err} onNext={next} recap={recap(["who"])}>
         <h2 className="wk-h">When do you need it?</h2>
         <div className="ww-seg" role="tablist">
           <button role="tab" aria-selected={!later} className={later ? "" : "on"} onClick={() => setD({ ...d, asap: true })}>{Icon.clock("currentColor", 20)}Now</button>
@@ -675,13 +737,13 @@ export function Book() {
         {addrSug.length > 0 && (
           <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
         )}
+        {suburb && <div className="wk-where ww-map"><div className="wk-map"><PlaceMap lat={(suburb as Suburb & { lat?: number }).lat ?? null} lng={(suburb as Suburb & { lng?: number }).lng ?? null} /></div></div>}
         <p className="qp-why">{Icon.info("var(--emerald)")}<span>Workers see your suburb. The street address shows once you choose someone.</span></p>
+        <Available />
         {pickSuburb && <SearchPicker title="Suburb" value={suburb ? [suburb.id] : []} options={suburbs.map((x) => ({ id: x.id, label: x.name }))}
           onClose={() => setPickSuburb(false)} onChange={(v) => { setPickSuburb(false); setD({ ...d, suburbId: Number(v[0]) }); setErr(""); }} />}
-        {pickDay && <SearchPicker title="Which day?" value={[]} options={walkDays} onClose={() => setPickDay(false)}
-          onChange={(v) => { setPickDay(false); setDayPick(String(v[0])); window.setTimeout(() => setPickTime(true), 0); }} />}
-        {pickTime && dayPick && <SearchPicker title="What time?" value={[]} options={walkTimes(dayPick)} onClose={() => setPickTime(false)}
-          onChange={(v) => { setPickTime(false); setD({ ...d, asap: false, startAt: `${dayPick}T${v[0]}` }); setErr(""); }} />}
+        {pickDay && <WhenPicker days={walkDays} times={walkTimes} value={!d.asap && /T\d/.test(d.startAt) ? d.startAt : ""}
+          onClose={() => setPickDay(false)} onSet={(at) => { setPickDay(false); setD({ ...d, asap: false, startAt: at }); setErr(""); }} />}
       </WalkShell>
     );
   }
@@ -1184,11 +1246,12 @@ const nextLabel2 = () => "Done";
 const after = (def: string) => { let to = def; try { to = sessionStorage.getItem(RET) || def; sessionStorage.removeItem(RET); } catch { /* private mode */ } go(to); };
 
 // The posting steps (what, photo, price, then Check and post with the extras already filled in): a big question, one thing to do, Back and Next side by side. Tapping a choice moves on by itself.
-function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", busy = false, err }: { n: number; of?: number; title: string; children: ReactNode; onBack: () => void; onNext?: () => void; next?: string; busy?: boolean; err?: string }) {
+function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", busy = false, err, recap }: { n: number; of?: number; title: string; children: ReactNode; onBack: () => void; onNext?: () => void; next?: string; busy?: boolean; err?: string; recap?: ReactNode }) {
   return (
     <div className="app wk">
       <div className="wk-head">
         <div className="wk-prog" style={{ gridTemplateColumns: `repeat(${of}, 1fr)` }} aria-label={`Step ${n} of ${of}`}>{Array.from({ length: of }, (_, k) => k + 1).map((i) => <i key={i} className={i <= n ? "on" : ""} />)}</div>
+        {recap}
         <h1>{title}</h1>
       </div>
       <div className="wk-body">{children}{err && <p className="err" style={{ margin: "12px 0 0" }}>{err}</p>}</div>
@@ -1222,9 +1285,9 @@ function KindStep({ onPick, of }: { onPick: (k: "trade" | "help") => void; of: n
 }
 
 // Tradie step 4: which trade. A search box, then every trade with its own photo and the jobs it covers.
-function TradeStep({ trades, cats, workTypes, of, value, onPick }: {
+function TradeStep({ trades, cats, workTypes, of, value, onPick, recap }: {
   trades: { id: number; category_id: number; name: string }[]; cats: Category[]; workTypes: WorkType[]; of: number; value: number | null;
-  onPick: (k: { id: number; category_id: number; name: string }) => void;
+  onPick: (k: { id: number; category_id: number; name: string }) => void; recap?: ReactNode;
 }) {
   const [q, setQ] = useState("");
   const t = q.trim().toLowerCase();
@@ -1232,7 +1295,7 @@ function TradeStep({ trades, cats, workTypes, of, value, onPick }: {
   const list = [...trades].sort((a, b) => a.name.localeCompare(b.name))
     .filter((k) => !t || k.name.toLowerCase().includes(t) || workTypes.some((w) => w.skill_id === k.id && w.name.toLowerCase().includes(t)));
   return (
-    <WalkShell n={4} of={of} title="Which trade?" onBack={() => history.back()}>
+    <WalkShell n={4} of={of} title="Which trade?" onBack={() => history.back()} recap={recap}>
       <label className="kq-search">{Icon.search("var(--ink)")}
         <input value={q} placeholder="Search, like plumber or roof leak" onChange={(e) => setQ(e.target.value)} aria-label="Search trades" /></label>
       <div className="tr-grid">
@@ -1252,9 +1315,9 @@ function TradeStep({ trades, cats, workTypes, of, value, onPick }: {
 }
 
 // Step 1: what needs doing, typed or said. Claude writes up the job and suggests a price.
-function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, onPhotos }: {
+function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, onPhotos, recap }: {
   of: number; d: Draft; setD: (d: Draft) => void; cats: Category[]; skillList: { id: number; category_id: number; name: string }[]; suggest: (catId: number) => number | null;
-  trade: boolean; photoUrls: string[]; onPhotos: (files: FileList | null) => void;
+  trade: boolean; photoUrls: string[]; onPhotos: (files: FileList | null) => void; recap?: ReactNode;
 }) {
   const { fill, filling } = useFill(d, setD, cats, skillList, suggest);
   const [text, setText] = useState(d.details);
@@ -1267,7 +1330,7 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, onP
     setErr(""); await fill(t.trim(), [], { size: size.trim() || undefined }); go(trade ? "/book/photo" : "/book/w-price");
   };
   return (
-    <WalkShell n={trade ? 6 : 3} of={of} title="What needs doing?" onBack={() => history.back()} onNext={() => go2(text)} busy={filling} err={err}>
+    <WalkShell n={trade ? 6 : 3} of={of} title="What needs doing?" onBack={() => history.back()} onNext={() => go2(text)} busy={filling} err={err} recap={recap}>
       <label className="wk-say">
         <textarea autoFocus value={text} rows={4} placeholder={trade ? "Like: kitchen sink drains slowly and the outside drain gurgles" : "Like: move a bar fridge from Edge Hill to Manunda"} onChange={(e) => { setText(e.target.value); setErr(""); }} />
         {voiceSupported() && <button type="button" className="wk-mic" onClick={() => setVoice(true)} aria-label="Say it">{Icon.mic("#fff")}</button>}
