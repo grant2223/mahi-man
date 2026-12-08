@@ -5001,3 +5001,9 @@ button.p5-panel { cursor: pointer; }
 .ld .sv-search input::placeholder { font-weight: 400; color: #667085; }
 .ld .sv-jump a { font-size: 14.5px; font-weight: 500; }
 .ld .ld-foot-brand p, .ld .ld-foot-col a { font-weight: 400; }
+/* The rest of the website's thin 300 text, at the body weight 400 (website only: everything inside .ld). */
+.ld :is(.ld-hero p, .ld-trust-item span span, .ld-use > span:last-child, .ld-step > span:last-child, .ld-earn p, .ld-job span span, .ld-faq details p,
+  .ld-app-text p, .ld-store-soon span, .ld-joined span span, .ld-got-t span, .ld-foot-end, .td-hero2-text p, .td-more, .td-pr > span, .td-launch-in p,
+  .td-need span span, .td-q p, .ld-hero .ld-sub, .sv-hero p, .sv-none span, .bz-hero p, .bz-get-i span span, .bz-calc p, .bz-calc-out span,
+  .bz-who-i span, .bz-n span, .bz-about, .ga p, .hw-a-t span span) { font-weight: 400; }
+.ld .ld-join input::placeholder { font-weight: 400; }

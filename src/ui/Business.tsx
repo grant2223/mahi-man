@@ -35,7 +35,7 @@ const WHO: [string, string, string][] = [
   ["Cafés and restaurants", "Kitchen hands, waiting staff, deliveries", CAT_PHOTO.cooking],
   ["Pubs, bars and venues", "Bar staff, glassies, set-up and pack-down", CAT_PHOTO.events],
   ["Holiday rentals and Airbnb hosts", "Turnover cleans, linen runs, pool care", CAT_PHOTO.pool],
-  ["Hotels and backpackers", "Room cleans, laundry runs, odd repairs", CAT_PHOTO.cleaning],
+  ["Hotels and backpackers", "Room cleans, laundry runs, small repairs", CAT_PHOTO.cleaning],
   ["Property managers", "Vacate cleans, mowing, rubbish removal", CAT_PHOTO.garden],
   ["Real estate agents", "Listing photos and video, styling help", CAT_PHOTO.camera],
   ["Builders and trades", "Labourers, site cleans, tip runs", CAT_PHOTO.handyman],
