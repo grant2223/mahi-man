@@ -10,8 +10,8 @@ import { BankPay, claimArgs, fmtAbn, type PayDetails } from "./Payments";
    for every month with every job and every worker's ABN. Paid by bank transfer, checked by the money team, like Plus. */
 
 interface Staff { email: string; name: string | null; joined: boolean }
-interface Account { id: number; name: string | null; abn: string | null; abn_only: boolean; until: string | null; active: boolean; owner: boolean; owner_name: string | null; staff: Staff[] }
-interface Mine { price: number; seats: number; pay: PayDetails; account: Account | null; order: { id: number; reference: string; amount: number; status: string } | null }
+export interface Account { id: number; name: string | null; abn: string | null; abn_only: boolean; until: string | null; active: boolean; owner: boolean; owner_name: string | null; staff: Staff[] }
+export interface Mine { price: number; seats: number; pay: PayDetails; account: Account | null; order: { id: number; reference: string; amount: number; status: string } | null }
 interface StatementJob { date: string; job: string; suburb: string | null; posted_by: string; worker: string | null; abn: string | null; cents: number; paid_by: string | null; status: string }
 interface Statement { business: string | null; abn: string | null; month: string; jobs: StatementJob[] }
 
@@ -97,6 +97,8 @@ export function BusinessAccountPage() {
           </button>
         )}
 
+        {a && <p className="ba-desk">{Icon.frame("var(--emerald)")}<span><b>On a computer?</b><small>Go to mahiman.app/console and sign in with this account.</small></span></p>}
+
         <Details a={a} onSaved={async (first) => { await load(); flash(); if (first) await pay(); }} paid={!!a?.active || !!m.order} />
 
         {a && <StaffList a={a} seats={m.seats} onChanged={load} />}
@@ -117,7 +119,7 @@ function Shell({ title, children }: { title: string; children: React.ReactNode }
 }
 
 // Business name, ABN and the ABN-only switch. The first save creates the account and goes straight to paying.
-function Details({ a, onSaved, paid }: { a: Account | null; onSaved: (first: boolean) => Promise<void>; paid: boolean }) {
+export function Details({ a, onSaved, paid }: { a: Account | null; onSaved: (first: boolean) => Promise<void>; paid: boolean }) {
   const toast = useToast();
   const [name, setName] = useState(a?.name ?? "");
   const [abn, setAbn] = useState(a?.abn ? fmtAbn(a.abn) : "");
@@ -148,7 +150,7 @@ function Details({ a, onSaved, paid }: { a: Account | null; onSaved: (first: boo
   );
 }
 
-function StaffList({ a, seats, onChanged }: { a: Account; seats: number; onChanged: () => Promise<void> | void }) {
+export function StaffList({ a, seats, onChanged }: { a: Account; seats: number; onChanged: () => Promise<void> | void }) {
   const toast = useToast();
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -190,7 +192,7 @@ function StaffList({ a, seats, onChanged }: { a: Account; seats: number; onChang
 }
 
 // The month's statement: every job your business booked, who did it and their ABN, with a download for the bookkeeper.
-function StatementView() {
+export function StatementView() {
   const toast = useToast();
   const list = months();
   const [month, setMonth] = useState(list[0]);

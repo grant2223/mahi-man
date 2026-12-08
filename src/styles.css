@@ -4589,3 +4589,21 @@ button.p5-panel { cursor: pointer; }
 .app.pq .pq-two .pq-gold { border-radius:var(--r-ui,14px); }
 .app.pq .pq-foot > .pq-gold::before, .app.pq .pq-foot > .pq-gold::after { display:none !important; }
 .app.pq .pq-two .pq-gold span { align-items:center; padding:0 10px; }
+/* Console: quoting while pay-per-lead is off, and the console for Business plan customers. */
+.bz-quoteform { display:flex; flex-direction:column; gap:12px; padding:22px 28px 26px; margin-top:16px; background:#f7f8fa; }
+.bz-quoteform h3 { margin:0; font-size:19px; font-weight:650; }
+.bz-qrow { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.bz-quoteform .field { margin:0; background:#fff; }
+.bz-quoteform textarea { border:0; background:none; font:inherit; font-size:16px; resize:vertical; outline:none; width:100%; }
+.bz-quoteform .btn.primary { align-self:flex-start; gap:8px; min-width:200px; }
+.bz-quoteform .bz-fine { margin:0; }
+.bz-booker .bz-kpis3 a.bz-pn { text-decoration:none; color:inherit; }
+.bz-booker .bz-kpis3 .bz-pn b svg { width:34px; height:34px; }
+.bz-bk { max-width:640px; display:flex; flex-direction:column; gap:14px; }
+.bz-bk h1 { margin:0 0 6px; }
+.bz-bk .ba-sec h2 { display:none; }
+.bz-pay { max-width:520px; display:flex; flex-direction:column; gap:14px; }
+.bz-pay .bp .pq-foot { margin-top:18px; }
+.ba-desk { margin:0; display:flex; gap:12px; align-items:center; padding:14px 16px; border-radius:var(--r-ui,14px); background:#f2f4f7; }
+.ba-desk span { display:flex; flex-direction:column; gap:2px; } .ba-desk b { font-size:15px; font-weight:600; } .ba-desk small { font-size:13px; color:#667085; }
+.bz-desk-line { margin:14px 0 0; font-size:15px; color:#667085; } .bz-desk-line a { color:#0d8a5f; font-weight:600; }

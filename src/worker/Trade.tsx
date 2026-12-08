@@ -294,7 +294,7 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
 }
 
 // Times a business can offer: the next 7 days, every two hours from 7 am, at least an hour from now.
-function comeTimes() {
+export function comeTimes() {
   const out: { id: string; label: string }[] = [];
   const min = Date.now() + 3600e3;
   for (let d = 0; d < 7; d++) for (const h of [7, 9, 11, 13, 15, 17]) {

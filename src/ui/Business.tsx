@@ -99,6 +99,7 @@ export function BusinessPage() {
           ))}
         </div>
         <a className="btn primary bz-get-btn" href="/business/account" onClick={nav("/business/account")}>Get Mahi Man for Business {Icon.arrow("#fff")}</a>
+        <p className="bz-desk-line">Use it in the app, or on your computer at <a href="/console">mahiman.app/console</a>.</p>
       </section>
 
       <section className="bz-calc">
