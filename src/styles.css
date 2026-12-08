@@ -4917,3 +4917,16 @@ button.p5-panel { cursor: pointer; }
 .app.pq .pq-gold.pq-one { width: 100%; height: 68px; border-radius: var(--r-ui,14px); }
 .app.pq .pq-one span { display: flex; flex-direction: column; align-items: center; line-height: 1.1; font-size: 14px; font-weight: 400; }
 .app.pq .pq-one b { font-size: 24px; font-weight: 700; }
+
+/* The website (home, business, services, tradies) is set in Montserrat: clear, even letters that read at a glance. */
+.ld, .ld button, .ld input { font-family:"Montserrat Variable", system-ui, sans-serif; }
+.ld h1, .ld h2, .ld h3 { letter-spacing:-0.02em; }
+.ld-home h1 { font-weight:800; font-size:clamp(44px,6.4vw,84px); letter-spacing:-0.035em; }
+.ld-home .bz-use { font-weight:700; }
+.ld-home-ctas { display:flex; gap:12px; }
+.ld-home-ctas .btn { min-width:200px; justify-content:center; gap:10px; height:56px; font-size:16px; font-weight:700; }
+.ld-home-ctas .btn.white { background:#fff; color:#101828; }
+.ld-home-ctas .btn svg { width:20px; height:20px; }
+@media (max-width:600px) { .ld-home-ctas { width:100%; } .ld-home-ctas .btn { flex:1; min-width:0; height:52px; font-size:15px; } }
+.ld-home::after { background:linear-gradient(90deg, rgba(6,20,15,.72) 0%, rgba(6,20,15,.45) 45%, rgba(6,20,15,0) 75%), linear-gradient(180deg, rgba(0,0,0,0) 45%, rgba(0,0,0,.55) 100%); }
+@media (max-width:600px) { .ld-home::after { background:linear-gradient(180deg, rgba(0,0,0,0) 25%, rgba(6,20,15,.82) 100%); } }
