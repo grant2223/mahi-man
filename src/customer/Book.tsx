@@ -546,18 +546,17 @@ export function Book() {
     if (isTrade) return (
       <WalkShell n={3} of={steps} title="What matters most?" onBack={() => history.back()}>
         <div className="lq-all">{Icon.shieldTick("var(--emerald)", 18)}Every tradie is licensed, insured and ID checked</div>
-        <div className="lq">
+        <div className="jt">
           {TRADE_LEVELS.map((x, k) => {
             const off = none(x.id);
+            const on = d.priority === x.id;
             return (
-              <button key={x.id} className={`${x.id === "best" ? "top " : ""}${d.priority === x.id ? "on" : ""}${off ? " off" : ""}`} disabled={off} onClick={() => pick(x.id)}>
-                <span className="lq-ph" style={shot(k) ? { backgroundImage: `url("${shot(k)}")` } : undefined} />
-                <span className="lq-t">
-                  <b>{x.label}</b>
-                  {bands ? <span className="lq-p">Usually {money(bands[k][0])} to {money(bands[k][1])}</span> : <span className="lq-p soft">{x.price}</span>}
-                  {off && <span className="lq-w">None near you yet</span>}
+              <button key={x.id} className={on ? "on" : ""} disabled={off} onClick={() => pick(x.id)}>
+                <span className="jt-t">
+                  <b>{x.label}{x.id === "best" && bestLocked && !off && <em className="jt-plus">Plus</em>}</b>
+                  <small>{off ? "None near you yet" : bands ? `Usually ${money(bands[k][0])} to ${money(bands[k][1])}` : x.price}</small>
                 </span>
-                {x.id === "best" && bestLocked && !off && <span className="lq-plus">{Icon.lock("var(--ink)")}Plus</span>}
+                <span className="jt-sel">{on ? "Selected" : "Select"}</span>
               </button>
             );
           })}
@@ -1291,13 +1290,15 @@ function TradeStep({ trades, cats, workTypes, of, value, onPick, recap }: {
     <WalkShell n={4} of={of} title="Which trade?" onBack={() => history.back()} recap={recap}>
       <label className="kq-search">{Icon.search("var(--ink)")}
         <input value={q} placeholder="Search, like plumber or roof leak" onChange={(e) => setQ(e.target.value)} aria-label="Search trades" /></label>
-      <div className="tr-grid">
+      <div className="jt tr-rows">
         {list.map((k) => {
           const ph = tradePhoto(k.name, cats.find((c) => c.id === k.category_id)?.icon);
+          const jobs = workTypes.filter((w) => w.skill_id === k.id).slice(0, 3).map((w) => w.name).join(", ");
           return (
             <button key={k.id} className={value === k.id ? "on" : ""} onClick={() => onPick(k)}>
-              <span className="tr-grid-ph" style={ph ? { backgroundImage: `url("${ph}")` } : undefined} />
-              <b>{k.name.replace(/ work$/i, "")}</b>
+              <span className="tr-thumb" style={ph ? { backgroundImage: `url("${ph}")` } : undefined} />
+              <span className="jt-t"><b>{k.name.replace(/ work$/i, "")}</b>{jobs && <small>{jobs}</small>}</span>
+              {Icon.chevron("var(--emerald)")}
             </button>
           );
         })}
