@@ -551,7 +551,7 @@ function CancelScreen({ job, title, onBack, onDone }: { job: Job; title: string;
   const reasons = [
     ...(t?.kind === "new_time" ? [`The new time doesn't suit me`] : t?.kind === "not_moving" ? [`${W} hasn't moved`] : []),
     "I found someone else", "I don't need it anymore", "I posted it by mistake", "The details are wrong. I'll post it again",
-    ...(job.worker_id ? [] : ["Nobody has taken it"]), "I want to change the price", OTHER,
+    ...(job.worker_id ? [] : ["Nobody has taken it"]), ...(job.trade ? [] : ["I want to change the price"]), OTHER,
   ];
   const said = reason === OTHER ? other.trim() : reason;
 

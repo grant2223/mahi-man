@@ -225,6 +225,7 @@ export function Book() {
   // A new job starts on the one-tap start screen; a job posted again goes straight to Check and post.
   async function startNew(prefill?: Partial<Draft>, to = "/book/kind") {
     setDiscard(false);
+    try { sessionStorage.removeItem(RET); } catch { /* private mode */ }
     await draftMedia.clear();
     setMedia([]);
     setReuseUrls({});
@@ -436,7 +437,7 @@ export function Book() {
       // A repeat: set up now the job is posted. If it fails the job still stands; they can set it from Home.
       if (!isTrade && d.repeatWeeks) await rpc("repeat_set", { p_job: id, p_weeks: d.repeatWeeks }).catch(() => toast("Posted. The repeat didn't save, so post it again from Home to repeat it."));
       const finish = async () => {
-        sessionStorage.removeItem(DRAFT_KEY);
+        sessionStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(RET);
         await draftMedia.clear();
         go(`/job/${id}`);
       };
@@ -548,7 +549,7 @@ export function Book() {
     const none = (v: Level) => isTrade && !!levelN && levelN.better > 0 && levelN[v] === 0;
     const pick = (v: Level) => {
       if (none(v)) return;
-      if (v === "best" && bestLocked) { retTo("/book/tier"); go("/plus"); return; }
+      if (v === "best" && bestLocked) { go("/plus"); return; }
       const k = LEVELS.findIndex((x) => x.id === v);
       setD({ ...d, priority: v, ...(!isTrade && bands && d.priceCents < bands[k][0] ? { priceCents: bands[k][0], priceSet: true } : {}) });
       after(isTrade ? "/book/start" : "/book/w-price");
@@ -1236,14 +1237,19 @@ const LO = 2500, HI = 200000, SLIDER_MAX = 30000;
 // Editing one thing from a step (where, when) comes back to that step; otherwise back to Check and post.
 const RET = "mm-post-ret";
 const retTo = (p: string) => { try { sessionStorage.setItem(RET, p); } catch { /* private mode */ } };
+// The screen to go back to, used once. A marker pointing at the screen you're on is stale (left by a step you backed out of), so it's ignored.
+const takeRet = (def: string) => {
+  let to = def;
+  try { const r = sessionStorage.getItem(RET); sessionStorage.removeItem(RET); if (r && r !== location.pathname) to = r; } catch { /* private mode */ }
+  return to;
+};
 function stepOn(_from?: string, _trade?: boolean) {
   let to = "/book/check";
-  try { to = sessionStorage.getItem(RET) || to; sessionStorage.removeItem(RET); } catch { /* private mode */ }
-  go(to);
+  go(takeRet(to));
 }
 const nextLabel2 = () => "Done";
 // Where a step goes next: back to the screen it was opened from, or on to the given one.
-const after = (def: string) => { let to = def; try { to = sessionStorage.getItem(RET) || def; sessionStorage.removeItem(RET); } catch { /* private mode */ } go(to); };
+const after = (def: string) => go(takeRet(def));
 
 // The posting steps (what, photo, price, then Check and post with the extras already filled in): a big question, one thing to do, Back and Next side by side. Tapping a choice moves on by itself.
 function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", busy = false, err, recap }: { n: number; of?: number; title: string; children: ReactNode; onBack: () => void; onNext?: () => void; next?: string; busy?: boolean; err?: string; recap?: ReactNode }) {

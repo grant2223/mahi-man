@@ -4187,6 +4187,9 @@ button.p5-panel { cursor: pointer; }
 .field.big input { border: 0; background: transparent; outline: none; padding: 0; font: inherit; font-size: 18px; font-weight: 500; color: var(--ink); width: 100%; }
 .field.big input::placeholder { color: var(--faint); font-weight: 400; }
 .field.big .v { font-size: 18px; font-weight: 500; }
+/* A big picker keeps room for its chevron: .field.big's padding would otherwise put the text under it. Long names end in an ellipsis. */
+.field.big.sel { padding-right: 44px; }
+.field.big.sel .v { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .field.big .v.ph { color: var(--faint); font-weight: 400; }
 .ww-addr { margin-top: 12px; gap: 10px; }
 .ww-seg button { height: 52px; font-size: 17px; }
