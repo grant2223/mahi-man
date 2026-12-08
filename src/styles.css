@@ -4959,3 +4959,24 @@ button.p5-panel { cursor: pointer; }
 .hero .home-h { position: relative; max-width: 240px; margin: 20px 0 0; font-size: 32px; line-height: 1.02; font-weight: 700; letter-spacing: -1.3px; }
 .post-btn.home-post { position: relative; width: 100%; height: 62px; margin-top: 18px; background: var(--lime); color: #0b3d2c; font-size: 22px; letter-spacing: -0.5px; }
 .post-body > .plus-band:first-child { margin-top: -26px; }
+
+/* ---------- Get the app (any app screen opened in a browser) ---------- */
+.ga { position: relative; overflow: hidden; color: #fff; background: radial-gradient(110% 90% at 85% 0%, #1a9c72 0%, #0b6b4f 48%, #053524 100%); }
+.ga::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(210,227,74,.05) 0 2px, transparent 2px 16px); -webkit-mask-image: linear-gradient(90deg, transparent 35%, #000); mask-image: linear-gradient(90deg, transparent 35%, #000); pointer-events: none; }
+.ga-in { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; min-height: calc(100dvh - 66px); padding-top: 72px; }
+.ga-text { align-self: center; max-width: 620px; padding-bottom: 72px; }
+.ga h1 { margin: 0 0 16px; font-size: clamp(44px, 6.4vw, 84px); line-height: 0.96; letter-spacing: -2.5px; font-weight: 600; }
+.ga p { margin: 0 0 32px; font-size: 20px; font-weight: 300; line-height: 1.45; color: rgba(255,255,255,.9); }
+.ga-scan { display: flex; align-items: center; gap: 24px; }
+.ga-qr { flex: none; width: 168px; height: 168px; padding: 16px; border-radius: 12px; background: #fff; box-shadow: 0 24px 50px -20px rgba(0,0,0,.6); }
+.ga-qr svg { display: block; width: 100%; height: 100%; }
+.ga-how { display: flex; flex-direction: column; gap: 14px; }
+.ga-how b { font-size: 17px; font-weight: 500; }
+.ga-mascot { flex: none; align-self: flex-end; height: min(78dvh, 620px); margin-right: -20px; filter: drop-shadow(0 30px 40px rgba(0,0,0,.35)); }
+@media (max-width: 899px) {
+  .ga-in { flex-direction: column; align-items: flex-start; gap: 0; min-height: calc(100dvh - 60px); padding-top: 44px; }
+  .ga-text { align-self: flex-start; padding-bottom: 28px; }
+  .ga h1 { letter-spacing: -1.6px; }
+  .ga p { font-size: 18px; margin-bottom: 24px; }
+  .ga-mascot { align-self: flex-end; height: 46dvh; max-height: 380px; margin: auto -16px 0 0; }
+}

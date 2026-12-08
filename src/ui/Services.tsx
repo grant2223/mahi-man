@@ -41,7 +41,7 @@ export function ServicesPage() {
 
       <section className="sv-hero">
         <div className="ld-wrap">
-          <h1>Get help with anything.</h1>
+          <h1>Find help quickly and easily.</h1>
           <p>{cats.length || "All"} kinds of work, done by locals. Find yours, then post it free.</p>
           <label className="sv-search">
             {Icon.search("var(--muted)")}

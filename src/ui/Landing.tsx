@@ -309,8 +309,8 @@ function GetApp({ full }: { full?: boolean }) {
     <section className={`ld-app${full ? " full" : ""}`} id="app">
       <div className="ld-wrap ld-app-in">
         <div className="ld-app-text">
-          <h2>Mahi Man lives on your phone.</h2>
-          <p>Post a job, pick your person and hear the moment someone's keen. Or find work near you. It all happens in the app.</p>
+          <h2>Get the Mahi Man app.</h2>
+          <p>Post a job or find work near you.</p>
           {desktop()
             ? <span className="ld-app-how">{Icon.arrow("var(--emerald)")} Point your phone's camera at the code</span>
             : <div className="ld-stores">{links.map(([label, href]) => <a key={href} className="btn primary" href={href}>{label}</a>)}</div>}
@@ -364,7 +364,7 @@ export function SiteFooter() {
       <div className="ld-wrap ld-foot-grid">
         <div className="ld-foot-brand">
           <a className="brand" href="/" onClick={nav("/")}><Logo /> Mahi Man</a>
-          <p>Get help with anything, on demand.</p>
+          <p>Find help quickly and easily.</p>
           <StoreBadges stack />
         </div>
         <nav className="ld-foot-col">
@@ -461,15 +461,35 @@ function JoinedGetApp({ first, link }: { first: string; link: string }) {
   );
 }
 
-// Any app screen opened on a computer.
+// Any app screen opened in a browser (the website's Post a job and Find work lead here): get the app.
+// Green hero like the app's Home: our line, the store buttons on a phone, the code to scan on a computer.
 export function GetAppPage() {
+  const urls = useStores();
+  const [svg, setSvg] = useState("");
+  const work = /^\/(find|work)/.test(location.pathname);
+  const pc = desktop();
+  useEffect(() => { if (pc) QRCode.toString(`${location.origin}/get`, { type: "svg", margin: 0, color: { dark: "#14211c", light: "#00000000" } }).then(setSvg); }, [pc]);
   return (
     <div className="ld">
       <header className="ld-nav"><div className="ld-wrap ld-nav-in">
         <a className="brand" href="/" onClick={(e) => { e.preventDefault(); go("/"); }}><Logo /> Mahi Man</a>
         <LdLinks />
       </div></header>
-      <GetApp full />
+      <section className="ga">
+        <div className="ld-wrap ga-in">
+          <div className="ga-text">
+            <h1>{work ? "Find work near you." : "Find help quickly and easily."}</h1>
+            <p>{work ? "Get the Mahi Man app to see jobs near you." : "Get the Mahi Man app to post your job."}</p>
+            {urls && !pc && <StoreBadges />}
+            {urls && pc && <div className="ga-scan">
+              <span className="ga-qr" aria-label="QR code to get Mahi Man on your phone" dangerouslySetInnerHTML={{ __html: svg }} />
+              <span className="ga-how"><b>Scan with your phone's camera</b><StoreBadges stack /></span>
+            </div>}
+          </div>
+          <img className="ga-mascot" src="/mascot.png" alt="" />
+        </div>
+      </section>
+      <SiteFooter />
     </div>
   );
 }
