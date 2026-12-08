@@ -19,16 +19,14 @@ const EMAIL = "hello@mahiman.app";
 // Who books odd jobs every week, and what they book. [who, typical jobs, photo]
 // The jobs businesses book most, shown one at a time in the hero. [use, photo, booking line, worker first name]
 const USES: [string, string, string, string][] = [
-  ["Kitchen hands", CAT_PHOTO.cooking, "Kitchen hand, lunch shift, 11 am", "Mia"],
-  ["Cleaning", CAT_PHOTO.cleaning, "Clean after close, 9 pm", "Ava"],
-  ["Event staff", CAT_PHOTO.events, "Set-up for Saturday's function", "Jake"],
-  ["Deliveries", CAT_PHOTO.delivery, "Pick up stock from the supplier", "Liam"],
-  ["Heavy lifting", CAT_PHOTO.moving, "Two people to move the stockroom", "Tom"],
-  ["Social media", CAT_PHOTO.social, "Three posts for this week's special", "Priya"],
-  ["Flyer drops", CAT_PHOTO.promo, "500 flyers around the suburb", "Sam"],
-  ["Repairs", CAT_PHOTO.maintenance, "Fix the back door and two shelves", "Ben"],
-  ["Admin help", CAT_PHOTO.admin, "Enter last month's invoices", "Chloe"],
-  ["Gardens", CAT_PHOTO.garden, "Tidy the garden beds out front", "Noah"],
+  ["Cleaning", "/hero/cleaning.jpg", "Clean after close, 9 pm", "Ava"],
+  ["Deliveries", "/hero/delivery.jpg", "Pick up stock from the supplier", "Liam"],
+  ["Heavy lifting", "/hero/moving.jpg", "Two people to move the stockroom", "Tom"],
+  ["Fit-outs and assembly", "/hero/assembly.jpg", "Put together the new shelving", "Ben"],
+  ["Plumbing", "/hero/plumbing.jpg", "Fix the leak under the staff sink", "Jack"],
+  ["Electrical", "/hero/electrical.jpg", "Two new power points in the office", "Sam"],
+  ["Errands", "/hero/errands.jpg", "Collect the order from the market", "Mia"],
+  ["Mobile mechanic", "/hero/mechanic.jpg", "Flat tyre on the work ute", "Noah"],
 ];
 
 const WHO: [string, string, string][] = [
@@ -80,7 +78,7 @@ export function BusinessPage() {
       {/* Understood in a second: a full-width photo of what businesses book, changing every 2.5 seconds, with what it is in big type on it. */}
       <section className="bz-hero3" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
         {USES.map((u, k) => (
-          <img key={u[0]} className={k === slide ? "on" : ""} src={UNS(u[1], 1800)} alt={u[0]} loading={k < 2 ? "eager" : "lazy"} />
+          <img key={u[0]} className={k === slide ? "on" : ""} src={u[1]} alt={u[0]} loading={k < 2 ? "eager" : "lazy"} />
         ))}
         <div className="bz-hero3-in ld-wrap">
           <h1>Extra hands for business</h1>
