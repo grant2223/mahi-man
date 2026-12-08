@@ -46,9 +46,9 @@ export function BusinessAccountPage() {
 
   if (paying) return (
     <div className="app pq">
+      <button className="back pq-back" onClick={() => setPaying(null)} aria-label="Back">{Icon.back("#fff")}</button>
       <BankPay title="Mahi Man for Business" sub={`12 months, ${paying.reference}`} amount={paying.amount} pay={paying.pay} reference={paying.reference}
         note="Business starts as soon as you confirm. We check your payment within 24 hours."
-        onCancel={() => setPaying(null)} cancelLabel="Back"
         onConfirm={async (c) => { await rpc("business_claim", { p_id: paying.id, ...claimArgs(c) }); setPaying(null); await load(); reloadMe(); toast("Business is on. We'll confirm your payment within 24 hours."); }} />
     </div>
   );

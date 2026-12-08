@@ -4521,3 +4521,39 @@ button.p5-panel { cursor: pointer; }
 .ba-total { margin:2px 4px; display:flex; justify-content:space-between; font-size:15px; color:#667085; } .ba-total b { color:#101828; font-size:18px; }
 .ba-saved { position:fixed; top:0; left:0; right:0; z-index:60; display:flex; align-items:center; justify-content:center; gap:8px; padding:calc(env(safe-area-inset-top) + 14px) 16px 14px; background:#0d8a5f; color:#fff; font-weight:600; font-size:16px; }
 .bz-get-btn { margin-top:24px; display:inline-flex; gap:8px; }
+/* The payment screen in the app's light look (Plus, Business, invoices, gift cards, worker fees): white page,
+   solid light fields, green for actions. The Plus membership card keeps its gold; paying is a plain form like everything else. */
+.bp { display:flex; flex-direction:column; flex:1; color:#101828; }
+.app.pq:has(> .bp), .app.pq:has(.bp) { background:#fff !important; color:#101828; }
+.app.pq:has(.bp) .pq-back { background:#eef2f6; border-radius:var(--r-ui,14px); width:44px; height:44px; display:flex; align-items:center; justify-content:center; margin-top:10px; }
+.app.pq:has(.bp) .pq-back svg, .app.pq:has(.bp) .pq-back svg * { stroke:#101828 !important; }
+.bp .pq-sum { margin-top:14px; padding:16px; border-radius:var(--r-card,20px); background:#fff; box-shadow:0 1px 3px rgba(16,24,40,.08),0 8px 24px rgba(16,24,40,.08); }
+.bp .pq-sum span b { font-weight:650; color:#101828; }
+.bp .pq-sum small { color:#667085; }
+.bp .pq-sum strong { color:#0d8a5f; font-weight:700; }
+.bp .pq-sh { margin:22px 0 10px; font-size:17px; font-weight:650; letter-spacing:0; text-transform:none; color:#101828; }
+.bp .pq-tbl { gap:8px; margin-right:0; }
+.bp .pq-tbl > div { padding:10px 8px 10px 16px; border-radius:var(--r-ui,14px); background:#f2f4f7; }
+.bp .pq-tbl small { color:#667085; }
+.bp .pq-tbl b { color:#101828; font-weight:600; }
+.bp .pq-tbl .ref b { color:#0d8a5f; }
+.bp .pq-tbl button { color:#0d8a5f; }
+.bp .pq-trust { color:#667085; }
+.bp .pq-trust svg { stroke:#0d8a5f; }
+.bp .pq-proof { background:#e6f6ee; }
+.bp .pq-proof b { color:#101828; font-weight:600; } .bp .pq-proof small { color:#4b5d55; }
+.bp .pq-proof > svg:first-of-type { stroke:#0d8a5f; }
+.bp .pq-proof > svg:last-child, .bp .pq-proof > svg:last-child * { stroke:#0d8a5f; }
+.bp .pq-sel, .bp .pq-from { background:#f2f4f7; color:#101828; }
+.bp .pq-sel small, .bp .pq-from small { color:#667085; }
+.bp .pq-sel svg, .bp .pq-sel svg * { stroke:#98a2b3; }
+.bp .pq-from input { color:#101828; } .bp .pq-from input::placeholder { color:#98a2b3; }
+.bp .pq-agree { color:#475467; }
+.bp .pq-agree i { background:#eef2f6; } .bp .pq-agree i.on { background:#0d8a5f; }
+.bp .pq-agree i.on svg, .bp .pq-agree i.on svg * { stroke:#fff; }
+.bp .pq-gold { background:#0d8a5f; color:#fff; height:56px; border-radius:var(--r-ui,14px); font-size:17px; }
+.bp .pq-gold:disabled { background:#a9d4c3; opacity:1; }
+.bp .pq-cancel { background:#eef2f6; color:#101828; border-radius:var(--r-ui,14px); }
+.bp .pq-gold, .bp .pq-gold:not(:disabled) { background:#0d8a5f !important; background-image:none !important; color:#fff !important; box-shadow:none; }
+.bp .pq-gold:disabled { background:#a9d4c3 !important; }
+.bp .pq-gold span { color:#fff !important; background:none !important; -webkit-text-fill-color:#fff; }

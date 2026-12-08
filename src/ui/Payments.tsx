@@ -370,7 +370,8 @@ export function BankPay({ title, sub, amount, pay, reference, note, onConfirm, o
   };
   const copy = (v: string) => { navigator.clipboard?.writeText(v).then(() => toast("Copied")).catch(() => {}); };
   const rows: [string, string | undefined][] = [["Account name", pay.account_name || pay.legal_name], ["BSB", fmtBsb(pay.bsb)], ["Account number", pay.account], ["Reference", reference]];
-  return <>
+  // One payment screen for the whole app, in the same light look as posting a job.
+  return <div className="bp">
     <div className="pq-sum">
       <img src="/mahi-head.png" alt="" />
       <span><b>{title}</b><small>{sub}</small></span>
@@ -425,7 +426,7 @@ export function BankPay({ title, sub, amount, pay, reference, note, onConfirm, o
     </Screen>}
     {pick === "day" && <SearchPicker title="Day you sent it" options={days} value={[paidOn]} onClose={() => setPick(null)} onChange={(v) => setPaidOn(String(v[0]))} />}
     {pick === "part" && <SearchPicker title="Time you sent it" options={PARTS} value={[part]} onClose={() => setPick(null)} onChange={(v) => setPart(String(v[0]))} />}
-  </>;
+  </div>;
 }
 
 /* Thank you, after someone confirms a bank transfer: their payment and where it's up to, like a bank's transfer tracker. */
