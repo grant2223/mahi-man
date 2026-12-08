@@ -5002,8 +5002,34 @@ button.p5-panel { cursor: pointer; }
 .ld .sv-jump a { font-size: 14.5px; font-weight: 500; }
 .ld .ld-foot-brand p, .ld .ld-foot-col a { font-weight: 400; }
 /* The rest of the website's thin 300 text, at the body weight 400 (website only: everything inside .ld). */
-.ld :is(.ld-hero p, .ld-trust-item span span, .ld-use > span:last-child, .ld-step > span:last-child, .ld-earn p, .ld-job span span, .ld-faq details p,
-  .ld-app-text p, .ld-store-soon span, .ld-joined span span, .ld-got-t span, .ld-foot-end, .td-hero2-text p, .td-more, .td-pr > span, .td-launch-in p,
-  .td-need span span, .td-q p, .ld-hero .ld-sub, .sv-hero p, .sv-none span, .bz-hero p, .bz-get-i span span, .bz-calc p, .bz-calc-out span,
-  .bz-who-i span, .bz-n span, .bz-about, .ga p, .hw-a-t span span) { font-weight: 400; }
+.ld .ld-hero p,
+.ld .ld-trust-item span span,
+.ld .ld-use > span:last-child,
+.ld .ld-step > span:last-child,
+.ld .ld-earn p,
+.ld .ld-job span span,
+.ld .ld-faq details p,
+.ld .ld-app-text p,
+.ld .ld-store-soon span,
+.ld .ld-joined span span,
+.ld .ld-got-t span,
+.ld .ld-foot-end,
+.ld .td-hero2-text p,
+.ld .td-more,
+.ld .td-pr > span,
+.ld .td-launch-in p,
+.ld .td-need span span,
+.ld .td-q p,
+.ld .ld-hero .ld-sub,
+.ld .sv-hero p,
+.ld .sv-none span,
+.ld .bz-hero p,
+.ld .bz-get-i span span,
+.ld .bz-calc p,
+.ld .bz-calc-out span,
+.ld .bz-who-i span,
+.ld .bz-n span,
+.ld .bz-about,
+.ld .ga p,
+.ld .hw-a-t span span { font-weight: 400; }
 .ld .ld-join input::placeholder { font-weight: 400; }
