@@ -4321,3 +4321,29 @@ button.p5-panel { cursor: pointer; }
 .wt button { min-height: 58px; }
 .wt button.on { box-shadow: none !important; color: var(--emerald); }
 .wt button svg { display: none; }
+/* Kind of job: solid rows to tap. */
+.jt { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.jt button { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 14px 12px 18px; border: 0; border-radius: 18px; background: var(--ground); font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.jt-t { flex: 1; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.jt-t b { font-size: 17px; font-weight: 600; }
+.jt-t small { font-size: 15px; font-weight: 400; color: #4d5257; }
+.jt-sel { flex: none; height: 38px; padding: 0 16px; border-radius: 999px; background: var(--card); display: flex; align-items: center; font-size: 15px; font-weight: 600; color: var(--emerald); box-shadow: 0 1px 2px rgba(20,24,28,.08); }
+.jt button.on { background: var(--emerald); color: #fff; }
+.jt button.on small { color: rgba(255,255,255,.85); }
+
+/* ===== One shape system, app-wide =====
+   Every button, switch, chip and field: 14px corners. Cards and photos: 20px. Round only for the back circle and the shutter.
+   No outlines: a focused or chosen thing changes its fill, never gets a thick stroke. */
+:root { --r-ui: 14px; --r-card: 20px; }
+.btn, .btn.small, .btn.stone, .btn.white, .btn.gold, .btn.apple, .btn.primary, .btn.light, .hero-signin,
+.seg-s, .seg-s button, .ww-seg, .ww-seg button, .ww-chips button, .jt-sel, .pill, .chip, .quick-grid button, .wp-times button,
+.wk-pay2 button, .ps-btns .btn, .ws-cta, .ww-loc2, .vf-take, .of-btns .btn, .wk-qty button { border-radius: var(--r-ui) !important; }
+.seg-s button, .ww-seg button { border-radius: 10px !important; }
+.field, .field.big, .feed-field, .kq-search, .search2, .wk-say, .wk-say textarea, .jp-big, .jp-row span, .jp-row .add, .code6 span, .price-box, .jt button, .ww-val { border-radius: var(--r-ui) !important; }
+.kq2 button, .lq button, .wt button, .rc, .ws-face, .ws-shot img, .ws-shot svg, .tr-grid-ph, .tr-top-ph, .ww-map2, .wp-days button { border-radius: var(--r-card) !important; }
+.field:focus-within, .price-box:focus-within, .cp-text:focus, .task:focus-within, .gf2-ph:focus-within { box-shadow: none !important; background: #e2e9e5 !important; }
+.code6 span.cur { box-shadow: none !important; background: #dfe8e3 !important; }
+.code6.bad span { box-shadow: none !important; background: #f6e1de !important; color: var(--danger); }
+.wt button.on, .lq button.on, .tr-grid button.on .tr-grid-ph { box-shadow: none !important; }
+.tr-grid button.on b { color: var(--emerald); font-weight: 700; }
+.wk-auth-back, .wk-top .wk-auth-back, .pr-step, .pr-step.sm, .wk-mic { border-radius: var(--r-ui) !important; }

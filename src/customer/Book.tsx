@@ -52,6 +52,7 @@ interface Draft {
   womenOnly?: boolean;
   // Tradie jobs: the type of work under the trade (New metal roof, Gutters...). It sets the price guide and which tradies are told.
   workType?: number | null;
+  typeSet?: boolean; // they picked a kind of job (or Something else) on this trade
 }
 export interface WorkType { id: number; skill_id: number; name: string; sort: number; price_lo_cents?: number | null; price_mid_cents?: number | null; price_hi_cents?: number | null; price_note?: string | null }
 const DRAFT_KEY = "mm-draft-3";
@@ -498,23 +499,26 @@ export function Book() {
   if (path === "/book/trade") {
     if (!isTrade) { go("/book/start", true); return null; }
     return <TradeStep trades={skillList.filter((k) => k.trade)} cats={cats} workTypes={workTypes} of={steps} value={tradeSkill?.id ?? null}
-      onPick={(k) => { setD({ ...d, skills: [k.id], categoryId: k.category_id, extraCats: [], workType: null }); go("/book/type"); }} />;
+      onPick={(k) => { setD({ ...d, skills: [k.id], categoryId: k.category_id, extraCats: [], workType: null, typeSet: false }); go("/book/type"); }} />;
   }
   if (path === "/book/type") {
     if (lists < 2) return null;
     if (!tradeTypes.length) { go("/book/start", true); return null; }
-    const choose = (id: number | null) => { setD({ ...d, workType: id }); go("/book/start"); };
+    const choose = (id: number | null) => { setD({ ...d, workType: id, typeSet: true }); go("/book/start"); };
     return (
       <WalkShell n={5} of={steps} title={`What kind of ${tradeSkill!.name.replace(/ work$/i, "").toLowerCase()} job?`} onBack={() => history.back()}>
-        <div className="wt">
-          {tradeTypes.map((t) => (
-            <button key={t.id} className={d.workType === t.id ? "on" : ""} onClick={() => choose(t.id)}>
-              <span><b>{t.name}</b>{t.price_note && <small>{t.price_note}</small>}</span>
-              <em>{t.price_lo_cents != null && t.price_hi_cents != null ? `${money(t.price_lo_cents)} to ${money(t.price_hi_cents)}` : ""}</em>
-              {Icon.chevron("var(--faint)")}
-            </button>
-          ))}
-          <button className={d.workType === null ? "on" : ""} onClick={() => choose(null)}><span><b>Something else</b><small>Tradies will price it for you</small></span><em />{Icon.chevron("var(--faint)")}</button>
+        {/* Each kind of job is a solid, tappable row: the job, what it usually costs, and Select on the right. */}
+        <div className="jt">
+          {[...tradeTypes.map((t) => ({ id: t.id as number | null, name: t.name, sub: t.price_lo_cents != null && t.price_hi_cents != null ? `Usually ${money(t.price_lo_cents)} to ${money(t.price_hi_cents)}` : "" })),
+            { id: null as number | null, name: "Something else", sub: "Tradies quote it for you" }].map((t) => {
+            const on = !!d.typeSet && d.workType === t.id;
+            return (
+              <button key={String(t.id)} className={on ? "on" : ""} onClick={() => choose(t.id)}>
+                <span className="jt-t"><b>{t.name}</b>{t.sub && <small>{t.sub}</small>}</span>
+                <span className="jt-sel">{on ? "Selected" : "Select"}</span>
+              </button>
+            );
+          })}
         </div>
       </WalkShell>
     );
