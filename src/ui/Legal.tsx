@@ -9,7 +9,7 @@ import { useSiteFees, WebDoc } from "./Landing";
 const hrs = (min: number) => min % 60 === 0 ? `${min / 60} hour${min === 60 ? "" : "s"}` : `${min} minutes`;
 
 export const SUPPORT_EMAIL = "hello@mahiman.app";
-const UPDATED = "8 December 2026";
+const UPDATED = "9 December 2026";
 
 // Terms and Privacy show when they were last updated; Help and Payouts aren't documents, so they don't.
 function Page({ title, dated = true, children }: { title: string; dated?: boolean; children: ReactNode }) {
@@ -100,6 +100,7 @@ export function Terms() {
       <ul>
         <li>Every job has an agreed price, for the job or by the hour, that covers what is listed as included. Anything not included needs the customer's agreement in the app before it is done.</li>
         <li>During the pilot, the customer pays the worker directly by bank transfer or cash when the job is finished, never before.</li>
+        <li>Price guides in the app, such as "Usually $X to $Y" or "Most people pay", are general estimates from public market data and past jobs. They are a guide only, not a quote, a valuation or a promise of what any job will cost. The price that counts is the one agreed in the app, or the quote the customer selects. We don't guarantee that any price guide is accurate, complete or current for a particular job or area.</li>
       </ul>
       <h2>Cancelling</h2>
       <ul>
@@ -184,7 +185,7 @@ export function Terms() {
       <h2>Behaviour</h2>
       <p>No abuse, harassment, threats, discrimination, sexual content, scams or illegal work. Don't ask for or share phone numbers to take jobs off the app. Report anything unsafe using Report in the app, or call 000 in an emergency. We review every report within 24 hours and can pause or remove accounts.</p>
       <h2>Liability</h2>
-      <p>To the extent the law allows, we are not responsible for the work a worker does or for loss or damage that happens during a job. Nothing in these terms limits your rights under the Australian Consumer Law.</p>
+      <p>To the extent the law allows, we are not responsible for the work a worker does, for loss or damage that happens during a job, or for a price guide being different from what a job really costs. Nothing in these terms limits your rights under the Australian Consumer Law.</p>
       <h2>Changes and contact</h2>
       <p>We may update these terms and will tell you in the app when we do. These terms are governed by the laws of Queensland. Questions: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p>
     </Page>
