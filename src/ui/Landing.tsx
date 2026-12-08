@@ -166,7 +166,7 @@ export function Landing() {
       <section className="bz-hero3 ld-home" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
         {HERO.map(([t, id], k) => <img key={t} className={k === slide ? "on" : ""} src={UNS(id, 1800)} alt={t} loading={k < 2 ? "eager" : "lazy"} />)}
         <div className="bz-hero3-in ld-wrap">
-          <h1>Get help in minutes</h1>
+          <h1>Find help quickly and easily</h1>
           <p className="bz-use" key={slide}>{HERO[slide][0]}</p>
           <div className="ld-home-ctas">
             <a className="btn lime" href="/post" onClick={link("/post")}>{Icon.plus("var(--ink)")}Post a job</a>

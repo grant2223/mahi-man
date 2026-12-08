@@ -311,7 +311,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       {stuck && (
         <div className="rs">
           <h2>Nobody's free yet</h2>
-          <p>Workers near you are busy right now. Any one of these usually gets an answer in minutes.</p>
+          <p>Workers near you are busy right now. Any one of these usually gets a quick answer.</p>
           <div className="rs-opt">
             <span className="t"><b>Pay {money(RAISE)} more</b><small>{money(priceCents + RAISE)} instead of {money(priceCents)}. Higher prices get taken faster.</small></span>
             <button className="btn rs-gold" disabled={rescueBusy} onClick={() => rescue(() => rpc("raise_job_price", { p_job: jobId, p_add_cents: RAISE }), `Now ${money(priceCents + RAISE)}.`)}>Add {money(RAISE)}</button>
