@@ -252,6 +252,7 @@ export function Book() {
   const mediaIn = useRef<HTMLInputElement>(null);
   const [pickUnit, setPickUnit] = useState(false);
   const [pickSuburb, setPickSuburb] = useState(false);
+  const [pickStart, setPickStart] = useState("");
   // Pick a day and time, right here: the next 6 days, then a start time from 6am to 8pm, at least an hour away.
   const [pickDay, setPickDay] = useState(false);
   const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -496,12 +497,12 @@ export function Book() {
 
   // Tradie jobs: what kind of job it is under the trade. Each type carries its researched price guide; tradies who do that type are told.
   // Later: one full screen. The days in a row to swipe, the times underneath to tap, then one button that says what's set.
-function WhenPicker({ days, times, value, onClose, onSet }: {
-  days: { id: string; label: string }[]; times: (day: string) => { id: string; label: string }[]; value: string;
+function WhenPicker({ days, times, value, start, onClose, onSet }: {
+  days: { id: string; label: string }[]; times: (day: string) => { id: string; label: string }[]; value: string; start?: string;
   onClose: () => void; onSet: (at: string) => void;
 }) {
   const open = days.filter((x) => times(x.id).length > 0);
-  const [day, setDay] = useState(value ? value.slice(0, 10) : open[0]?.id ?? "");
+  const [day, setDay] = useState(start && open.some((x) => x.id === start) ? start : value ? value.slice(0, 10) : open[0]?.id ?? "");
   const [time, setTime] = useState(value ? value.slice(11, 16) : "");
   const slots = day ? times(day) : [];
   const parts = (id: string) => { const x = new Date(`${id}T12:00`); return { wd: x.toLocaleDateString("en-AU", { weekday: "short" }), dn: x.getDate(), mo: x.toLocaleDateString("en-AU", { month: "short" }) }; };
@@ -674,6 +675,7 @@ function WhenPicker({ days, times, value, onClose, onSet }: {
         </div>
         {/* Top workers only: Fiverr's Pro switch and TaskRabbit's Elite badge. Off by default. On, only Top workers and the best
             reviewed can reply, and the price moves up to the typical price if it's under it. */}
+        <p className="ww-trust">{Icon.shieldTick("var(--emerald)", 20)}Free to post. You choose who does it.</p>
         {pickUnit && <SearchPicker title="Price is" value={[unit]} options={UNITS.map((u) => ({ id: u.id, label: u.label }))}
           onClose={() => setPickUnit(false)} onChange={(v) => { const u = String(v[0]) as NonNullable<Draft["priceUnit"]>; setD({ ...d, priceUnit: u, unitQty: u === "hour" ? 2 : 1, priceCents: startAt(u), priceSet: true }); }} />}
         {postOverlays}
@@ -696,26 +698,38 @@ function WhenPicker({ days, times, value, onClose, onSet }: {
     return (
       <WalkShell n={2} of={steps} title="When and where?" onBack={() => history.back()} err={err} onNext={next}>
         <h2 className="wk-h first">When</h2>
-        <div className="ww-seg" role="tablist">
-          <button role="tab" aria-selected={!later} className={later ? "" : "on"} onClick={() => setD({ ...d, asap: true })}>{Icon.clock("currentColor", 20)}Now</button>
-          <button role="tab" aria-selected={later} className={later ? "on" : ""} onClick={() => setPickDay(true)}>{Icon.cal("currentColor", 20)}{later && /T\d/.test(d.startAt) ? whenLabel : "Later"}</button>
-        </div>
+        {(() => {
+          // Quick picks first, the way Airtasker and Uber do it: Now, Today, Tomorrow, or a date.
+          const set = later && /T\d/.test(d.startAt) ? d.startAt.slice(0, 10) : "";
+          const t = new Date(d.startAt);
+          const time = t.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase();
+          const chip = (on: boolean, label: string, click: () => void, icon?: ReactNode) => <button className={on ? "on" : ""} onClick={click}>{on ? Icon.tick("#fff", 18) : icon}{label}</button>;
+          const today = walkDays[0]?.id, tomorrow = walkDays[1]?.id;
+          return (
+            <div className="ww-chips">
+              {chip(!later, "Now", () => setD({ ...d, asap: true }))}
+              {chip(set === today, set === today ? `Today, ${time}` : "Today", () => { setPickStart(today ?? ""); setPickDay(true); })}
+              {chip(set === tomorrow, set === tomorrow ? `Tomorrow, ${time}` : "Tomorrow", () => { setPickStart(tomorrow ?? ""); setPickDay(true); })}
+              {chip(!!set && set !== today && set !== tomorrow, set && set !== today && set !== tomorrow ? whenLabel : "Pick a date", () => { setPickStart(""); setPickDay(true); }, Icon.cal("currentColor", 18))}
+            </div>
+          );
+        })()}
         <h2 className="wk-h">Where</h2>
-        <button className="btn primary block ww-loc" onClick={useMyLocation} disabled={locating}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button>
+        <div className="wk-where ww-map2"><div className="wk-map"><PlaceMap lat={(suburb as (Suburb & { lat?: number }) | null)?.lat ?? null} lng={(suburb as (Suburb & { lng?: number }) | null)?.lng ?? null} /></div>
+          <button className="btn primary ww-loc2" onClick={useMyLocation} disabled={locating}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button></div>
         {locOff && <p className="qp-off">Location is off for Mahi Man. Type the address below, or turn it on in your phone's Settings.</p>}
         <div className="ww-addr">
           <label className="field big"><input ref={addrBox} value={d.address} placeholder="Street address" autoComplete="street-address" onChange={(e) => { setNeedNumber(false); typeAddress(e.target.value); }} />
             {needNumber && <small className="em">{needNumber === "number" ? "Add your street number" : "Type your street address"}</small>}</label>
           <button className="field big sel" onClick={() => setPickSuburb(true)}><span className={suburb ? "v" : "v ph"}>{suburb?.name ?? "Suburb"}</span></button>
         </div>
-        <div className="wk-where ww-map"><div className="wk-map"><PlaceMap lat={(suburb as (Suburb & { lat?: number }) | null)?.lat ?? null} lng={(suburb as (Suburb & { lng?: number }) | null)?.lng ?? null} /></div></div>
         {addrSug.length > 0 && (
           <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
         )}
 
         {pickSuburb && <SearchPicker title="Suburb" value={suburb ? [suburb.id] : []} options={suburbs.map((x) => ({ id: x.id, label: x.name }))}
           onClose={() => setPickSuburb(false)} onChange={(v) => { setPickSuburb(false); setD({ ...d, suburbId: Number(v[0]) }); setErr(""); }} />}
-        {pickDay && <WhenPicker days={walkDays} times={walkTimes} value={!d.asap && /T\d/.test(d.startAt) ? d.startAt : ""}
+        {pickDay && <WhenPicker days={walkDays} times={walkTimes} start={pickStart} value={!d.asap && /T\d/.test(d.startAt) ? d.startAt : ""}
           onClose={() => setPickDay(false)} onSet={(at) => { setPickDay(false); setD({ ...d, asap: false, startAt: at }); setErr(""); }} />}
       </WalkShell>
     );
@@ -1238,6 +1252,8 @@ function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", 
 
 // Step 1: what do you need? Type it, or pick a helping hand or a qualified tradie. One tap moves on, there's no Next.
 // Typing shows the kinds of work that match; picking one sets helping hand or tradie and carries the words into the next step.
+// Ways to start the job, tapped in and then finished in their own words (Thumbtack's and hipages' popular jobs).
+const QUICK_STARTS: [string, string][] = [["Moving", "Move a "], ["Rubbish", "Take away "], ["Cleaning", "Clean the "], ["Garden", "Mow and tidy the "], ["Flat-pack", "Build a flat-pack "], ["Odd job", "Help with "]];
 function KindStep({ onPick, of }: { onPick: (k: "trade" | "help") => void; of: number }) {
   return (
     <WalkShell n={1} of={of} title="Who do you need?" onBack={() => history.back()}>
@@ -1308,6 +1324,11 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, vid
         <textarea autoFocus value={text} rows={4} placeholder={trade ? "Like: kitchen sink drains slowly and the outside drain gurgles" : "Like: move a bar fridge from Edge Hill to Manunda"} onChange={(e) => { setText(e.target.value); setErr(""); }} />
         {voiceSupported() && <button type="button" className="wk-mic" onClick={() => setVoice(true)} aria-label="Say it">{Icon.mic("#fff")}</button>}
       </label>
+      {!trade && !text.trim() && (
+        <div className="ww-chips qs">
+          {QUICK_STARTS.map(([l, t]) => <button key={l} onClick={() => { setText(t); setErr(""); }}>{l}</button>)}
+        </div>
+      )}
       {trade ? (<>
         <h2 className="wk-h">Size or measurements</h2>
         <label className="wk-say wk-size">
