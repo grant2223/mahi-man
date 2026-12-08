@@ -21,7 +21,6 @@ import { SetSide, SideSwitch } from "../ui/SideSwitch";
 import { TabBar } from "../ui/TabBar";
 import { FeedOfferCard, useFeedOffer } from "../ui/LocalOffers";
 import { UpsellScreen, upsellStatus, wantsPlusUpsell, type UpsellStatus } from "../ui/Upsell";
-import { tradePhoto } from "../lib/catPhotos";
 import { PlaceMap } from "../ui/PlaceMap";
 import { AreaPin, ComingSoon, isSoon, useArea, useChangeArea, useHere } from "../lib/area";
 
@@ -514,8 +513,8 @@ export function Book() {
             const on = !!d.typeSet && d.workType === t.id;
             return (
               <button key={String(t.id)} className={on ? "on" : ""} onClick={() => choose(t.id)}>
-                <span className="jt-t"><b>{t.name}</b>{t.sub && <small>{t.sub}</small>}</span>
-                <span className="jt-sel">{on ? "Selected" : "Select"}</span>
+                <span className="jt-t"><b>{t.name}</b>{t.sub && (t.id === null ? <small>{t.sub}</small> : <i>{t.sub}</i>)}</span>
+                <span className="jt-tick">{on && Icon.tick("#fff", 22)}</span>
               </button>
             );
           })}
@@ -544,8 +543,7 @@ export function Book() {
     const jobName = d.title?.trim() || cat?.name || "Your job";
     const shot = (k: number) => levelShots[k] ?? null;
     if (isTrade) return (
-      <WalkShell n={3} of={steps} title="What matters most?" onBack={() => history.back()}>
-        <div className="lq-all">{Icon.shieldTick("var(--emerald)", 18)}Every tradie is licensed, insured and ID checked</div>
+      <WalkShell n={3} of={steps} title="Price or quality?" onBack={() => history.back()}>
         <div className="jt">
           {TRADE_LEVELS.map((x, k) => {
             const off = none(x.id);
@@ -553,10 +551,12 @@ export function Book() {
             return (
               <button key={x.id} className={on ? "on" : ""} disabled={off} onClick={() => pick(x.id)}>
                 <span className="jt-t">
-                  <b>{x.label}{x.id === "best" && bestLocked && !off && <em className="jt-plus">Plus</em>}</b>
-                  <small>{off ? "None near you yet" : bands ? `Usually ${money(bands[k][0])} to ${money(bands[k][1])}` : x.price}</small>
+                  <b>{x.label}</b>
+                  <small>{off ? "None near you yet" : x.price}</small>
+                  {bands && !off && <i>Usually {money(bands[k][0])} to {money(bands[k][1])}</i>}
+                  {x.id === "best" && bestLocked && !off && <em className="jt-plus">{Icon.lock("currentColor")}For Plus members</em>}
                 </span>
-                <span className="jt-sel">{on ? "Selected" : "Select"}</span>
+                <span className="jt-tick">{on && Icon.tick("#fff", 22)}</span>
               </button>
             );
           })}
@@ -832,9 +832,9 @@ const LEVELS: { id: Level; label: string; cost: string; stars: string; jobs: num
 // Tradie jobs: what matters most to the customer. price shows until the price guide has this work's ranges.
 // The range is a guide from the price guide, not a promise: each tradie quotes their own price.
 const TRADE_LEVELS: { id: Level; label: string; price: string }[] = [
-  { id: "good", label: "Save money", price: "Lower prices" },
-  { id: "better", label: "Good value", price: "Typical prices" },
-  { id: "best", label: "Top quality", price: "Higher prices" },
+  { id: "good", label: "Lowest price", price: "Tradies who quote under the usual price" },
+  { id: "better", label: "Fair price", price: "The usual price for the job" },
+  { id: "best", label: "Best quality", price: "Top-rated tradies. Costs more" },
 ];
 
 export const ProBadge = () => <span className="pro-badge">{Icon.star("currentColor", true)}PRO</span>;
@@ -1277,7 +1277,7 @@ function KindStep({ onPick, of }: { onPick: (k: "trade" | "help") => void; of: n
 }
 
 // Tradie step 4: which trade. A search box, then every trade with its own photo and the jobs it covers.
-function TradeStep({ trades, cats, workTypes, of, value, onPick, recap }: {
+function TradeStep({ trades, workTypes, of, value, onPick, recap }: {
   trades: { id: number; category_id: number; name: string }[]; cats: Category[]; workTypes: WorkType[]; of: number; value: number | null;
   onPick: (k: { id: number; category_id: number; name: string }) => void; recap?: ReactNode;
 }) {
@@ -1287,17 +1287,14 @@ function TradeStep({ trades, cats, workTypes, of, value, onPick, recap }: {
   const list = [...trades].sort((a, b) => a.name.localeCompare(b.name))
     .filter((k) => !t || k.name.toLowerCase().includes(t) || workTypes.some((w) => w.skill_id === k.id && w.name.toLowerCase().includes(t)));
   return (
-    <WalkShell n={4} of={of} title="Which trade?" onBack={() => history.back()} recap={recap}>
+    <WalkShell n={4} of={of} title="Which trade do you need?" onBack={() => history.back()} recap={recap}>
       <label className="kq-search">{Icon.search("var(--ink)")}
         <input value={q} placeholder="Search, like plumber or roof leak" onChange={(e) => setQ(e.target.value)} aria-label="Search trades" /></label>
       <div className="jt tr-rows">
         {list.map((k) => {
-          const ph = tradePhoto(k.name, cats.find((c) => c.id === k.category_id)?.icon);
-          const jobs = workTypes.filter((w) => w.skill_id === k.id).slice(0, 3).map((w) => w.name).join(", ");
           return (
             <button key={k.id} className={value === k.id ? "on" : ""} onClick={() => onPick(k)}>
-              <span className="tr-thumb" style={ph ? { backgroundImage: `url("${ph}")` } : undefined} />
-              <span className="jt-t"><b>{k.name.replace(/ work$/i, "")}</b>{jobs && <small>{jobs}</small>}</span>
+              <span className="jt-t"><b>{k.name.replace(/ work$/i, "")}</b></span>
               {Icon.chevron("var(--emerald)")}
             </button>
           );

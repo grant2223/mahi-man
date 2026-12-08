@@ -4366,3 +4366,17 @@ button.p5-panel { cursor: pointer; }
 .tr-thumb { flex: none; width: 56px; height: 56px; border-radius: 10px; background: #dfe6e2 center / cover; }
 .tr-rows .jt-t small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .kq-search { margin-bottom: 14px; }
+/* Rows, final: one shape, no box inside it. Title 18/600, line 15/400. Chosen = green with a tick. */
+.jt { gap: 12px; }
+.jt button { min-height: 78px; padding: 16px 18px; border-radius: var(--r-ui) !important; gap: 14px; }
+.jt-t { gap: 4px; }
+.jt-t b { font-size: 18px; font-weight: 600; letter-spacing: -0.2px; }
+.jt-t small { font-size: 15px; font-weight: 400; color: #5d6268; line-height: 1.35; }
+.jt-t i { font-style: normal; font-size: 15px; font-weight: 600; color: var(--emerald); }
+.jt-plus { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; margin: 4px 0 0; padding: 3px 9px; border-radius: 8px; background: #f8e7a4; color: #6b5200; font-style: normal; font-size: 13px; font-weight: 600; }
+.jt-plus svg { width: 13px; height: 13px; }
+.jt-tick { flex: none; width: 24px; display: flex; justify-content: center; }
+.jt button.on .jt-t small, .jt button.on .jt-t i { color: rgba(255,255,255,.88); }
+.tr-thumb { width: 60px; height: 60px; border-radius: 10px; }
+.tr-rows button { min-height: 60px !important; padding: 0 18px !important; }
+.tr-rows { gap: 8px !important; }
