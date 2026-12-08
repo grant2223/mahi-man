@@ -99,11 +99,11 @@ function Steps() {
 }
 
 function Plans({ t }: { t: T }) {
-  const rows: [string, React.ReactNode, React.ReactNode, React.ReactNode][] = [
-    ["Job alerts", <b className="em">Instant</b>, <b className="em">Instant</b>, <b className="gd">Instant</b>],
-    ["Mahi Man takes", rule(t), <b className="em">0%</b>, <b className="gd">0%</b>],
-    [`On a ${money(150000)} job`, money(fee(150000, t)), "$0", "$0"],
-    ["Billed", "Per job", "Monthly", "Yearly"],
+  const rows: [string, React.ReactNode, React.ReactNode][] = [
+    ["Job alerts", <b className="em">Instant</b>, <b className="gd">Instant</b>],
+    ["Mahi Man takes", rule(t), <b className="gd">0%</b>],
+    [`On a ${money(150000)} job`, money(fee(150000, t)), "$0"],
+    ["Billed", "Per job", "Yearly"],
   ];
   return (
     <section className="td-sec">
@@ -112,11 +112,10 @@ function Plans({ t }: { t: T }) {
         <div className="td-plans">
           <div className="td-ph"><span /></div>
           <div className="td-ph"><span>Pay per job</span><b>$0</b><small>to join</small></div>
-          <div className="td-ph"><span>Premium Monthly</span><b>{money(t.pmonth)}</b><small>a month</small></div>
-          <div className="td-ph on"><span>Premium Annual</span><b>{money(t.pyear)}</b><small>a year</small></div>
-          {rows.map(([k, a, b, c], i) => (
+          <div className="td-ph on"><span>Premium</span><b>{money(t.pyear)}</b><small>a year</small></div>
+          {rows.map(([k, a, c], i) => (
             <div key={k} className={`td-pr${i % 2 ? "" : " z"}`}>
-              <span className="k">{k}</span><span>{a}</span><span>{b}</span><span className="on">{c}</span>
+              <span className="k">{k}</span><span>{a}</span><span className="on">{c}</span>
             </div>
           ))}
         </div>
@@ -163,7 +162,7 @@ function Faq({ t }: { t: T }) {
       ["How do I get paid?", "The customer pays you directly, by bank transfer or cash, when the job's done. Mahi Man never holds your money."],
       ["What does Mahi Man take?", `${t.wpct}% of the agreed price, never more than ${money(t.wmax)} a job, invoiced when a customer selects you. A $170 job is ${cents2(fee(17000, t))}. Quotes that aren't selected cost nothing. You have 7 days to pay.`],
       ["What if I don't pay?", `Owing ${money(t.block)} or more pauses new jobs and quotes until it's paid. Pay in the app in a minute.`],
-      ["How much is Premium?", `${money(t.pmonth)} a month or ${money(t.pyear)} a year, and you keep 100% of every job.`],
+      ["How much is Premium?", `${money(t.pyear)} a year, and you keep 100% of every job.`],
       ["How do I pay for Premium?", "By bank transfer for now. Premium starts once your first payment is in."],
       ["Can I cancel Premium?", "Yes, any time. There's no contract. Premium runs to the end of what you've paid. If a renewal isn't paid within 7 days, you're back to paying per job."],
     ]],

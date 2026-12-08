@@ -63,20 +63,18 @@ export function TradeReady({ trade }: { trade: TradeStatus; onChanged?: () => vo
   );
 }
 
-// Premium, for every worker and business: $97 a month (or yearly), 0% on every job. Pay per job is the free default.
+// Premium, for every worker and business: yearly only, 0% on every job. Pay per job is the free default.
 // When joining licensed jobs, "Or pay per job" sets them up without Premium.
 type Ready = { onChanged: () => void; onAbn: () => void; onCreds: () => void };
 export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }: { trade: TradeStatus; onBack: () => void; onJoined: (plan: "standard" | "premium") => void; onNeedPay?: () => void; ready?: Ready; joining?: boolean }) {
   const toast = useToast();
   const p = trade.prices;
-  const [year, setYear] = useState(false);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState(false);
-  const freeMonths = Math.max(0, Math.round((p.month_cents * 12 - p.year_cents) / p.month_cents));
   const example = 40000;
   const rows: [string, string, string][] = [
-    ["To join", "Free", year ? `${dollars(p.year_cents)} a year` : `${dollars(p.month_cents)} a month`],
+    ["To join", "Free", `${dollars(p.year_cents)} a year`],
     ["Mahi Man takes", feeRule(p), "0%"],
     [`On a ${dollars(example)} job`, cents2(winFee(example, p)), "$0"],
   ];
@@ -84,8 +82,8 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
     if (joining && !trade.trades.length) { toast("Select your trades first", "err"); document.querySelector(".tr")?.scrollIntoView({ behavior: "smooth" }); return; }
     setBusy(true);
     try {
-      if (joining) await rpc("trade_join", { p_plan: plan, p_billing: year ? "year" : "month", p_business: null });
-      else await rpc("premium_request", { p_billing: year ? "year" : "month" });
+      if (joining) await rpc("trade_join", { p_plan: plan, p_billing: "year", p_business: null });
+      else await rpc("premium_request", { p_billing: "year" });
       toast(plan === "premium" ? "Invoice on its way. Premium starts once it's paid." : "You're in. Jobs near you show on your jobs page.");
       onJoined(plan);
     } catch (e) {
@@ -100,11 +98,7 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
           <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button></div>
           <span className="hx-tag">Premium</span>
           <h1>Keep 100% of every job.</h1>
-          <span className="hx-price">{year ? dollars(p.year_cents) : dollars(p.month_cents)}<small>{year ? " a year" : " a month"}</small></span>
-          <div className="hx-term">
-            <button className={!year ? "on" : ""} onClick={() => setYear(false)}>Monthly</button>
-            <button className={year ? "on" : ""} onClick={() => setYear(true)}>Yearly{freeMonths ? `, ${freeMonths} months free` : ""}</button>
-          </div>
+          <span className="hx-price">{dollars(p.year_cents)}<small> a year</small></span>
           <span className="hx-li">{Icon.tick("var(--gold)", 20)} 0% on every job</span>
           <span className="hx-li">{Icon.tick("var(--gold)", 20)} Instead of {feeRule(p)}</span>
           <span className="hx-li">{Icon.tick("var(--gold)", 20)} Stop any time</span>
@@ -226,7 +220,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
           </div>
         )}
         {missing(trade).length > 0 && trade.trades.length > 0 && <div className="cp-sec"><TradeReady trade={trade} /></div>}
-        {!pl?.premium && <Note icon="lock">{`Premium is ${dollars(trade.prices.month_cents)} a month and you keep 100%.`}</Note>}
+        {!pl?.premium && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year and you keep 100%.`}</Note>}
         <div style={{ flex: 1 }} />
         {pl?.premium && pl.status === "active" && (
           <div style={{ padding: "0 16px 12px" }}><button className="btn stone" disabled={busy} onClick={() => run("trade_stop", "Premium won't renew")}>Stop Premium</button></div>
