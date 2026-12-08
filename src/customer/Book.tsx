@@ -1062,9 +1062,10 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
 
         {signedIn && !onPlus && !soon && (
           <button className="plus-band" onClick={() => go("/plus")}>
-            <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 1.9 3.2-.1 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2.1z" fill="#f5c518" /><path d="M12 7.5v9M7.5 12h9" stroke="#14211c" strokeWidth="2.4" strokeLinecap="round" /></svg>
-            <span><span className="pw">PLUS</span><b>No booking fees</b><small>{plusPrice}</small></span>
-            <span className="go">Try it</span>
+            {/* The gold Plus membership card from the Plus page, tilted off the right edge. */}
+            <i className="pb-glow" aria-hidden="true" />
+            <span className="pb-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Plus</span><span className="n">Member</span></span>
+            <span className="pb-t"><span className="k">MAHI MAN PLUS</span><b>No booking fees for a year</b><small>And Best quality tradies</small><span className="go">Join Plus, {plusPrice}</span></span>
           </button>
         )}
 

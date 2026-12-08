@@ -1963,11 +1963,25 @@ img.mb-img.mm { object-fit: contain; background: var(--card); }
 .sc-acts .btn.stone { background: rgba(255,255,255,.16); color: #fff; }
 .btn.sc-share { background: var(--gold); color: var(--ink); }
 /* Plus: the band on Get help, and the Plus page */
-.plus-band { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 14px; align-items: center; width: calc(100% + 32px); margin: 16px -16px 8px; padding: 20px; border: 0; background: #14211c; color: #fff; font: inherit; text-align: left; }
-.plus-band .pw { display: block; font-size: 15px; font-weight: 600; color: var(--gold); letter-spacing: .2px; }
-.plus-band b { display: block; margin-top: 2px; font-size: 19px; font-weight: 600; letter-spacing: -0.3px; }
-.plus-band small { display: block; margin-top: 2px; font-size: 14px; font-weight: 300; color: rgba(255,255,255,.8); }
-.plus-band .go { height: 42px; padding: 0 16px; display: flex; align-items: center; border-radius: var(--r-control); background: var(--gold); color: #14211c; font-size: 15px; font-weight: 600; }
+.plus-band { position: relative; display: block; width: calc(100% + 32px); min-height: 176px; margin: 0 -16px; padding: 22px 20px 20px; border: 0; overflow: hidden; color: #fff; font: inherit; text-align: left; cursor: pointer;
+  background: radial-gradient(90% 140% at 100% 0%, #0f7a57 0%, #063a2a 50%, #021a12 100%); }
+.plus-band::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(245,197,24,.06) 0 2px, transparent 2px 14px); -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000); mask-image: linear-gradient(90deg, transparent 30%, #000); }
+.plus-band .pb-glow { position: absolute; right: 20px; top: 40px; width: 180px; height: 120px; background: radial-gradient(closest-side, rgba(245,197,24,.35), transparent); filter: blur(6px); }
+.plus-band .pb-card { position: absolute; right: -22px; top: 50%; margin-top: -54px; width: 190px; aspect-ratio: 1.75; border-radius: 10px; overflow: hidden; color: #2a1d00;
+  background: linear-gradient(135deg, #fde68a 0%, #f5c518 28%, #c9971a 55%, #f7d567 78%, #b8860b 100%);
+  box-shadow: 0 24px 40px -14px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.55); transform: rotate(-8deg); animation: pb-float 6s ease-in-out infinite; }
+.plus-band .pb-card img { position: absolute; right: -8%; bottom: -16%; height: 118%; opacity: .18; mix-blend-mode: multiply; }
+.plus-band .pb-sheen { position: absolute; inset: -40% auto -40% -60%; width: 45%; transform: rotate(18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent); animation: pq-sheen 4.5s ease-in-out infinite; }
+.plus-band .pb-card .b { position: absolute; left: 14px; top: 13px; font-size: 9px; font-weight: 600; letter-spacing: .18em; }
+.plus-band .pb-card .w { position: absolute; left: 12px; top: 22px; font-size: 34px; font-weight: 700; letter-spacing: -1.4px; }
+.plus-band .pb-card .n { position: absolute; left: 14px; bottom: 12px; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+.plus-band .pb-t { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; width: 205px; }
+.plus-band .pb-t .k { display: block; font-size: 12px; font-weight: 600; letter-spacing: .18em; color: var(--gold); }
+.plus-band .pb-t b { display: block; margin-top: 6px; font-size: 24px; line-height: 1.05; font-weight: 700; letter-spacing: -.8px; }
+.plus-band .pb-t small { display: block; margin-top: 6px; font-size: 14px; font-weight: 300; color: rgba(255,255,255,.85); }
+.plus-band .go { margin-top: 14px; height: 40px; padding: 0 16px; display: flex; align-items: center; border-radius: var(--r-control); background: var(--gold); color: #14211c; font-size: 15px; font-weight: 600; white-space: nowrap; }
+@keyframes pb-float { 0%, 100% { transform: rotate(-8deg) translateY(0); } 50% { transform: rotate(-8deg) translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .plus-band .pb-card, .plus-band .pb-sheen { animation: none; } }
 .pp { position: relative; min-height: 100dvh; background: #14211c; color: #fff; display: flex; flex-direction: column; }
 .pp-back { position: absolute; top: calc(var(--safe-top) + 6px); left: 8px; width: 44px; height: 44px; border: 0; background: none; display: flex; align-items: center; justify-content: center; }
 .pp-top { padding: calc(var(--safe-top) + 64px) 24px 0; }
