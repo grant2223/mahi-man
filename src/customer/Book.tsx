@@ -22,6 +22,7 @@ import { TabBar } from "../ui/TabBar";
 import { FeedOfferCard, useFeedOffer } from "../ui/LocalOffers";
 import { UpsellScreen, upsellStatus, wantsPlusUpsell, type UpsellStatus } from "../ui/Upsell";
 import { tradePhoto } from "../lib/catPhotos";
+import { PlaceMap } from "../ui/PlaceMap";
 import { AreaPin, ComingSoon, isSoon, useArea, useChangeArea, useHere } from "../lib/area";
 
 /* Post a job: price, show the job, who can take it, where, when, check. */
@@ -465,7 +466,7 @@ export function Book() {
   if (path === "/book/start") {
     const urls = [...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)];
     return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList.filter((k) => !d.kind || (d.kind === "trade" ? k.trade : !k.trade))} suggest={(id) => types.find((t) => t.category_id === id)?.price_cents ?? null} of={steps}
-      trade={isTrade} photoUrls={urls} onPhotos={(l) => { void addPicked(l); }} />;
+      trade={isTrade} photoUrls={urls} videoUrl={video?.url ?? null} onPhotos={(l) => { void addPicked(l); }} />;
   }
 
   // Step 2: a photo, shown big. One tap adds one (camera or library, the phone asks). Adding the first moves on by itself.
@@ -707,6 +708,7 @@ function WhenPicker({ days, times, value, onClose, onSet }: {
             {needNumber && <small className="em">{needNumber === "number" ? "Add your street number" : "Type your street address"}</small>}</label>
           <button className="field big sel" onClick={() => setPickSuburb(true)}><span className={suburb ? "v" : "v ph"}>{suburb?.name ?? "Suburb"}</span></button>
         </div>
+        <div className="wk-where ww-map"><div className="wk-map"><PlaceMap lat={(suburb as (Suburb & { lat?: number }) | null)?.lat ?? null} lng={(suburb as (Suburb & { lng?: number }) | null)?.lng ?? null} /></div></div>
         {addrSug.length > 0 && (
           <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
         )}
@@ -1286,9 +1288,9 @@ function TradeStep({ trades, cats, workTypes, of, value, onPick, recap }: {
 }
 
 // Step 1: what needs doing, typed or said. Claude writes up the job and suggests a price.
-function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, onPhotos, recap }: {
+function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, videoUrl, onPhotos, recap }: {
   of: number; d: Draft; setD: (d: Draft) => void; cats: Category[]; skillList: { id: number; category_id: number; name: string }[]; suggest: (catId: number) => number | null;
-  trade: boolean; photoUrls: string[]; onPhotos: (files: FileList | null) => void; recap?: ReactNode;
+  trade: boolean; photoUrls: string[]; videoUrl: string | null; onPhotos: (files: FileList | null) => void; recap?: ReactNode;
 }) {
   const { fill, filling } = useFill(d, setD, cats, skillList, suggest);
   const [text, setText] = useState(d.details);
@@ -1297,7 +1299,7 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, onP
   const [err, setErr] = useState("");
   const go2 = async (t: string) => {
     if (t.trim().length < 4) return setErr("Say what you need done.");
-    if (!trade && !photoUrls.length) return setErr("Add a photo so workers can see the job.");
+    if (!trade && !photoUrls.length) return setErr(videoUrl ? "Add a photo too. Workers see it first, then the video." : "Add a photo or video so workers can see the job.");
     setErr(""); await fill(t.trim(), [], { size: size.trim() || undefined }); go(trade ? "/book/photo" : "/book/w-price");
   };
   return (
@@ -1311,13 +1313,14 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, onP
         <label className="wk-say wk-size">
           <textarea value={size} rows={4} placeholder="Like: about 4 m of pipe from the sink to the outside drain, one storey, easy access under the house" onChange={(e) => { setSize(e.target.value); setErr(""); }} /></label>
       </>) : (<>
-        <h2 className="wk-h">Photo</h2>
-        {photoUrls.length === 0 ? (
-          <label className="jp-big">{Icon.camera("var(--emerald)")}<b>Add a photo</b>
+        <h2 className="wk-h">Photos or video</h2>
+        {photoUrls.length === 0 && !videoUrl ? (
+          <label className="jp-big">{Icon.camera("var(--emerald)")}<b>Add photos or video</b><small>A short video shows the job best</small>
             <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setErr(""); onPhotos(e.target.files); e.target.value = ""; }} /></label>
         ) : (
           <div className="jp-row">
             {photoUrls.map((u) => <span key={u} style={{ backgroundImage: `url("${u}")` }} />)}
+            {videoUrl && <span className="jp-vid"><video src={videoUrl} muted playsInline preload="metadata" /><i>{Icon.play("#fff")}Video</i></span>}
             {photoUrls.length < MAX_PHOTOS && <label className="add" aria-label="Add another photo">{Icon.plus("var(--emerald)")}
               <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setErr(""); onPhotos(e.target.files); e.target.value = ""; }} /></label>}
           </div>
