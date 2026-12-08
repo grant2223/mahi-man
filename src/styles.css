@@ -4912,3 +4912,8 @@ button.p5-panel { cursor: pointer; }
 .cx-acts { width:118px; }
 @media (max-width:1360px) { .cx-table td:nth-child(4) { white-space:normal; min-width:96px; } }
 .cp-sec > .cp-note { margin:-6px 2px 0; padding:0; }
+
+/* Plus is yearly only: one full-width gold button. */
+.app.pq .pq-gold.pq-one { width: 100%; height: 68px; border-radius: var(--r-ui,14px); }
+.app.pq .pq-one span { display: flex; flex-direction: column; align-items: center; line-height: 1.1; font-size: 14px; font-weight: 400; }
+.app.pq .pq-one b { font-size: 24px; font-weight: 700; }

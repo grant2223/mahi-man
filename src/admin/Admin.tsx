@@ -1335,7 +1335,7 @@ function Types() {
       <h2 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 600 }}>Replies and quotes</h2>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>Category</th><th>Replies per job</th><th>Odd jobs open</th><th>ASAP jobs open</th><th>Trade quotes open</th></tr></thead>
+          <thead><tr><th>Category</th><th>Replies per job</th><th>Helping-hand jobs open</th><th>ASAP jobs open</th><th>Trade quotes open</th></tr></thead>
           <tbody>
             {cats.map((c) => (
               <tr key={c.id}>
@@ -1410,8 +1410,7 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "booking_fee_percent", label: "Booking fee", hint: "A share of the job price. New jobs use it; jobs already posted keep theirs.", t: "num", unit: "%" },
     { k: "booking_fee_min_cents", label: "Booking fee, minimum", t: "num", unit: "$" },
     { k: "booking_fee_max_cents", label: "Booking fee, most", t: "num", unit: "$" },
-    { k: "plus_cents", label: "Plus, per month", hint: "No booking fees. By bank transfer in beta.", t: "num", unit: "$" },
-    { k: "plus_year_cents", label: "Plus, per year", t: "num", unit: "$" },
+    { k: "plus_year_cents", label: "Plus, per year", hint: "No booking fees. Yearly only. By bank transfer in beta.", t: "num", unit: "$" },
     { k: "plus_upsell_jobs", label: "Offer Plus on their job number", hint: "In a month, once they've paid booking fees. Shown once a month.", t: "num", unit: "jobs" },
     { k: "invoice_due_days", label: "Invoice after each job is due in", t: "num", unit: "days" },
     { k: "invoice_pause_days", label: "Posting pauses once overdue by", t: "num", unit: "days" },

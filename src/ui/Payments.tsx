@@ -118,13 +118,13 @@ export function HowYouPay() {
       <div className="pl-table pl-two">
         <div className="pl-row pl-head"><span /><b>Pay as you go</b><b><span className="pl-badge">Plus</span></b></div>
         <div className="pl-row"><span>Booking fee</span><b>{dollars(r.min)} to {dollars(r.max)}</b><b className="pl-plus">None</b></div>
-        <div className="pl-row"><span>To join</span><span>Free</span><span className="pl-plus">{dollars(r.month)} a month</span></div>
+        <div className="pl-row"><span>To join</span><span>Free</span><span className="pl-plus">{dollars(r.year)} a year</span></div>
         <div className="pl-row"><span>Everyone nearby alerted</span><span className="pl-plus">{Icon.tick("var(--emerald)", 20)}</span><span className="pl-plus">{Icon.tick("var(--emerald)", 20)}</span></div>
         <div className="pl-row"><span>Best quality tradies</span><span>—</span><span className="pl-plus">{Icon.tick("var(--emerald)", 20)}</span></div>
       </div>
       <div className="cp-sec" style={{ paddingBottom: Capacitor.isNativePlatform() ? 18 : "calc(var(--safe-bottom) + 32px)" }}>
         <Li b="Pay as you go" s={`${pctLabel(r.pct)} of the job price, ${dollars(r.min)} to ${dollars(r.max)}, only when you select someone. Paid by bank transfer.`} />
-        <Li b="Plus" s={`${dollars(r.month)} a month or ${dollars(r.year)} a year. No booking fees on any job. 60 and over? It's free.`} />
+        <Li b="Plus" s={`${dollars(r.year)} a year. No booking fees on any job. 60 and over? It's free.`} />
       </div>
       {Capacitor.isNativePlatform() && (
         <ActionBar>
@@ -137,11 +137,11 @@ export function HowYouPay() {
 }
 // The live booking fee and Plus prices, from the settings Admin edits.
 export function useBookingPrices() {
-  const [r, setR] = useState({ pct: 10, min: 200, max: 1000, month: 2700, year: 27000 });
+  const [r, setR] = useState({ pct: 10, min: 200, max: 1000, year: 9900 });
   useEffect(() => {
-    sb.from("settings").select("key,value").in("key", ["booking_fee_percent", "booking_fee_min_cents", "booking_fee_max_cents", "plus_cents", "plus_year_cents"]).then(({ data }) => {
+    sb.from("settings").select("key,value").in("key", ["booking_fee_percent", "booking_fee_min_cents", "booking_fee_max_cents", "plus_year_cents"]).then(({ data }) => {
       const m = Object.fromEntries((data ?? []).map((x) => [x.key, Number(x.value)]));
-      setR((c) => ({ pct: m.booking_fee_percent || c.pct, min: m.booking_fee_min_cents || c.min, max: m.booking_fee_max_cents || c.max, month: m.plus_cents || c.month, year: m.plus_year_cents || c.year }));
+      setR((c) => ({ pct: m.booking_fee_percent || c.pct, min: m.booking_fee_min_cents || c.min, max: m.booking_fee_max_cents || c.max, year: m.plus_year_cents || c.year }));
     });
   }, []);
   return r;
@@ -448,7 +448,7 @@ export function PaidThanks({ first, amount, reference, what, last }: { first?: s
 }
 
 /* ---------- Get Plus ---------- */
-// Plus: monthly or yearly, no booking fees. In beta it's a bank transfer; card payments switch on when Stripe is connected.
+// Plus: $99 a year (a setting), no booking fees. There is no monthly Plus. In beta it's a bank transfer; card payments switch on when Stripe is connected.
 export function PlusPage() {
   const toast = useToast();
   const { profile, reload: reloadMe } = useSession();
@@ -457,13 +457,13 @@ export function PlusPage() {
   const [busy, setBusy] = useState(false);
   if (!p) return <Page title="Mahi Man Plus" onBack={back("/payments")}><Waiting failed={failed} onRetry={reloadP} /></Page>;
   const plus = isPlus(p);
-  const year = p.rates.plus_year, month = p.rates.plus_cents;
+  const year = p.rates.plus_year;
   const until = p.plus_until ? new Date(p.plus_until).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: TZ }) : "";
   const waiting = p.plus_order;
 
-  async function start(months: 1 | 12) {
+  async function start() {
     setBusy(true);
-    try { setOrder(await rpc<PlusOrder & { pay: PayDetails }>("plus_request", { p_months: months })); }
+    try { setOrder(await rpc<PlusOrder & { pay: PayDetails }>("plus_request", { p_months: 12 })); }
     catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
   }
 
@@ -487,7 +487,7 @@ export function PlusPage() {
           </div>
           <div className="pq-foot"><button className="pq-gold" onClick={() => go("/")}><span>Post a job</span></button></div>
         </> : <>
-          <BankPay title="Mahi Man Plus" sub={`${order.months === 1 ? "1 month" : `${order.months} months`}, ${order.reference}`} amount={order.amount} pay={pay} reference={order.reference}
+          <BankPay title="Mahi Man Plus" sub={`1 year, ${order.reference}`} amount={order.amount} pay={pay} reference={order.reference}
             note="Plus starts as soon as you confirm. We check your payment within 24 hours."
             onConfirm={async (c) => { await rpc("plus_claim", { p_id: order.id, ...claimArgs(c) }); setOrder({ ...order, status: "claimed" }); reloadP(); reloadMe(); }} />
         </>}
@@ -521,17 +521,14 @@ export function PlusPage() {
         {p.senior ? (
           <p className="pq-lead" style={{ textAlign: "center" }}>Plus is on us.</p>
         ) : waiting ? (
-          <button className="pq-waiting" onClick={() => start(waiting.months === 1 ? 1 : 12)}>
+          <button className="pq-waiting" onClick={() => start()}>
             {Icon.clock("#f5c518")}
             <span><b>{waiting.status === "claimed" ? "We're checking for your transfer" : `Waiting for your ${money(waiting.amount)} transfer`}</b>
               <small>{waiting.reference}</small></span>
             {Icon.chevron("rgba(255,255,255,.5)")}
           </button>
         ) : <>
-          <div className="pq-two">
-            <button className="pq-gold" disabled={busy} onClick={() => start(1)}><span><b>{money(month)}</b>a month</span></button>
-            <button className="pq-gold" disabled={busy} onClick={() => start(12)}><span><b>{money(year)}</b>a year</span></button>
-          </div>
+          <button className="pq-gold pq-one" disabled={busy} onClick={() => start()}><span><b>{money(year)}</b>a year</span></button>
           <span className="pq-small"><b>BETA</b>Bank transfer for now. No auto-renew.</span>
         </>}
       </div>

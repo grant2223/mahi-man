@@ -50,7 +50,7 @@ Mahi Man gift cards are the same: they only pay for real-world jobs (the worker 
 
 ## Pricing (launch, from 8 Dec 2026, all set in Admin → Settings)
 
-- Customers: booking fee 10% of the job price, $2 minimum, never more than $10, when they select someone (invoiced while pilot mode is on). Plus $27 a month or $270 a year, no booking fees. 60 and over pay none.
+- Customers: booking fee 10% of the job price, $2 minimum, never more than $10, when they select someone (invoiced while pilot mode is on). Plus $99 a year (yearly only), no booking fees. 60 and over pay none.
 - Every worker, tradie and business: Mahi Man takes 10% of the job price or selected quote, never more than $100 a job, invoiced when selected, 7 days to pay. Owing $50 or more stops new jobs and quotes. Premium $97 a month or $970 a year, 0%.
 - Every job alerts everyone available nearby at once.
 - The App Store link (app_store_url) is set, so the website, /get and emails send iPhones to the App Store instead of TestFlight.

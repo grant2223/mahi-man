@@ -4,6 +4,7 @@ import { areaSuburbs } from "../lib/suburbs";
 import { FeePayScreen, OwedBanner, useOwed, type OwedFee } from "./Fees";
 import { claimGifts, InvoiceBanner, useBookingPrices, useDueInvoices, usePayments } from "../ui/Payments";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { currentPosition } from "../lib/trip";
 import { api, avatarUrl, firstPhoto, mediaUrls, rpc, sb, workPhotoUrls, type WorkPhoto, type Category, type JobType, type Suburb } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go, usePath } from "../lib/router";
@@ -296,10 +297,11 @@ export function Book() {
   const [locOff, setLocOff] = useState(false);
   const useMyLocation = () => {
     setLocOff(false);
-    if (!navigator.geolocation) { setLocOff(true); return; }
     setLocating(true);
-    navigator.geolocation.getCurrentPosition(async (p) => {
-      const { latitude, longitude } = p.coords;
+    // The app's own location request (it says Mahi Man, not "localhost"); the browser's on the website.
+    currentPosition(10000).then(async (p) => {
+      if (!p) { setLocating(false); setLocOff(true); window.setTimeout(() => addrBox.current?.focus(), 100); return; }
+      const latitude = p.lat, longitude = p.lng;
       const mk = await loadMapKit();
       if (!mk) { const sub = suburbFor(null, latitude, longitude); if (sub) setD({ ...d, suburbId: sub.id }); setLocating(false); return; }
       new mk.Geocoder({ language: "en-AU" }).reverseLookup(new mk.Coordinate(latitude, longitude), (e: unknown, r: { results?: Place[] }) => {
@@ -307,7 +309,7 @@ export function Book() {
         if (e || !r?.results?.length) { const sub = suburbFor(null, latitude, longitude); if (sub) setD({ ...d, suburbId: sub.id }); return; }
         applyPlace(r.results[0]);
       });
-    }, () => { setLocating(false); setLocOff(true); window.setTimeout(() => addrBox.current?.focus(), 100); }, { enableHighAccuracy: true, timeout: 10000 });
+    });
   };
   // Typing the address: Apple Maps suggestions under the box, the way Uber's "Enter destination" works.
   const [addrSug, setAddrSug] = useState<{ line1: string; line2: string; raw: unknown }[]>([]);
@@ -972,7 +974,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   const [signIn, setSignIn] = useState(false);
   const [signUp, setSignUp] = useState(false);
   const bp = useBookingPrices();
-  const plusPrice = `${money(bp.month)} a month`;
+  const plusPrice = `${money(bp.year)} a year`;
   const [recent, setRecent] = useState<Recent[] | null>(null);
   const feedOffer = useFeedOffer(true, "help");
   useEffect(() => {
@@ -1239,6 +1241,9 @@ const after = (def: string) => { let to = def; try { to = sessionStorage.getItem
 
 // The posting steps (what, photo, price, then Check and post with the extras already filled in): a big question, one thing to do, Back and Next side by side. Tapping a choice moves on by itself.
 function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", busy = false, err, recap }: { n: number; of?: number; title: string; children: ReactNode; onBack: () => void; onNext?: () => void; next?: string; busy?: boolean; err?: string; recap?: ReactNode }) {
+  // A message from Next sits at the end of the step, often under the Next bar: bring it into view.
+  const errRef = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { if (err) errRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [err]);
   return (
     <div className="app wk">
       <div className="wk-head">
@@ -1249,7 +1254,7 @@ function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", 
         {recap}
         <h1>{title}</h1>
       </div>
-      <div className="wk-body">{children}{err && <p className="err" style={{ margin: "12px 0 0" }}>{err}</p>}</div>
+      <div className="wk-body">{children}{err && <p ref={errRef} className="err" style={{ margin: "12px 0 0" }}>{err}</p>}</div>
       {/* One button, full width, at the bottom. Back lives top left (Airbnb, Uber, Airtasker). */}
       {onNext && <div className="bottombar wk-bar1"><button className="btn primary block" disabled={busy} onClick={onNext}>{busy ? "One sec…" : next}</button></div>}
     </div>
@@ -1307,14 +1312,14 @@ function WhenPicker({ days, times, value, onClose, onSet }: {
 }
 
 // Ways to start the job, tapped in and then finished in their own words (Thumbtack's and hipages' popular jobs).
-const QUICK_STARTS: [string, string][] = [["Moving", "Move a "], ["Rubbish", "Take away "], ["Cleaning", "Clean the "], ["Garden", "Mow and tidy the "], ["Flat-pack", "Build a flat-pack "], ["Odd job", "Help with "]];
+const QUICK_STARTS: [string, string][] = [["Moving", "Move a "], ["Rubbish", "Take away "], ["Cleaning", "Clean the "], ["Garden", "Mow and tidy the "], ["Flat-pack", "Build a flat-pack "], ["Anything else", "Help with "]];
 function KindStep({ onPick, of }: { onPick: (k: "trade" | "help") => void; of: number }) {
   return (
     <WalkShell n={1} of={of} title="Who do you need?" onBack={() => history.back()}>
       <div className="kq2">
         <button onClick={() => onPick("help")}>
           <img src="/mascot.png" alt="" className="kq2-mascot" />
-          <span className="kq2-t"><b>A helping hand</b><span>Odd jobs. You set the price.</span></span>
+          <span className="kq2-t"><b>A helping hand</b><span>Everyday jobs. You set the price.</span></span>
           {Icon.chevron("var(--emerald)")}
         </button>
         <button onClick={() => onPick("trade")}>

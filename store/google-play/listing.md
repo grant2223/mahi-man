@@ -12,36 +12,42 @@ Post a job, pick who comes, watch them arrive. Or earn doing jobs.
 
 **Full description** (4000 max)
 
-Get the help you need within minutes, anywhere in Australia. Or earn by doing jobs.
+Find help quickly and easily, anywhere in Australia. Post, Select, Done! Or earn by doing jobs.
 
 GET HELP
-Post a job in a minute. Add photos, a video or just say what you need and Mahi Man writes it up for you. Set your price. Post it, and everyone available nearby gets alerted now.
+Post a job in a few taps. Snap a photo or video, say what you need or type it, and Mahi Man writes the job for you: what's included, what's not and a suggested price. Check it, then post. Workers nearby who are free get an alert straight away.
 
-Pick who comes. Sort by cheapest, highest rated or earliest arrival. Before you choose, see each worker's photo, skills, verified licences, how often they turn up on time, and how past customers rated them. Message them in the app; your phone number and email are never shown.
+Select who comes. Workers who are free say they're available. See photos of their past work in that kind of job, how many jobs they've done, how many people would hire them again, their reviews and their ID check, then select.
 
 Watch them on the way. When your worker taps I'm on my way, you see them on a map until they arrive.
 
-Pay when it's done. You pay your worker directly by bank transfer or cash once the job is finished, never before. $5 to $20 to book. Use it a lot? Plus is $27 a month with no booking fees.
+Pay when it's done. You pay your worker directly by bank transfer or cash once the job is finished, never before. Mahi Man's booking fee is 10% of the job price, from $2 to $10, and it's shown before you post. Use it a lot? Plus is $99 a year with no booking fees.
+
+NEED A TRADIE?
+Plumbing, electrical, air conditioning and more. Pick the trade and the kind of job, then choose Lowest price, Good value or Best quality, each with its real price range. Licensed tradies quote and you choose. There's no booking fee on tradie jobs.
 
 DO WORK
-Jobs near you, straight to your phone. Mahi Man takes 20%, never more than $200 a job. Or go Premium for $97 a month and keep 100%. Switch on when you're free and take only the jobs you want. Jobs that need a licence, like electrical work or an RSA, only go to workers whose licence we've checked.
+Select the kinds of work you do, build your portfolio with every job, switch on when you're free and take only the jobs you want. When a customer selects you, Mahi Man takes 10% of the job price, never more than $100 a job. Or go Premium and keep all of it. Jobs that need a licence, like electrical work or an RSA, only go to workers whose licence we've checked.
+
+MAHI MAN FOR BUSINESS
+Book jobs often for your business? One yearly plan covers you and up to 5 staff: no booking fees, a monthly statement with every worker's ABN for your bookkeeper, and the choice to use only workers with an ABN.
 
 JOBS PEOPLE POST
-Cleaning, moving and lifting, rubbish and tip runs, garden, furniture assembly, handyman, pets, errands, events, babysitting and tutoring, tech help, and anything else you need a hand with.
+Cleaning, moving and lifting, rubbish and tip runs, garden and lawns, furniture assembly, handyman, pets, errands, events, babysitting and tutoring, tech help, and anything else you need a hand with.
 
 SAFE AND FAIR
-• Every worker's ID is checked by hand before their first job
-• Only the worker who takes your job sees your street address
-• Ratings both ways, revealed only once you've both left one
+• Every worker's ID is checked before their first job
+• Only the worker you select sees your street address
+• Reviews both ways, shown once you've both left one
 • Clear cancellation rules, with strikes for no-shows
 • Report or block anyone, right in the app
-• Delete your account any time in the app (You, then Delete account)
+• Delete your account any time in the app
 
 One account does both. Switch between Get help and Do work whenever you like.
 
 **Graphics**
 - App icon: `icon-512.png` (512 × 512)
-- Feature graphic: `feature-graphic.png` (1024 × 500): "Mahi Man" with the splash slogan "Get the help you need within minutes."
+- Feature graphic: `feature-graphic.png` (1024 × 500): "Mahi Man" with the old splash slogan "Get the help you need within minutes." Needs remaking with "Find help quickly and easily."
 - Phone screenshots: `screenshots/01-home.png` to `08-paid.png` (1320 × 2640)
 
 **Category**: Lifestyle (or House & Home). **Tags**: Home services, Local services, Jobs.

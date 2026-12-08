@@ -3,13 +3,14 @@
 Live prices it's checked against (settings table, 8 Dec):
 booking fee 10%, $2 to $10 (helping-hand jobs only; tradie jobs have none);
 worker fee 10%, up to $100 a job; Premium $97 a month or $970 a year;
-Plus $27 a month or $270 a year, free at 60 and over; Business $599 a year, up to 5 staff.
+Plus $99 a year (yearly only, no monthly), free at 60 and over; Business $599 a year, up to 5 staff.
 
 ## What was wrong in the current text
 
 - "Get the help you need in minutes" (description and promo): no promise of a time now. Speed stays the selling point: "Find help quickly and easily".
 - No word about tradie jobs, and the booking fee line read as if it applied to every job. Tradie jobs have no booking fee.
 - Review notes said photos are optional. A job now needs a photo or video.
+- The Plus price everywhere was $27 a month or $270 a year. It's $99 a year, with no monthly option (fixed in the live settings, the app and the terms on 8 Dec).
 - Nothing about Mahi Man for Business ($599 a year), which is new. It's sold on the website, and on Android, but not in the iPhone app (guideline 3.1.3(c)), so the App Store text leaves it out and the Play text has it.
 
 ## App Store description
@@ -61,7 +62,7 @@ A quicker sign-up: your email, a code, your name and mobile, then straight into 
 
 ## App Review notes (changed parts only; the sign-in, location and deletion parts stay)
 
-Pricing. Customers pay Mahi Man a booking fee of 10% of the job price, from $2 to $10, on helping-hand jobs. Tradie jobs have no booking fee. The fee is charged when they select a worker and invoiced by bank transfer. Mahi Man Plus ($27 a month or $270 a year) removes the booking fee on in-person jobs and lets customers choose Best quality, our Premium tradies, on trade jobs. It unlocks no app features. Customers 60 and over get Plus free. Workers pay Mahi Man 10% of the job price, never more than $100 a job, invoiced when a customer selects them, or Premium ($97 a month or $970 a year) and keep all of it.
+Pricing. Customers pay Mahi Man a booking fee of 10% of the job price, from $2 to $10, on helping-hand jobs. Tradie jobs have no booking fee. The fee is charged when they select a worker and invoiced by bank transfer. Mahi Man Plus ($99 a year) removes the booking fee on in-person jobs and lets customers choose Best quality, our Premium tradies, on trade jobs. It unlocks no app features. Customers 60 and over get Plus free. Workers pay Mahi Man 10% of the job price, never more than $100 a job, invoiced when a customer selects them, or Premium ($97 a month or $970 a year) and keep all of it.
 
 Mahi Man for Business is a plan sold directly to businesses for their staff, on our website only, under guideline 3.1.3(c). The iPhone app has no price for it and no way to buy or renew it; people on a business account just sign in. It removes the booking fee on in-person jobs for the business's staff, can limit the business's jobs to workers with an ABN, and gives a monthly statement of those in-person jobs for its bookkeeper. Everything it covers is real-world services done in person (guideline 3.1.3(e)).
 

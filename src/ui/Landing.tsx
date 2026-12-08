@@ -37,7 +37,7 @@ const USES: [string, string, string][] = [
 // Every answer here is how the platform actually works (the terms and privacy policy say the same). Fees and windows come from the live settings.
 type Fee = { pct: number; min: number; max: number; plus: number; plusYear: number; cancel: number; soon: number; late: number; wait: number; window: number; s30: number; off: number; s90: number; lc30: number;
   wpct: number; wmax: number; pmonth: number; pyear: number; block: number; widen: number; tquiet: number; copyCustomer: string; copyWorker: string };
-const FEE0: Fee = { pct: 10, min: 200, max: 1000, plus: 2700, plusYear: 27000, cancel: 2000, soon: 1000, late: 15, wait: 15, window: 120, s30: 3, off: 7, s90: 5, lc30: 3,
+const FEE0: Fee = { pct: 10, min: 200, max: 1000, plus: 825, plusYear: 9900, cancel: 2000, soon: 1000, late: 15, wait: 15, window: 120, s30: 3, off: 7, s90: 5, lc30: 3,
   wpct: 10, wmax: 10000, pmonth: 9700, pyear: 97000, block: 5000, widen: 10, tquiet: 48,
   // Marketing lines lead with what people get, never with fees. Admin edits the live ones.
   copyCustomer: "Find available help immediately, at a price you can afford.",
@@ -63,7 +63,7 @@ export function useSiteFees() {
 }
 // The two lines that say it all, wherever pricing is explained. The wording is edited in Admin, Settings, Wording;
 // {min} {max} {plus} {pct} {wmax} {premium} fill in from the live prices.
-const fill = (text: string, f: Fee) => text.replace(/\{(\w+)\}/g, (all, k: string) => ({ min: money(f.min), max: money(f.max), plus: money(f.plus), plusyear: money(f.plusYear),
+const fill = (text: string, f: Fee) => text.replace(/\{(\w+)\}/g, (all, k: string) => ({ min: money(f.min), max: money(f.max), plus: money(f.plusYear), plusyear: money(f.plusYear),
   pct: pctLabel(f.wpct), wmax: money(f.wmax), premium: money(f.pmonth), premiumyear: money(f.pyear) } as Record<string, string>)[k.toLowerCase()] ?? all);
 export const customerLine = (f: Fee) => fill(f.copyCustomer, f);
 export const workerLine = (f: Fee) => fill(f.copyWorker, f);
@@ -118,7 +118,7 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
     ["What does it cost?", `When you select someone, the booking fee is ${pctLabel(fee.pct)} of the job price, ${money(fee.min)} to ${money(fee.max)}. You pay your worker directly by bank transfer or cash.`],
     ["How do I pay the fee?", `By bank transfer. Pick an invoice after each job, weekly, or every 2 weeks on your payday. If you have credit, your fees come off it first.`],
     ["Is my card safe?", "Cards are stored by Stripe, our payment provider. We never see or keep your full card number."],
-    ["Is there a way to pay less?", `Mahi Man Plus is ${money(fee.plus)} a month or ${money(fee.plusYear)} a year, with no booking fees on any job, and Best quality tradies. It suits people who book often. Customers 60 and over pay no booking fees.`],
+    ["Is there a way to pay less?", `Mahi Man Plus is ${money(fee.plusYear)} a year, with no booking fees on any job, and Best quality tradies. It suits people who book often. Customers 60 and over pay no booking fees.`],
     ["Can I give Mahi Man as a gift?", "Yes. A Mahi Man gift card of $50, $100 or $200 pays for any job, the worker and the fee. Text it from your phone or we email it on the day you pick, like Christmas morning. Buy one in the app under You, Buy a gift card, or at mahiman.app/gift. It lasts 3 years."],
   ]],
   ["Local offers", [
