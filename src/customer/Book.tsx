@@ -218,7 +218,7 @@ export function Book() {
     return { ...t, price_lo_cents: p?.lo ?? null, price_mid_cents: p?.mid ?? null, price_hi_cents: p?.hi ?? null, price_note: p?.note ?? null };
   }) : [];
   const pickedType = tradeTypes.find((t) => t.id === d.workType) ?? null;
-  const steps = isTrade ? 8 : 4;
+  const steps = isTrade ? 5 : 4;
 
   // A new job starts on the one-tap start screen; a job posted again goes straight to Check and post.
   async function startNew(prefill?: Partial<Draft>, to = "/book/kind") {
@@ -251,6 +251,8 @@ export function Book() {
   }, [path, session?.user.id, media]);
   const mediaIn = useRef<HTMLInputElement>(null);
   const [pickSuburb, setPickSuburb] = useState(false);
+  // A tradie job posts from Tell the tradies about it, once the details they typed are in the draft.
+  const [postNow, setPostNow] = useState(false);
   // Pick a day and time, right here: the next 6 days, then a start time from 6am to 8pm, at least an hour away.
   const [pickDay, setPickDay] = useState(false);
   const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -380,6 +382,8 @@ export function Book() {
 
   const upsellDone = useRef(false);
   const [upsell, setUpsell] = useState<UpsellStatus | null>(null);
+  // Runs after the render that put the typed details in the draft, so book() reads them.
+  useEffect(() => { if (postNow) { setPostNow(false); void book(); } }, [postNow]); // eslint-disable-line react-hooks/exhaustive-deps
   async function book() {
     setErr("");
     if (!jt) return go("/book/details");
@@ -465,7 +469,7 @@ export function Book() {
   if (path === "/book/start") {
     const urls = [...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)];
     return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList.filter((k) => !d.kind || (d.kind === "trade" ? k.trade : !k.trade))} suggest={(id) => types.find((t) => t.category_id === id)?.price_cents ?? null} of={steps}
-      trade={isTrade} photoUrls={urls} videoUrl={video?.url ?? null} onPhotos={(l) => { void addPicked(l); }} />;
+      trade={isTrade} photoUrls={urls} videoUrl={video?.url ?? null} onPhotos={(l) => { void addPicked(l); }} onPost={() => setPostNow(true)} />;
   }
 
   // Step 2: a photo, shown big. One tap adds one (camera or library, the phone asks). Adding the first moves on by itself.
@@ -505,7 +509,7 @@ export function Book() {
     if (!tradeTypes.length) { go("/book/start", true); return null; }
     const choose = (id: number | null) => { setD({ ...d, workType: id, typeSet: true }); go("/book/start"); };
     return (
-      <WalkShell n={5} of={steps} title={`What kind of ${tradeSkill!.name.replace(/ work$/i, "").toLowerCase()} job?`} onBack={() => history.back()}>
+      <WalkShell n={4} of={steps} title={`What kind of ${tradeSkill!.name.replace(/ work$/i, "").toLowerCase()} job?`} onBack={() => history.back()}>
         {/* Each kind of job is a solid, tappable row: the job, what it usually costs, and Select on the right. */}
         <div className="jt">
           {[...tradeTypes.map((t) => ({ id: t.id as number | null, name: t.name, sub: t.price_lo_cents != null && t.price_hi_cents != null ? `Usually ${money(t.price_lo_cents)} to ${money(t.price_hi_cents)}` : "" })),
@@ -514,7 +518,7 @@ export function Book() {
             return (
               <button key={String(t.id)} className={on ? "on" : ""} onClick={() => choose(t.id)}>
                 <span className="jt-t"><b>{t.name}</b>{t.sub && (t.id === null ? <small>{t.sub}</small> : <i>{t.sub}</i>)}</span>
-                <span className="jt-tick">{on && Icon.tick("#fff", 22)}</span>
+                <span className="jt-tick">{on && Icon.tick("#fff", 18)}</span>
               </button>
             );
           })}
@@ -1312,9 +1316,9 @@ function TradeStep({ trades, workTypes, of, value, onPick, recap }: {
 }
 
 // Step 1: what needs doing, typed or said. Claude writes up the job and suggests a price.
-function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, videoUrl, onPhotos, recap }: {
+function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, videoUrl, onPhotos, recap, onPost }: {
   of: number; d: Draft; setD: (d: Draft) => void; cats: Category[]; skillList: { id: number; category_id: number; name: string }[]; suggest: (catId: number) => number | null;
-  trade: boolean; photoUrls: string[]; videoUrl: string | null; onPhotos: (files: FileList | null) => void; recap?: ReactNode;
+  trade: boolean; photoUrls: string[]; videoUrl: string | null; onPhotos: (files: FileList | null) => void; recap?: ReactNode; onPost?: () => void;
 }) {
   const { fill, filling } = useFill(d, setD, cats, skillList, suggest);
   const [text, setText] = useState(d.details);
@@ -1322,12 +1326,14 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, vid
   const [voice, setVoice] = useState(false);
   const [err, setErr] = useState("");
   const go2 = async (t: string) => {
-    if (t.trim().length < 4) return setErr("Say what you need done.");
-    if (!trade && !photoUrls.length) return setErr(videoUrl ? "Add a photo too. Workers see it first, then the video." : "Add a photo or video so workers can see the job.");
-    setErr(""); await fill(t.trim(), [], { size: size.trim() || undefined }); go(trade ? "/book/photo" : "/book/w-price");
+    if (t.trim().length < 15) return setErr("Say a little more, like what's wrong and where.");
+    if (!photoUrls.length) return setErr(videoUrl ? "Add a photo too. People see it first, then the video." : `Add a photo or video so ${trade ? "tradies" : "workers"} can see the job.`);
+    setErr(""); await fill(t.trim(), [], { size: size.trim() || undefined });
+    // A tradie job posts from here: the trade, kind of job, when, where and price or quality are already set.
+    if (trade && onPost) onPost(); else go("/book/w-price");
   };
   return (
-    <WalkShell n={trade ? 6 : 3} of={of} title="What needs doing?" onBack={() => history.back()} onNext={() => go2(text)} busy={filling} err={err} recap={recap}>
+    <WalkShell n={trade ? 5 : 3} of={of} title={trade ? "Tell the tradies about it" : "What needs doing?"} onBack={() => history.back()} onNext={() => go2(text)} busy={filling} err={err} recap={recap} next={trade ? "Post my job" : "Next"}>
       <label className="wk-say">
         <textarea autoFocus value={text} rows={4} placeholder={trade ? "Like: kitchen sink drains slowly and the outside drain gurgles" : "Like: move a bar fridge from Edge Hill to Manunda"} onChange={(e) => { setText(e.target.value); setErr(""); }} />
         {voiceSupported() && <button type="button" className="wk-mic" onClick={() => setVoice(true)} aria-label="Say it">{Icon.mic("#fff")}</button>}
@@ -1340,8 +1346,9 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, vid
       {trade ? (<>
         <h2 className="wk-h">Size or measurements</h2>
         <label className="wk-say wk-size">
-          <textarea value={size} rows={4} placeholder="Like: about 4 m of pipe from the sink to the outside drain, one storey, easy access under the house" onChange={(e) => { setSize(e.target.value); setErr(""); }} /></label>
-      </>) : (<>
+          <textarea value={size} rows={3} placeholder="Like: about 4 m of pipe from the sink to the outside drain, one storey, easy access under the house" onChange={(e) => { setSize(e.target.value); setErr(""); }} /></label>
+      </>) : null}
+      <>
         <h2 className="wk-h">Photos or video</h2>
         {photoUrls.length === 0 && !videoUrl ? (
           <label className="jp-big">{Icon.camera("var(--emerald)")}<b>Add photos or video</b><small>A short video shows the job best</small>
@@ -1354,7 +1361,8 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, vid
               <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setErr(""); onPhotos(e.target.files); e.target.value = ""; }} /></label>}
           </div>
         )}
-      </>)}
+      </>
+      {trade && <p className="wk-terms">By posting, you agree to the <button onClick={() => go("/terms")}>terms</button>.</p>}
       {voice && <VoiceScreen jobName="Job" onBack={() => setVoice(false)} raw onDone={(t) => { setVoice(false); setText(t); go2(t); }} />}
     </WalkShell>
   );

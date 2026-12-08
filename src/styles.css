@@ -4422,3 +4422,15 @@ button.p5-panel { cursor: pointer; }
 .jt button.lv3 .jt-plus { margin-left: 0; }
 .lv3-i { flex: none; width: 34px; display: flex; justify-content: center; color: #0d8a5f; }
 .jt button.lv3.on .lv3-i { color: #fff; }
+.wk-terms { margin:18px 2px 0; font-size:13px; color:#667085; }
+.wk-terms button { background:none; border:0; padding:0; color:#0d8a5f; font:inherit; font-weight:600; }
+/* One professional look for every choice in the posting flow: lifted white cards, round select on the right, green when chosen. */
+.jt { gap:12px !important; }
+.jt button, .kq2 button { background:#fff !important; border:0 !important; border-radius:var(--r-ui,14px) !important;
+  box-shadow:0 1px 3px rgba(16,24,40,.08),0 8px 24px rgba(16,24,40,.08) !important; min-height:64px; padding:16px 18px !important; }
+.jt button.on { background:#0d8a5f !important; }
+.jt button.on b, .jt button.on i, .jt button.on small { color:#fff !important; }
+.jt-tick { flex:none; width:26px; height:26px; border-radius:50%; background:#eef2f6; display:flex; align-items:center; justify-content:center; }
+.jt button.on .jt-tick, .jt button.on .lv3-r { background:rgba(255,255,255,.22); }
+.jt button.on svg { color:#fff; stroke:#fff; }
+.kq-search { background:#f2f4f7 !important; border:0 !important; box-shadow:none !important; border-radius:var(--r-ui,14px) !important; }
