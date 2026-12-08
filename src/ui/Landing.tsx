@@ -24,9 +24,11 @@ function Photo({ src, alt, className }: { src: string; alt: string; className: s
 // Free photos from Unsplash (Unsplash License), served by Unsplash at the size each frame needs.
 // The three most booked kinds of odd job in Australia (Airtasker's own numbers: removals, cleaning, rubbish removal).
 // Eight of the most common jobs, behind the hero headline. [photo id, which part of the photo to keep in view]
-const MOSAIC: [string, string][] = [
-  ["1616279969722-d81a5a3944ef", "50% 40%"], ["1581578731548-c64695cc6952", "50% 40%"], ["1744686909434-fd158fca1c35", "45% 50%"], ["1647140655214-e4a2d914971f", "50% 40%"],
-  ["1577219492769-b63a779fac28", "40% 50%"], ["1648304887391-a6c2cf2228e4", "50% 60%"], ["1587050265310-1a2d98ccce5f", "45% 40%"], ["1780419748459-075ce111534a", "55% 60%"],
+// The help people book most, one photo at a time in the hero.
+const HERO: [string, string][] = [
+  ["Cleaning", CAT_PHOTO.cleaning], ["Moving", CAT_PHOTO.moving], ["Gardens", CAT_PHOTO.garden], ["Home maintenance", CAT_PHOTO.maintenance],
+  ["Tip runs", CAT_PHOTO.rubbish], ["Flat-pack", CAT_PHOTO.assembly], ["Deliveries", CAT_PHOTO.delivery], ["Pet care", CAT_PHOTO.pets],
+  ["Car cleaning", CAT_PHOTO.car], ["Pool cleaning", CAT_PHOTO.pool],
 ];
 const USES: [string, string, string][] = [
   ["Moving", "Extra hands to lift, carry and load. Bring a ute or van if you need one.", "1769972557854-7eae6f95585b"],
@@ -148,6 +150,11 @@ export function Landing() {
     rpc<typeof open>("jobs_feed", {}).then((r) => setOpen((r ?? []).slice(0, 3))).catch(() => {});
   }, []);
 
+  const [slide, setSlide] = useState(0);
+  const [hold, setHold] = useState(false);
+  useEffect(() => { if (hold) return; const t = setInterval(() => setSlide((x) => (x + 1) % HERO.length), 2500); return () => clearInterval(t); }, [hold]);
+  const pickSlide = (k: number) => { setSlide(k); setHold(true); window.setTimeout(() => setHold(false), 6000); };
+
   return (
     <div className="ld">
       <header className="ld-nav"><div className="ld-wrap ld-nav-in">
@@ -155,25 +162,23 @@ export function Landing() {
         <LdLinks />
       </div></header>
 
-      <section className="ld-hero">
-        <div className="ld-wrap ld-hero-in">
-          <div className="ld-hero-text">
-            <h1>Get help with anything.</h1>
-            <p className="ld-sub">{customerLine(fee)}</p>
-            <div className="row ld-ctas">
-              <a className="btn lime" href="/post" onClick={link("/post")}>Post a job {Icon.arrow("var(--ink)")}</a>
-              <a className="btn ghost" href="/find" onClick={link("/find")}>Want work?</a>
-            </div>
+      {/* Understood in a second: a full-width photo of the help people book, changing every 2.5 seconds, the job named on it. */}
+      <section className="bz-hero3 ld-home" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
+        {HERO.map(([t, id], k) => <img key={t} className={k === slide ? "on" : ""} src={UNS(id, 1800)} alt={t} loading={k < 2 ? "eager" : "lazy"} />)}
+        <div className="bz-hero3-in ld-wrap">
+          <h1>Get help in minutes</h1>
+          <p className="bz-use" key={slide}>{HERO[slide][0]}</p>
+          <div className="ld-home-ctas">
+            <a className="btn lime" href="/post" onClick={link("/post")}>{Icon.plus("var(--ink)")}Post a job</a>
+            <a className="btn white" href="/find" onClick={link("/find")}>{Icon.person("var(--ink)")}Find work</a>
           </div>
-          <div className="ld-mosaic" aria-hidden="true">
-            {MOSAIC.map(([id, pos]) => <img key={id} src={UNS(id, 500)} alt="" style={{ objectPosition: pos }} loading="eager" />)}
-          </div>
+          <div className="bz-dots">{HERO.map(([t], k) => <button key={t} className={k === slide ? "on" : ""} onClick={() => pickSlide(k)} aria-label={t} />)}</div>
         </div>
       </section>
 
       <section className="ld-why" id="why">
         <div className="ld-wrap">
-          <h2>Why Mahi Man.</h2>
+          <h2>Why Mahi Man</h2>
           <div className="ld-why-row">
             {([["clock", "Quick & Easy", "Post in under 60 seconds and receive immediate replies."], ["person", "Trusted & Reliable", "Select the right worker for you from their portfolio."],
               ["card", "Set your budget", "Find help within your allocated budget."], ["tick", "Easy payments", "A quick cash payment or bank transfer on completion."]] as const).map(([ic, t, x]) => (
@@ -185,7 +190,7 @@ export function Landing() {
 
       <section className="ld-sec">
         <div className="ld-wrap">
-          <h2>Whatever's on your list.</h2>
+          <h2>Whatever's on your list</h2>
           <span className="ld-kicker">Most booked</span>
           <div className="ld-uses">
             {USES.map(([t, d, id]) => (
