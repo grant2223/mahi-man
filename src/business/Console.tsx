@@ -769,7 +769,7 @@ function QuoteForm({ o, ts, onSent, onGone }: { o: Offer; ts: TradeStatus | null
     <form className="bz-quoteform" onSubmit={(e) => { e.preventDefault(); void send(); }}>
       <h3>Your quote{usual && <em className="cx-pill ok">Your usual for this job</em>}</h3>
       <div className="bz-qrow">
-        <label className="field big"><span className="k">Your price, including GST</span><input inputMode="decimal" value={price} placeholder="$" autoFocus onChange={(e) => { setPrice(e.target.value); setUsual(false); }} /></label>
+        <label className="field big"><span className="k">Your price, including GST</span><input inputMode="decimal" value={price} placeholder="$" autoFocus onChange={(e) => { setPrice(e.target.value); setUsual(false); setErr(""); }} /></label>
         <button type="button" className="field big sel" onClick={() => setPick(true)}><span className="k">When you can come</span><span className="v">{times.find((t) => t.id === at)?.label ?? "Select"}</span></button>
       </div>
       {ins && ins.source !== "none" && ins.low != null && ins.high != null && <WinBar ins={ins} cents={cents} />}

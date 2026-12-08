@@ -4763,3 +4763,4 @@ button.p5-panel { cursor: pointer; }
 .cx-regs { grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); }
 .cx-reg b { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .cx-table td { white-space:nowrap; } .cx-table td:first-child { white-space:normal; min-width:200px; }
+.cx-win-bar i, .cx-win-bar i span { font-style:normal; }
