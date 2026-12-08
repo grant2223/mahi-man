@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { rpc } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
@@ -14,6 +15,10 @@ export interface Account { id: number; name: string | null; abn: string | null; 
 export interface Mine { price: number; seats: number; pay: PayDetails; account: Account | null; order: { id: number; reference: string; amount: number; status: string } | null }
 interface StatementJob { date: string; job: string; suburb: string | null; posted_by: string; worker: string | null; abn: string | null; cents: number; paid_by: string | null; status: string }
 interface Statement { business: string | null; abn: string | null; month: string; jobs: StatementJob[] }
+
+/* Business is sold to a business for its staff, on the website only on iPhone (Apple 3.1.3(c), like Uber for Business):
+   the iPhone app shows no price and no way to buy or renew it, and anyone already on Business uses it as normal. */
+export const sellsBusiness = !(Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios");
 
 const TZ = "Australia/Brisbane";
 const money = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
@@ -67,6 +72,18 @@ export function BusinessAccountPage() {
           <span><b>You're on {a.name ?? "a business account"}</b><small>{a.active ? "No booking fees on jobs you post." : `${a.owner_name ?? "The owner"} needs to renew the plan.`}</small></span>
         </section>
         <p className="ba-note">{a.owner_name ?? "The owner"} sees the jobs you post on the monthly statement.</p>
+      </div>
+    </Shell>
+  );
+
+  // iPhone app, and this account isn't on Business: nothing to buy here.
+  if (!sellsBusiness && !a?.active) return (
+    <Shell title="Mahi Man for Business">
+      <div className="ba-body">
+        <section className="ba-status">
+          {Icon.shieldTick("var(--faint)", 34, 1.8)}
+          <span><b>{a ? `${a.name ?? "Your business"}'s plan has ended` : "Business isn't on this account"}</b><small>{a ? "Booking fees apply again on new jobs." : "Booking fees apply as normal."}</small></span>
+        </section>
       </div>
     </Shell>
   );

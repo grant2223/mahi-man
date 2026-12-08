@@ -10,6 +10,7 @@ import { go } from "../lib/router";
 import { money, shrinkImage } from "../lib/format";
 import { Icon, Screen, StepHero, useToast, Loading } from "./kit";
 import { VerifyFlow } from "./Verify";
+import { sellsBusiness, type Mine } from "./BusinessAccount";
 import { AbnStep, AreaStep } from "../worker/Signup";
 import { AddDriverLicence, Credentials, DRIVER, JobsAndSkills } from "../worker/Skills";
 import { PaymentMethods } from "../customer/Cards";
@@ -206,6 +207,10 @@ export function Settings() {
 
 /* Mahi Man for Business: one plan for a business and its staff. */
 export function BusinessRow() {
+  // On iPhone the row only shows for people already on a business account: Business isn't sold in the iPhone app.
+  const [on, setOn] = useState(sellsBusiness);
+  useEffect(() => { if (!sellsBusiness) rpc<Mine>("business_mine").then((m) => setOn(!!m.account)).catch(() => {}); }, []);
+  if (!on) return null;
   return (
     <button className="pr-plus" onClick={() => go("/business/account")}>
       <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3" fill="#0d8a5f" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" stroke="#0d8a5f" strokeWidth="2" fill="none" /><path d="M3 12.5h18" stroke="#fff" strokeOpacity=".5" strokeWidth="1.4" /></svg>

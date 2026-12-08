@@ -16,7 +16,7 @@ import { Work } from "./worker/Work";
 import { Admin } from "./admin/Admin";
 import { Settings } from "./ui/Settings";
 import { Console } from "./business/Console";
-import { BusinessAccountPage } from "./ui/BusinessAccount";
+import { BusinessAccountPage, sellsBusiness } from "./ui/BusinessAccount";
 import { AuthScreen } from "./ui/Auth";
 import { VerifyPage } from "./ui/Verify";
 import { PayoutsDone, Privacy, Support, Terms } from "./ui/Legal";
@@ -78,7 +78,8 @@ function Routes() {
   if (path === "/partners") return <PartnerPage />;
   if (path === "/tradies") return <TradiesPage />;
   if (path === "/services") return <ServicesPage />;
-  if (path === "/business/account") {
+  // iPhone app: no Business sales page (Business is sold on the website only), so /business opens the account instead.
+  if (path === "/business/account" || (path === "/business" && !sellsBusiness)) {
     if (!ready) return null;
     // Signed out: sign up or sign in first, then straight back here.
     if (!session) return <AuthScreen title="Mahi Man for Business" reason="Sign up or sign in first, then set up your business." quick="customer" onDone={() => {}} onBack={() => go("/business")} />;
