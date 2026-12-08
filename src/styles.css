@@ -4985,3 +4985,19 @@ button.p5-panel { cursor: pointer; }
 .hero .home-sub { position: relative; max-width: 240px; margin: 8px 0 0; font-size: 17px; font-weight: 500; color: #d9f99d; }
 .ld-foot-brand p b { font-weight: 600; color: #fff; }
 .sv-hero h1 + p { margin: 0 0 28px; font-size: clamp(20px, 2.4vw, 28px); font-weight: 600; color: #d9f99d; }
+
+/* ---------- Website type scale (Montserrat). One set of sizes and weights for every web page ----------
+   Hero headline 800, the line under it 600 lime, section titles 700, item titles 600, body 400 (never 300: Montserrat 300 reads thin and grey). */
+.ld .ld-home h1, .ld .sv-hero h1, .ld .bz-hero3 h1, .ld .ga h1, .ld .td-hero2 h1 { font-weight: 800; font-size: clamp(40px, 5.4vw, 76px); letter-spacing: -0.035em; line-height: 1; }
+.ld .ld-home .bz-use, .ld .sv-hero h1 + p { font-weight: 600; font-size: clamp(20px, 2.1vw, 28px); letter-spacing: -0.01em; color: #d9f99d; margin-top: 12px; }
+.ld h2, .ld .sv-gh h2 { font-weight: 700; font-size: clamp(26px, 2.6vw, 36px); letter-spacing: -0.025em; line-height: 1.1; }
+.ld .sv-gh span { font-size: 15px; font-weight: 500; }
+.ld .sv-card b, .ld .ld-why-item b, .ld .ld-use b { font-weight: 600; font-size: 19px; letter-spacing: -0.01em; line-height: 1.25; }
+.ld .sv-card span, .ld .ld-why-item span, .ld .ld-use span, .ld .sv-none span { font-weight: 400; font-size: 15px; line-height: 1.55; color: #475467; }
+.ld .ld-why-item span { margin-top: -6px; }
+.ld .ld-links { font-size: 15px; font-weight: 500; }
+.ld .ld-links a { color: rgba(255,255,255,0.92); }
+.ld .sv-search input { font-size: 16px; font-weight: 500; }
+.ld .sv-search input::placeholder { font-weight: 400; color: #667085; }
+.ld .sv-jump a { font-size: 14.5px; font-weight: 500; }
+.ld .ld-foot-brand p, .ld .ld-foot-col a { font-weight: 400; }
