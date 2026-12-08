@@ -250,7 +250,6 @@ export function Book() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, session?.user.id, media]);
   const mediaIn = useRef<HTMLInputElement>(null);
-  const [pickUnit, setPickUnit] = useState(false);
   const [pickSuburb, setPickSuburb] = useState(false);
   // Pick a day and time, right here: the next 6 days, then a start time from 6am to 8pm, at least an hour away.
   const [pickDay, setPickDay] = useState(false);
@@ -592,18 +591,37 @@ export function Book() {
     // The scale runs far enough for big jobs but spreads out everyday prices: position is the square root of the share.
     const pct = (c: number) => Math.sqrt(Math.max(0, Math.min(1, (c - min) / (max - min)))) * 100;
     const fromPct = (p: number) => Math.round((min + (p / 100) ** 2 * (max - min)) / 500) * 500;
-    const UNITS = [{ id: "fixed", label: "Fixed" }, { id: "hour", label: "Hourly" }, { id: "day", label: "Daily" }, { id: "visit", label: "Per visit" }] as const;
     const per = unit === "fixed" ? "for the job" : unit === "hour" ? "an hour" : unit === "day" ? "a day" : "a visit";
     const startAt = (u: string) => u === "hour" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 / 500) * 500
       : u === "day" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 * 7 / 500) * 500 : jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
     return (
       <WalkShell n={4} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} onNext={() => { setErr(""); void book(); }} next="Post my job">
-        <div className="pr-big">
+        {/* One question at a time: how they pay, how much, then the guide. Upwork asks hourly or fixed first; Airtasker shows one big budget. */}
+        <h2 className="wk-h first">How do you want to pay?</h2>
+        <div className="seg-s seg-full">
+          <button className={unit === "fixed" ? "on" : ""} onClick={() => setD({ ...d, priceUnit: "fixed", unitQty: 1, priceCents: startAt("fixed"), priceSet: true })}>For the job</button>
+          <button className={unit === "hour" ? "on" : ""} onClick={() => setD({ ...d, priceUnit: "hour", unitQty: 2, priceCents: startAt("hour"), priceSet: true })}>By the hour</button>
+        </div>
+        <div className="pr-amt">
           <button className="pr-step" onClick={() => set(d.priceCents - 500)} aria-label="Five dollars less">{Icon.minus("var(--ink)")}</button>
-          <label className="pr-num">$<input inputMode="numeric" style={{ width: `${Math.max(1, String(Math.round(d.priceCents / 100)).length) * 0.62}em` }} value={Math.round(d.priceCents / 100)} onChange={(e) => set(Number(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)) * 100)} aria-label="Your price" /></label>
+          <div className="pr-mid">
+            <label className="pr-num">$<input inputMode="numeric" style={{ width: `${Math.max(1, String(Math.round(d.priceCents / 100)).length) * 0.62}em` }} value={Math.round(d.priceCents / 100)} onChange={(e) => set(Number(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)) * 100)} aria-label="Your price" /></label>
+            <span className="pr-per">{per}</span>
+          </div>
           <button className="pr-step" onClick={() => set(d.priceCents + 500)} aria-label="Five dollars more">{Icon.plus("var(--ink)")}</button>
         </div>
-        <p className="wk-sub pr-sub">Most people pay {money(lo)} to {money(hi)} {per}</p>
+        {unit !== "fixed" && (
+          <div className="pr-hours">
+            <span className="pr-hl">For about</span>
+            <div className="pr-hs">
+              <button className="pr-step sm" onClick={() => setD({ ...d, unitQty: Math.max(unit === "hour" ? 0.5 : 1, qty - (unit === "hour" ? 0.5 : 1)) })} aria-label="Fewer">{Icon.minus("var(--ink)", 18)}</button>
+              <b>{qty} {UNIT_COUNT[unit][qty === 1 ? 0 : 1]}</b>
+              <button className="pr-step sm" onClick={() => setD({ ...d, unitQty: Math.min(100, qty + (unit === "hour" ? 0.5 : 1)) })} aria-label="More">{Icon.plus("var(--ink)")}</button>
+            </div>
+            <span className="pr-total">About <b>{money(jobCents)}</b> in total</span>
+          </div>
+        )}
+        <p className="pr-guide">Most people pay {money(lo)} to {money(hi)} {per}</p>
         <div className="wk-hist" aria-hidden="true">
           {Array.from({ length: 36 }, (_, k) => {
             const at = ((k + 0.5) / 36) * 100;
@@ -616,26 +634,11 @@ export function Book() {
           <input className="mm-range" type="range" min={0} max={100} step={0.5} value={pct(d.priceCents)} aria-label="Price"
             onChange={(e) => set(fromPct(Number(e.target.value)))} />
         </div>
-        <div className="pr-row"><span>Price is</span>
-          <div className="seg-s">{UNITS.map((u) => <button key={u.id} className={unit === u.id ? "on" : ""} onClick={() => setD({ ...d, priceUnit: u.id, unitQty: u.id === "hour" ? 2 : 1, priceCents: startAt(u.id), priceSet: true })}>{u.label}</button>)}</div></div>
-        {unit !== "fixed" && (
-          <div className="wk-qty">
-            <span>About how many {UNIT_COUNT[unit][1]}?</span>
-            <div><button onClick={() => setD({ ...d, unitQty: Math.max(unit === "hour" ? 0.5 : 1, qty - (unit === "hour" ? 0.5 : 1)) })} aria-label="Fewer">−</button>
-              <b>{qty}</b>
-              <button onClick={() => setD({ ...d, unitQty: Math.min(100, qty + (unit === "hour" ? 0.5 : 1)) })} aria-label="More">+</button></div>
-            <small>{money(jobCents)} in all</small>
-          </div>
-        )}
-        <div className="pr-row"><span>Pay by</span>
-          <div className="seg-s">{PAY_METHODS.map((m) => <button key={m.id} className={(d.payMethod ?? "cash") === m.id ? "on" : ""} onClick={() => setD({ ...d, payMethod: m.id })}>{m.short}</button>)}</div></div>
+        <h2 className="wk-h">How will you pay your worker?</h2>
+        <div className="seg-s seg-full">{PAY_METHODS.map((m) => <button key={m.id} className={(d.payMethod ?? "cash") === m.id ? "on" : ""} onClick={() => setD({ ...d, payMethod: m.id })}>{m.short}</button>)}</div>
         {/* The booking fee, the same figure Check and post showed: only charged when they select someone. */}
         <div className="pr-fee"><span>Booking fee <b>{invoiceFee?.from === "senior" || plusNow ? "Free" : (invoiceFee ? true : bookingFee > 0) ? money2(invoiceFee ? invoiceFee.cents : bookingFee) : "Free"}</b>, only when you select someone</span>
           <button className="ck-i" onClick={() => go("/pricing")} aria-label="How the booking fee works">{Icon.help("currentColor", 20)}</button></div>
-        {/* Top workers only: Fiverr's Pro switch and TaskRabbit's Elite badge. Off by default. On, only Top workers and the best
-            reviewed can reply, and the price moves up to the typical price if it's under it. */}
-        {pickUnit && <SearchPicker title="Price is" value={[unit]} options={UNITS.map((u) => ({ id: u.id, label: u.label }))}
-          onClose={() => setPickUnit(false)} onChange={(v) => { const u = String(v[0]) as NonNullable<Draft["priceUnit"]>; setD({ ...d, priceUnit: u, unitQty: u === "hour" ? 2 : 1, priceCents: startAt(u), priceSet: true }); }} />}
         {postOverlays}
       </WalkShell>
     );

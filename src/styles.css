@@ -4247,3 +4247,23 @@ button.p5-panel { cursor: pointer; }
 .pr-num input { width: auto; text-align: left; }
 .wk-qty { border-radius: 22px; }
 .wk-qty button { border-radius: 999px !important; background: var(--card) !important; box-shadow: 0 1px 2px rgba(20,24,28,.10), 0 4px 12px rgba(20,24,28,.10); }
+/* What will you pay, one question at a time. */
+.seg-full { display: grid; grid-template-columns: 1fr 1fr; }
+.seg-full button { height: 48px; font-size: 16px; }
+.pr-amt { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; gap: 10px; margin: 28px 0 0; }
+.pr-mid { display: flex; flex-direction: column; align-items: center; }
+.pr-per { font-size: 16px; font-weight: 300; color: var(--muted); margin-top: -4px; }
+.pr-hours { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 22px; }
+.pr-hl { font-size: 15px; font-weight: 300; color: var(--muted); }
+.pr-hs { display: flex; align-items: center; gap: 18px; }
+.pr-hs b { font-size: 22px; font-weight: 600; min-width: 96px; text-align: center; }
+.pr-step.sm { width: 42px; height: 42px; }
+.pr-total { font-size: 16px; font-weight: 300; color: var(--ink); }
+.pr-total b { font-weight: 600; color: var(--emerald); }
+.pr-guide { text-align: center; margin: 26px 0 0; font-size: 15px; font-weight: 300; color: var(--muted); }
+.pr-hours { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 12px; margin-top: 16px; }
+.pr-hl { order: 0; }
+.pr-total { flex-basis: 100%; text-align: center; }
+.wk-body .wk-hist { height: 64px; margin-top: 8px; }
+.pr-guide { margin-top: 18px; }
+.pr-amt { margin-top: 22px; }
