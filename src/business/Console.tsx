@@ -1066,9 +1066,11 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
           <td><span className="cx-tj"><i style={covers[j.cover_path ?? ""] ? { backgroundImage: `url("${covers[j.cover_path ?? ""]}")` } : undefined} /><span><b>{j.job}</b><small>{j.suburb}</small></span></span></td><td>{j.posted_by}</td>
           <td>{j.worker ? <span className="cx-who"><Face name={j.worker} path={j.worker_photo} size={28} />{j.worker}</span> : <span className="cx-dim">Not yet</span>}</td>
           <td>{shortWhen(j.when, j.asap)}</td><td><span className={`cx-pill ${tone}`}>{st}</span></td><td className="r">{j.cents ? <b>{$(j.cents)}</b> : <span className="cx-dim">{j.trade ? "By quote" : ""}</span>}</td>
-          <td className="r cx-rowact" onClick={(e) => e.stopPropagation()}>{j.repeat ? <span className="cx-pill ok">Repeats</span>
-            : j.mine && !j.trade && ["confirmed", "finished"].includes(j.status) ? <button className="btn stone small" onClick={() => repeat(j)}>Repeat weekly</button>
-            : j.mine && ["confirmed", "finished", "cancelled"].includes(j.status) ? <button className="btn stone small" onClick={() => postJob({ jobId: j.id })}>Book again</button> : null}</td>
+          <td className="r cx-rowact" onClick={(e) => e.stopPropagation()}>{j.mine && ["confirmed", "finished", "cancelled"].includes(j.status) && <span className="cx-acts">
+            <button className="btn stone small" onClick={() => postJob({ jobId: j.id })}>Book again</button>
+            {j.repeat ? <span className="cx-pill ok">Weekly</span>
+              : !j.trade && j.status !== "cancelled" && <button className="btn stone small" onClick={() => repeat(j)}>Repeat weekly</button>}
+          </span>}</td>
         </tr>); })}</tbody>
     </table>
   );

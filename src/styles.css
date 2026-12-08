@@ -4880,3 +4880,35 @@ button.p5-panel { cursor: pointer; }
 .bz-hero3 .bz-dots button { width:8px; height:8px; padding:0; border:0; border-radius:4px; background:rgba(255,255,255,.5); cursor:pointer; transition:all .3s; }
 .bz-hero3 .bz-dots button.on { width:26px; background:#fff; }
 @media (max-width:900px) { .bz-hero3 { height:74vh; min-height:440px; } .bz-hero3-in { padding-bottom:28px; } .bz-hero3 h1 { font-size:40px; letter-spacing:-1px; } }
+
+/* Row actions in the console tables: solid grey shapes on the white table, side by side. */
+.cx .btn.stone { background:#eef1f5; color:#101828; }
+.cx .btn.stone:hover { background:#e3e8ee; }
+.cx-acts { display:inline-flex; gap:8px; align-items:center; }
+.cx-table th, .cx-table td { padding-left:14px; padding-right:14px; }
+.cx-table th:first-child, .cx-table td:first-child { padding-left:22px; }
+.cx-table th:last-child, .cx-table td:last-child { padding-right:22px; }
+.cx-tj { min-width:210px; }
+.cx-table td:nth-child(2) { white-space:nowrap; }
+.cx-acts { flex-direction:column; align-items:stretch; gap:6px; }
+.cx-acts > * { justify-content:center; text-align:center; }
+.cx-table .cx-acts .btn.small { height:30px; padding:0 12px; }
+/* Pickers in the console cover the whole window, with the list in a readable column in the middle. */
+.cx .screen { max-width:none; z-index:80; background:#f2f4f7; }
+.cx .screen-head.brand { padding:18px max(24px, calc(50% - 380px)) 20px; }
+.cx .screen > div:not(.screen-head):not(.screen-body), .cx .screen-body { width:100%; }
+.cx .screen label.search { max-width:760px; margin:20px auto 8px; display:flex; }
+.cx .screen > div:not(.screen-head) { background:transparent !important; }
+.cx .screen-body > * { max-width:760px; margin-left:auto; margin-right:auto; }
+.cx .screen-body .opt { background:#fff; border-radius:10px; margin-bottom:6px; }
+.cx .screen-body { background:transparent !important; padding:0 24px 40px; }
+.cx .screen-body .opt { border-bottom:0; padding:14px 18px; }
+.cx .screen-body .opt:hover { background:#e9f5ef; }
+.cx .screen-body .opt b { font-size:15px; }
+.cx .screen label.search { background:#fff; }
+.cx-table th, .cx-table td { padding-left:12px; padding-right:12px; }
+.cx-tj { min-width:180px; }
+.cx-rowact { width:118px; }
+.cx-acts { width:118px; }
+@media (max-width:1360px) { .cx-table td:nth-child(4) { white-space:normal; min-width:96px; } }
+.cp-sec > .cp-note { margin:-6px 2px 0; padding:0; }

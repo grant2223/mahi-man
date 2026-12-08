@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { rpc, sb } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { Icon, SearchPicker, useToast } from "../ui/kit";
+import { lc } from "../worker/Skills";
 
 /* Post a job from the computer, on one screen: who you need, what, photos, when, where and the price, with the job
    summed up on the right and one Post button. Built for speed: the last address is filled in, photos drop straight in,
@@ -9,7 +10,7 @@ import { Icon, SearchPicker, useToast } from "../ui/kit";
 
 interface Cat { id: number; name: string }
 interface JT { id: number; category_id: number; range_lo_cents: number | null; range_mid_cents: number | null; range_hi_cents: number | null }
-interface Skill { id: number; category_id: number; name: string; trade: boolean }
+interface Skill { id: number; category_id: number; name: string; trade: boolean; needs: string | null }
 interface Kind { id: number; skill_id: number; name: string; price_lo_cents: number | null; price_mid_cents: number | null; price_hi_cents: number | null }
 interface Sub { id: number; name: string; area: string; state: string }
 interface Photo { id: string; url: string; blob?: Blob; path?: string }
@@ -31,13 +32,16 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
   useEffect(() => {
     sb.from("categories").select("id,name").eq("active", true).order("sort").then(({ data }) => setCats((data ?? []) as Cat[]));
     sb.from("job_types").select("id,category_id,range_lo_cents,range_mid_cents,range_hi_cents").eq("active", true).eq("custom_price", true).order("sort").then(({ data }) => setTypes((data ?? []) as JT[]));
-    sb.from("skills").select("id,category_id,name,trade").eq("active", true).order("sort").then(({ data }) => setSkills((data ?? []) as Skill[]));
+    sb.from("skills").select("id,category_id,name,trade,credential_types(name)").eq("kind", "skill").eq("active", true).order("sort")
+      .then(({ data }) => setSkills(((data ?? []) as unknown as (Omit<Skill, "needs"> & { credential_types: { name: string } | null })[])
+        .map((k) => ({ id: k.id, category_id: k.category_id, name: k.name, trade: !!k.trade, needs: k.credential_types?.name ?? null }))));
     sb.from("skill_types").select("id,skill_id,name,price_lo_cents,price_mid_cents,price_hi_cents").eq("active", true).order("sort").then(({ data }) => setKinds((data ?? []) as Kind[]));
   }, []);
 
   const [trade, setTrade] = useState(false);
   const [catId, setCatId] = useState<number | null>(null);
   const [skillId, setSkillId] = useState<number | null>(null);
+  const [helpSkills, setHelpSkills] = useState<number[]>([]); // the skills a helping-hand job needs; a skill with a licence limits it to verified workers
   const [kindId, setKindId] = useState<number | null>(null);
   const [title, setTitle] = useState("");
   const [details, setDetails] = useState("");
@@ -53,7 +57,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
   const [pay, setPay] = useState<"cash" | "bank">("cash");
   const [level, setLevel] = useState<"good" | "better" | "best">("better");
   const [invited, setInvited] = useState<{ id: string; name: string } | null>(prefill?.workerId ? { id: prefill.workerId, name: prefill.workerName ?? "" } : null);
-  const [pick, setPick] = useState<"cat" | "trade" | "kind" | "time" | null>(null);
+  const [pick, setPick] = useState<"cat" | "skills" | "trade" | "kind" | "time" | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
 
@@ -76,6 +80,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
         const per = j.price_unit === "hour";
         setUnit(per ? "hour" : "fixed"); setPrice(String(((per ? j.unit_price_cents : j.price_cents) ?? 0) / 100)); if (per && j.unit_qty) setHours(Number(j.unit_qty));
         setPay(j.pay_method === "bank" ? "bank" : "cash");
+        setHelpSkills(j.skill_ids ?? []);
       }
       const { data: m } = await sb.from("job_media").select("path,kind,sort").eq("job_id", id).eq("kind", "photo").order("sort");
       const own = (m ?? []).filter((x) => x.path.startsWith(`${uid}/`));
@@ -89,6 +94,9 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
   }, [uid, prefill?.jobId]);
 
   const tradeSkills = skills.filter((k) => k.trade);
+  const catSkills = skills.filter((k) => !k.trade && k.category_id === catId);
+  const chosenSkills = catSkills.filter((k) => helpSkills.includes(k.id));
+  const needs = [...new Set(chosenSkills.map((k) => k.needs).filter(Boolean))] as string[];
   const skill = skills.find((k) => k.id === skillId) ?? null;
   const kindList = kinds.filter((k) => k.skill_id === skillId);
   const kind = kinds.find((k) => k.id === kindId) ?? null;
@@ -143,7 +151,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
         p_price_cents: trade ? 0 : jobCents, p_price_unit: trade ? "fixed" : unit, p_unit_price_cents: !trade && unit === "hour" ? cents : null, p_unit_qty: !trade && unit === "hour" ? hours : null,
         p_invited: invited ? [invited.id] : [], p_open_after_minutes: invited ? 15 : null,
         p_included: [(title.trim() || kind?.name || cat?.name || "The job as described").slice(0, 80)], p_excluded: [],
-        p_skills: trade && skill ? [skill.id] : [], p_title: title.trim() || (trade ? kind?.name ?? null : null), p_extra_categories: [],
+        p_skills: trade ? (skill ? [skill.id] : []) : chosenSkills.map((k) => k.id), p_title: title.trim() || (trade ? kind?.name ?? null : null), p_extra_categories: [],
         p_budget_min_cents: null, p_budget_max_cents: null, p_pay_method: trade ? null : pay,
         p_priority: trade ? level : "good", p_kind: trade ? "trade" : "help", p_size: null, p_access: null, p_women_only: false,
         p_skill_types: trade && kind ? [kind.id] : [],
@@ -174,9 +182,11 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
               <button className="field big sel" disabled={!skill} onClick={() => setPick("kind")}><span className="k">What kind of job?</span><span className="v">{kind?.name ?? (skill ? "Select" : "Select a trade first")}</span></button>
             </> : <>
               <button className="field big sel" onClick={() => setPick("cat")}><span className="k">Type of work</span><span className="v">{cat?.name ?? "Select"}</span></button>
-              <label className="field big"><span className="k">Job title</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Like: Kitchen hand, lunch shift" /></label>
+              <button className="field big sel" disabled={!catId} onClick={() => setPick("skills")}><span className="k">Skills needed</span><span className="v">{chosenSkills.length ? chosenSkills.map((k) => k.name).join(", ") : catId ? "Select" : "Select the type first"}</span></button>
             </>}
           </div>
+          {!trade && <label className="field big"><span className="k">Job title</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Like: Kitchen hand, lunch shift" /></label>}
+          {!trade && needs.length > 0 && <p className="cp-note">Only workers with a verified {needs.map(lc).join(" and ")} can take this job.</p>}
           <label className="field big"><span className="k">Details</span><textarea rows={4} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="What needs doing, how big it is and anything they should bring" /></label>
           <div className={`cp-drop${photos.length ? " has" : ""}`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
             {photos.map((p) => (
@@ -252,7 +262,10 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
         <button className="cx-link" onClick={onCancel}>Cancel</button>
       </aside>
 
-      {pick === "cat" && <SearchPicker title="Type of work" value={catId ? [catId] : []} options={helpCats.map((c) => ({ id: c.id, label: c.name }))} onClose={() => setPick(null)} onChange={(v) => { setCatId(Number(v[0])); setPick(null); }} />}
+      {pick === "cat" && <SearchPicker title="Type of work" value={catId ? [catId] : []} options={helpCats.map((c) => ({ id: c.id, label: c.name }))} onClose={() => setPick(null)} onChange={(v) => { const id = Number(v[0]); if (id !== catId) setHelpSkills([]); setCatId(id); setPick(null); }} />}
+      {pick === "skills" && <SearchPicker title="Skills needed" multi placeholder="Search skills" value={chosenSkills.map((k) => k.id)}
+        options={catSkills.map((k) => ({ id: k.id, label: k.name, hint: k.needs ? `Only workers with a verified ${lc(k.needs)}` : undefined }))}
+        onClose={() => setPick(null)} onChange={(v) => setHelpSkills(v.map(Number))} />}
       {pick === "trade" && <SearchPicker title="Which trade?" value={skillId ? [skillId] : []} options={tradeSkills.map((k) => ({ id: k.id, label: k.name.replace(/ work$/, "") }))} onClose={() => setPick(null)} onChange={(v) => { setSkillId(Number(v[0])); setKindId(null); setPick(null); }} />}
       {pick === "kind" && <SearchPicker title="What kind of job?" value={kindId ? [kindId] : []} options={kindList.map((k) => ({ id: k.id, label: k.name }))} onClose={() => setPick(null)} onChange={(v) => { setKindId(Number(v[0])); setPick(null); }} />}
       {pick === "time" && <SearchPicker title="Start time" value={[time]} options={times} onClose={() => setPick(null)} onChange={(v) => { setTime(String(v[0])); setPick(null); }} />}
