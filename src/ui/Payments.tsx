@@ -510,7 +510,7 @@ export function PlusPage() {
         <span className="pq-since">{plus ? (p.senior ? "Member" : `Until ${until}`) : "Not a member yet"}</span>
       </div>
 
-      <h1 className="pq-h">For our <em>loyal customers.</em></h1>
+      <h1 className="pq-h">Get the best. <em>Go Plus.</em></h1>
 
       <div className="pq-perks">
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Best quality tradies</b><small>Premium tradies on any job</small></span></div>

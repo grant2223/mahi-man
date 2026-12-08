@@ -10,7 +10,7 @@ import { useSession } from "../lib/session";
 import { go, usePath } from "../lib/router";
 import { money, money2, photoForReading, priceAbout, priceWords, shrinkImage, UNIT_COUNT } from "../lib/format";
 import { draftMedia, type DraftItem } from "../lib/draftMedia";
-import { CatIcon, Icon, Logo, Screen, SearchPicker, StepHero, useToast } from "../ui/kit";
+import { CatIcon, Icon, Screen, SearchPicker, StepHero, useToast } from "../ui/kit";
 import { AuthScreen } from "../ui/Auth";
 import { VoiceScreen, voiceSupported } from "../ui/Voice";
 import { JobCamera } from "../ui/JobCamera";
@@ -1037,15 +1037,19 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
 
   return (
     <div className="app" style={{ background: "var(--ground)" }}>
-      <section className="hero" style={{ paddingBottom: 28 }}>
+      {/* Home top: your area and Sign in (or the bell), our line, and Post a job now. No logo, no explainer. */}
+      <section className="hero home-top">
         <div className="hero-top" style={{ position: "relative", zIndex: 1 }}>
-          <button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button>
-          {signedIn ? <AlertsBell /> : <span className="hero-acts"><AreaPin /><button className="btn white small hero-signin" onClick={() => setSignIn(true)}>Sign in</button></span>}
+          <AreaPin />
+          {signedIn ? <AlertsBell /> : <button className="btn white small hero-signin" onClick={() => setSignIn(true)}>Sign in</button>}
         </div>
         {signedIn ? <SetSide side="help" /> : <SideSwitch side="help" />}
-        <img className="mascot" src="/mascot.png" alt="" style={{ top: "auto", bottom: 0, height: signedIn ? 142 : 160, right: -30 }} />
-        <h1 className="mid" style={{ position: "relative", margin: "26px 0 10px" }}>Need a hand?</h1>
-        <p className="lede" style={{ position: "relative", maxWidth: 210 }}>Post a job, locals say they can do it, you pick one.</p>
+        <img className="mascot" src="/mascot.png" alt="" />
+        <h1 className="home-h">Find help quickly and easily.</h1>
+        {!soon && <button className="post-btn home-post" onClick={() => (!signedIn ? setSignUp(true) : owed.length ? setPaying(owed[0]) : paused ? go(`/invoice/${paused.id}`) : onStart())}>
+          <span>Post a job now</span>
+          {Icon.arrow("#0b3d2c")}
+        </button>}
         {!soon && <Available />}
       </section>
 
@@ -1055,17 +1059,12 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
       {soon && <ComingSoon side="help" />}
       {/* In an area that isn't open yet you can't post, but your own jobs (live, repeats, recent) still show. */}
       <div className="post-body">
-        {!soon && <button className="post-btn" onClick={() => (!signedIn ? setSignUp(true) : owed.length ? setPaying(owed[0]) : paused ? go(`/invoice/${paused.id}`) : onStart())}>
-          <span>Post a job</span>
-          {Icon.arrow("var(--lime)")}
-        </button>}
-
         {signedIn && !onPlus && !soon && (
           <button className="plus-band" onClick={() => go("/plus")}>
             {/* The gold Plus membership card from the Plus page, tilted off the right edge. */}
             <i className="pb-glow" aria-hidden="true" />
             <span className="pb-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Plus</span><span className="n">Member</span></span>
-            <span className="pb-t"><span className="k">MAHI MAN PLUS</span><b>No booking fees for a year</b><small>And Best quality tradies</small><span className="go">Join Plus, {plusPrice}</span></span>
+            <span className="pb-t"><b>Get the best.<br />Go Plus.</b><span className="go">Join Plus, {plusPrice}</span></span>
           </button>
         )}
 
