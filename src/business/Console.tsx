@@ -733,39 +733,73 @@ function feeLine(ts: TradeStatus | null) {
 
 function QuoteForm({ o, ts, onSent, onGone }: { o: Offer; ts: TradeStatus | null; onSent: () => void; onGone: () => void }) {
   const toast = useToast();
+  // Fast and right: the customer's own time is selected, their usual quote for this kind of job is filled in,
+  // and the price that wins here sits under the price as they type. One click sends it.
   const times = useMemo(() => [...(o.start_at && !o.asap && new Date(o.start_at).getTime() > Date.now() ? [{ id: o.start_at, label: "Their time: " + new Date(o.start_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) }] : []), ...comeTimes()], [o.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [price, setPrice] = useState("");
   const [at, setAt] = useState(times[0]?.id ?? "");
   const [note, setNote] = useState("");
+  const [usual, setUsual] = useState(false);
+  const [ins, setIns] = useState<Insight | null>(null);
   const [pick, setPick] = useState(false);
-  const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  useEffect(() => { setPrice(""); setNote(""); setSure(false); setErr(""); setAt(times[0]?.id ?? ""); }, [o.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    setPrice(""); setNote(""); setErr(""); setUsual(false); setAt(times[0]?.id ?? ""); setIns(null);
+    rpc<{ price_cents: number; included: string | null } | null>("quote_template_for", { p_job: o.id }).then((t) => {
+      if (t?.price_cents) { setPrice(String(t.price_cents / 100)); setNote(t.included ?? ""); setUsual(true); }
+    }).catch(() => {});
+    rpc<Insight | null>("price_insight", { p_job: o.id }).then(setIns).catch(() => {});
+  }, [o.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const cents = Math.round(Number(price.replace(/[^\d.]/g, "")) * 100);
   const pct = ts ? (ts.prices.fee_pct ?? ts.prices.win_pct_bp / 100) : 0;
   const fee = !ts || ts.plan?.premium ? 0 : Math.min(Math.round((cents * pct) / 100), ts.prices.win_max_cents);
   const send = async () => {
     if (!cents) return setErr("Add your price.");
     if (!at) return setErr("Select when you can come.");
-    if (!sure) { setErr(""); setSure(true); return; }
     setBusy(true); setErr("");
-    try { await rpc("offer_job", { p_job: o.id, p_price_cents: cents, p_included: note.trim() || null, p_can_come_at: at }); toast(`Quote sent to ${o.customer_name.split(" ")[0]}`); onSent(); }
-    catch (e) { const m = e instanceof Error ? e.message : String(e); setErr(m.replace(/^PAY_FEES: /, "")); if (/taken|not available|all the quotes|closed/i.test(m)) onGone(); }
+    try {
+      await rpc("offer_job", { p_job: o.id, p_price_cents: cents, p_included: note.trim() || null, p_can_come_at: at });
+      rpc("quote_template_save", { p_job: o.id, p_price_cents: cents, p_included: note }).catch(() => {});
+      toast(`Quote sent to ${o.customer_name.split(" ")[0]}`); onSent();
+    } catch (e) { const m = e instanceof Error ? e.message : String(e); setErr(m.replace(/^PAY_FEES: /, "")); if (/taken|not available|all the quotes|closed/i.test(m)) onGone(); }
     setBusy(false);
   };
   return (
-    <div className="bz-quoteform">
-      <h3>Your quote</h3>
+    <form className="bz-quoteform" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+      <h3>Your quote{usual && <em className="cx-pill ok">Your usual for this job</em>}</h3>
       <div className="bz-qrow">
-        <label className="field big"><span className="k">Your price, including GST</span><input inputMode="decimal" value={price} placeholder="$" onChange={(e) => { setPrice(e.target.value); setSure(false); }} /></label>
-        <button className="field big sel" onClick={() => setPick(true)}><span className="k">When you can come</span><span className="v">{times.find((t) => t.id === at)?.label ?? "Select"}</span></button>
+        <label className="field big"><span className="k">Your price, including GST</span><input inputMode="decimal" value={price} placeholder="$" autoFocus onChange={(e) => { setPrice(e.target.value); setUsual(false); }} /></label>
+        <button type="button" className="field big sel" onClick={() => setPick(true)}><span className="k">When you can come</span><span className="v">{times.find((t) => t.id === at)?.label ?? "Select"}</span></button>
       </div>
-      <label className="field big"><span className="k">What's included (optional)</span><textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Like: parts and labour, rubbish taken away" /></label>
-      {sure && cents > 0 && <p className="bz-fine">{fee ? `If they select you, Mahi Man's fee is ${$(fee)} (${pct}% of ${$(cents)}, up to ${$(ts!.prices.win_max_cents)}).` : "No fee on this job: you're on Premium."} Sending a quote is free.</p>}
+      {ins && ins.source !== "none" && ins.low != null && ins.high != null && <WinBar ins={ins} cents={cents} />}
+      <label className="field big"><span className="k">What's included</span><textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Like: parts and labour, rubbish taken away" /></label>
       {err && <p className="err">{err}</p>}
-      <button className="btn primary" disabled={busy} onClick={send}>{busy ? "Sending" : sure ? <>{Icon.tick("#fff")}Yes, send {cents ? $(cents) : ""}</> : <>Send quote {Icon.arrow("#fff")}</>}</button>
-      {pick && <SearchPicker title="When you can come" value={at ? [at] : []} options={times} onClose={() => setPick(false)} onChange={(v) => { setAt(String(v[0])); setPick(false); setSure(false); }} />}
+      <div className="cx-sendrow">
+        <button type="submit" className="btn primary" disabled={busy}>{busy ? "Sending" : <>Send quote{cents ? `, ${$(cents)}` : ""} {Icon.arrow("#fff")}</>}</button>
+        <span>{cents ? (fee ? `Fee ${$(fee)} only if they pick you.` : "No fee on Premium.") : "Sending a quote is free."} Saved as your usual for this job.</span>
+      </div>
+      {pick && <SearchPicker title="When you can come" value={at ? [at] : []} options={times} onClose={() => setPick(false)} onChange={(v) => { setAt(String(v[0])); setPick(false); }} />}
+    </form>
+  );
+}
+
+interface Insight { source: "won" | "guide" | "none"; count: number; low?: number; mid?: number; high?: number }
+// Where their price sits against the price that wins: from real quotes customers picked near here, or the price guide until there are enough.
+function WinBar({ ins, cents }: { ins: Insight; cents: number }) {
+  const lo = ins.low!, hi = ins.high!, mid = ins.mid ?? Math.round((lo + hi) / 2);
+  const min = Math.round(lo * 0.7), max = Math.round(hi * 1.25);
+  const at = (c: number) => Math.min(100, Math.max(0, ((c - min) / (max - min)) * 100));
+  const [word, tone] = !cents ? ["", ""] : cents <= mid ? ["Likely to win", "ok"] : cents <= hi ? ["Could win", "wait"] : ["Higher than most", "act"];
+  return (
+    <div className="cx-win">
+      <div className="cx-win-top"><span><b>{ins.source === "won" ? "Price that wins here" : "Usual price for this job"}</b><small>{ins.source === "won" ? `From ${ins.count} quotes customers picked near here` : "From the Mahi Man price guide, until there are enough jobs near here"}</small></span>{word && <em className={`cx-pill ${tone}`}>{word}</em>}</div>
+      <div className="cx-win-bar">
+        <i className="band" style={{ left: `${at(lo)}%`, width: `${at(hi) - at(lo)}%` }} />
+        <i className="mid" style={{ left: `${at(mid)}%` }} />
+        {cents > 0 && <i className="you" style={{ left: `${at(cents)}%` }}><span>You</span></i>}
+      </div>
+      <div className="cx-win-lbl"><span style={{ left: `${at(lo)}%` }}>{$(lo)}</span><span style={{ left: `${at(mid)}%` }}>{$(mid)}</span><span style={{ left: `${at(hi)}%` }}>{$(hi)}</span></div>
     </div>
   );
 }
@@ -881,7 +915,7 @@ const shortWhen = (iso: string | null | undefined, asap?: boolean) => asap ? "As
 const range = (b?: [number, number] | null) => b ? `${$k(b[0])} to ${$k(b[1])}` : "";
 
 // ---------- Tradies (quoting) ----------
-type TPage = "overview" | "jobs" | "billing" | "business";
+type TPage = "overview" | "jobs" | "customers" | "billing" | "business";
 export function TradieConsole({ biz, profileName, steps, done, ts, onReload, bizTab, setBizTab, setBiz }: {
   biz: Biz | null; profileName: string; steps: { details: boolean; trades: boolean; licences: boolean }; done: number; ts: TradeStatus | null; onReload: () => void;
   bizTab: "profile" | "leads"; setBizTab: (t: "profile" | "leads") => void; setBiz: (b: Biz) => void;
@@ -891,15 +925,23 @@ export function TradieConsole({ biz, profileName, steps, done, ts, onReload, biz
   const [fresh, setFresh] = useState<Offer[] | null>(null);
   const [quotes, setQuotes] = useState<MyOffer[] | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
+  const seen = useRef<Set<string> | null>(null);
   const load = () => {
     if (!live) { setFresh([]); setQuotes([]); return; }
-    rpc<Offer[]>("available_jobs_v2").then((x) => setFresh((x ?? []).filter((o) => (o as Offer & { trade?: boolean }).trade !== false && o.can_reply !== false))).catch(() => setFresh([]));
+    rpc<Offer[]>("available_jobs_v2").then((x) => {
+      const list = (x ?? []).filter((o) => (o as Offer & { trade?: boolean }).trade !== false && o.can_reply !== false);
+      // A new job in their trades: a short chime, so the office hears it without watching the screen.
+      const ids = new Set(list.map((o) => o.id));
+      if (seen.current && list.some((o) => !seen.current!.has(o.id))) chime();
+      seen.current = ids;
+      setFresh(list);
+    }).catch(() => setFresh([]));
     rpc<MyOffer[]>("my_offers").then((x) => setQuotes((x ?? []).filter((o) => o.trade !== false))).catch(() => setQuotes([]));
   };
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
   const go2 = (p: TPage, id?: string) => { setPage(p); if (id !== undefined) setFocus(id); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
-  const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs", (c) => Icon.msg(c), fresh?.length], ["billing", "Billing", (c) => Icon.doc(c)], ["business", "Your business", (c) => bizIcon(c)]];
-  const titles: Record<TPage, string> = { overview: `${greet()}${profileName ? `, ${profileName.split(" ")[0]}` : ""}`, jobs: "Jobs", billing: "Billing", business: "Your business" };
+  const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs", (c) => Icon.msg(c), fresh?.length], ["customers", "Customers", (c) => Icon.person(c)], ["billing", "Billing", (c) => Icon.doc(c)], ["business", "Your business", (c) => bizIcon(c)]];
+  const titles: Record<TPage, string> = { overview: `${greet()}${profileName ? `, ${profileName.split(" ")[0]}` : ""}`, jobs: "Jobs", customers: "Your customers", billing: "Billing", business: "Your business" };
   return (
     <CxShell who={biz?.name || profileName || "Your business"} sub={biz?.address?.split(",").slice(-1)[0]?.trim() || "Tradie business"} status={live ? { text: "Getting jobs", ok: true } : { text: `Setting up, ${done} of 4`, ok: false }}
       nav={nav} page={page} onNav={(k) => go2(k)} title={titles[page]}
@@ -909,6 +951,7 @@ export function TradieConsole({ biz, profileName, steps, done, ts, onReload, biz
         <TradieOverview fresh={fresh} quotes={quotes} ts={ts} live={live} onQuote={(id) => go2("jobs", id)} onOpen={go2} />
       </>}
       {page === "jobs" && (live ? <TradieJobs fresh={fresh} quotes={quotes} ts={ts} focus={focus} onChanged={load} /> : <SetupPanel steps={steps} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />)}
+      {page === "customers" && <Customers />}
       {page === "billing" && <FeesBilling ts={ts} onChanged={onReload} />}
       {page === "business" && <div className="cx-panel cx-pad"><Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={(b) => { setBiz(b); onReload(); }} /></div>}
     </CxShell>
@@ -975,7 +1018,7 @@ function TradieJobs({ fresh, quotes, ts, focus, onChanged }: { fresh: Offer[] | 
 }
 
 // ---------- Businesses that book work (Mahi Man for Business) ----------
-interface BJob { cover_path?: string | null; worker_photo?: string | null; on_way?: boolean; arrived?: boolean; id: string; job: string; suburb: string | null; status: string; trade: boolean; posted_by: string; mine: boolean; worker: string | null; when: string; asap: boolean; posted_at: string; cents: number; replies: number; fee_saved_cents: number }
+interface BJob { repeat?: boolean; cover_path?: string | null; worker_photo?: string | null; on_way?: boolean; arrived?: boolean; id: string; job: string; suburb: string | null; status: string; trade: boolean; posted_by: string; mine: boolean; worker: string | null; when: string; asap: boolean; posted_at: string; cents: number; replies: number; fee_saved_cents: number }
 const BSTATE = (j: BJob): [string, string] =>
   j.status === "searching" ? (j.replies ? [`${j.replies} to choose from`, "act"] : [j.trade ? "Waiting for quotes" : "Finding someone", "wait"])
   : j.status === "accepted" ? ["Booked", "ok"] : j.status === "in_progress" ? ["Working now", "ok"]
@@ -995,17 +1038,25 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
   const nav: CxNav<BPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs", (c) => Icon.msg(c), needs.length], ...(a.owner ? [["statement", "Statement", (c: string) => Icon.doc(c)], ["staff", "Staff", (c: string) => Icon.person(c)], ["business", "Your business", (c: string) => bizIcon(c)]] as CxNav<BPage> : [])];
   const titles: Record<BPage, string> = { overview: `${greet()}${name ? `, ${name.split(" ")[0]}` : ""}`, jobs: "Jobs", statement: "Statement", staff: "Staff", business: "Your business" };
   const covers = useCovers(all.map((j) => j.cover_path));
+  // Repeat weekly: the same job posts itself every week, with the same person asked first.
+  const repeat = async (j: BJob) => {
+    try { await rpc("repeat_set", { p_job: j.id, p_weeks: 1 }); setJobs((x) => (x ?? []).map((y) => (y.id === j.id ? { ...y, repeat: true } : y))); toast("Repeats every week. Change or stop it in the app, under Home."); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
+  };
   const [q, setQ] = useState("");
   const find = (r: BJob[]) => { const t = q.trim().toLowerCase(); return !t ? r : r.filter((j) => [j.job, j.suburb, j.worker, j.posted_by].some((v) => (v ?? "").toLowerCase().includes(t))); };
   const post = <><label className="cx-search">{Icon.search("#667085")}<input value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value && page !== "jobs") setPage("jobs"); }} placeholder="Search jobs, people, suburbs" /></label><a className="btn primary" href="/post">{Icon.plus("#fff")}Post a job</a></>;
   const table = (rows: BJob[]) => (
     <table className="cx-table">
-      <thead><tr><th>Job</th><th>Posted by</th><th>Who's doing it</th><th>When</th><th>Status</th><th className="r">Price</th></tr></thead>
+      <thead><tr><th>Job</th><th>Posted by</th><th>Who's doing it</th><th>When</th><th>Status</th><th className="r">Price</th><th /></tr></thead>
       <tbody>{rows.map((j) => { const [st, tone] = BSTATE(j); return (
         <tr key={j.id} onClick={() => { location.href = `/job/${j.id}`; }}>
           <td><span className="cx-tj"><i style={covers[j.cover_path ?? ""] ? { backgroundImage: `url("${covers[j.cover_path ?? ""]}")` } : undefined} /><span><b>{j.job}</b><small>{j.suburb}</small></span></span></td><td>{j.posted_by}</td>
           <td>{j.worker ? <span className="cx-who"><Face name={j.worker} path={j.worker_photo} size={28} />{j.worker}</span> : <span className="cx-dim">Not yet</span>}</td>
           <td>{shortWhen(j.when, j.asap)}</td><td><span className={`cx-pill ${tone}`}>{st}</span></td><td className="r">{j.cents ? <b>{$(j.cents)}</b> : <span className="cx-dim">{j.trade ? "By quote" : ""}</span>}</td>
+          <td className="r cx-rowact" onClick={(e) => e.stopPropagation()}>{j.repeat ? <span className="cx-pill ok">Repeats</span>
+            : j.mine && !j.trade && ["confirmed", "finished"].includes(j.status) ? <button className="btn stone small" onClick={() => repeat(j)}>Repeat weekly</button>
+            : j.mine && ["confirmed", "finished", "cancelled"].includes(j.status) ? <button className="btn stone small" onClick={() => { try { sessionStorage.setItem("mm-again", j.id); } catch { /* private mode */ } location.href = "/post"; }}>Book again</button> : null}</td>
         </tr>); })}</tbody>
     </table>
   );
@@ -1014,7 +1065,8 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
       nav={nav} page={page} onNav={setPage} title={titles[page]} action={post}>
       {page === "overview" && <>
         {!a.active && <Panel title="Your Business plan isn't active" sub="Jobs still post, but with a booking fee. Pay for the year in the Mahi Man app under Settings, Mahi Man for Business." className="cx-warn"><span /></Panel>}
-        <BookerOverview jobs={jobs} a={a} onFilter={(f) => { setFilter(f); setPage("jobs"); }} />
+        <BookerOverview jobs={jobs} a={a} onFilter={(f) => { setFilter(f); setPage("jobs"); }} onBudget={() => setPage("business")} />
+        <Regulars />
         <Panel title="Recent jobs" sub="Everything your business posted in the last 90 days" right={<button className="cx-link" onClick={() => setPage("jobs")}>All jobs</button>}>
           {!jobs ? <Loading /> : !all.length ? <p className="cx-empty">No jobs yet. Post your first one and it shows here, with who's doing it and what it costs.</p> : table(all.slice(0, 8))}
         </Panel>
@@ -1025,7 +1077,7 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
       </Panel>}
       {page === "statement" && <div className="cx-panel cx-pad cx-narrow"><StatementView /></div>}
       {page === "staff" && <div className="cx-panel cx-pad cx-narrow"><StaffList a={a} seats={m.seats} onChanged={onChanged} /></div>}
-      {page === "business" && <div className="cx-panel cx-pad cx-narrow"><Details a={a} paid={a.active} onSaved={async () => { onChanged(); toast("Saved"); }} /></div>}
+      {page === "business" && <div className="cx-panel cx-pad cx-narrow cx-stack"><Details a={a} paid={a.active} onSaved={async () => { onChanged(); toast("Saved"); }} /><Limits a={a} onSaved={onChanged} /></div>}
     </CxShell>
   );
 }
@@ -1076,7 +1128,7 @@ function Face({ name, path, size = 36 }: { name: string | null; path?: string | 
   return u ? <img className="cx-face" src={u} alt="" style={{ width: size, height: size }} /> : <span className="cx-face init" style={{ width: size, height: size }}>{(name ?? "?").charAt(0).toUpperCase()}</span>;
 }
 
-function BookerOverview({ jobs, a, onFilter }: { jobs: BJob[] | null; a: NonNullable<Mine["account"]>; onFilter: (f: "all" | "act" | "open" | "done") => void }) {
+function BookerOverview({ jobs, a, onFilter, onBudget }: { jobs: BJob[] | null; a: NonNullable<Mine["account"]> & { budget_cents?: number | null }; onFilter: (f: "all" | "act" | "open" | "done") => void; onBudget: () => void }) {
   const all = jobs ?? [];
   const covers = useCovers(all.map((j) => j.cover_path));
   const [span, setSpan] = useState<"today" | "week">("today");
@@ -1117,6 +1169,10 @@ function BookerOverview({ jobs, a, onFilter }: { jobs: BJob[] | null; a: NonNull
         <div className="cx-money">
           <b>{$(spend)}</b><span>this month{lastSpend ? `, ${spend >= lastSpend ? "up" : "down"} ${Math.abs(Math.round(((spend - lastSpend) / lastSpend) * 100))}% on last month` : ""}</span>
         </div>
+        {a.budget_cents ? (
+          <div className="cx-budget"><div><u className={spend > a.budget_cents ? "over" : ""} style={{ width: `${Math.min(100, (spend / a.budget_cents) * 100)}%` }} /></div>
+            <span>{$(spend)} of your {$(a.budget_cents)} budget{spend > a.budget_cents ? ", over" : `, ${$(a.budget_cents - spend)} left`}</span></div>
+        ) : a.owner ? <button className="cx-link cx-budget-set" onClick={onBudget}>Set a monthly budget</button> : null}
         <Bars weeks={byWeek(live, (j) => j.posted_at, (j) => j.cents || 0)} label="Spend by week" />
         <div className="cx-save">{Icon.shieldTick("#0d8a5f", 22, 1.8)}<span><b>{$(month.reduce((t, j) => t + j.fee_saved_cents, 0))} in booking fees saved</b><small>This month, on {a.name ?? "your"} Business plan</small></span></div>
       </Panel>
@@ -1167,4 +1223,105 @@ function TradieOverview({ fresh, quotes, ts, live, onQuote, onOpen }: { fresh: O
       </table>
     </Panel>}
   </>;
+}
+
+// A short two-note chime, made in the browser (no file to load).
+function chime() {
+  try {
+    const C = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    const a = new C(); const t = a.currentTime;
+    [[880, 0], [1320, 0.14]].forEach(([f, d]) => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = f; g.gain.setValueAtTime(0.0001, t + d); g.gain.exponentialRampToValueAtTime(0.18, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.35); o.connect(g).connect(a.destination); o.start(t + d); o.stop(t + d + 0.4); });
+  } catch { /* no sound in this browser */ }
+}
+
+// ---------- Tradie: past customers, and bringing them back in one click ----------
+interface Cust { customer_id: string; name: string; photo_path: string | null; suburb: string | null; jobs: number; total_cents: number; last_job: string | null; last_at: string | null; reminded_at: string | null }
+function Customers() {
+  const toast = useToast();
+  const [list, setList] = useState<Cust[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const load = () => rpc<Cust[]>("my_customers").then((x) => setList(x ?? [])).catch(() => setList([]));
+  useEffect(() => { load(); }, []);
+  const recent = (iso: string | null) => !!iso && Date.now() - new Date(iso).getTime() < 30 * 864e5;
+  const remind = async (c: Cust) => {
+    setBusy(c.customer_id);
+    try { await rpc("remind_customer", { p_customer: c.customer_id }); toast(`${c.name.split(" ")[0]} has been reminded`); await load(); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(null); }
+  };
+  const all = list ?? [];
+  const due = all.filter((c) => c.last_at && Date.now() - new Date(c.last_at).getTime() > 150 * 864e5 && !recent(c.reminded_at));
+  return <>
+    <Kpis items={[
+      ["Customers", all.length, "People you've done jobs for"],
+      ["Repeat customers", all.filter((c) => c.jobs > 1).length, all.length ? `${Math.round((all.filter((c) => c.jobs > 1).length / all.length) * 100)}% came back` : "None yet"],
+      ["Earned from them", $(all.reduce((t, c) => t + (c.total_cents || 0), 0)), "All jobs, all time"],
+      ["Worth a reminder", due.length, "Last job 5+ months ago"],
+    ]} />
+    <Panel title="Everyone you've worked for" sub="One click sends them an alert to book you again. Once a month per customer.">
+      {!list ? <Loading /> : !all.length ? <p className="cx-empty">Customers show here after your first job. Then you can bring them back with one click.</p> : (
+        <table className="cx-table">
+          <thead><tr><th>Customer</th><th>Last job</th><th>Jobs</th><th>Total</th><th /></tr></thead>
+          <tbody>{all.map((c) => (
+            <tr key={c.customer_id}>
+              <td><span className="cx-who"><Face name={c.name} path={c.photo_path} size={32} /><span><b>{c.name}</b><small>{c.suburb}</small></span></span></td>
+              <td>{c.last_job}<small>{c.last_at ? shortDay(c.last_at) : ""}</small></td><td>{c.jobs}</td><td><b>{$(c.total_cents || 0)}</b></td>
+              <td className="r">{recent(c.reminded_at) ? <span className="cx-pill done">Reminded {shortDay(c.reminded_at)}</span>
+                : <button className="btn primary small" disabled={busy === c.customer_id} onClick={() => remind(c)}>{busy === c.customer_id ? "Sending" : "Remind them"}</button>}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+    </Panel>
+  </>;
+}
+
+// ---------- Business: regulars, booked again in one click ----------
+interface Regular { worker_id: string; name: string; photo_path: string | null; rating: number | null; jobs: number; last_at: string | null; last_job: string; my_last_job_id: string | null; online: boolean }
+function Regulars() {
+  const [list, setList] = useState<Regular[] | null>(null);
+  useEffect(() => { rpc<Regular[]>("business_regulars").then((x) => setList(x ?? [])).catch(() => setList([])); }, []);
+  // Book again: the same job, filled in, with this person asked first. Posting it is one more tap.
+  const again = (r: Regular) => {
+    if (r.my_last_job_id) { try { sessionStorage.setItem("mm-again", r.my_last_job_id); } catch { /* private mode */ } location.href = "/post"; }
+    else location.href = `/w/${r.worker_id}`;
+  };
+  if (!list || !list.length) return null;
+  return (
+    <Panel title="Your regulars" sub="People your team has booked before. Book again asks them first.">
+      <div className="cx-regs">{list.slice(0, 8).map((r) => (
+        <div key={r.worker_id} className="cx-reg">
+          <Face name={r.name} path={r.photo_path} size={44} />
+          <span><b>{r.name}</b><small>{r.jobs} job{r.jobs === 1 ? "" : "s"}{r.rating ? `, ${r.rating.toFixed(1)} stars` : ""}</small><small className={r.online ? "on" : ""}>{r.online ? "Available now" : r.last_job}</small></span>
+          <button className="btn stone small" onClick={() => again(r)}>Book again</button>
+        </div>
+      ))}</div>
+    </Panel>
+  );
+}
+
+// ---------- Business: a monthly budget and a staff limit ----------
+function Limits({ a, onSaved }: { a: NonNullable<Mine["account"]> & { budget_cents?: number | null; staff_limit_cents?: number | null }; onSaved: () => void }) {
+  const toast = useToast();
+  const [budget, setBudget] = useState(a.budget_cents ? String(a.budget_cents / 100) : "");
+  const [limit, setLimit] = useState(a.staff_limit_cents ? String(a.staff_limit_cents / 100) : "");
+  const [busy, setBusy] = useState(false);
+  const c = (v: string) => Math.round(Number(v.replace(/[^\d.]/g, "") || 0) * 100);
+  const changed = c(budget) !== (a.budget_cents ?? 0) || c(limit) !== (a.staff_limit_cents ?? 0);
+  const save = async () => {
+    setBusy(true);
+    try { await rpc("business_save_limits", { p_budget_cents: c(budget), p_staff_limit_cents: c(limit) }); toast("Saved"); onSaved(); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+  };
+  return (
+    <section className="ba-sec">
+      <h2 className="cx-h2">Spend controls</h2>
+      <p className="ba-why">Leave either empty for no limit.</p>
+      <div className="bz-qrow">
+        <label className="field big"><span className="k">Monthly budget</span><input inputMode="decimal" placeholder="$" value={budget} onChange={(e) => setBudget(e.target.value)} /></label>
+        <label className="field big"><span className="k">Most a staff member can post a job for</span><input inputMode="decimal" placeholder="$" value={limit} onChange={(e) => setLimit(e.target.value)} /></label>
+      </div>
+      <p className="ba-note">You get an alert the day your team passes the budget. Jobs over the staff limit, you post yourself.</p>
+      {changed && <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Saving" : "Save"}</button>}
+    </section>
+  );
 }

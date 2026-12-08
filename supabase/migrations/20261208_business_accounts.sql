@@ -209,7 +209,7 @@ begin
       'posted_by', public.first_name(j.customer_id), 'mine', j.customer_id = me,
       'worker', case when j.worker_id is null then null else coalesce(w.business_name, wp.full_name) end,
       'worker_photo', wp.photo_path, 'cover_path', (select m.path from job_media m where m.job_id = j.id and m.kind = 'photo' order by m.sort limit 1),
-      'on_way', j.on_way_at is not null and j.arrived_at is null, 'arrived', j.arrived_at is not null,
+      'on_way', j.on_way_at is not null and j.arrived_at is null, 'arrived', j.arrived_at is not null, 'repeat', j.repeat_id is not null,
       'when', coalesce(j.start_at, j.created_at), 'asap', j.asap, 'posted_at', j.created_at, 'cents', j.price_cents,
       'replies', (select count(*) from job_offers o where o.job_id = j.id and o.status = 'pending'),
       'fee_saved_cents', case when j.trade or coalesce(j.price_cents, 0) <= 0 then 0 else
