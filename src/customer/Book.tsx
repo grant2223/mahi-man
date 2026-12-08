@@ -1221,7 +1221,6 @@ function KindStep({ onPick, of }: { onPick: (k: "trade" | "help") => void; of: n
   );
 }
 
-const TOP_TRADES = ["Plumbing work", "Electrical work", "Carpentry", "Roofing", "Concreting", "Landscaping"];
 // Tradie step 4: which trade. A search box, then every trade with its own photo and the jobs it covers.
 function TradeStep({ trades, cats, workTypes, of, value, onPick }: {
   trades: { id: number; category_id: number; name: string }[]; cats: Category[]; workTypes: WorkType[]; of: number; value: number | null;
@@ -1229,38 +1228,25 @@ function TradeStep({ trades, cats, workTypes, of, value, onPick }: {
 }) {
   const [q, setQ] = useState("");
   const t = q.trim().toLowerCase();
+  // Every trade on one screen, three across, A to Z: people see the whole range at a glance and spot theirs.
   const list = [...trades].sort((a, b) => a.name.localeCompare(b.name))
     .filter((k) => !t || k.name.toLowerCase().includes(t) || workTypes.some((w) => w.skill_id === k.id && w.name.toLowerCase().includes(t)));
   return (
     <WalkShell n={4} of={of} title="Which trade?" onBack={() => history.back()}>
       <label className="kq-search">{Icon.search("var(--ink)")}
         <input value={q} placeholder="Search, like plumber or roof leak" onChange={(e) => setQ(e.target.value)} aria-label="Search trades" /></label>
-      {!t && (<>
-        <h2 className="wk-h">Most asked</h2>
-        <div className="tr-top">
-          {TOP_TRADES.map((n) => trades.find((k) => k.name === n)).filter((k): k is NonNullable<typeof k> => !!k).map((k) => (
-            <button key={k.id} className={value === k.id ? "on" : ""} onClick={() => onPick(k)}>
-              <span className="tr-top-ph" style={{ backgroundImage: `url("${tradePhoto(k.name)}")` }} />
-              <b>{k.name.replace(/ work$/i, "")}</b>
-            </button>
-          ))}
-        </div>
-        <h2 className="wk-h">All trades</h2>
-      </>)}
-      <div className="tr-list">
+      <div className="tr-grid">
         {list.map((k) => {
           const ph = tradePhoto(k.name, cats.find((c) => c.id === k.category_id)?.icon);
-          const jobs = workTypes.filter((w) => w.skill_id === k.id).slice(0, 3).map((w) => w.name).join(", ");
           return (
             <button key={k.id} className={value === k.id ? "on" : ""} onClick={() => onPick(k)}>
-              <span className="tr-ph" style={ph ? { backgroundImage: `url("${ph}")` } : undefined} />
-              <span className="tr-t"><b>{k.name}</b>{jobs && <small>{jobs}</small>}</span>
-              {Icon.chevron("var(--faint)")}
+              <span className="tr-grid-ph" style={ph ? { backgroundImage: `url("${ph}")` } : undefined} />
+              <b>{k.name.replace(/ work$/i, "")}</b>
             </button>
           );
         })}
-        {!list.length && <p className="t15 light muted">No trade matches "{q}". Try another word, or go Back and pick A helping hand.</p>}
       </div>
+      {!list.length && <p className="t15 light muted">No trade matches "{q}". Try another word, or go Back and pick A helping hand.</p>}
     </WalkShell>
   );
 }

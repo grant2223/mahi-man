@@ -4108,3 +4108,36 @@ button.p5-panel { cursor: pointer; }
 .wk-say, .wk-say textarea { border-radius: 18px; }
 .jp-big { border-radius: 18px; }
 .tr-top-ph, .tr-ph { border-radius: 14px; }
+
+/* ===== Modern shapes: pill buttons, soft round fields and cards (Airbnb, Uber, Thumbtack). ===== */
+.btn, .btn.small, .wk-bar .btn, .hero-signin, .btn.white, .btn.gold, .btn.stone, .btn.apple { border-radius: 999px; }
+.field, .feed-field, .search, .kq-search, .search2, .wk-ww, .wk-in, .wk-box, .price-box, .quick-grid button, .ww-addr .field, .pf-mob .field, .qp-names .field { border-radius: 18px; }
+.wk-say, .wk-say textarea, .jp-big, .jp-row span, .jp-row .add, .ph-big { border-radius: 22px; }
+.code6 span { border-radius: 16px; }
+.ww-seg { border-radius: 999px; }
+.ww-seg button { border-radius: 999px; }
+.wk-prog { gap: 6px; }
+.wk-prog i { height: 6px; border-radius: 999px; }
+.wk-head h1 { font-size: 36px; letter-spacing: -1.2px; }
+.kq2 button { border-radius: 28px; }
+.wt { gap: 10px; }
+.wt button { border-radius: 20px; background: var(--card); box-shadow: 0 1px 2px rgba(20,24,28,.06), 0 6px 18px rgba(20,24,28,.08); }
+.wt button.on { box-shadow: inset 0 0 0 2px var(--emerald), 0 6px 18px rgba(11,107,79,.14); }
+.lq button { border-radius: 24px; }
+.lq-ph { border-radius: 18px; }
+.tr-top-ph { border-radius: 20px; }
+.tr-ph { border-radius: 16px; }
+.pr-job .ph { border-radius: 12px; }
+.wk-auth-back { border-radius: 999px; }
+.job-row .pic { border-radius: 16px; }
+.wk-pay2 button, .wk-pay2 .on { border-radius: 999px; }
+.ps-btns .btn { border-radius: 999px; }
+/* Which trade: every trade, three across. */
+.tr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 10px; margin-top: 4px; }
+.tr-grid button { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; min-width: 0; }
+.tr-grid-ph { display: block; width: 100%; aspect-ratio: 1; border-radius: 18px; background: var(--ground) center / cover; }
+.tr-grid button.on .tr-grid-ph { box-shadow: 0 0 0 3px var(--emerald); }
+.tr-grid b { font-size: 14px; font-weight: 500; line-height: 1.2; }
+/* Buttons never look like fields: secondary buttons are white and lift off the page; fields stay flat grey. */
+.btn.stone, .wk-bar .btn.stone { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(20,24,28,.10), 0 6px 16px rgba(20,24,28,.12); }
+.wk-pay2 button:not(.on) { background: var(--card); box-shadow: 0 1px 2px rgba(20,24,28,.10), 0 6px 16px rgba(20,24,28,.12); }
