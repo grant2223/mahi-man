@@ -506,10 +506,10 @@ export function Book() {
   }
   if (path === "/book/type") {
     if (lists < 2) return null;
-    if (!tradeTypes.length) { go("/book/start", true); return null; }
-    const choose = (id: number | null) => { setD({ ...d, workType: id, typeSet: true }); go("/book/start"); };
+    if (!tradeTypes.length) { go("/book/tier", true); return null; }
+    const choose = (id: number | null) => { setD({ ...d, workType: id, typeSet: true }); go("/book/tier"); };
     return (
-      <WalkShell n={4} of={steps} title={`What kind of ${tradeSkill!.name.replace(/ work$/i, "").toLowerCase()} job?`} onBack={() => history.back()}>
+      <WalkShell n={3} of={steps} title={`What kind of ${tradeSkill!.name.replace(/ work$/i, "").toLowerCase()} job?`} onBack={() => history.back()}>
         {/* Each kind of job is a solid, tappable row: the job, what it usually costs, and Select on the right. */}
         <div className="jt">
           {[...tradeTypes.map((t) => ({ id: t.id as number | null, name: t.name, sub: t.price_lo_cents != null && t.price_hi_cents != null ? `Usually ${money(t.price_lo_cents)} to ${money(t.price_hi_cents)}` : "" })),
@@ -542,23 +542,37 @@ export function Book() {
       if (v === "best" && bestLocked) { retTo("/book/tier"); go("/plus"); return; }
       const k = LEVELS.findIndex((x) => x.id === v);
       setD({ ...d, priority: v, ...(!isTrade && bands && d.priceCents < bands[k][0] ? { priceCents: bands[k][0], priceSet: true } : {}) });
-      after(isTrade ? "/book/trade" : "/book/w-price");
+      after(isTrade ? "/book/start" : "/book/w-price");
     };
     const jobName = d.title?.trim() || cat?.name || "Your job";
     const shot = (k: number) => levelShots[k] ?? null;
     if (isTrade) return (
-      <WalkShell n={3} of={steps} title="Do you prefer a lower price or better quality?" onBack={() => history.back()}>
-        <div className="jt">
-          {TRADE_LEVELS.map((x) => {
+      <WalkShell n={4} of={steps} title="Do you prefer a lower price or better quality?" onBack={() => history.back()}>
+        {pickedType && <p className="lv4-for">{pickedType.name}{bands ? `, usually ${money(r![0])} to ${money(r![2])}` : ""}</p>}
+        <div className="lv4">
+          {TRADE_LEVELS.map((x, k) => {
             const off = none(x.id);
             const on = d.priority === x.id;
+            const locked = x.id === "best" && bestLocked && !off;
+            const n = levelN && levelN.better > 0 ? levelN[x.id] : null;
+            // Where this level sits on the usual price for the job: the green part of the bar.
+            const span = r ? r[2] - r[0] : 0;
+            const left = bands && span ? ((bands[k][0] - r![0]) / span) * 100 : k * 33.3;
+            const width = bands && span ? ((bands[k][1] - bands[k][0]) / span) * 100 : 33.4;
             return (
-              <button key={x.id} className={on ? "on lv3" : "lv3"} disabled={off} onClick={() => pick(x.id)}>
-                <span className="jt-t">
-                  <b>{x.label}{x.id === "best" && bestLocked && !off && <em className="lv3-plus">Plus</em>}</b>
-                  <small>{off ? "None near you yet" : x.price}</small>
+              <button key={x.id} className={on ? "on" : ""} disabled={off} onClick={() => pick(x.id)}>
+                <span className="lv4-top">
+                  <span className="lv4-i" aria-hidden="true">{LEVEL_ICON[x.id]}</span>
+                  <span className="lv4-t"><b>{x.label}</b><small>{off ? "None near you yet" : x.price}</small></span>
+                  {bands && <span className="lv4-p">{money(r5(bands[k][0]))}<i>to {money(r5(bands[k][1]))}</i></span>}
                 </span>
-                <span className="lv3-i" aria-hidden="true">{LEVEL_ICON[x.id]}</span>
+                <span className="lv4-bar" aria-hidden="true"><span style={{ left: `${left}%`, width: `${width}%` }} /></span>
+                {(locked || n !== null) && (
+                  <span className="lv4-foot">
+                    {n !== null && <span>{n} {n === 1 ? "tradie does" : "tradies do"} this</span>}
+                    {locked && <em className="lv4-plus">{Icon.star("#7a5c00")}Plus members. Tap to join</em>}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -659,7 +673,7 @@ export function Book() {
       if (!suburb) return setErr("Select your suburb.");
       if (later && !/T\d/.test(d.startAt)) return setErr("Pick a day and time, or select Now.");
       setErr("");
-      after(isTrade ? "/book/tier" : "/book/start");
+      after(isTrade ? "/book/trade" : "/book/start");
     };
     return (
       <WalkShell n={2} of={steps} title="When and where?" onBack={() => history.back()} err={err} onNext={next}>
@@ -834,16 +848,43 @@ const LEVELS: { id: Level; label: string; cost: string; stars: string; jobs: num
 // Tradie jobs: what matters most to the customer. price shows until the price guide has this work's ranges.
 // The range is a guide from the price guide, not a promise: each tradie quotes their own price.
 // One symbol for each: a price tag for the lowest price, a thumbs up for good value, an award ribbon for the best quality.
-const LV = { width: 44, height: 44, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+// Level prices to the nearest $5, so a guide never reads like $442.50.
+const r5 = (c: number) => Math.round(c / 500) * 500;
+// Crafted, filled icons for the three levels: a green price tag with a dollar, a green thumbs up, and a gold quality seal.
 const LEVEL_ICON: Record<string, ReactNode> = {
-  good: <svg {...LV}><path d="M3 12.6V4.5A1.5 1.5 0 0 1 4.5 3h8.1a1.5 1.5 0 0 1 1.06.44l6.9 6.9a1.5 1.5 0 0 1 0 2.12l-8.1 8.1a1.5 1.5 0 0 1-2.12 0l-6.9-6.9A1.5 1.5 0 0 1 3 12.6z" /><circle cx="8" cy="8" r="1.6" /></svg>,
-  better: <svg {...LV}><path d="M7 10v11H4V10zM7 20h9.6a2 2 0 0 0 1.96-1.6l1.4-7A2 2 0 0 0 18 9h-5l.7-3.6A1.9 1.9 0 0 0 11.8 3L7 10" /></svg>,
-  best: <svg {...LV}><circle cx="12" cy="9" r="6" /><path d="M8.5 13.8 7 22l5-3 5 3-1.5-8.2" /><path d="m12 6.2.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 8.3l2-.3z" fill="currentColor" stroke="none" /></svg>,
+  good: (
+    <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+      <defs><linearGradient id="lvTag" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#1fb57e" /><stop offset="1" stopColor="#0a7a52" /></linearGradient></defs>
+      <path d="M6 9.5A3.5 3.5 0 0 1 9.5 6h14.1a3.5 3.5 0 0 1 2.48 1.03l15.4 15.4a3.5 3.5 0 0 1 0 4.95L27.38 41.48a3.5 3.5 0 0 1-4.95 0l-15.4-15.4A3.5 3.5 0 0 1 6 23.6z" fill="url(#lvTag)" />
+      <path d="M9.5 6h14.1a3.5 3.5 0 0 1 2.48 1.03l2.5 2.5H11A3 3 0 0 0 8 12.5v13.4l-.97-.97A3.5 3.5 0 0 1 6 23.6V9.5A3.5 3.5 0 0 1 9.5 6z" fill="#fff" opacity=".18" />
+      <circle cx="14" cy="14" r="3.2" fill="#fff" />
+      <text x="25" y="30" textAnchor="middle" fontSize="15" fontWeight="800" fill="#fff" fontFamily="inherit">$</text>
+    </svg>),
+  better: (
+    <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+      <defs><linearGradient id="lvThumb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#1fb57e" /><stop offset="1" stopColor="#0a7a52" /></linearGradient></defs>
+      <rect x="5" y="20" width="9" height="22" rx="2.5" fill="#0a6644" />
+      <path d="M17 21.5 24.6 7.2a3.4 3.4 0 0 1 6.3 2.3L29.6 18h9.2a4.2 4.2 0 0 1 4.1 5l-2.9 14.4A4.2 4.2 0 0 1 35.9 41H20a3 3 0 0 1-3-3z" fill="url(#lvThumb)" />
+      <path d="M24.6 7.2a3.4 3.4 0 0 1 6.3 2.3L29.6 18h-4.2l1.3-8.6c.2-1.2-.6-2-1.4-2.1z" fill="#fff" opacity=".22" />
+      <circle cx="9.5" cy="37" r="1.6" fill="#fff" opacity=".55" />
+    </svg>),
+  best: (
+    <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true">
+      <defs>
+        <linearGradient id="lvSeal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#ffd75e" /><stop offset="1" stopColor="#d99400" /></linearGradient>
+        <linearGradient id="lvRib" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#12a06d" /><stop offset="1" stopColor="#0a6644" /></linearGradient>
+      </defs>
+      <path d="M15 28 10.5 44l6.3-2.6L20.6 46l3.4-14zM33 28l4.5 16-6.3-2.6L27.4 46 24 32z" fill="url(#lvRib)" />
+      <path d="M24 2.5l3.6 2.6 4.4-.3 1.6 4.1 3.9 2.1-.4 4.4 2.5 3.6-2.5 3.6.4 4.4-3.9 2.1-1.6 4.1-4.4-.3L24 35.5l-3.6-2.6-4.4.3-1.6-4.1-3.9-2.1.4-4.4L8.4 19l2.5-3.6-.4-4.4 3.9-2.1L16 4.8l4.4.3z" fill="url(#lvSeal)" />
+      <circle cx="24" cy="19" r="10.5" fill="#fff" opacity=".28" />
+      <circle cx="24" cy="19" r="8.6" fill="#e8a800" />
+      <path d="m24 12.6 1.95 3.95 4.35.63-3.15 3.07.74 4.34L24 22.54l-3.89 2.05.74-4.34-3.15-3.07 4.35-.63z" fill="#fff" />
+    </svg>),
 };
 const TRADE_LEVELS: { id: Level; label: string; price: string }[] = [
-  { id: "good", label: "Lowest price", price: "Quotes under the usual price" },
-  { id: "better", label: "Good value", price: "The usual price for the job" },
-  { id: "best", label: "Best quality", price: "Top-rated tradies, costs more" },
+  { id: "good", label: "Lowest price", price: "Under the usual price" },
+  { id: "better", label: "Good value", price: "The usual price" },
+  { id: "best", label: "Best quality", price: "Top-rated tradies only" },
 ];
 
 export const ProBadge = () => <span className="pro-badge">{Icon.star("currentColor", true)}PRO</span>;
@@ -1296,7 +1337,7 @@ function TradeStep({ trades, workTypes, of, value, onPick, recap }: {
   const list = [...trades].sort((a, b) => a.name.localeCompare(b.name))
     .filter((k) => !t || k.name.toLowerCase().includes(t) || workTypes.some((w) => w.skill_id === k.id && w.name.toLowerCase().includes(t)));
   return (
-    <WalkShell n={4} of={of} title="Which trade do you need?" onBack={() => history.back()} recap={recap}>
+    <WalkShell n={3} of={of} title="Which trade do you need?" onBack={() => history.back()} recap={recap}>
       <label className="kq-search">{Icon.search("var(--ink)")}
         <input value={q} placeholder="Search, like plumber or roof leak" onChange={(e) => setQ(e.target.value)} aria-label="Search trades" /></label>
       <div className="jt tr-rows">

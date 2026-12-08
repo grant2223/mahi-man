@@ -4449,3 +4449,34 @@ button.p5-panel { cursor: pointer; }
 .jt button.lv3 .lv3-i { width:auto; margin-left:12px; }
 .jt button.lv3 .lv3-i svg { width:52px; height:52px; }
 .lv3-plus { top:auto; bottom:auto; right:auto; position:static; display:inline-block; margin-left:10px; vertical-align:3px; }
+/* Price or quality, after the kind of job: each choice shows its real price, where it sits on the usual range, and who can take it. */
+.lv4-for { margin:-6px 0 18px; font-size:15px; color:#667085; }
+.lv4 { display:flex; flex-direction:column; gap:14px; }
+.lv4 button { display:flex; flex-direction:column; gap:14px; width:100%; text-align:left; border:0; background:#fff; border-radius:var(--r-card,20px);
+  padding:20px 20px 18px; box-shadow:0 1px 3px rgba(16,24,40,.08),0 8px 24px rgba(16,24,40,.08); color:#101828; transition:transform .12s, background .15s; }
+.lv4 button:active { transform:scale(.985); }
+.lv4 button:disabled { opacity:.5; }
+.lv4-top { display:flex; align-items:center; gap:14px; }
+.lv4-i { flex:none; color:#0d8a5f; display:flex; }
+.lv4-i svg { width:34px; height:34px; }
+.lv4-t { flex:1; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.lv4-t b { font-size:18px; font-weight:650; }
+.lv4-t small { font-size:14px; color:#667085; }
+.lv4-p { flex:none; text-align:right; font-size:20px; font-weight:700; color:#101828; display:flex; flex-direction:column; line-height:1.15; }
+.lv4-p i { font-style:normal; font-size:13px; font-weight:500; color:#667085; }
+.lv4-bar { position:relative; display:block; height:8px; border-radius:99px; background:#eef2f6; overflow:hidden; }
+.lv4-bar span { position:absolute; top:0; bottom:0; border-radius:99px; background:#0d8a5f; }
+.lv4-foot { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:13px; color:#667085; }
+.lv4-plus { display:inline-flex; align-items:center; gap:6px; font-style:normal; font-weight:600; color:#7a5c00; background:#fdf0c4; padding:5px 10px 5px 8px; border-radius:99px; margin-left:auto; }
+.lv4-plus svg { width:14px; height:14px; }
+.lv4 button.on { background:#0d8a5f; }
+.lv4 button.on .lv4-i, .lv4 button.on .lv4-t b, .lv4 button.on .lv4-p, .lv4 button.on .lv4-t small, .lv4 button.on .lv4-p i, .lv4 button.on .lv4-foot { color:#fff; }
+.lv4 button.on .lv4-bar { background:rgba(255,255,255,.25); }
+.lv4 button.on .lv4-bar span { background:#fff; }
+.lv4-i svg { width:46px; height:46px; }
+/* Picked: a soft green card and a tick, so the coloured icons still read. */
+.lv4 button.on { background:#e6f6ee; box-shadow:0 1px 3px rgba(13,138,95,.18),0 8px 24px rgba(13,138,95,.16); }
+.lv4 button.on .lv4-t b, .lv4 button.on .lv4-p { color:#101828; }
+.lv4 button.on .lv4-t small, .lv4 button.on .lv4-p i, .lv4 button.on .lv4-foot { color:#4b5d55; }
+.lv4 button.on .lv4-bar { background:#cfe9dc; }
+.lv4 button.on .lv4-bar span { background:#0d8a5f; }
