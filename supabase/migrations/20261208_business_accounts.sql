@@ -196,6 +196,30 @@ grant execute on function public.business_mine(), public.business_save(text, tex
   public.business_request(), public.business_claim(bigint, text, date, text, text), public.business_statement(date),
   public.admin_business_paid(bigint), public.admin_business_not_received(bigint) to authenticated;
 
+
+-- The business's jobs for the console: the last 90 days, newest first. The owner sees everyone's, staff see their own.
+-- fee_saved_cents is the booking fee the job would have had without Business (the live rule), so the owner sees what the plan saves.
+create or replace function public.business_jobs() returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare me uuid := auth.uid(); b business_accounts; r jsonb := fee_rule_now();
+begin
+  b := public.business_account_of(me);
+  if b.id is null then raise exception 'No business account'; end if;
+  return coalesce((select jsonb_agg(jsonb_build_object(
+      'id', j.id, 'job', coalesce(j.title, t.name), 'suburb', s.name, 'status', j.status, 'trade', j.trade,
+      'posted_by', public.first_name(j.customer_id), 'mine', j.customer_id = me,
+      'worker', case when j.worker_id is null then null else coalesce(w.business_name, wp.full_name) end,
+      'when', coalesce(j.start_at, j.created_at), 'asap', j.asap, 'posted_at', j.created_at, 'cents', j.price_cents,
+      'replies', (select count(*) from job_offers o where o.job_id = j.id and o.status = 'pending'),
+      'fee_saved_cents', case when j.trade or coalesce(j.price_cents, 0) <= 0 then 0 else
+        least(greatest(round(j.price_cents * (r->>'pct')::numeric / 100)::int, coalesce((r->>'min')::int, 0)), coalesce((r->>'max')::int, 2147483647)) end)
+      order by j.created_at desc)
+    from jobs j left join job_types t on t.id = j.job_type_id left join suburbs s on s.id = j.suburb_id
+    left join workers w on w.id = j.worker_id left join profiles wp on wp.id = j.worker_id
+    where j.created_at > now() - interval '90 days'
+      and (j.customer_id = me or (b.owner_id = me and (j.customer_id = b.owner_id or j.customer_id in (select profile_id from business_members where account_id = b.id and profile_id is not null))))), '[]'::jsonb);
+end $$;
+grant execute on function public.business_jobs() to authenticated;
+
 -- Existing functions, each changed by one addition. Each is checked so a mismatch stops the whole migration.
 do $patch$
 declare d text; n text;

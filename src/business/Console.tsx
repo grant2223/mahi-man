@@ -79,13 +79,15 @@ export function Console() {
   if (!session) return <div className="bz-auth"><AuthScreen title="Business sign in" reason="Sign in with your Mahi Man business account." askProfile={false} onBack={() => go("/")} onDone={() => {}} /></div>;
   if (isWorker === null || leadsOn === null) return <div className="bz-auth"><Loading /></div>;
   // A business that books work (a cafe, an office) and doesn't quote as a tradie: their own console.
-  if (bm?.account && !biz?.name) return <BookerConsole m={bm} name={profile?.full_name ?? ""} onChanged={loadStatus} />;
+  if (bm?.account && !biz?.name) return <BookerConsole2 m={bm} name={profile?.full_name ?? ""} onChanged={loadStatus} />;
   // Set up means: sign-in (always done here), business details, at least one trade, and insurance sent in.
   const details = !!(biz?.kind && biz?.abn && biz?.name && biz?.address);
   const steps = { details, trades: (trades ?? 0) > 0, licences: !!insured };
   const done = 1 + Object.values(steps).filter(Boolean).length;
   const live = done === 4;
   const open = (p: Page, tab?: "profile" | "leads") => { setPage(p); if (tab) setBizTab(tab); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
+  // Quoting (pay-per-lead off): the redesigned console.
+  if (!leadsOn) return <TradieConsole biz={biz} profileName={profile?.full_name ?? ""} steps={steps} done={done} ts={ts} onReload={loadStatus} bizTab={bizTab} setBizTab={setBizTab} setBiz={setBiz} />;
   const nav: [Page, string, (c: string) => React.ReactNode][] = [["home", "Home", (c) => Icon.home(c)], ["leads", leadsOn ? "Leads" : "Jobs", (c) => Icon.msg(c)], ["billing", "Billing", (c) => Icon.doc(c)], ["business", "Your business", (c) => bizIcon(c)]];
   return (
     <div className="bz">
@@ -792,63 +794,294 @@ function FeesBilling({ ts, onChanged }: { ts: TradeStatus | null; onChanged: () 
   const dueCents = due.reduce((t, x) => t + x.amount_cents, 0);
   const pct = ts.prices.fee_pct ?? ts.prices.win_pct_bp / 100;
   if (paying && due.length) return (
-    <div className="bz-billing bz-pay">
-      <button className="btn stone small" onClick={() => setPaying(false)}>{Icon.back("var(--ink)")}Back</button>
+    <div className="cx-panel cx-pad bz-pay">
+      <button className="btn stone small" style={{ alignSelf: "flex-start" }} onClick={() => setPaying(false)}>{Icon.back("var(--ink)")}Back</button>
       <BankPay title={due.length === 1 ? `Fee for ${due[0].job}` : `${due.length} Mahi Man fees`} sub={due.map((x) => x.reference).join(", ")} amount={dueCents} pay={ts.pay} reference={due[0].reference}
         note="We check your payment within 24 hours."
         onConfirm={async (c) => { for (const x of due) await rpc("trade_claim_paid", { p_id: x.id, ...claimArgs(c) }); setPaying(false); toast("Thanks. We're checking your payment."); onChanged(); }} />
     </div>
   );
+  return (<>
+    <Kpis items={[
+      ["Fees to pay", $(ts.owing_cents ?? 0), ts.owed.length ? `${ts.owed.length} job${ts.owed.length === 1 ? "" : "s"} won` : "Nothing owing"],
+      ["Jobs won this month", ts.won_this_month, "Customers who selected you"],
+      ["Your plan", ts.plan?.premium ? "Premium" : "Pay per job", ts.plan?.premium ? "No fees on any job" : `${pct}% of a job won, up to ${$(ts.prices.win_max_cents)}`],
+      ["Premium", $(ts.prices.month_cents), "A month. Keep 100% of every job"],
+    ]} />
+    <Panel title="Fees" sub="One for each job you win. Pay by bank transfer within 7 days." right={dueCents > 0 ? <button className="btn primary" onClick={() => setPaying(true)}>Pay {$(dueCents)}</button> : undefined}>
+      {!ts.owed.length ? <p className="cx-empty">No fees to pay. Sending quotes is always free.</p> : (
+        <table className="cx-table">
+          <thead><tr><th>Job</th><th>Reference</th><th>Status</th><th className="r">Fee</th></tr></thead>
+          <tbody>{ts.owed.map((x) => (
+            <tr key={x.id}><td><b>{x.job}</b><small>{shortDay(x.created_at)}</small></td><td>{x.reference}</td>
+              <td><span className={`cx-pill ${x.status === "claimed" ? "wait" : "act"}`}>{x.status === "claimed" ? "Checking your payment" : "To pay"}</span></td><td className="r"><b>{$(x.amount_cents)}</b></td></tr>
+          ))}</tbody>
+        </table>
+      )}
+    </Panel>
+  </>);
+}
+
+// =====================================================================================================================
+// The console, redesigned: a dark sidebar that reads as an app frame, a white top bar with the page's main action,
+// and white panels on a grey ground, so every part of the screen is clearly a thing. Built around what goes wrong for
+// each kind of business: a tradie misses new jobs, quotes slowly without a price guide, loses track of quotes and fees;
+// a business that books work can't see what's happening today, what needs them, what it costs and who did it.
+// =====================================================================================================================
+
+type CxNav<K extends string> = [K, string, (c: string) => React.ReactNode, number?][];
+function CxShell<K extends string>({ who, sub, status, nav, page, onNav, title, action, children }: {
+  who: string; sub: string; status: { text: string; ok: boolean }; nav: CxNav<K>; page: K; onNav: (k: K) => void; title: string; action?: React.ReactNode; children: React.ReactNode;
+}) {
   return (
-    <div className="bz-billing">
-      <h1>Billing</h1>
-      <p className="bz-sub">{ts.plan?.premium ? "You're on Premium: no fee on any job you win" : `Sending quotes is free. When a customer selects you, the fee is ${pct}% of your price, up to ${$(ts.prices.win_max_cents)}`}</p>
-      <div className="bz-kpis3">
-        <div className="bz-pn"><small>Fees to pay</small><b>{$(ts.owing_cents ?? 0)}</b><span>{ts.owed.length ? `${ts.owed.length} job${ts.owed.length === 1 ? "" : "s"}` : "Nothing owing"}</span></div>
-        <div className="bz-pn g"><small>Jobs won this month</small><b>{ts.won_this_month}</b><span>Customers who selected you</span></div>
-        <div className="bz-pn b"><small>Your plan</small><b>{ts.plan?.premium ? "Premium" : "Pay per job"}</b><span>{ts.plan?.premium ? (ts.plan.renews_at ? `Renews ${new Date(ts.plan.renews_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}` : "Active") : `Premium is ${$(ts.prices.month_cents)} a month, no fees`}</span></div>
+    <div className="cx">
+      <aside className="cx-side">
+        <span className="cx-brand"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
+        <div className="cx-org"><span className="cx-av">{(who || "M").charAt(0).toUpperCase()}</span><span><b>{who}</b><small>{sub}</small></span></div>
+        <span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span>
+        <nav>
+          {nav.map(([k, l, ic, n]) => (
+            <button key={k} className={page === k ? "on" : ""} onClick={() => onNav(k)}>{ic(page === k ? "#fff" : "#b7c9c1")}<span>{l}</span>{!!n && <i>{n}</i>}</button>
+          ))}
+        </nav>
+        <div className="cx-foot">
+          <a href="mailto:hello@mahiman.app">{Icon.help("#b7c9c1")}<span>Help</span></a>
+          <button onClick={() => sb.auth.signOut()}>{outIcon("#b7c9c1")}<span>Sign out</span></button>
+        </div>
+      </aside>
+      <div className="cx-main">
+        <header className="cx-top"><h1>{title}</h1><div className="cx-act">{action}</div></header>
+        <main className="cx-body">{children}</main>
       </div>
-      <section className="bz-pn bz-box" style={{ maxWidth: 720 }}>
-        <h2 className="bz-h2">Fees</h2><p className="bz-meta">One for each job you won, paid by bank transfer within 7 days</p>
-        {ts.owed.length ? <div className="bz-prices">{ts.owed.map((x) => <div key={x.id}><span>{x.job}, {x.reference}</span><b>{$(x.amount_cents)}{x.status === "claimed" ? ", checking payment" : ""}</b></div>)}</div>
-          : <div className="bz-none">No fees to pay</div>}
-        {dueCents > 0 && <button className="btn primary" style={{ marginTop: 16 }} onClick={() => setPaying(true)}>Pay {$(dueCents)} {Icon.arrow("#fff")}</button>}
+    </div>
+  );
+}
+
+function Kpis({ items }: { items: [string, React.ReactNode, string, (() => void)?][] }) {
+  return (
+    <section className="cx-kpis">
+      {items.map(([k, v, s, go2]) => (
+        <button key={k} className="cx-kpi" onClick={go2} disabled={!go2}><small>{k}</small><b>{v}</b><span>{s}</span></button>
+      ))}
+    </section>
+  );
+}
+
+function Panel({ title, sub, right, children, className }: { title: string; sub?: string; right?: React.ReactNode; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={`cx-panel${className ? " " + className : ""}`}>
+      <header><span><h2>{title}</h2>{sub && <small>{sub}</small>}</span>{right}</header>
+      {children}
+    </section>
+  );
+}
+
+const shortDay = (iso: string | null | undefined) => iso ? new Date(iso).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" }) : "";
+const shortWhen = (iso: string | null | undefined, asap?: boolean) => asap ? "As soon as possible" : iso ? new Date(iso).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).replace(",", "") : "";
+const range = (b?: [number, number] | null) => b ? `${$k(b[0])} to ${$k(b[1])}` : "";
+
+// ---------- Tradies (quoting) ----------
+type TPage = "overview" | "jobs" | "billing" | "business";
+export function TradieConsole({ biz, profileName, steps, done, ts, onReload, bizTab, setBizTab, setBiz }: {
+  biz: Biz | null; profileName: string; steps: { details: boolean; trades: boolean; licences: boolean }; done: number; ts: TradeStatus | null; onReload: () => void;
+  bizTab: "profile" | "leads"; setBizTab: (t: "profile" | "leads") => void; setBiz: (b: Biz) => void;
+}) {
+  const live = done === 4;
+  const [page, setPage] = useState<TPage>(() => ((new URLSearchParams(location.search).get("p") as TPage) || (live ? "overview" : "overview")));
+  const [fresh, setFresh] = useState<Offer[] | null>(null);
+  const [quotes, setQuotes] = useState<MyOffer[] | null>(null);
+  const [focus, setFocus] = useState<string | null>(null);
+  const load = () => {
+    if (!live) { setFresh([]); setQuotes([]); return; }
+    rpc<Offer[]>("available_jobs_v2").then((x) => setFresh((x ?? []).filter((o) => (o as Offer & { trade?: boolean }).trade !== false && o.can_reply !== false))).catch(() => setFresh([]));
+    rpc<MyOffer[]>("my_offers").then((x) => setQuotes((x ?? []).filter((o) => o.trade !== false))).catch(() => setQuotes([]));
+  };
+  useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
+  const go2 = (p: TPage, id?: string) => { setPage(p); if (id !== undefined) setFocus(id); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
+  const waiting = (quotes ?? []).filter((q) => q.status === "pending");
+  const won = (quotes ?? []).filter((q) => q.status === "accepted");
+  const decided = (quotes ?? []).filter((q) => q.status === "accepted" || q.status === "declined").length;
+  const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs", (c) => Icon.msg(c), fresh?.length], ["billing", "Billing", (c) => Icon.doc(c)], ["business", "Your business", (c) => bizIcon(c)]];
+  const titles: Record<TPage, string> = { overview: `${greet()}${profileName ? `, ${profileName.split(" ")[0]}` : ""}`, jobs: "Jobs", billing: "Billing", business: "Your business" };
+  return (
+    <CxShell who={biz?.name || profileName || "Your business"} sub={biz?.address?.split(",").slice(-1)[0]?.trim() || "Tradie business"} status={live ? { text: "Getting jobs", ok: true } : { text: `Setting up, ${done} of 4`, ok: false }}
+      nav={nav} page={page} onNav={(k) => go2(k)} title={titles[page]}
+      action={page === "jobs" || page === "business" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
+      {page === "overview" && <>
+        {!live && <SetupPanel steps={steps} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />}
+        <Kpis items={[
+          ["New jobs", fresh?.length ?? "–", "In your trades and areas now", () => go2("jobs")],
+          ["Waiting on customers", waiting.length, waiting.length ? `${$(waiting.reduce((t, q) => t + q.pay_cents, 0))} quoted` : "Quotes you've sent", () => go2("jobs")],
+          ["Won this month", ts?.won_this_month ?? 0, decided ? `${Math.round((won.length / decided) * 100)}% of decided quotes won` : "Jobs customers gave you", () => go2("jobs")],
+          ["Fees to pay", $(ts?.owing_cents ?? 0), ts?.plan?.premium ? "Premium: no fees" : `${ts?.prices.fee_pct ?? 10}% of a job won, up to ${$(ts?.prices.win_max_cents ?? 10000)}`, () => go2("billing")],
+        ]} />
+        <div className="cx-grid">
+          <Panel title="New jobs" sub="Quote fast: customers usually pick from the first quotes in" right={<button className="cx-link" onClick={() => go2("jobs")}>All new jobs</button>}>
+            {!live ? <p className="cx-empty">New jobs in your trades show here once you're set up.</p> : !fresh ? <Loading /> : !fresh.length ? <p className="cx-empty">No new jobs right now. You get an alert the moment one is posted.</p> : (
+              <table className="cx-table">
+                <thead><tr><th>Job</th><th>Posted</th><th>Usual price</th><th>When</th><th /></tr></thead>
+                <tbody>{fresh.slice(0, 6).map((o) => (
+                  <tr key={o.id} onClick={() => go2("jobs", o.id)}>
+                    <td><b>{o.job_name}</b><small>{o.suburb}</small></td>
+                    <td>{(o as Offer & { searching_at?: string }).searching_at ? ago((o as Offer & { searching_at?: string }).searching_at!) : ""}</td>
+                    <td>{range(o.band) || "No guide"}</td>
+                    <td>{shortWhen(o.start_at, o.asap)}</td>
+                    <td className="r"><span className="btn primary small">Quote</span></td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            )}
+          </Panel>
+          <Panel title="Waiting on customers" sub="Quotes you've sent that haven't been decided">
+            {!waiting.length ? <p className="cx-empty">Nothing waiting. Quotes you send show here until the customer decides.</p> : (
+              <ul className="cx-list">{waiting.map((q) => (
+                <li key={q.job_id} onClick={() => go2("jobs", q.job_id)}><span><b>{q.title}</b><small>{q.suburb}. Closes {shortDay(q.expires_at)}</small></span><b>{$(q.pay_cents)}</b></li>
+              ))}</ul>
+            )}
+            {won.length > 0 && <>
+              <h3 className="cx-h3">Jobs you've won</h3>
+              <ul className="cx-list">{won.map((q) => (
+                <li key={q.job_id} onClick={() => go2("jobs", q.job_id)}><span><b>{q.title}</b><small>{q.customer_name}, {q.suburb}. {shortWhen(q.can_come_at)}</small></span><b>{$(q.pay_cents)}</b></li>
+              ))}</ul>
+            </>}
+          </Panel>
+        </div>
+      </>}
+      {page === "jobs" && (live ? <TradieJobs fresh={fresh} quotes={quotes} ts={ts} focus={focus} onChanged={load} /> : <SetupPanel steps={steps} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />)}
+      {page === "billing" && <FeesBilling ts={ts} onChanged={onReload} />}
+      {page === "business" && <div className="cx-panel cx-pad"><Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={(b) => { setBiz(b); onReload(); }} /></div>}
+    </CxShell>
+  );
+}
+
+function SetupPanel({ steps, done, onOpen }: { steps: { details: boolean; trades: boolean; licences: boolean }; done: number; onOpen: (tab: "profile" | "leads") => void }) {
+  const rows: [string, string, boolean, string, "profile" | "leads"][] = [
+    ["Business details", "Sole trader or company, ABN, name and address. Customers see your name on every quote.", steps.details, "Add details", "profile"],
+    ["Trades and areas", "The jobs you do and where. You only see jobs that fit.", steps.trades, "Pick trades", "leads"],
+    ["Licences and insurance", "Public liability, plus the licence for licensed work. Checked before you quote.", steps.licences, "Upload", "profile"],
+  ];
+  return (
+    <Panel title="Finish setting up" sub={`${done} of 4 done. Then new jobs in your trades come straight to you.`} className="cx-setup">
+      <div className="cx-prog"><u style={{ width: `${(done / 4) * 100}%` }} /></div>
+      <ol className="cx-steps">{rows.map(([t, s, ok, btn, tab]) => (
+        <li key={t} className={ok ? "done" : ""}><i>{ok ? Icon.tick("#fff", 16) : null}</i><span><b>{t}</b><small>{s}</small></span>{!ok && <button className="btn primary small" onClick={() => onOpen(tab)}>{btn}</button>}</li>
+      ))}</ol>
+    </Panel>
+  );
+}
+
+function TradieJobs({ fresh, quotes, ts, focus, onChanged }: { fresh: Offer[] | null; quotes: MyOffer[] | null; ts: TradeStatus | null; focus: string | null; onChanged: () => void }) {
+  type Tab = "new" | "waiting" | "won" | "lost";
+  const q = quotes ?? [];
+  const lists: Record<Tab, { id: string; title: string; sub: string; right: string }[]> = {
+    new: (fresh ?? []).map((o) => ({ id: o.id, title: o.job_name, sub: `${o.suburb}. ${shortWhen(o.start_at, o.asap)}`, right: range(o.band) })),
+    waiting: q.filter((x) => x.status === "pending").map((x) => ({ id: x.job_id, title: x.title, sub: `${x.suburb}. Closes ${shortDay(x.expires_at)}`, right: $(x.pay_cents) })),
+    won: q.filter((x) => x.status === "accepted").map((x) => ({ id: x.job_id, title: x.title, sub: `${x.customer_name}, ${x.suburb}`, right: $(x.pay_cents) })),
+    lost: q.filter((x) => !["pending", "accepted"].includes(x.status)).map((x) => ({ id: x.job_id, title: x.title, sub: `${x.suburb}. ${QUOTE_STATE[x.status] ?? x.status}`, right: $(x.pay_cents) })),
+  };
+  const start: Tab = focus && lists.waiting.some((x) => x.id === focus) ? "waiting" : focus && lists.won.some((x) => x.id === focus) ? "won" : "new";
+  const [tab, setTab] = useState<Tab>(start);
+  const [sel, setSel] = useState<string | null>(focus);
+  const list = lists[tab];
+  useEffect(() => { if (!list.some((x) => x.id === sel)) setSel(list[0]?.id ?? null); }, [tab, list.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const names: [Tab, string][] = [["new", "New"], ["waiting", "Waiting"], ["won", "Won"], ["lost", "Not won"]];
+  const o = tab === "new" ? fresh?.find((x) => x.id === sel) : null;
+  const my = tab !== "new" ? q.find((x) => x.job_id === sel) : null;
+  return (
+    <div className="cx-split">
+      <section className="cx-panel cx-listpane">
+        <div className="cx-seg">{names.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}<i>{lists[k].length}</i></button>)}</div>
+        {!fresh && tab === "new" ? <Loading /> : !list.length ? <p className="cx-empty">{tab === "new" ? "No new jobs right now." : tab === "waiting" ? "No quotes waiting." : tab === "won" ? "Jobs you win show here with the customer's details." : "Nothing here."}</p> : (
+          <ul className="cx-rows">{list.map((x) => (
+            <li key={x.id} className={sel === x.id ? "on" : ""} onClick={() => setSel(x.id)}><span><b>{x.title}</b><small>{x.sub}</small></span><em>{x.right}</em></li>
+          ))}</ul>
+        )}
+      </section>
+      <section className="cx-panel cx-detail">
+        {o ? <>
+          <Photos jobId={o.id} />
+          <div className="cx-dbody">
+            <h2>{o.job_name}</h2>
+            <Facts rows={[["Usual price", range(o.band) || null], ["When", whenText(o.asap, o.start_at)], ["Where", o.suburb], ["Size", o.size], ["Access", o.access]]} />
+            {o.details && <p className="cx-quote">"{o.details}"</p>}
+            <div className="bz-ticks">{o.customer_verified && <span>{Icon.tick("var(--emerald)", 16)}ID checked customer</span>}</div>
+          </div>
+          <QuoteForm o={o} ts={ts} onSent={() => { onChanged(); setTab("waiting"); }} onGone={onChanged} />
+        </> : my ? <YourQuote q={{ ...my, id: my.job_id }} ts={ts} /> : <p className="cx-empty">Select a job.</p>}
       </section>
     </div>
   );
 }
 
-// ---------- A business that books work (Mahi Man for Business): post jobs, staff, the monthly statement ----------
-function BookerConsole({ m, name, onChanged }: { m: Mine; name: string; onChanged: () => void }) {
+// ---------- Businesses that book work (Mahi Man for Business) ----------
+interface BJob { id: string; job: string; suburb: string | null; status: string; trade: boolean; posted_by: string; mine: boolean; worker: string | null; when: string; asap: boolean; posted_at: string; cents: number; replies: number; fee_saved_cents: number }
+const BSTATE = (j: BJob): [string, string] =>
+  j.status === "searching" ? (j.replies ? [`${j.replies} to choose from`, "act"] : [j.trade ? "Waiting for quotes" : "Finding someone", "wait"])
+  : j.status === "accepted" ? ["Booked", "ok"] : j.status === "in_progress" ? ["Working now", "ok"]
+  : j.status === "finished" ? ["Check and confirm", "act"] : j.status === "confirmed" ? ["Done", "done"]
+  : j.status === "cancelled" ? ["Cancelled", "off"] : j.status === "disputed" ? ["Being looked at", "wait"] : [j.status, "off"];
+
+type BPage = "overview" | "jobs" | "statement" | "staff" | "business";
+export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; onChanged: () => void }) {
   const a = m.account!;
-  const [page, setPage] = useState<"home" | "staff" | "statement" | "business">("home");
   const toast = useToast();
-  const nav: [typeof page, string, (c: string) => React.ReactNode][] = [["home", "Home", (c) => Icon.home(c)], ["statement", "Statement", (c) => Icon.doc(c)], ["staff", "Staff", (c) => Icon.person(c)], ["business", "Your business", (c) => bizIcon(c)]];
+  const [page, setPage] = useState<BPage>("overview");
+  const [jobs, setJobs] = useState<BJob[] | null>(null);
+  const [filter, setFilter] = useState<"all" | "act" | "open" | "done">("all");
+  useEffect(() => { rpc<BJob[]>("business_jobs").then((x) => setJobs(x ?? [])).catch(() => setJobs([])); }, []);
+  const month0 = new Date(); month0.setDate(1); month0.setHours(0, 0, 0, 0);
+  const all = jobs ?? [];
+  const thisMonth = all.filter((j) => new Date(j.posted_at) >= month0 && j.status !== "cancelled");
+  const needs = all.filter((j) => BSTATE(j)[1] === "act");
+  const today = all.filter((j) => ["accepted", "in_progress"].includes(j.status) && new Date(j.when).toDateString() === new Date().toDateString());
+  const nav: CxNav<BPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs", (c) => Icon.msg(c), needs.length], ...(a.owner ? [["statement", "Statement", (c: string) => Icon.doc(c)], ["staff", "Staff", (c: string) => Icon.person(c)], ["business", "Your business", (c: string) => bizIcon(c)]] as CxNav<BPage> : [])];
+  const titles: Record<BPage, string> = { overview: `${greet()}${name ? `, ${name.split(" ")[0]}` : ""}`, jobs: "Jobs", statement: "Statement", staff: "Staff", business: "Your business" };
+  const post = <a className="btn primary" href="/post">{Icon.plus("#fff")}Post a job</a>;
+  const table = (rows: BJob[]) => (
+    <table className="cx-table">
+      <thead><tr><th>Job</th><th>Posted by</th><th>Who's doing it</th><th>When</th><th>Status</th><th className="r">Price</th></tr></thead>
+      <tbody>{rows.map((j) => { const [st, tone] = BSTATE(j); return (
+        <tr key={j.id} onClick={() => { location.href = `/job/${j.id}`; }}>
+          <td><b>{j.job}</b><small>{j.suburb}</small></td><td>{j.posted_by}</td><td>{j.worker ?? <span className="cx-dim">Not yet</span>}</td>
+          <td>{shortWhen(j.when, j.asap)}</td><td><span className={`cx-pill ${tone}`}>{st}</span></td><td className="r">{j.cents ? <b>{$(j.cents)}</b> : <span className="cx-dim">{j.trade ? "By quote" : ""}</span>}</td>
+        </tr>); })}</tbody>
+    </table>
+  );
   return (
-    <div className="bz">
-      <aside className="bz-side">
-        <span className="bz-brand"><img src="/mascot.png" alt="" />Mahi Man</span>
-        <span className="bz-biz"><b>{a.name || name || "Your business"}</b><em className={a.active ? "live" : ""}>{a.active ? "Business plan" : "Plan not active"}</em></span>
-        <nav>{nav.map(([k, l, ic]) => (a.owner || k === "home") && <button key={k} className={page === k ? "on" : ""} onClick={() => setPage(k)}>{ic(page === k ? "#fff" : "var(--ink)")}<span>{l}</span></button>)}</nav>
-        <div className="bz-foot">
-          <a href="mailto:hello@mahiman.app">{Icon.help("var(--ink)")}<span>Help</span></a>
-          <button onClick={() => sb.auth.signOut()}>{outIcon("var(--ink)")}<span>Sign out</span></button>
+    <CxShell who={a.name || name || "Your business"} sub={a.owner ? "Business plan, owner" : `Staff, ${a.owner_name ?? "business account"}`} status={a.active ? { text: a.until ? `Business plan until ${new Date(a.until).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : "Business plan", ok: true } : { text: "Plan not active", ok: false }}
+      nav={nav} page={page} onNav={setPage} title={titles[page]} action={post}>
+      {page === "overview" && <>
+        {!a.active && <Panel title="Your Business plan isn't active" sub="Jobs still post, but with a booking fee. Pay for the year in the Mahi Man app under Settings, Mahi Man for Business." className="cx-warn"><span /></Panel>}
+        <Kpis items={[
+          ["Needs you", needs.length, needs.length ? "Pick who does it, or confirm a job's done" : "Nothing to do", () => { setFilter("act"); setPage("jobs"); }],
+          ["Booked today", today.length, today.length ? today.map((j) => j.worker).filter(Boolean).slice(0, 2).join(", ") : "No one booked today", () => { setFilter("open"); setPage("jobs"); }],
+          ["Spent this month", $(thisMonth.reduce((t, j) => t + (j.cents || 0), 0)), `${thisMonth.length} job${thisMonth.length === 1 ? "" : "s"}`, a.owner ? () => setPage("statement") : undefined],
+          ["Booking fees saved", $(thisMonth.reduce((t, j) => t + j.fee_saved_cents, 0)), "This month, with Business", undefined],
+        ]} />
+        <div className="cx-grid">
+          <Panel title="Needs you" sub="Jobs waiting on a decision from your team">
+            {!jobs ? <Loading /> : !needs.length ? <p className="cx-empty">All clear. When people reply to a job, or a job's done, it shows here.</p> : (
+              <ul className="cx-list">{needs.map((j) => { const [st] = BSTATE(j); return (
+                <li key={j.id} onClick={() => { location.href = `/job/${j.id}`; }}><span><b>{j.job}</b><small>{st}. Posted by {j.posted_by}</small></span><span className="btn primary small">Open</span></li>); })}</ul>
+            )}
+          </Panel>
+          <Panel title="Coming up" sub="Booked jobs, soonest first">
+            {(() => { const up = all.filter((j) => ["accepted", "in_progress"].includes(j.status)).sort((x, y) => +new Date(x.when) - +new Date(y.when)); return !up.length ? <p className="cx-empty">Nothing booked yet.</p> : (
+              <ul className="cx-list">{up.slice(0, 6).map((j) => (
+                <li key={j.id} onClick={() => { location.href = `/job/${j.id}`; }}><span><b>{j.job}</b><small>{j.worker}. {shortWhen(j.when, j.asap)}</small></span><b>{$(j.cents)}</b></li>))}</ul>); })()}
+          </Panel>
         </div>
-      </aside>
-      <main className="bz-main bz-booker">
-        {page === "home" && <>
-          <h1>{greet()}{name ? `, ${name.split(" ")[0]}` : ""}</h1>
-          <p className="bz-sub">{a.active ? (a.until ? `${a.name} is on Business until ${new Date(a.until).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : "") : "Your Business plan isn't active. Pay for the year in the Mahi Man app, under Settings."}</p>
-          <div className="bz-kpis3">
-            <a className="bz-pn" href="/post"><small>Post a job</small><b>{Icon.plus("var(--emerald)")}</b><span>No booking fee{a.active ? "" : " once your plan is on"}</span></a>
-            {a.owner && <button className="bz-pn g" onClick={() => setPage("statement")}><small>Statement</small><b>{Icon.doc("var(--emerald)")}</b><span>Every job and every worker's ABN</span></button>}
-            {a.owner && <button className="bz-pn b" onClick={() => setPage("staff")}><small>Staff</small><b>{a.staff.length + 1}</b><span>of {m.seats} on your plan</span></button>}
-          </div>
-        </>}
-        {page === "statement" && <div className="bz-bk"><h1>Statement</h1><StatementView /></div>}
-        {page === "staff" && <div className="bz-bk"><h1>Staff</h1><StaffList a={a} seats={m.seats} onChanged={onChanged} /></div>}
-        {page === "business" && <div className="bz-bk"><h1>Your business</h1><Details a={a} paid={a.active} onSaved={async () => { onChanged(); toast("Saved"); }} /></div>}
-      </main>
-    </div>
+        <Panel title="Recent jobs" sub="Everything your business posted in the last 90 days" right={<button className="cx-link" onClick={() => setPage("jobs")}>All jobs</button>}>
+          {!jobs ? <Loading /> : !all.length ? <p className="cx-empty">No jobs yet. Post your first one and it shows here, with who's doing it and what it costs.</p> : table(all.slice(0, 8))}
+        </Panel>
+      </>}
+      {page === "jobs" && <Panel title={`${all.length} job${all.length === 1 ? "" : "s"}`} sub="The last 90 days" right={
+        <div className="cx-seg small">{([["all", "All"], ["act", "Needs you"], ["open", "Booked"], ["done", "Done"]] as const).map(([k, l]) => <button key={k} className={filter === k ? "on" : ""} onClick={() => setFilter(k)}>{l}</button>)}</div>}>
+        {table(all.filter((j) => filter === "all" ? true : filter === "act" ? BSTATE(j)[1] === "act" : filter === "open" ? ["searching", "accepted", "in_progress"].includes(j.status) : ["confirmed", "finished"].includes(j.status)))}
+      </Panel>}
+      {page === "statement" && <div className="cx-panel cx-pad cx-narrow"><StatementView /></div>}
+      {page === "staff" && <div className="cx-panel cx-pad cx-narrow"><StaffList a={a} seats={m.seats} onChanged={onChanged} /></div>}
+      {page === "business" && <div className="cx-panel cx-pad cx-narrow"><Details a={a} paid={a.active} onSaved={async () => { onChanged(); toast("Saved"); }} /></div>}
+    </CxShell>
   );
 }
