@@ -284,9 +284,10 @@ export function Book() {
   // A place from Apple Maps into the draft: street number and street, and the suburb.
   type Place = { coordinate: { latitude: number; longitude: number }; subThoroughfare?: string; thoroughfare?: string; locality?: string; name?: string };
   const applyPlace = (pl: Place) => {
-    const street = [pl.subThoroughfare, pl.thoroughfare].filter(Boolean).join(" ") || pl.name || "";
+    // Only a street goes in the street box. A place name from the map ("Cairns Harbour") is not an address, so the box stays empty for them to type the street.
+    const street = [pl.subThoroughfare, pl.thoroughfare].filter(Boolean).join(" ") || (/^\d/.test(pl.name ?? "") ? pl.name! : "");
     const sub = suburbFor(pl.locality, pl.coordinate.latitude, pl.coordinate.longitude);
-    setD({ ...d, address: street || d.address, suburbId: sub?.id ?? d.suburbId });
+    setD({ ...d, address: street, suburbId: sub?.id ?? d.suburbId }); // a new place never keeps the old street
     setAddrSug([]); setErr("");
     // No house number from the map: put the cursor at the start of the street so they just add it.
     if (!pl.subThoroughfare) { setNeedNumber(pl.thoroughfare ? "number" : "street"); window.setTimeout(() => { addrBox.current?.focus(); addrBox.current?.setSelectionRange(0, 0); }, 50); }
@@ -941,6 +942,8 @@ function VideoTile({ src, onRemove }: { src: string; onRemove: () => void }) {
 
 // ---------- Get help: one button, then your recent jobs ----------
 // Jobs still under way, and what the customer sees about each one.
+// A past job that didn't go ahead says so on Home, so it never looks like it was done.
+const ENDED: Record<string, string> = { cancelled: "Cancelled", expired: "Closed, nobody selected" };
 const LIVE: Record<string, string> = { searching: "Finding people near you", accepted: "Booked", in_progress: "Under way", finished: "Done. Check it and confirm", disputed: "Problem reported" };
 
 interface Recent {
@@ -1120,6 +1123,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
                       : <span className="sq"><CatIcon name={c?.icon} size={28} /></span>; })()}
                     <span className="t">
                       <b>{r.title || r.details}</b>
+                      {ENDED[r.status] && <span className="end-st">{ENDED[r.status]}</span>}
                       <span>{money(r.price_cents)}, {r.suburbs?.name ?? ""}, {new Date(r.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</span>
                     </span>
                   </button>
