@@ -550,12 +550,10 @@ export function Book() {
             const on = d.priority === x.id;
             return (
               <button key={x.id} className={on ? "on" : ""} disabled={off} onClick={() => pick(x.id)}>
-                <span className={`jt-ic ${x.id}`} aria-hidden="true">{x.id === "good" ? "$" : x.id === "better" ? "$$" : Icon.star("currentColor", true)}</span>
                 <span className="jt-t">
-                  <b>{x.label}</b>
+                  <b>{x.label}{x.id === "best" && bestLocked && !off && <em className="jt-plus">Plus members</em>}</b>
                   <small>{off ? "None near you yet" : x.price}</small>
                   {bands && !off && <i>Usually {money(bands[k][0])} to {money(bands[k][1])}</i>}
-                  {x.id === "best" && bestLocked && !off && <em className="jt-plus">{Icon.lock("currentColor")}For Plus members</em>}
                 </span>
                 <span className="jt-tick">{on && Icon.tick("#fff", 22)}</span>
               </button>

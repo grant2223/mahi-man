@@ -4393,3 +4393,9 @@ button.p5-panel { cursor: pointer; }
 .jt-ic.best { color: #e0a800; }
 .jt-ic svg { width: 26px; height: 26px; }
 .jt button.on .jt-ic { color: #fff; }
+/* Calm and grown-up: white page, light cool-grey rows and fields, no coloured icons, green only for what's chosen and the main button. */
+.wk, .wk .wk-head, .wk .wk-bar1, .ws, .ws .wk-head { background: #fff !important; }
+.jt button { background: #f2f4f7 !important; box-shadow: none !important; }
+.jt button.on { background: #0d8a5f !important; box-shadow: none !important; }
+.wk .field, .wk .field.big, .wk .kq-search, .wk .wk-say, .wk .jp-big, .wk .seg-s, .wk .ww-seg { background: #f2f4f7 !important; box-shadow: none !important; }
+.jt-plus { display: inline; margin: 0 0 0 10px; padding: 0; background: none !important; color: #a07800 !important; font-size: 14px; font-weight: 600; vertical-align: 1px; }
