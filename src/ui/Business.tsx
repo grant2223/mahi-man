@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { sb } from "../lib/supabase";
 import { go } from "../lib/router";
 import { money } from "../lib/format";
@@ -10,6 +11,8 @@ import { LdLinks, SiteFooter } from "./Landing";
 /* mahiman.app/business: Mahi Man for Business. One yearly price, no booking fees, a few staff on one account
    and a statement every month. Get Business opens the Business screen (BusinessAccount.tsx), paid by bank transfer. */
 
+// A phone on the website: everything happens in the app, so buttons go to the app store.
+const onPhone = !Capacitor.isNativePlatform() && /iPhone|iPad|iPod|Android/.test(navigator.userAgent);
 const nav = (to: string) => (e: React.MouseEvent) => { e.preventDefault(); go(to); };
 const EMAIL = "hello@mahiman.app";
 
@@ -80,15 +83,16 @@ export function BusinessPage() {
           <div className="bz-hero2-copy">
             <span className="bz-eyebrow">Mahi Man for Business</span>
             <h1>Extra hands for your business</h1>
-            <p>Post it, people who are free reply, you pick who comes.</p>
+            <p>Post a job. Workers who are free reply. You choose who comes.</p>
             <ul className="bz-uses" aria-label="What businesses book">
               {USES.map((u, k) => (
                 <li key={u[0]} className={k === slide ? "on" : ""}><button onClick={() => pickSlide(k)}>{u[0]}</button></li>
               ))}
             </ul>
+            {/* Phones use the app; computers use the console. */}
             <div className="row ld-ctas">
-              <a className="btn primary" href="/console" onClick={nav("/console")}>Set up your business {Icon.arrow("#fff")}</a>
-              <a className="btn stone" href="/post" onClick={nav("/post")}>Post a job</a>
+              {onPhone ? <a className="btn primary" href="/get">Get the app {Icon.arrow("#fff")}</a>
+                : <a className="btn primary" href="/console" onClick={nav("/console")}>Set up your business {Icon.arrow("#fff")}</a>}
             </div>
           </div>
           <div className="bz-hero2-vis" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
@@ -101,21 +105,6 @@ export function BusinessPage() {
         </div>
       </section>
 
-      <section className="ld-wrap bz-sec">
-        <h2>Why businesses use Mahi Man</h2>
-        <div className="bz-why">
-          {([
-            ["Extra hands on a busy day", "Kitchen help, bar staff, set-up and pack-down when it's flat out.", "1551529563-fce9529e67ac"],
-            ["The jobs nobody has time for", "Cleans, deliveries, tip runs, flyers and social media posts.", CAT_PHOTO.delivery],
-            ["No agency, no hiring", "Pick a checked local, pay them for the job, done.", "1688372199140-cade7ae820fe"],
-          ] as const).map(([b, t, id]) => (
-            <div key={b} className="bz-who-i">
-              <img src={UNS(id, 700)} alt="" loading="lazy" />
-              <b>{b}</b><span>{t}</span>
-            </div>
-          ))}
-        </div>
-      </section>
 
       <section className="bz-product">
         <div className="ld-wrap bz-product-in">
@@ -141,8 +130,8 @@ export function BusinessPage() {
             <div key={b} className="bz-get-i">{Icon.tick("var(--emerald)", 26)}<span><b>{b}</b><span>{t}</span></span></div>
           ))}
         </div>
-        <a className="btn primary bz-get-btn" href="/business/account" onClick={nav("/business/account")}>Get Mahi Man for Business {Icon.arrow("#fff")}</a>
-        <p className="bz-desk-line">Use it in the app, or on your computer at <a href="/console">mahiman.app/console</a>.</p>
+        <a className="btn primary bz-get-btn" href={onPhone ? "/get" : "/console"} onClick={onPhone ? undefined : nav("/console")}>{onPhone ? "Get the app" : "Set up your business"} {Icon.arrow("#fff")}</a>
+        <p className="bz-desk-line">On your computer at <a href="/console">mahiman.app/console</a>, and in the Mahi Man app on your phone.</p>
       </section>
 
       <section className="bz-calc">

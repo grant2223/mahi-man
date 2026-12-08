@@ -1346,18 +1346,18 @@ function KindPick({ name, onPick }: { name: string; onPick: (k: "book" | "work")
   return (
     <div className="cx-first">
       <span className="cx-brand dark"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
-      <h1>{name ? `Welcome, ${name.split(" ")[0]}. ` : ""}What does your business need?</h1>
-      <p>Pick one to set up. You can use the Mahi Man app as well, with the same account.</p>
+      <h1>{name ? `Welcome, ${name.split(" ")[0]}. ` : ""}What do you want to use Mahi Man for?</h1>
+      <p>Select one. Your phone uses the Mahi Man app with this same account.</p>
       <div className="cx-kinds">
         <button onClick={() => onPick("book")}>
           <img src={UNS(CAT_PHOTO.cooking, 900)} alt="" />
-          <span><b>We need extra hands</b><small>Cafés, venues, offices, shops, property managers. Post jobs, your staff on one account, no booking fees, a statement every month.</small></span>
-          <em className="btn primary">Set up Mahi Man for Business {Icon.arrow("#fff")}</em>
+          <span><b>Book workers for my business</b><small>For cafés, offices, shops and venues. Post jobs, add your staff, pay no booking fees.</small></span>
+          <em className="btn primary">Select {Icon.arrow("#fff")}</em>
         </button>
         <button onClick={() => onPick("work")}>
           <img src="/tradies/plumbing.jpg" alt="" />
-          <span><b>We do the work</b><small>Tradies and service businesses. Get jobs in your trades and areas, quote in seconds, pay a fee only when you win.</small></span>
-          <em className="btn stone">Set up your trade business {Icon.arrow("currentColor")}</em>
+          <span><b>Get jobs for my trade business</b><small>For plumbers, electricians, cleaners and other trades. Get jobs near you, send quotes, pay a fee only when you win.</small></span>
+          <em className="btn stone">Select {Icon.arrow("currentColor")}</em>
         </button>
       </div>
     </div>
