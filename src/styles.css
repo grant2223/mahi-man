@@ -1965,7 +1965,7 @@ img.mb-img.mm { object-fit: contain; background: var(--card); }
 /* Plus: the band on Get help, and the Plus page */
 .plus-band { position: relative; display: flex; align-items: center; width: calc(100% + 32px); min-height: 160px; margin: 0 -16px; padding: 22px 20px 20px; border: 0; overflow: hidden; color: #fff; font: inherit; text-align: left; cursor: pointer;
   background: radial-gradient(90% 140% at 100% 0%, #0f7a57 0%, #063a2a 50%, #021a12 100%); }
-.plus-band::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(245,197,24,.06) 0 2px, transparent 2px 14px); -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000); mask-image: linear-gradient(90deg, transparent 30%, #000); }
+.plus-band::before { content: ""; position: absolute; inset: 0; background: radial-gradient(40% 70% at 85% 20%, rgba(245,197,24,.10), transparent 70%), radial-gradient(30% 60% at 10% 100%, rgba(245,197,24,.06), transparent 70%); -webkit-mask-image: linear-gradient(90deg, transparent 30%, #000); mask-image: linear-gradient(90deg, transparent 30%, #000); }
 .plus-band .pb-glow { position: absolute; right: 20px; top: 40px; width: 180px; height: 120px; background: radial-gradient(closest-side, rgba(245,197,24,.35), transparent); filter: blur(6px); }
 .plus-band .pb-card { position: absolute; right: -22px; top: 50%; margin-top: -54px; width: 190px; aspect-ratio: 1.75; border-radius: 10px; overflow: hidden; color: #2a1d00;
   background: linear-gradient(135deg, #fde68a 0%, #f5c518 28%, #c9971a 55%, #f7d567 78%, #b8860b 100%);
@@ -2804,7 +2804,7 @@ img.mb-img.mm { object-fit: contain; background: var(--card); }
 .gf2-top.on { opacity: 1; pointer-events: auto; }
 .gf2-top b { font-size: 18px; font-weight: 600; }
 .gf2-hero { position: relative; overflow: hidden; background: var(--hero); color: #fff; padding: calc(var(--safe-top) + 6px) 20px 34px; }
-.gf2-hero::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(255,255,255,0.045) 0 2px, transparent 2px 14px);
+.gf2-hero::before { content: ""; position: absolute; inset: 0; background: radial-gradient(40% 60% at 80% 25%, rgba(255,255,255,.06), transparent 70%), radial-gradient(30% 50% at 15% 90%, rgba(255,255,255,.04), transparent 70%);
   -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 75%); mask-image: linear-gradient(180deg, #000 0%, transparent 75%); pointer-events: none; }
 .gf2-hero::after { content: ""; position: absolute; width: 340px; height: 340px; right: -120px; top: 40px; background: radial-gradient(circle, rgba(210,227,74,0.30) 0%, rgba(210,227,74,0) 62%); pointer-events: none; }
 .gf2-back { position: relative; z-index: 2; margin-left: -10px; }
@@ -4962,7 +4962,7 @@ button.p5-panel { cursor: pointer; }
 
 /* ---------- Get the app (any app screen opened in a browser) ---------- */
 .ga { position: relative; overflow: hidden; color: #fff; background: radial-gradient(110% 90% at 85% 0%, #1a9c72 0%, #0b6b4f 48%, #053524 100%); }
-.ga::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgba(210,227,74,.05) 0 2px, transparent 2px 16px); -webkit-mask-image: linear-gradient(90deg, transparent 35%, #000); mask-image: linear-gradient(90deg, transparent 35%, #000); pointer-events: none; }
+.ga::before { content: ""; position: absolute; inset: 0; background: radial-gradient(38% 46% at 78% 30%, rgba(210,227,74,.07), transparent 70%), radial-gradient(30% 40% at 92% 82%, rgba(255,255,255,.05), transparent 70%); pointer-events: none; } /* soft shapes, never lines */
 .ga-in { position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 40px; min-height: calc(100dvh - 66px); padding-top: 72px; }
 .ga-text { align-self: center; max-width: 620px; padding-bottom: 72px; }
 .ga h1 { margin: 0 0 16px; font-size: clamp(44px, 6.4vw, 84px); line-height: 0.96; letter-spacing: -2.5px; font-weight: 600; }
@@ -4980,3 +4980,8 @@ button.p5-panel { cursor: pointer; }
   .ga p { font-size: 18px; margin-bottom: 24px; }
   .ga-mascot { align-self: flex-end; height: 46dvh; max-height: 380px; margin: auto -16px 0 0; }
 }
+
+/* Our line under the headline: Get Help On Demand, then Make your life easier */
+.hero .home-sub { position: relative; max-width: 240px; margin: 8px 0 0; font-size: 17px; font-weight: 500; color: #d9f99d; }
+.ld-foot-brand p b { font-weight: 600; color: #fff; }
+.sv-hero h1 + p { margin: 0 0 28px; font-size: clamp(20px, 2.4vw, 28px); font-weight: 600; color: #d9f99d; }

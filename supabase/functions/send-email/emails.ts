@@ -49,7 +49,7 @@ ${hero.mascot ? `<td valign="bottom" align="right" width="150" style="padding:18
 <tr><td class="px" style="padding:26px 32px 0">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="26" height="26" alt="" style="display:block;border:0"></td>
 <td valign="middle" style="padding-left:8px;font-size:16px;font-weight:600;color:${C.ink};letter-spacing:-0.2px">Mahi Man</td></tr></table>
-<div style="margin:6px 0 16px;font-size:14px;font-weight:300;color:${C.muted}">Get the help you need within minutes.</div>
+<div style="margin:6px 0 16px;font-size:14px;font-weight:300;color:${C.muted}">Get Help On Demand. Make your life easier.</div>
 ${badges ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr>${badges}</tr></table>` : ""}
 </td></tr>
 </table></td></tr></table></body></html>`;
@@ -88,7 +88,7 @@ export function render(kind: string, d: Record<string, any>, ctx: Ctx): { subjec
 
   if (kind === "launch_welcome") {
     const ios = ctx.appStore || d.link || ctx.testflight || `${site}/get`;
-    const body = p("Mahi Man is open in Cairns and you're one of the first in. Post a job and local people say they're keen within minutes, or pick up work near you.")
+    const body = p("You're in. Post a job and people who are free nearby say they're keen, or pick up work near you.")
       + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 6px"><tr>
 <td class="stack" valign="top" width="50%" style="padding-right:6px">${btn(ios, "Get it on iPhone")}</td>
 ${ctx.play ? `<td class="stack" valign="top" width="50%" style="padding-left:6px">${btn(ctx.play, "Get it on Android", "quiet")}</td>` : ""}
@@ -99,7 +99,7 @@ ${ctx.play ? `<td class="stack" valign="top" width="50%" style="padding-left:6px
 <td class="stack" valign="top" width="50%" style="padding-right:14px">${h2("Need a hand?")}<div style="font-size:15px;line-height:1.55;font-weight:300;color:${C.body}">Post the job with a photo. Pick from the people who are keen, see them on the way, and pay them when it's done.</div></td>
 <td class="stack" valign="top" width="50%" style="padding-left:14px">${h2("Want work?")}<div style="font-size:15px;line-height:1.55;font-weight:300;color:${C.body}">Go online and jobs near you buzz your phone. Say you're keen, do the job, get paid straight to your account.</div></td>
 </tr></table>`;
-    return { subject: `You're in, ${d.first ?? ""}. Get Mahi Man`.replace(" ,", ","), html: layout(ctx, "Mahi Man is open in Cairns. Get the app.", { eyebrow: "Welcome to Mahi Man", title: `You're in, ${first}.`, sub: "Get the help you need within minutes.", mascot: true }, body) };
+    return { subject: `You're in, ${d.first ?? ""}. Get Mahi Man`.replace(" ,", ","), html: layout(ctx, "Get Help On Demand. Get the app.", { eyebrow: "Welcome to Mahi Man", title: `You're in, ${first}.`, sub: "Get Help On Demand. Make your life easier.", mascot: true }, body) };
   }
 
   if (kind === "invoice") {

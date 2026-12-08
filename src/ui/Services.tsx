@@ -41,8 +41,8 @@ export function ServicesPage() {
 
       <section className="sv-hero">
         <div className="ld-wrap">
-          <h1>Find help quickly and easily.</h1>
-          <p>{cats.length || "All"} kinds of work, done by locals. Find yours, then post it free.</p>
+          <h1>Get Help On Demand</h1>
+          <p>Make your life easier</p>
           <label className="sv-search">
             {Icon.search("var(--muted)")}
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search, like lawn, logo or haircut" />

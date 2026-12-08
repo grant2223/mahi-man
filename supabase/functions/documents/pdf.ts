@@ -64,7 +64,7 @@ export async function makePdf(d: DocData, a: Assets): Promise<Uint8Array> {
   page.drawRectangle({ x: 0, y: H - band, width: W, height: 4, color: C.deep });
   drawHead(page, head, M, H - 62, 30);
   text("Mahi Man", M + 38, H - 54, F.bold, 17, C.white);
-  text("Get the help you need within minutes.", M + 38, H - 70, F.light, 9.5, hex("#cfe3da"));
+  text("Get Help On Demand. Make your life easier.", M + 38, H - 70, F.light, 9.5, hex("#cfe3da"));
   text(label, W - M, H - 50, F.med, 12, C.lime, "right");
   text(d.number, W - M, H - 78, F.bold, 24, C.white, "right");
 

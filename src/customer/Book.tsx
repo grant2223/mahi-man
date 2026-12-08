@@ -1045,7 +1045,8 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
         </div>
         {signedIn ? <SetSide side="help" /> : <SideSwitch side="help" />}
         <img className="mascot" src="/mascot.png" alt="" />
-        <h1 className="home-h">Find help quickly and easily.</h1>
+        <h1 className="home-h">Get Help On Demand</h1>
+        <p className="home-sub">Make your life easier</p>
         {!soon && <button className="post-btn home-post" onClick={() => (!signedIn ? setSignUp(true) : owed.length ? setPaying(owed[0]) : paused ? go(`/invoice/${paused.id}`) : onStart())}>
           <span>Post a job now</span>
           {Icon.arrow("#0b3d2c")}

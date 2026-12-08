@@ -166,8 +166,8 @@ export function Landing() {
       <section className="bz-hero3 ld-home" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
         {HERO.map(([t, id], k) => <img key={t} className={k === slide ? "on" : ""} src={UNS(id, 1800)} alt={t} loading={k < 2 ? "eager" : "lazy"} />)}
         <div className="bz-hero3-in ld-wrap">
-          <h1>Find help quickly and easily</h1>
-          <p className="bz-use" key={slide}>{HERO[slide][0]}</p>
+          <h1>Get Help On Demand</h1>
+          <p className="bz-use">Make your life easier</p>
           <div className="ld-home-ctas">
             <a className="btn lime" href="/post" onClick={link("/post")}>{Icon.plus("var(--ink)")}Post a job</a>
             <a className="btn white" href="/find" onClick={link("/find")}>{Icon.person("var(--ink)")}Find work</a>
@@ -364,7 +364,7 @@ export function SiteFooter() {
       <div className="ld-wrap ld-foot-grid">
         <div className="ld-foot-brand">
           <a className="brand" href="/" onClick={nav("/")}><Logo /> Mahi Man</a>
-          <p>Find help quickly and easily.</p>
+          <p><b>Get Help On Demand</b><br />Make your life easier</p>
           <StoreBadges stack />
         </div>
         <nav className="ld-foot-col">
@@ -478,7 +478,7 @@ export function GetAppPage() {
       <section className="ga">
         <div className="ld-wrap ga-in">
           <div className="ga-text">
-            <h1>{work ? "Find work near you." : "Find help quickly and easily."}</h1>
+            <h1>{work ? "Find work near you." : "Get Help On Demand"}</h1>
             <p>{work ? "Get the Mahi Man app to see jobs near you." : "Get the Mahi Man app to post your job."}</p>
             {urls && !pc && <StoreBadges />}
             {urls && pc && <div className="ga-scan">

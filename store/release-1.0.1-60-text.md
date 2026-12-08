@@ -15,7 +15,7 @@ Plus $99 a year (yearly only, no monthly), free at 60 and over; Business $599 a 
 
 ## App Store description
 
-Find help quickly and easily, anywhere in Australia. Post, Select, Done! Or earn by doing jobs.
+Get help on demand and make your life easier, anywhere in Australia. Post, Select, Done! Or earn by doing jobs.
 
 GET HELP
 Post a job in a few taps. Snap a photo or video, say what you need or type it, and Mahi Man writes the job for you: what's included, what's not and a suggested price. Check it, then post. Workers nearby who are free get an alert straight away.
@@ -50,7 +50,7 @@ One account does both. Switch between Get help and Do work whenever you like.
 
 ## Promotional text (App Store)
 
-Find help quickly and easily. Post, Select, Done! Snap a photo or say what you need, and workers nearby who are free are told straight away.
+Get help on demand. Make your life easier. Post, Select, Done! Snap a photo or say what you need, and workers nearby who are free are told straight away.
 
 ## Release notes (Play)
 

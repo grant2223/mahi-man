@@ -12,7 +12,7 @@ Post a job, pick who comes, watch them arrive. Or earn doing jobs.
 
 **Full description** (4000 max)
 
-Find help quickly and easily, anywhere in Australia. Post, Select, Done! Or earn by doing jobs.
+Get help on demand and make your life easier, anywhere in Australia. Post, Select, Done! Or earn by doing jobs.
 
 GET HELP
 Post a job in a few taps. Snap a photo or video, say what you need or type it, and Mahi Man writes the job for you: what's included, what's not and a suggested price. Check it, then post. Workers nearby who are free get an alert straight away.
@@ -47,7 +47,7 @@ One account does both. Switch between Get help and Do work whenever you like.
 
 **Graphics**
 - App icon: `icon-512.png` (512 × 512)
-- Feature graphic: `feature-graphic.png` (1024 × 500): "Mahi Man" with the old splash slogan "Get the help you need within minutes." Needs remaking with "Find help quickly and easily."
+- Feature graphic: `feature-graphic.png` (1024 × 500): "Mahi Man" with the old splash slogan "Get the help you need within minutes." Needs remaking with "Get Help On Demand. Make your life easier."
 - Phone screenshots: `screenshots/01-home.png` to `08-paid.png` (1320 × 2640)
 
 **Category**: Lifestyle (or House & Home). **Tags**: Home services, Local services, Jobs.
