@@ -847,7 +847,7 @@ function FeesBilling({ ts, onChanged }: { ts: TradeStatus | null; onChanged: () 
       ["Fees to pay", $(ts.owing_cents ?? 0), ts.owed.length ? `${ts.owed.length} job${ts.owed.length === 1 ? "" : "s"} won` : "Nothing owing"],
       ["Jobs won this month", ts.won_this_month, "Customers who selected you"],
       ["Your plan", ts.plan?.premium ? "Premium" : "Pay per job", ts.plan?.premium ? "No fees on any job" : `${pct}% of a job won, up to ${$(ts.prices.win_max_cents)}`],
-      ["Premium", $(ts.prices.month_cents), "A month. Keep 100% of every job"],
+      ["Premium", $(ts.prices.year_cents), "A year. Keep 100% of every job"],
     ]} />
     <Panel title="Fees" sub="One for each job you win. Pay by bank transfer within 7 days." right={dueCents > 0 ? <button className="btn primary" onClick={() => setPaying(true)}>Pay {$(dueCents)}</button> : undefined}>
       {!ts.owed.length ? <p className="cx-empty">No fees to pay. Sending quotes is always free.</p> : (

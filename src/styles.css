@@ -2658,7 +2658,7 @@ img.mb-img.mm { object-fit: contain; background: var(--card); }
 .td-arrows.down .td-arrow.a1, .td-arrows.down .td-arrow.a2 { padding-top: 34px; clip-path: polygon(0 0, 50% 16px, 100% 0, 100% calc(100% - 16px), 50% 100%, 0 calc(100% - 16px)); }
 .td-arrows.down .td-arrow.a2 { clip-path: polygon(0 0, 50% 16px, 100% 0, 100% 100%, 0 100%); padding-bottom: 20px; margin-bottom: 0; }
 /* Membership table: tinted bands, no lines, Premium Annual in emerald */
-.td-plans { display: grid; grid-template-columns: minmax(76px, 1.05fr) repeat(3, minmax(0, 1fr)); }
+.td-plans { display: grid; grid-template-columns: minmax(76px, 1.05fr) repeat(2, minmax(0, 1fr)); }
 .td-ph { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; gap: 2px; padding: 14px 4px 14px; }
 .td-ph span { font-size: 14px; line-height: 1.15; font-weight: 500; }
 .td-ph b { font-size: clamp(20px, 5.6vw, 34px); line-height: 1.1; font-weight: 600; letter-spacing: -0.6px; color: var(--emerald); }

@@ -34,12 +34,12 @@ export function UpsellScreen({ kind, s, onSelect, onLater }: { kind: "plus" | "p
       <div className="pq-card up-card" style={{ marginTop: 24 }}>
         <img src="/mascot.png" alt="" /><i className="pq-sheen" />
         <span className="pq-brand">MAHI MAN</span><span className="pq-word">{plus ? "Plus" : "Premium"}</span>
-        <span className="pq-since">{plus ? `${money(s.plus_year_cents ?? 9900)} a year` : `${money(s.premium_cents)} a month`}</span>
+        <span className="pq-since">{plus ? `${money(s.plus_year_cents ?? 9900)} a year` : `${money(s.premium_cents)} a year`}</span>
       </div>
       <p className="up-line">
         {plus
           ? <>You've paid {money(paid)} in booking fees this month. Plus is {money(s.plus_year_cents ?? 9900)} a year with no fees.</>
-          : <>You've paid {money(paid)} in fees this month. Premium is {money(s.premium_cents)} a month and you keep 100%.</>}
+          : <>You've paid {money(paid)} in fees this month. Premium is {money(s.premium_cents)} a year and you keep 100%.</>}
       </p>
       <div className="up-btns">
         <button className="btn stone" onClick={() => { markSeen(kind, s.month); onLater(); }}>{Icon.x("currentColor", 18)}Not now</button>
