@@ -219,7 +219,7 @@ export function Landing() {
       <section className="ld-earn" id="earn">
         <div className="ld-wrap ld-earn-in">
           <div className="ld-earn-text">
-            <h2>Make more mahi.</h2>
+            <h2>Make more mahi</h2>
             <p>{workerLine(fee)}</p>
             <ul>
               <li>{Icon.tick("var(--lime)", 18)} Every new job, the moment it's posted</li>
@@ -245,7 +245,7 @@ export function Landing() {
 
       <section className="ld-sec">
         <div className="ld-wrap ld-faq">
-          <h2>Good questions.</h2>
+          <h2>Good questions</h2>
           <div className="ld-faq-groups">
             {faq(fee).map(([group, items]) => (
               <div key={group} className="ld-faq-group">
@@ -259,6 +259,36 @@ export function Landing() {
 
       <GetApp />
 
+      <SiteFooter />
+    </div>
+  );
+}
+
+// Website frame for documents (terms, privacy, help, pricing) on a computer or phone browser: the site's own header,
+// a green band with the title, one readable column, and the footer. In the app the same pages keep the app look.
+export function WebDoc({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <div className="ld wd-page">
+      <header className="ld-nav"><div className="ld-wrap ld-nav-in">
+        <a className="brand" href="/" onClick={(e) => { e.preventDefault(); go("/"); }}><Logo /> Mahi Man</a>
+        <LdLinks />
+      </div></header>
+      <section className="wd-hero"><div className="ld-wrap"><h1>{title}</h1>{sub && <p>{sub}</p>}</div></section>
+      <main className="ld-wrap wd-body">{children}</main>
+      <SiteFooter />
+    </div>
+  );
+}
+
+// Website frame for a short app flow opened in a browser (buy a gift card, set a new password): site header and footer, the flow in the middle.
+export function WebShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="ld ws-page">
+      <header className="ld-nav"><div className="ld-wrap ld-nav-in">
+        <a className="brand" href="/" onClick={(e) => { e.preventDefault(); go("/"); }}><Logo /> Mahi Man</a>
+        <LdLinks />
+      </div></header>
+      <main className="ws-main"><div className="ws-app">{children}</div></main>
       <SiteFooter />
     </div>
   );
@@ -309,7 +339,7 @@ function GetApp({ full }: { full?: boolean }) {
     <section className={`ld-app${full ? " full" : ""}`} id="app">
       <div className="ld-wrap ld-app-in">
         <div className="ld-app-text">
-          <h2>Get the Mahi Man app.</h2>
+          <h2>Get the Mahi Man app</h2>
           <p>Post a job or find work near you.</p>
           {desktop()
             ? <span className="ld-app-how">{Icon.arrow("var(--emerald)")} Point your phone's camera at the code</span>
@@ -406,7 +436,7 @@ function JoinLaunch({ full }: { full?: boolean }) {
         {done?.link ? <JoinedGetApp first={done.first} link={done.link} /> : (
           <>
             <div className="ld-app-text">
-              <h2>Join the launch.</h2>
+              <h2>Join the launch</h2>
               <p>Mahi Man opens first to a pilot group. Join and get the app straight away.</p>
             </div>
             {done ? (
@@ -478,7 +508,7 @@ export function GetAppPage() {
       <section className="ga">
         <div className="ld-wrap ga-in">
           <div className="ga-text">
-            <h1>{work ? "Find work near you." : "Get Help On Demand"}</h1>
+            <h1>{work ? "Find work near you" : "Get Help On Demand"}</h1>
             <p>{work ? "Get the Mahi Man app to see jobs near you." : "Get the Mahi Man app to post your job."}</p>
             {urls && !pc && <StoreBadges />}
             {urls && pc && <div className="ga-scan">
@@ -518,7 +548,7 @@ function HowItWorks({ link }: { link: (to: string) => (e: React.MouseEvent) => v
   const cta = <a className="btn primary" href={d.cta[1]} onClick={link(d.cta[1])}>{d.cta[0]} {Icon.arrow("#fff")}</a>;
   return (
     <section className="ld-sec alt" id="how"><div className="ld-wrap">
-      <div className="hw-head"><h2>How it works.</h2>{tabs}</div>
+      <div className="hw-head"><h2>How it works</h2>{tabs}</div>
       <p className="hw-line">{d.line}</p>
       <div className="hw-a">
         {d.steps.map(([t, x, img], i) => (

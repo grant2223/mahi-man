@@ -27,7 +27,7 @@ import { ServicesPage } from "./ui/Services";
 import { BusinessPage } from "./ui/Business";
 import { HowYouPay, InvoicePage, PaymentsPage, PlusPage } from "./ui/Payments";
 import { lastSide } from "./ui/SideSwitch";
-import { GetAppPage, Landing } from "./ui/Landing";
+import { GetAppPage, Landing, WebShell } from "./ui/Landing";
 import { useEffect } from "react";
 import { sb } from "./lib/supabase";
 import { startPush } from "./lib/push";
@@ -51,13 +51,14 @@ function GetRedirect() {
 function Routes() {
   const path = usePath().split("?")[0];
   const { session, ready, profile } = useSession();
-  if (path === "/reset") return <div className="app"><ResetPassword onDone={() => go("/", true)} /></div>;
+  if (path === "/reset") return Capacitor.isNativePlatform() ? <div className="app"><ResetPassword onDone={() => go("/", true)} /></div> : <WebShell><div className="app"><ResetPassword onDone={() => go("/", true)} /></div></WebShell>;
   // Admin lives on its own address (admin.mahiman.app) and opens for anyone with the admin role. /admin keeps working on the main site until that address is connected.
   if (location.hostname.startsWith("admin.") || path.startsWith("/admin")) return <Admin />;
   // The business console: leads, billing and the business profile on a desktop, for businesses that take tradie leads.
   if (location.hostname.startsWith("business.") || path.startsWith("/console")) return <Console />;
   // Signed in on the app with a profile from before these details were asked: finish it first, once.
-  if (path.startsWith("/work")) return <Work />;
+  // Workers use the app: in a browser, /work is the get-the-app page for workers (phone = app, computer = console).
+  if (path.startsWith("/work")) return Capacitor.isNativePlatform() ? <Work /> : <GetAppPage />;
   // The scanned code: phones go to the store when the app is listed there, otherwise straight into Mahi Man.
   if (path === "/get") return <GetRedirect />;
   if (path === "/privacy") return <Privacy />;
@@ -65,7 +66,7 @@ function Routes() {
   if (path === "/support") return <Support />;
   if (path === "/payouts-done") return <PayoutsDone />;
   // Gift cards work on the website too: buy one, or open the link it came in.
-  if (path === "/gift") return <GiveHelpPage />;
+  if (path === "/gift") return Capacitor.isNativePlatform() ? <GiveHelpPage /> : <WebShell><GiveHelpPage /></WebShell>;
   const gc = path.match(/^\/g\/([A-Za-z0-9-]{6,20})$/);
   if (gc) return <ClaimPage code={gc[1]} />;
   const gm = path.match(/^\/gifts\/(\d+)$/);

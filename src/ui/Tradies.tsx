@@ -51,7 +51,7 @@ function Hero({ t }: { t: T }) {
     <section className="td-hero2">
       <div className="ld-wrap td-hero2-in">
         <div className="td-hero2-text">
-          <h1>Receive job alerts directly on your phone.</h1>
+          <h1>Receive job alerts directly on your phone</h1>
           <p>{workerLine(t)}</p>
           <a className="btn td-gold" href={JOIN} onClick={join}>Join free {Icon.arrow("var(--ink)")}</a>
         </div>
@@ -72,7 +72,7 @@ function Trades() {
   return (
     <section className="td-sec">
       <div className="ld-wrap">
-        <h2>Businesses wanted.</h2>
+        <h2>Businesses wanted</h2>
         <div className="td-strip">
           {TRADES.map(([label, f]) => (
             <figure key={f} className="td-trade"><img src={`/tradies/${f}.jpg`} alt={label} loading="lazy" /><figcaption>{label}</figcaption></figure>
@@ -89,7 +89,7 @@ function Steps() {
   return (
     <section className="td-sec">
       <div className="ld-wrap">
-        <h2>How it works.</h2>
+        <h2>How it works</h2>
         <div className="td-arrows down">
           {s.map(([b, l], i) => <div key={b} className={`td-arrow a${i}`}><b>{b}</b><span>{l}</span></div>)}
         </div>
@@ -108,7 +108,7 @@ function Plans({ t }: { t: T }) {
   return (
     <section className="td-sec">
       <div className="ld-wrap">
-        <h2>How you pay.</h2>
+        <h2>How you pay</h2>
         <div className="td-plans">
           <div className="td-ph"><span /></div>
           <div className="td-ph"><span>Pay per job</span><b>$0</b><small>to join</small></div>
@@ -133,7 +133,7 @@ function Need() {
   return (
     <section className="td-sec">
       <div className="ld-wrap">
-        <h2>What you need.</h2>
+        <h2>What you need</h2>
         <div className="td-need">
           {items.map(([b, s]) => <div key={b}>{Icon.tick("var(--emerald)", 26)}<span><b>{b}</b><span>{s}</span></span></div>)}
         </div>
@@ -170,7 +170,7 @@ function Faq({ t }: { t: T }) {
   return (
     <section className="td-sec">
       <div className="ld-wrap">
-        <h2>Good questions.</h2>
+        <h2>Good questions</h2>
         <div className="td-faq">
           {groups.map(([g, items]) => (
             <div key={g} className="td-faq-g">
@@ -190,7 +190,7 @@ function Final() {
       <div className="ld-wrap td-final-in">
         <img src="/mascot.png" alt="Mahi Man" />
         <div>
-          <h2>Get your first job alert.</h2>
+          <h2>Get your first job alert</h2>
           <a className="btn td-gold" href={JOIN} onClick={join}>Join free {Icon.arrow("var(--ink)")}</a>
           <StoreBadges />
         </div>

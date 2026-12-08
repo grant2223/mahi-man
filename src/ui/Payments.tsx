@@ -1,3 +1,4 @@
+import { WebDoc } from "./Landing";
 import { pctLabel } from "../lib/fee";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
@@ -98,9 +99,9 @@ export function HowYouPay() {
   const [auth, setAuth] = useState<string | null>(null);
   const dollars = (c: number) => `$${Math.round(c / 100)}`;
   const open = (to: string) => (session ? go(to) : setAuth(to));
-  return (
-    <div className="app" style={{ background: "var(--card)" }}>
-      <StepHero title="How payment works" sub="Two payments: one to your worker, one to us." onBack={back("/")} />
+  const web = !Capacitor.isNativePlatform();
+  const body = (
+    <>
       {/* Who gets paid, how and when. The plans below only change the Mahi Man part. */}
       <div className="hp-who">
         <section>
@@ -132,6 +133,14 @@ export function HowYouPay() {
         </ActionBar>
       )}
       {auth && <AuthScreen title="Get Plus" reason="Sign in to get Plus." onBack={() => setAuth(null)} onDone={() => { const to = auth; setAuth(null); go(to); }} />}
+    </>
+  );
+  // On the website it's a web page in the site's frame; in the app it keeps the app look.
+  if (web) return <WebDoc title="How payment works" sub="Two payments: one to your worker, one to us."><div className="wd-pay">{body}</div></WebDoc>;
+  return (
+    <div className="app" style={{ background: "var(--card)" }}>
+      <StepHero title="How payment works" sub="Two payments: one to your worker, one to us." onBack={back("/")} />
+      {body}
     </div>
   );
 }

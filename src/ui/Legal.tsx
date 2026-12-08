@@ -5,13 +5,14 @@ import { DeleteAccount } from "./Settings";
 import { go } from "../lib/router";
 import { StepHero } from "./kit";
 import { money } from "../lib/format";
-import { useSiteFees } from "./Landing";
+import { useSiteFees, WebDoc } from "./Landing";
 const hrs = (min: number) => min % 60 === 0 ? `${min / 60} hour${min === 60 ? "" : "s"}` : `${min} minutes`;
 
 export const SUPPORT_EMAIL = "hello@mahiman.app";
-const UPDATED = "24 November 2026";
+const UPDATED = "8 December 2026";
 
 function Page({ title, children }: { title: string; children: ReactNode }) {
+  if (!Capacitor.isNativePlatform()) return <WebDoc title={title} sub={`Last updated ${UPDATED}`}><div className="legal wd-legal">{children}</div></WebDoc>;
   return (
     <div className="app">
       <StepHero title={title} sub={`Last updated ${UPDATED}`} onBack={() => (history.length > 1 ? history.back() : go("/"))} />
@@ -92,10 +93,10 @@ export function Terms() {
     <Page title="Terms of use">
       <p>These terms apply when you use Mahi Man ("we"). By creating an account you agree to them.</p>
       <h2>What Mahi Man is</h2>
-      <p>Mahi Man is a marketplace. We connect people who need a job done with independent local workers. We are not the worker's employer and we do not do the work ourselves. Each worker runs their own business under their own ABN and is responsible for their own tax, insurance and the quality of their work.</p>
+      <p>Mahi Man is a marketplace. We connect people who need a job done with independent workers and businesses. We are not their employer and we do not do the work ourselves. Workers and businesses are responsible for their own tax, insurance and the quality of their work. An ABN is optional for workers and required for businesses.</p>
       <h2>Bookings and prices</h2>
       <ul>
-        <li>Every job has a fixed price that covers what is listed as included. Anything not included needs the customer's agreement in the app before it is done.</li>
+        <li>Every job has an agreed price, for the job or by the hour, that covers what is listed as included. Anything not included needs the customer's agreement in the app before it is done.</li>
         <li>During the pilot, the customer pays the worker directly by bank transfer or cash when the job is finished, never before.</li>
       </ul>
       <h2>Cancelling</h2>

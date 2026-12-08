@@ -4988,7 +4988,7 @@ button.p5-panel { cursor: pointer; }
 
 /* ---------- Website type scale (Montserrat). One set of sizes and weights for every web page ----------
    Hero headline 800, the line under it 600 lime, section titles 700, item titles 600, body 400 (never 300: Montserrat 300 reads thin and grey). */
-.ld .ld-home h1, .ld .sv-hero h1, .ld .bz-hero3 h1, .ld .ga h1, .ld .td-hero2 h1 { font-weight: 800; font-size: clamp(40px, 5.4vw, 76px); letter-spacing: -0.035em; line-height: 1; }
+.ld .ld-home h1, .ld .sv-hero h1, .ld .bz-hero3 h1, .ld .ga h1, .ld .td-hero2 h1, .ld .pp-h1 { font-weight: 800; font-size: clamp(40px, 5.4vw, 76px); letter-spacing: -0.035em; line-height: 1; }
 .ld .ld-home .bz-use, .ld .sv-hero h1 + p { font-weight: 600; font-size: clamp(20px, 2.1vw, 28px); letter-spacing: -0.01em; color: #d9f99d; margin-top: 12px; }
 .ld h2, .ld .sv-gh h2 { font-weight: 700; font-size: clamp(26px, 2.6vw, 36px); letter-spacing: -0.025em; line-height: 1.1; }
 .ld .sv-gh span { font-size: 15px; font-weight: 500; }
@@ -5007,3 +5007,31 @@ button.p5-panel { cursor: pointer; }
   .td-need span span, .td-q p, .ld-hero .ld-sub, .sv-hero p, .sv-none span, .bz-hero p, .bz-get-i span span, .bz-calc p, .bz-calc-out span,
   .bz-who-i span, .bz-n span, .bz-about, .ga p, .hw-a-t span span) { font-weight: 400; }
 .ld .ld-join input::placeholder { font-weight: 400; }
+
+/* ---------- Website document pages (Terms, Privacy, Help, How payment works) and app flows opened in a browser ---------- */
+.wd-page, .ws-page { min-height: 100vh; display: flex; flex-direction: column; background: #fff; }
+.wd-hero { background: var(--hero); color: #fff; padding: 56px 0 48px; }
+.ld .wd-hero h1 { margin: 0; font-weight: 800; font-size: clamp(36px, 4.4vw, 60px); letter-spacing: -0.035em; line-height: 1.02; }
+.wd-hero p { margin: 12px 0 0; font-size: 17px; font-weight: 500; color: #d9f99d; }
+.wd-body { flex: 1; width: 100%; padding-top: 44px; padding-bottom: 72px; }
+.wd-body > * { max-width: 760px; }
+.wd-legal { padding: 0; background: none; }
+.ld .wd-legal h2 { margin: 36px 0 10px; font-size: 22px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; }
+.ld .wd-legal h2:first-child { margin-top: 0; }
+.ld .wd-legal p, .ld .wd-legal li { font-size: 16.5px; font-weight: 400; line-height: 1.7; color: #344054; }
+.ld .wd-legal ul { padding-left: 22px; margin: 0 0 8px; }
+.ld .wd-legal li { margin-bottom: 6px; }
+.ld .wd-legal a { color: var(--emerald); font-weight: 500; }
+.ld .wd-legal b { font-weight: 600; color: #101828; }
+.wd-pay { display: flex; flex-direction: column; gap: 8px; }
+.ld .wd-pay h2 { font-size: 22px; font-weight: 700; }
+.ws-main { flex: 1; display: flex; justify-content: center; padding: 40px 20px 72px; background: #fff; }
+.ws-app { width: 100%; max-width: 520px; }
+.ws-app .app { min-height: 0; background: #fff !important; } /* no card: the flow sits on the page */
+.ws-app .screen { position: relative; inset: auto; z-index: auto; min-height: 560px; max-width: none; }
+/* In the website frame the app's green title bar becomes a plain page heading (the site header already gives the way back). */
+.ws-app .screen-head, .ws-app .screen-head.brand, .ws-app .wk-head { background: none !important; color: #101828; border: 0; padding: 0 0 18px; }
+.ws-app .screen-head .back, .ws-app .screen-head .of-i, .ws-app .wk-auth-back { display: none; }
+.ld .ws-app .screen-head h3, .ld .ws-app .wk-head h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; color: #101828; }
+.ws-app .screen-body { padding-left: 0 !important; padding-right: 0 !important; }
+.ld .pp-h1 { font-weight: 800; font-size: clamp(40px, 5.4vw, 72px); letter-spacing: -0.035em; line-height: 1; }
