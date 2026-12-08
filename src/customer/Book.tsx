@@ -549,13 +549,13 @@ export function Book() {
             const off = none(x.id);
             const on = d.priority === x.id;
             return (
-              <button key={x.id} className={on ? "on" : ""} disabled={off} onClick={() => pick(x.id)}>
+              <button key={x.id} className={on ? "on lv3" : "lv3"} disabled={off} onClick={() => pick(x.id)}>
+                <span className="lv3-m" aria-hidden="true">{[0, 1, 2].map((b) => <i key={b} className={b <= k ? "f" : ""} />)}</span>
                 <span className="jt-t">
                   <b>{x.label}{x.id === "best" && bestLocked && !off && <em className="jt-plus">Plus members</em>}</b>
                   <small>{off ? "None near you yet" : x.price}</small>
-                  {bands && !off && <i>Usually {money(bands[k][0])} to {money(bands[k][1])}</i>}
                 </span>
-                <span className="jt-tick">{on && Icon.tick("#fff", 22)}</span>
+                <span className="lv3-r" aria-hidden="true">{on && Icon.tick("#0d8a5f", 18)}</span>
               </button>
             );
           })}

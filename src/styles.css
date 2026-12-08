@@ -4399,3 +4399,24 @@ button.p5-panel { cursor: pointer; }
 .jt button.on { background: #0d8a5f !important; box-shadow: none !important; }
 .wk .field, .wk .field.big, .wk .kq-search, .wk .wk-say, .wk .jp-big, .wk .seg-s, .wk .ww-seg { background: #f2f4f7 !important; box-shadow: none !important; }
 .jt-plus { display: inline; margin: 0 0 0 10px; padding: 0; background: none !important; color: #a07800 !important; font-size: 14px; font-weight: 600; vertical-align: 1px; }
+/* Price or quality, laid out like Uber's ride choices: a picture, the name and one line, the price on the right. */
+.jt button.lv2 { min-height: 96px; padding: 12px 18px 12px 12px; gap: 16px; }
+.lv2-ph { flex: none; width: 72px; height: 72px; border-radius: 12px; background: #e3e8ee center / cover; }
+.lv2-p { flex: none; font-size: 20px; font-weight: 700; color: var(--ink); letter-spacing: -0.3px; }
+.jt button.on .lv2-p { color: #fff; }
+/* Lower price or better quality: white cards that lift off the page, a price meter on the left (1, 2 or 3 bars),
+   a round select on the right. Chosen card turns green. */
+.jt button.lv3 { min-height: 92px; padding: 18px 18px 18px 20px; gap: 18px; background: #fff !important; box-shadow: 0 1px 3px rgba(16,24,40,.08), 0 8px 24px rgba(16,24,40,.08) !important; }
+.jt button.lv3.on { background: #0d8a5f !important; box-shadow: 0 10px 24px rgba(13,138,95,.30) !important; }
+.lv3-m { flex: none; display: flex; align-items: flex-end; gap: 4px; height: 30px; }
+.lv3-m i { width: 8px; border-radius: 3px; background: #dbe3ea; }
+.lv3-m i:nth-child(1) { height: 12px; } .lv3-m i:nth-child(2) { height: 21px; } .lv3-m i:nth-child(3) { height: 30px; }
+.lv3-m i.f { background: #0d8a5f; }
+.jt button.lv3.on .lv3-m i { background: rgba(255,255,255,.35); } .jt button.lv3.on .lv3-m i.f { background: #fff; }
+.lv3-r { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #eef2f6; display: flex; align-items: center; justify-content: center; }
+.jt button.lv3.on .lv3-r { background: #fff; }
+.jt button.lv3 .jt-t b { font-size: 19px; }
+.jt button.lv3.on .jt-plus { color: #ffe08a !important; }
+.jt-plus { white-space: nowrap; }
+.jt button.lv3 .jt-t b { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; }
+.jt button.lv3 .jt-plus { margin-left: 0; }
