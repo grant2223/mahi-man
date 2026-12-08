@@ -1119,7 +1119,7 @@ async function locate(q: string): Promise<{ lat: number; lng: number } | null> {
   return new Promise((res) => new mk.Geocoder({ language: "en-AU" }).lookup(q, (err: unknown, data: { results?: { coordinate: { latitude: number; longitude: number } }[] }) => {
     const c = !err && data?.results?.[0]?.coordinate;
     res(c ? { lat: c.latitude, lng: c.longitude } : null);
-  }));
+  }, { limitToCountries: "AU,NZ" }));
 }
 
 function Areas() {

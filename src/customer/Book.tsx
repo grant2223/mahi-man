@@ -322,11 +322,17 @@ export function Book() {
       const mk = await loadMapKit();
       if (!mk) return;
       const near = suburb as (Suburb & { lat?: number; lng?: number }) | null;
-      const search = new mk.Search({ language: "en-AU", ...(near?.lat != null ? { region: new mk.CoordinateRegion(new mk.Coordinate(near.lat, near.lng), new mk.CoordinateSpan(0.6, 0.6)) } : {}) });
+      // Addresses in their own country only, near their suburb, else near their area, else anywhere in the country.
+      // Apple needs a region for limitToCountries to work; with neither it searches the whole world (England came first).
+      const country = area?.country ?? "AU";
+      const [lat, lng, span] = near?.lat != null && near.lng != null ? [near.lat, near.lng, 0.6] : area?.lat != null ? [area.lat, area.lng, 1.5]
+        : country === "NZ" ? [-41, 173.5, 14] : [-27.5, 134, 45];
+      const region = { region: new mk.CoordinateRegion(new mk.Coordinate(lat, lng), new mk.CoordinateSpan(span, span)) };
+      const search = new mk.Search({ language: "en-AU", limitToCountries: country, ...region });
       search.autocomplete(q, (e: unknown, r: { results?: { displayLines: string[] }[] }) => {
         if (e || !r?.results) return setAddrSug([]);
         setAddrSug(r.results.slice(0, 5).map((x) => ({ line1: x.displayLines[0] ?? "", line2: x.displayLines[1] ?? "", raw: x })));
-      });
+      }, { language: "en-AU", limitToCountries: country, ...region });
     }, 250);
   };
   const pickSuggestion = async (raw: unknown) => {

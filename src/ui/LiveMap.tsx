@@ -81,7 +81,7 @@ export function LiveMap({ loc, address, initials, onRoute, onShown }: {
         st.current.dest = new mk.MarkerAnnotation(c, { color: "#1f2421", glyphColor: "#d4f04c", title: "" });
         map.addAnnotation(st.current.dest);
         route();
-      });
+      }, { limitToCountries: "AU,NZ" });
     });
     return () => { dead = true; st.current?.map?.destroy?.(); st.current = null; onShown(false); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
