@@ -1,7 +1,7 @@
 {
   "name": "Mahi Man",
   "short_name": "Mahi Man",
-  "description": "Find help quickly and easily. Jobs done by locals.",
+  "description": "Get help on demand. Make your life easier.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#EFEDE6",
