@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { rpc, sb, type IdStatus } from "../lib/supabase";
+import { api, rpc, sb, type IdStatus } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { shrinkImage } from "../lib/format";
 import { Icon, SearchPicker, StepHero } from "./kit";
@@ -238,12 +238,12 @@ function Camera({ step, facing, face, title, sub, tip, next, busy, onBack, onSho
     <div className="cam" role="dialog" aria-label={title}>
       <div className="row between" style={{ padding: "calc(var(--safe-top) + 12px) 16px 0", minHeight: 56 }}>
         <button className="back" style={{ marginLeft: -8 }} onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button>
-        <span className="t15" style={{ color: "rgba(255,255,255,0.75)" }}>Step {step} of 2</span>
+        {step > 0 && <span className="t15" style={{ color: "rgba(255,255,255,0.75)" }}>Step {step} of 2</span>}
       </div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4, padding: "6px 16px 0" }}>
+      {step > 0 && <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 4, padding: "6px 16px 0" }}>
         <span style={{ height: 6, borderRadius: 2, background: "var(--lime)" }} />
         <span style={{ height: 6, borderRadius: 2, background: step === 2 ? "var(--lime)" : "rgba(255,255,255,0.22)" }} />
-      </div>
+      </div>}
       <div style={{ padding: "24px 20px 0" }}>
         <h1 style={{ margin: "0 0 8px", fontSize: 30, lineHeight: 1, fontWeight: 600, letterSpacing: -1.2 }}>{title}</h1>
         <p className="t15 light" style={{ margin: 0, color: "rgba(255,255,255,0.85)" }}>{sub}</p>
@@ -286,4 +286,146 @@ function Camera({ step, facing, face, title, sub, tip, next, busy, onBack, onSho
 // Standalone page at /verify for customers.
 export function VerifyPage({ onClose }: { onClose: () => void }) {
   return <div className="app"><VerifyFlow onClose={onClose} /></div>;
+}
+
+const FaceArt = () => (
+  <svg viewBox="0 0 176 176" aria-hidden="true">
+    <rect width="176" height="176" fill="#edf1ef" />
+    <g stroke="#c9d23a" strokeWidth="5" fill="none" strokeLinecap="square"><path d="M14 30V14h16M146 14h16v16M162 146v16h-16M30 162H14v-16" /></g>
+    <ellipse cx="88" cy="74" rx="28" ry="33" fill="#d8b38f" />
+    <path d="M60 64c2-20 14-30 28-30s27 9 29 30c-7-8-17-12-29-12s-21 4-28 12z" fill="#3a3027" />
+    <path d="M38 176c4-34 24-52 50-52s46 18 50 52z" fill="#0b6b4f" />
+  </svg>
+);
+
+/* Before your first job, as one run in the posting look: your photo, your ID, getting paid, then back to the job.
+   Each screen asks one thing, shows an example, and has one button. What's done is skipped. */
+export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean; id: boolean; pay: boolean }; onClose: () => void; onDone: () => void }) {
+  const { session, reload } = useSession();
+  const steps = (["photo", "id", "pay"] as const).filter((k) => need[k]);
+  const [i, setI] = useState(0);
+  const step = steps[i];
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  // Photo
+  const [face, setFace] = useState<Shot | null>(null);
+  // ID
+  const [docType, setDocType] = useState("");
+  const [doc, setDoc] = useState<Shot | null>(null);
+  const [selfie, setSelfie] = useState<Shot | null>(null);
+  const [cam, setCam] = useState<null | "face" | "doc" | "selfie">(null);
+  // Pay
+  const [payid, setPayid] = useState("");
+  const [bank, setBank] = useState(false);
+  const [bsb, setBsb] = useState("");
+  const [acct, setAcct] = useState("");
+  useEffect(() => { const p = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = p; }; }, []);
+  const next = () => { setErr(""); if (i + 1 < steps.length) setI(i + 1); else onDone(); };
+  const digits = (v: string) => v.replace(/\D/g, "");
+
+  async function savePhoto() {
+    if (!session || !face) return setErr("Take a photo of your face first.");
+    setBusy(true); setErr("");
+    try {
+      const path = `${session.user.id}/face-${Date.now()}.jpg`;
+      const { error } = await sb.storage.from("avatars").upload(path, await shrinkImage(new File([face.blob], "f.jpg"), 800), { contentType: "image/jpeg" });
+      if (error) throw new Error("The photo didn't upload. Check your signal and try again.");
+      const r = await sb.from("profiles").update({ photo_path: path }).eq("id", session.user.id);
+      if (r.error) throw r.error;
+      await reload(); next();
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  }
+  async function sendId() {
+    if (!session) return;
+    if (!docType) return setErr("Select your ID.");
+    if (!doc || !selfie) return setErr("Add both photos.");
+    setBusy(true); setErr("");
+    try {
+      const uid = session.user.id, t = Date.now();
+      const a = await sb.storage.from("ids").upload(`${uid}/doc-${t}.jpg`, doc.blob, { contentType: "image/jpeg" });
+      if (a.error) throw new Error("The ID photo didn't upload. Check your signal and try again.");
+      const b = await sb.storage.from("ids").upload(`${uid}/selfie-${t}.jpg`, selfie.blob, { contentType: "image/jpeg" });
+      if (b.error) throw new Error("The photo of you didn't upload. Check your signal and try again.");
+      await rpc("submit_id_check", { p_doc_type: docType, p_country: "Australia", p_doc_path: `${uid}/doc-${t}.jpg`, p_selfie_path: `${uid}/selfie-${t}.jpg` });
+      await reload(); next();
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  }
+  async function savePay() {
+    setErr("");
+    if (!bank && payid.trim().length < 6) return setErr("Add your PayID: the mobile or email your bank uses.");
+    if (bank && digits(bsb).length !== 6) return setErr("A BSB is 6 digits.");
+    if (bank && (digits(acct).length < 5 || digits(acct).length > 10)) return setErr("Check your account number.");
+    setBusy(true);
+    try {
+      // Keeps an ABN they already gave; only the pay details change here.
+      const { data: w } = await sb.from("workers").select("abn").eq("id", session!.user.id).maybeSingle();
+      await api("worker_save", { abn: w?.abn ?? "", payid: bank ? "" : payid.trim(), bsb: bank ? digits(bsb) : "", account_number: bank ? digits(acct) : "" });
+      next();
+    }
+    catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+  }
+
+  const keep = (set: (s: Shot) => void) => (b: Blob) => { set({ blob: b, url: URL.createObjectURL(b) }); setCam(null); };
+  if (cam === "face") return <Camera key="f" step={0} facing="user" face title="Your photo" sub="Look at the camera, face the light." tip="No hat or sunglasses" next="Customers see this before you arrive." onBack={() => setCam(null)} onShot={keep(setFace)} />;
+  if (cam === "doc") return <Camera key="d" step={0} facing="environment" title={docType === "Passport" ? "Photo page of your passport" : `Front of your ${docType.toLowerCase().replace("id card", "ID card")}`} sub="Fill the frame with it." tip="All four corners, no glare" next="Next: you, holding it." onBack={() => setCam(null)} onShot={keep(setDoc)} />;
+  if (cam === "selfie") return <Camera key="s" step={0} facing="user" face title="You, holding your ID" sub="Hold it beside your face." tip="Both clear, nothing covered" next="A person checks it, usually within a few hours." onBack={() => setCam(null)} onShot={keep(setSelfie)} />;
+
+  const title = step === "photo" ? "Add your photo" : step === "id" ? "Verify your ID" : "How do you get paid?";
+  const sub = step === "photo" ? "Customers see it when you say you're available." : step === "id" ? "Customers see a verified tick. Never your ID." : "Customers pay you directly when the job's done.";
+  return (
+    <div className="screen wk ws" role="dialog" aria-label={title}>
+      <div className="wk-head">
+        <div className="wk-auth-top">
+          <button className="wk-auth-back" onClick={() => (i ? setI(i - 1) : onClose())} aria-label="Back">{Icon.back("var(--ink)")}</button>
+          <div className="wk-prog" style={{ gridTemplateColumns: `repeat(${steps.length}, 1fr)` }}>{steps.map((k, n) => <i key={k} className={n <= i ? "on" : ""} />)}</div>
+          <button className="wk-auth-back" onClick={onClose} aria-label="Close">{Icon.x("var(--ink)", 18)}</button>
+        </div>
+        <h1>{title}</h1>
+        <p className="ws-sub">{sub}</p>
+      </div>
+      <div className="wk-body ws-body">
+        {step === "photo" && (
+          <button className="ws-face" onClick={() => setCam("face")}>
+            {face ? <img src={face.url} alt="" /> : <FaceArt />}
+            <span className="ws-cta">{Icon.camera("#fff")}{face ? "Retake" : "Take a selfie"}</span>
+          </button>
+        )}
+        {step === "id" && (<>
+          <div className="seg-s ws-doc">{["Passport", "Driver licence", "National ID"].map((n) => {
+            const v = n === "Driver licence" ? "Australian driver licence" : n === "National ID" ? "National ID card" : n;
+            return <button key={n} className={docType === v ? "on" : ""} onClick={() => { setDocType(v); setErr(""); }}>{n}</button>;
+          })}</div>
+          <div className="ws-pair">
+            <button className="ws-shot" disabled={!docType} onClick={() => setCam("doc")}>
+              {doc ? <img src={doc.url} alt="" /> : <IdArt />}
+              <b>{doc ? "ID added" : "1. Your ID"}</b>
+            </button>
+            <button className="ws-shot" disabled={!docType} onClick={() => setCam("selfie")}>
+              {selfie ? <img src={selfie.url} alt="" /> : <SelfieArt />}
+              <b>{selfie ? "Photo added" : "2. You, holding it"}</b>
+            </button>
+          </div>
+          {!docType && <p className="ws-hint">Select your ID first.</p>}
+        </>)}
+        {step === "pay" && (<>
+          {!bank ? (
+            <label className="field big"><input value={payid} onChange={(e) => { setPayid(e.target.value); setErr(""); }} placeholder="PayID: your mobile or email" autoCapitalize="none" inputMode="email" /></label>
+          ) : (
+            <div className="ws-bank">
+              <label className="field big"><input inputMode="numeric" value={bsb} onChange={(e) => setBsb(e.target.value)} placeholder="BSB" /></label>
+              <label className="field big"><input inputMode="numeric" value={acct} onChange={(e) => setAcct(e.target.value)} placeholder="Account number" /></label>
+            </div>
+          )}
+          <button className="btn stone small ws-switch" onClick={() => { setBank(!bank); setErr(""); }}>{bank ? "Use PayID instead" : "Use a bank account instead"}</button>
+        </>)}
+        {err && <p className="err">{err}</p>}
+      </div>
+      <div className="bottombar ws-foot">
+        <button className="btn primary block" disabled={busy || (step === "photo" && !face) || (step === "id" && !(doc && selfie))}
+          onClick={step === "photo" ? savePhoto : step === "id" ? sendId : savePay}>
+          {busy ? "Saving…" : i + 1 < steps.length ? "Continue" : "Done, back to the job"}
+        </button>
+      </div>
+    </div>
+  );
 }

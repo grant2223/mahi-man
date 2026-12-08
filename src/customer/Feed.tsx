@@ -9,6 +9,7 @@ import { TabBar } from "../ui/TabBar";
 import { AreaPin, ComingSoon, isSoon, useArea, useHere } from "../lib/area";
 import { AuthScreen } from "../ui/Auth";
 import { OfferScreen, type Offer } from "../worker/Work";
+import { WorkerSetup } from "../ui/Verify";
 
 interface FeedJob {
   id: string; job_name: string; category_id: number | null; category: string | null; icon: string; suburb: string;
@@ -21,16 +22,19 @@ let lastCats: Category[] = [];
 
 // "Do work": the home screen. Every job open right now, filtered by category.
 // A worker still setting up sees the same jobs first, with their progress and one button to finish.
-export function Feed({ setup }: { setup?: { done: number; total: number; onFinish: () => void } } = {}) {
+export function Feed({ setup }: { setup?: { done: number; total: number; onFinish: () => void; need?: { photo: boolean; id: boolean; pay: boolean }; onChanged?: () => void } } = {}) {
   const { session, profile, reload } = useSession();
   // Signed out: Sign in and Join now sit at the top, and tapping a job asks them to sign in first.
   const [auth, setAuth] = useState<null | "join" | "signin" | { job: string }>(null);
   const [open, setOpen] = useState<Offer | null>(null);
+  // I'm available before photo, ID and pay are done: the three steps in one run, then straight back to that job.
+  const [setupFor, setSetupFor] = useState<Offer | null>(null);
   const openJob = (id: string) => rpc<Offer | null>("job_preview", { p_job: id }).then((o) => o && setOpen(o)).catch(() => {});
   const [jobs, setJobsState] = useState<FeedJob[] | null>(lastJobs);
   const [cats, setCats] = useState<Category[]>(lastCats);
   const setJobs = (j: FeedJob[]) => { lastJobs = j; setJobsState(j); };
   const [cat, setCat] = useState<number | "all">("all");
+  const setupNeed = setup?.need ?? (session && !profile?.is_worker ? { photo: !profile?.photo_path, id: profile?.id_status !== "verified" && profile?.id_status !== "pending", pay: true } : undefined);
   const [pick, setPick] = useState(false);
   const [urls, setUrls] = useState<Record<string, string>>({});
 
@@ -132,7 +136,8 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
         onBack={() => setAuth(null)}
         onDone={async () => { const a = auth; setAuth(null); await rpc("become_worker").catch(() => {}); await reload(); if (typeof a === "object" && a) openJob(a.job); else go("/work", true); }} />}
       {open && <OfferScreen o={open} pilot trade={null} onBack={() => setOpen(null)} onPass={() => setOpen(null)} onOffered={() => setOpen(null)} onGone={() => setOpen(null)} onOwing={() => setOpen(null)}
-        beforeFirst={setup ? () => { setOpen(null); setup.onFinish(); } : !profile?.is_worker ? () => go("/work") : undefined} />}
+        beforeFirst={setupNeed ? () => { setSetupFor(open); setOpen(null); } : undefined} />}
+      {setupFor && setupNeed && <WorkerSetup need={setupNeed} onClose={() => setSetupFor(null)} onDone={() => { const o = setupFor; setSetupFor(null); setup?.onChanged?.(); setOpen(o); }} />}
 
       {pick && (
         <SearchPicker title="Show jobs in" placeholder="Search categories" value={[cat]}

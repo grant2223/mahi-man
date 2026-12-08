@@ -125,7 +125,8 @@ export function Work() {
     const done = Object.values(status.steps).filter(Boolean).length;
     return setupOpen
       ? <div className="app"><Signup steps={status.steps} pilot={status.pilot} idStatus={status.id_status} idNote={status.id_note} onChanged={refresh} onBack={() => setSetupOpen(false)} /></div>
-      : <Feed setup={{ done, total: Object.keys(status.steps).length, onFinish: () => setSetupOpen(true) }} />;
+      : <Feed setup={{ done, total: 3, onFinish: () => setSetupOpen(true), onChanged: refresh,
+          need: { photo: !status.steps.photo, id: status.id_status !== "verified" && status.id_status !== "pending", pay: !status.steps.abn } }} />;
   }
   return <div className="app"><Home pilot={status.pilot} onTaken={refresh} wrapups={wrapups} onOpen={(j) => { unhide(j.id); setCurrent(j); }} /></div>;
 }
