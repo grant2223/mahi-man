@@ -1,6 +1,6 @@
-// A real photo for each kind of work, by the category's icon key. Free photos from Unsplash (Unsplash License).
+// A real photo for each kind of work, by the category's icon key: an Unsplash photo id, or a photo we hold in public/ ("/work/...").
 // A category with its own photo (photo_path, set in Admin) uses that instead; one with neither shows its icon.
-export const UNS = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?w=${w}&q=75&auto=format&fit=crop`;
+export const UNS = (id: string, w: number) => id.startsWith("/") ? id : `https://images.unsplash.com/photo-${id}?w=${w}&q=75&auto=format&fit=crop`;
 
 export const CAT_PHOTO: Record<string, string> = {
   cleaning: "1758273238415-01ec03d9ef27", garden: "1458245201577-fc8a130b8829", moving: "1769972557854-7eae6f95585b",
@@ -14,15 +14,35 @@ export const CAT_PHOTO: Record<string, string> = {
   beauty: "1516975080664-ed2fc6a32937", cooking: "1653233797467-1a528819fd4f", bike: "1675798227643-da319f8ee8f7",
   sewing: "1753162660069-d4145d9a95f7",
   labour: "1612945533817-805cc7c32720", promo: "1687293233211-6b0cc3beba70", other: "1663786056091-fcb790594901",
+  // Photos we hold for the trades and the kinds of work added in December 2026 (Pexels and Unsplash, free licences).
+  aircon: "/work/aircon.jpg", antenna: "/work/antenna.jpg", appliance: "/work/appliance.jpg", art: "/work/art.jpg",
+  autoelec: "/work/autoelec.jpg", bakers: "/work/bakers.jpg", blinds: "/work/blinds.jpg", bricks: "/work/bricks.jpg",
+  building: "/work/building.jpg", cladding: "/work/cladding.jpg", dance: "/work/dance.jpg", decking: "/work/decking.jpg",
+  dents: "/work/dents.jpg", dogtraining: "/work/dogtraining.jpg", driving: "/work/driving.jpg", eldercare: "/work/eldercare.jpg",
+  entertainment: "/work/entertainment.jpg", evcharger: "/work/evcharger.jpg", eventav: "/work/eventav.jpg", fencing: "/work/fencing.jpg",
+  flooring: "/work/flooring.jpg", florist: "/work/florist.jpg", furniture: "/work/furniture.jpg", garagedoors: "/work/garagedoors.jpg",
+  gas: "/work/gas.jpg", glass: "/work/glass.jpg", hospitality: "/work/hospitality.jpg", housesit: "/work/housesit.jpg",
+  interior: "/work/interior.jpg", kitchens: "/work/kitchens.jpg", language: "/work/language.jpg", laundry: "/work/laundry.jpg",
+  locksmith: "/work/locksmith.jpg", mechanic: "/work/mechanic.jpg", music: "/work/music.jpg", organising: "/work/organising.jpg",
+  painting: "/work/painting.jpg", pest: "/work/pest.jpg", plastering: "/work/plastering.jpg", reception: "/work/reception.jpg",
+  retail: "/work/retail.jpg", security: "/work/security.jpg", solar: "/work/solar.jpg", sport: "/work/sport.jpg",
+  swim: "/work/swim.jpg", tiling: "/work/tiling.jpg", translation: "/work/translation.jpg", transport: "/work/transport.jpg",
+  trees: "/work/trees.jpg", tutoring: "/work/tutoring.jpg", tyres: "/work/tyres.jpg", warehouse: "/work/warehouse.jpg",
+  waterproofing: "/work/waterproofing.jpg", weddings: "/work/weddings.jpg", windscreen: "/work/windscreen.jpg", xmas: "/work/xmas.jpg",
+  electrical: "/tradies/electrical.jpg", plumbing: "/tradies/plumbing.jpg", roofing: "/tradies/roofing.jpg", carpentry: "/tradies/carpentry.jpg",
+  concrete: "/tradies/concreting.jpg", landscaping: "/tradies/landscaping.jpg",
 };
 
 // How the services page groups the kinds of work, so people scan a handful of headings, not one long list.
 export const CAT_GROUPS: [string, string[]][] = [
-  ["Home and garden", ["cleaning", "garden", "labour", "pool", "maintenance", "handyman", "assembly"]],
-  ["Moving and running around", ["moving", "delivery", "rubbish", "errands", "car", "bike"]],
-  ["People and pets", ["fitness", "barber", "beauty", "kids", "pets", "sewing"]],
-  ["Food and events", ["cooking", "events", "promo"]],
-  ["Business and online", ["social", "design", "web", "camera", "writing", "admin", "accounting", "tech"]],
+  ["Home and garden", ["cleaning", "garden", "trees", "pool", "maintenance", "handyman", "assembly", "laundry", "organising", "blinds", "furniture", "housesit", "xmas"]],
+  ["Trades", ["electrical", "plumbing", "gas", "aircon", "solar", "evcharger", "carpentry", "painting", "plastering", "tiling", "flooring", "fencing", "decking", "concrete", "bricks", "roofing", "cladding", "landscaping", "building", "kitchens", "glass", "garagedoors", "waterproofing", "locksmith", "pest", "appliance", "security", "antenna"]],
+  ["Moving and running around", ["moving", "delivery", "rubbish", "errands", "bike"]],
+  ["Cars and vehicles", ["car", "mechanic", "autoelec", "tyres", "windscreen", "dents", "transport"]],
+  ["People and pets", ["fitness", "barber", "beauty", "kids", "tutoring", "eldercare", "pets", "dogtraining", "sewing"]],
+  ["Lessons", ["music", "swim", "driving", "dance", "language", "art", "sport"]],
+  ["Food and events", ["cooking", "bakers", "events", "hospitality", "promo", "entertainment", "eventav", "weddings", "florist"]],
+  ["Business and online", ["labour", "warehouse", "retail", "reception", "social", "design", "web", "camera", "writing", "admin", "accounting", "tech", "translation", "interior"]],
 ];
 
 // A trade's own photo: the tradie photos we hold, otherwise the photo of the kind of work it sits under.

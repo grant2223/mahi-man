@@ -479,7 +479,7 @@ export function Book() {
   }
   if (path === "/book/start") {
     const urls = [...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)];
-    return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList.filter((k) => !d.kind || (d.kind === "trade" ? k.trade : !k.trade))} suggest={(id) => types.find((t) => t.category_id === id)?.price_cents ?? null} of={steps}
+    return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList.filter((k) => !d.kind || (d.kind === "trade" ? k.trade : !k.trade))} suggest={(id) => { const t = types.find((x) => x.category_id === id); return t?.range_lo_cents ? t.price_cents ?? null : null; }} of={steps}
       trade={isTrade} photoUrls={urls} videoUrl={video?.url ?? null} onPhotos={(l) => { void addPicked(l); }} onPost={() => setPostNow(true)} />;
   }
 
@@ -612,6 +612,8 @@ export function Book() {
     if (isTrade) { go("/book/when-where", true); return null; }
     const hourly = unit === "hour" || unit === "day";
     const perDay = unit === "day" ? 7 : 1;
+    // A price guide only where Mahi Man has researched what this kind of job costs. No guess anywhere else.
+    const known = hourly ? !!(jt?.hour_lo_cents && jt?.hour_hi_cents) : !!(jt?.range_lo_cents && jt?.range_hi_cents);
     const lo = hourly ? (jt?.hour_lo_cents ?? 4000) * perDay : jt?.range_lo_cents ?? Math.round((jt?.price_cents ?? 8000) * 0.7);
     const hi = hourly ? (jt?.hour_hi_cents ?? 6000) * perDay : jt?.range_hi_cents ?? Math.round((jt?.price_cents ?? 8000) * 1.5);
     const mid = hourly ? Math.round((lo + hi) / 2) : jt?.range_mid_cents ?? Math.round((lo + hi) / 2);
@@ -622,7 +624,7 @@ export function Book() {
     const pct = (c: number) => Math.sqrt(Math.max(0, Math.min(1, (c - min) / (max - min)))) * 100;
     const fromPct = (p: number) => Math.round((min + (p / 100) ** 2 * (max - min)) / 500) * 500;
     const per = unit === "fixed" ? "for the job" : unit === "hour" ? "an hour" : unit === "day" ? "a day" : "a visit";
-    const startAt = (u: string) => u === "hour" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 / 500) * 500
+    const startAt = (u: string) => !(u === "fixed" ? jt?.range_lo_cents && jt?.range_hi_cents : jt?.hour_lo_cents && jt?.hour_hi_cents) ? 2500 : u === "hour" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 / 500) * 500
       : u === "day" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 * 7 / 500) * 500 : jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
     return (
       <WalkShell n={4} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} onNext={() => { setErr(""); void book(); }} next="Post my job">
@@ -651,15 +653,15 @@ export function Book() {
             <span className="pr-total">About <b>{money(jobCents)}</b> in total</span>
           </div>
         )}
-        <p className="pr-guide">Most people pay {money(lo)} to {money(hi)} {per}</p>
-        <div className="wk-hist" aria-hidden="true">
+        {known && <p className="pr-guide">Most people pay {money(lo)} to {money(hi)} {per}</p>}
+        {known && <div className="wk-hist" aria-hidden="true">
           {Array.from({ length: 36 }, (_, k) => {
             const at = ((k + 0.5) / 36) * 100;
             const m = pct(mid), sd = Math.max(5, (at < m ? m - pct(lo) : pct(hi) - m) * 0.75);
             const h = 6 + 94 * Math.exp(-(((at - m) / sd) ** 2));
             return <i key={k} className={at <= pct(d.priceCents) ? "on" : ""} style={{ height: `${h}%` }} />;
           })}
-        </div>
+        </div>}
         <div className="wk-scale">
           <input className="mm-range" type="range" min={0} max={100} step={0.5} value={pct(d.priceCents)} aria-label="Price"
             onChange={(e) => set(fromPct(Number(e.target.value)))} />
@@ -717,7 +719,7 @@ export function Book() {
   }
 
   if (path === "/book/details") {
-    return <DetailsStep d={d} setD={setD} cats={cats} skillList={skillList} suggest={(id) => types.find((t) => t.category_id === id)?.price_cents ?? null}
+    return <DetailsStep d={d} setD={setD} cats={cats} skillList={skillList} suggest={(id) => { const t = types.find((x) => x.category_id === id); return t?.range_lo_cents ? t.price_cents ?? null : null; }}
       driving={!!jt?.needs_driver} photoUrls={[...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)]} photoCount={photoCount} addPhotos={addBlobs}
       err={err} setErr={setErr} bar={bar} />;
   }
