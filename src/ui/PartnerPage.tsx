@@ -82,8 +82,8 @@ export function PartnerPage() {
         <div className="ld-wrap ld-hero-in pa-hero">
           <div className="ld-hero-text">
             <span className="ld-pin"><TagIcon c="#d4f04c" s={18} /> For local businesses</span>
-            <h1 style={{ fontSize: "clamp(44px, 6vw, 72px)" }}>Put your offer in front of locals.</h1>
-            <p>Mahi Man customers and workers in Cairns see your offer every time they open the app. Month to month.</p>
+            <h1 className="pp-h1">Put your offer in front of locals</h1>
+            <p>Mahi Man customers and workers near you see your offer every time they open the app. Month to month.</p>
             <div className="row ld-ctas">
               <a className="btn lime" href="#apply" onClick={scrollTo("apply")}>Apply {Icon.arrow("var(--ink)")}</a>
               <a className="btn ghost" href="#plans" onClick={scrollTo("plans")}>See plans</a>
@@ -95,7 +95,7 @@ export function PartnerPage() {
 
       <section className="ld-sec" id="how">
         <div className="ld-wrap">
-          <h2>How it works.</h2>
+          <h2>How it works</h2>
           <div className="ld-steps">
             {[["Apply", "Tell us your business and the offer you want to run. Two minutes."],
               ["We check you", "We confirm your ABN and the offer, usually within a day."],
@@ -108,7 +108,7 @@ export function PartnerPage() {
 
       <section className="ld-sec alt" id="plans">
         <div className="ld-wrap">
-          <h2>Plans.</h2>
+          <h2>Plans</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 24 }}>
             {[{ n: "Partner", p: price.partner, l: ["Your offer on the Offers page", "Shown after matching jobs, like skip bins after a tip run", "Views, taps and uses sent to you each month"] },
               { n: "Featured", p: price.featured, l: ["Everything in Partner", "Top of the Offers page", "A card in the jobs feed for workers or customers", "Push alert when your offer launches"] }].map((x) => (
@@ -127,7 +127,7 @@ export function PartnerPage() {
 
       <section className="ld-sec" id="apply">
         <div className="ld-wrap" style={{ maxWidth: 820 }}>
-          <h2>Apply.</h2>
+          <h2>Apply</h2>
           {sent ? (
             <div className="stack" style={{ gap: 10 }}>
               <span className="row" style={{ gap: 10, fontSize: 22, fontWeight: 500 }}>{Icon.tick("var(--emerald)", 26)} Thanks, {f.name.split(" ")[0]}. We've got it.</span>
