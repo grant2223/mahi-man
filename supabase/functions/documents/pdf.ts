@@ -160,8 +160,8 @@ export async function makePdf(d: DocData, a: Assets): Promise<Uint8Array> {
   pages.forEach((pg, i) => {
     page = pg;
     hr(56);
-    text(`Mahi Man · mahiman.app`, M, 38, F.reg, 8.5, C.muted);
-    text(`${label} ${d.number} · Page ${i + 1} of ${pages.length}`, W - M, 38, F.light, 8.5, C.muted, "right");
+    text("mahiman.app", M, 38, F.reg, 8.5, C.muted);
+    text(`${label} ${d.number}, page ${i + 1} of ${pages.length}`, W - M, 38, F.light, 8.5, C.muted, "right");
   });
   return await doc.save();
 }
