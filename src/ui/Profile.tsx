@@ -166,20 +166,22 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
   const dc = DIAL_CODES.find(([c]) => c === country) ?? DIAL_CODES[0];
   return (
     <>
+      <h4 className="qp-h">Your name</h4>
       <div className="qp-names">
-        <label className="field"><span className="k">First name</span><input value={first} onChange={(e) => { setFirst(e.target.value); setErr(""); }} autoComplete="given-name" autoCapitalize="words" /></label>
-        <label className="field"><span className="k">Last name</span><input value={last} onChange={(e) => { setLast(e.target.value); setErr(""); }} autoComplete="family-name" autoCapitalize="words" /></label>
+        <label className="field big"><input placeholder="First name" value={first} onChange={(e) => { setFirst(e.target.value); setErr(""); }} autoComplete="given-name" autoCapitalize="words" /></label>
+        <label className="field big"><input placeholder="Last name" value={last} onChange={(e) => { setLast(e.target.value); setErr(""); }} autoComplete="family-name" autoCapitalize="words" /></label>
       </div>
-      <div className="pf-mob qp-gap">
-        <button className="field sel" onClick={() => setPick("dial")}><span className="k">Country code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
-        <label className="field"><span className="k">Mobile</span><input inputMode="tel" autoComplete="tel-national" value={number} placeholder="Mobile number" onChange={(e) => { setNumber(e.target.value.replace(/[^\d ]/g, "").slice(0, 16)); setErr(""); }} /></label>
+      <h4 className="qp-h">Mobile</h4>
+      <div className="pf-mob">
+        <button className="field big sel" onClick={() => setPick("dial")}><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
+        <label className="field big"><input inputMode="tel" autoComplete="tel-national" value={number} placeholder="Mobile number" onChange={(e) => { setNumber(e.target.value.replace(/[^\d ]/g, "").slice(0, 16)); setErr(""); }} /></label>
       </div>
       <p className="qp-why">{Icon.info("var(--emerald)")}<span>{worker ? "Customers see your first name. Your mobile is for the customer you're working for and the Mahi Man team." : "Your worker sees your first name. Your mobile is so your worker can reach you on the day."}</span></p>
       {worker && <>
         <h4 className="pf-h">Where you're based</h4>
         <button className="btn primary block" disabled={locating} onClick={here}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button>
         {locNote && <p className="qp-off">{locNote}</p>}
-        <button className="field sel qp-gap" onClick={() => setPick("suburb")}><span className="k">Suburb</span><span className={sub ? "v" : "v ph"}>{sub ? `${sub.name}, ${sub.state}` : "Select your suburb"}</span></button>
+        <button className="field big sel qp-gap" onClick={() => setPick("suburb")}><span className={sub ? "v" : "v ph"}>{sub ? `${sub.name}, ${sub.state}` : "Suburb"}</span></button>
         <p className="qp-why">{Icon.info("var(--emerald)")}<span>So we show you jobs near you. Change it any time in Settings.</span></p>
       </>}
       {err && <p className="err">{err}</p>}

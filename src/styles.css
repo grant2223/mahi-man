@@ -4285,3 +4285,39 @@ button.p5-panel { cursor: pointer; }
 .ws-switch { margin-top: 14px; }
 .ws-foot { display: block; }
 .ws-cta svg { width: 20px; height: 20px; }
+
+/* ===== Readability pass, measured against Airbnb, Uber, Airtasker, Thumbtack, hipages =====
+   1. One button, full width, at the bottom; Back is a circle top left.
+   2. No text under 15px on a step; helper text dark enough to read (not faint grey).
+   3. Fields: what goes in them sits inside, 17px; no 13px label squashed on top.
+   4. White screens; grey only for fields; one card style (white, soft shadow, 20px). */
+.wk-top { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 14px; }
+.wk-top .wk-auth-back, .wk-auth-back { width: 44px; height: 44px; border-radius: 999px; background: var(--ground); }
+.wk-bar1 { display: block; padding: 12px 20px calc(var(--safe-bottom) + 14px); background: var(--card); box-shadow: 0 -1px 0 rgba(20,24,28,.04); }
+.wk-bar1 .btn { height: 56px; font-size: 18px; font-weight: 600; }
+.wk .btn.primary, .ws .btn.primary, .wk-auth .btn.primary { background: var(--emerald); box-shadow: none; }
+.wk-head h1, .wk-auth .wk-head h1 { font-size: 30px; line-height: 1.12; letter-spacing: -0.8px; font-weight: 600; margin-top: 24px; }
+.wk-body, .wk-auth .screen-body { font-size: 16px; }
+.wk-body p, .ws-sub, .qp-why, .wk-sub, .pr-guide, .pr-fee, .pr-per, .pr-hl, .wk-auth .t17, .wk-auth p { font-size: 16px !important; color: #4d5257 !important; font-weight: 400 !important; line-height: 1.45; }
+.qp-why svg { display: none; }
+.qp-why { gap: 0; }
+.wk-h { font-size: 18px; margin: 32px 0 12px; }
+.field { min-height: 58px; border-radius: 16px; padding: 10px 16px; }
+.field .k { font-size: 14px; color: #5d6268; }
+.field .v, .field input { font-size: 17px; }
+.kq2 button, .lq button, .wt button, .rc { border-radius: 20px; }
+.kq2-t span, .tr-grid b, .tr-t small { font-size: 15px; color: #4d5257; }
+.tr-grid b { color: var(--ink); font-weight: 500; }
+.ww-val b { font-size: 17px; }
+.seg-s button, .ww-seg button { font-size: 16px; }
+.wt button b, .lq b { font-size: 17px; }
+.wt button span, .lq small, .lq span { font-size: 15px; }
+.qp-h { margin: 22px 0 10px; font-size: 18px; font-weight: 600; }
+.qp-h:first-child { margin-top: 6px; }
+.pf-mob { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+/* Kind of job: plain rows with air, the price on the right, no boxes (hipages, Thumbtack). */
+.wt { gap: 0 !important; }
+.wt button { background: none !important; box-shadow: none !important; border-radius: 0 !important; min-height: 64px; padding: 0 2px !important; }
+.wt button { min-height: 58px; }
+.wt button.on { box-shadow: none !important; color: var(--emerald); }
+.wt button svg { display: none; }

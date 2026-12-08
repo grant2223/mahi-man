@@ -1188,15 +1188,16 @@ function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", 
   return (
     <div className="app wk">
       <div className="wk-head">
-        <div className="wk-prog" style={{ gridTemplateColumns: `repeat(${of}, 1fr)` }} aria-label={`Step ${n} of ${of}`}>{Array.from({ length: of }, (_, k) => k + 1).map((i) => <i key={i} className={i <= n ? "on" : ""} />)}</div>
+        <div className="wk-top">
+          <button className="wk-auth-back" onClick={onBack} aria-label="Back">{Icon.back("var(--ink)")}</button>
+          <div className="wk-prog" style={{ gridTemplateColumns: `repeat(${of}, 1fr)` }} aria-label={`Step ${n} of ${of}`}>{Array.from({ length: of }, (_, k) => k + 1).map((i) => <i key={i} className={i <= n ? "on" : ""} />)}</div>
+        </div>
         {recap}
         <h1>{title}</h1>
       </div>
       <div className="wk-body">{children}{err && <p className="err" style={{ margin: "12px 0 0" }}>{err}</p>}</div>
-      <div className="bottombar wk-bar">
-        <button className="btn stone" onClick={onBack}>{Icon.back("currentColor")}Back</button>
-        {onNext && <button className="btn primary" disabled={busy} onClick={onNext}>{busy ? "One sec…" : next} {Icon.arrow("#fff")}</button>}
-      </div>
+      {/* One button, full width, at the bottom. Back lives top left (Airbnb, Uber, Airtasker). */}
+      {onNext && <div className="bottombar wk-bar1"><button className="btn primary block" disabled={busy} onClick={onNext}>{busy ? "One sec…" : next}</button></div>}
     </div>
   );
 }
