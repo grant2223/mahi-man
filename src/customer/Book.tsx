@@ -1029,7 +1029,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
         {signedIn ? <SetSide side="help" /> : <SideSwitch side="help" />}
         <img className="mascot" src="/mascot.png" alt="" style={{ top: "auto", bottom: 0, height: signedIn ? 142 : 160, right: -30 }} />
         <h1 className="mid" style={{ position: "relative", margin: "26px 0 10px" }}>Need a hand?</h1>
-        <p className="lede" style={{ position: "relative", maxWidth: 200 }}>Get the help you need within minutes.</p>
+        <p className="lede" style={{ position: "relative", maxWidth: 210 }}>Post a job, locals say they can do it, you pick one.</p>
         {!soon && <Available />}
       </section>
 
@@ -1120,7 +1120,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
           </div>
         ) : recent && !recent.length ? (
           <div className="stack" style={{ gap: 0 }}>
-            {[["1", "Show the job", "Say it or snap it. We fill in the rest"], ["2", "Set your price", "What you'll pay for the work"], ["3", "Select who does it", "Pay them directly when it's done"]].map(([n, t, s]) => (
+            {[["1", "Show the job", "A few words and a photo"], ["2", "Set your price", "Or tradies send you a quote"], ["3", "Select who does it", "Pay them directly when it's done"]].map(([n, t, s]) => (
               <div key={n} className="how-row"><span className="n">{n}</span><span className="t"><b>{t}</b><span>{s}</span></span></div>
             ))}
           </div>
@@ -1318,7 +1318,7 @@ function KindStep({ onPick, of }: { onPick: (k: "trade" | "help") => void; of: n
         </button>
         <button onClick={() => onPick("trade")}>
           <img src="/tradies/crew.webp" alt="" className="kq2-crew" />
-          <span className="kq2-t"><b>A qualified tradie</b><span>Licensed trades. They quote you.</span></span>
+          <span className="kq2-t"><b>A qualified tradie</b><span>Businesses quote you a fixed price.</span></span>
           {Icon.chevron("var(--emerald)")}
         </button>
       </div>

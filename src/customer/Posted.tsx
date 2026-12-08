@@ -88,7 +88,7 @@ export function PostedView({ jobId, title, price, when, trade, onCancel }: {
         <section className="ps-wait">
           <h2>While you wait</h2>
           {needPhoto && <button className="ps-wr" onClick={() => setPhotoOpen(true)}>{Icon.person("var(--emerald)")}<span><b>Add your photo</b><small>{who === "tradies" ? "Tradies" : "Workers"} like to see who they're helping.</small></span><span className="btn primary small">Add</span></button>}
-          {needId && <button className="ps-wr" onClick={() => go("/verify")}>{Icon.shieldTick("var(--emerald)", 30, 1.8)}<span><b>Verify your ID</b><small className="due">{dueIn != null ? `Due in ${dueIn} hour${dueIn === 1 ? "" : "s"}` : "Due soon"}</small><small>Passport or national ID, then a selfie. Verify in time to keep posting jobs.</small></span><span className="btn primary small">Verify</span></button>}
+          {needId && <button className="ps-wr" onClick={() => go("/verify")}>{Icon.shieldTick("var(--emerald)", 30, 1.8)}<span><b>Verify your ID</b><small className="due">{dueIn != null ? `Due in ${dueIn} hour${dueIn === 1 ? "" : "s"}` : "Due soon"}</small><small>Passport, driver licence or national ID, then a selfie. Verify in time to keep posting jobs.</small></span><span className="btn primary small">Verify</span></button>}
         </section>
       )}
       <div style={{ flex: 1 }} />

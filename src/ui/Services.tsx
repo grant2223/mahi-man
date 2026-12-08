@@ -69,7 +69,7 @@ export function ServicesPage() {
             </div>
           )}
           <div className="sv-cta">
-            <a className="btn primary" href="/post" onClick={nav("/post")}>Post a job, free {Icon.arrow("#fff")}</a>
+            <a className="btn primary" href="/post" onClick={nav("/post")}>Post a job {Icon.arrow("#fff")}</a>
             <a className="btn stone" href="/business" onClick={nav("/business")}>For business {Icon.arrow("currentColor")}</a>
           </div>
         </div>

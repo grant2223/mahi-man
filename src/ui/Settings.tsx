@@ -166,7 +166,7 @@ export function Settings() {
         <h2 className="p5-h">{tw.business ?? "Your trade business"}</h2>
         <div className="p5-sqs four">
           <Sq icon={ln(P.quote)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : "Finish setting up"} tone={tw.plan ? undefined : "red"} onClick={() => go("/work?trade=start")} />
-          <Sq icon={ln(P.star)} name="Your level" line={tw.top === "approved" ? "Top quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
+          <Sq icon={ln(P.star)} name="Your level" line={tw.top === "approved" ? "Best quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
           <Sq icon={ln(P.biz)} name="Business page" line="Video, logo, photos" onClick={() => go("/work/page")} />
           <Sq icon={ln(P.cert)} name="Business profile" line="Services and licences" onClick={() => go("/work/trade")} />
         </div>

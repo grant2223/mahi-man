@@ -49,7 +49,7 @@ export function BusinessPage() {
   const mail = `mailto:${EMAIL}?subject=${encodeURIComponent("Mahi Man for Business")}`;
 
   return (
-    <div className="ld bz">
+    <div className="ld bz-page">
       <header className="ld-nav"><div className="ld-wrap ld-nav-in">
         <a className="brand" href="/" onClick={nav("/")}><Logo /> Mahi Man</a>
         <LdLinks />
@@ -61,7 +61,7 @@ export function BusinessPage() {
             <h1>Extra hands for your business, on demand.</h1>
             <p>A busy shift, social media posts, a delivery or a quick clean-up. Verified locals, booked in minutes. No agency, no hiring.</p>
             <div className="row ld-ctas">
-              <a className="btn lime" href="/post" onClick={nav("/post")}>Post a job, free {Icon.arrow("var(--ink)")}</a>
+              <a className="btn lime" href="/post" onClick={nav("/post")}>Post a job {Icon.arrow("var(--ink)")}</a>
               <a className="btn ghost" href={mail}>{Icon.mail("#fff")} Email us</a>
             </div>
           </div>

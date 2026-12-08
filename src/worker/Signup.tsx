@@ -19,7 +19,7 @@ export const VEHICLES = ["Ute", "Van", "Trailer", "Car"];
 
 const STEP_INFO: { key: keyof Steps; title: string; hint: string }[] = [
   { key: "photo", title: "Your photo", hint: "Customers see it before you arrive" },
-  { key: "id_and_bank", title: "Verify your ID", hint: "Passport or national ID, plus a selfie" },
+  { key: "id_and_bank", title: "Verify your ID", hint: "Passport, driver licence or national ID, plus a selfie" },
   { key: "abn", title: "Getting paid", hint: "Your PayID or bank account" },
   { key: "area", title: "Where you work", hint: "Your suburb and how far you'll travel" },
   { key: "jobs", title: "My skills", hint: "The kinds of work you're happy to do" },
@@ -31,7 +31,7 @@ export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { 
     : idStatus === "retake" ? `Retake needed: ${idNote ?? "photo wasn't clear"}`
     : idStatus === "rejected" ? `Not approved: ${idNote ?? "try a different ID"}`
     : idStatus === "verified" && !pilot && !steps.id_and_bank ? "ID verified. Now add your bank for payouts"
-    : "Passport or national ID, plus a selfie";
+    : "Passport, driver licence or national ID, plus a selfie";
   // Three steps before the first job. Where you work comes from the phone's location and skills are suggested from the jobs they open; both stay in Settings.
   const info = STEP_INFO.filter((s) => s.key === "photo" || s.key === "id_and_bank" || s.key === "abn").map((s) => (s.key === "id_and_bank" ? { ...s, hint: idHint } : s));
   const done = info.filter((s) => steps[s.key]).length;
