@@ -545,12 +545,12 @@ export function Book() {
     if (isTrade) return (
       <WalkShell n={3} of={steps} title="Do you prefer a lower price or better quality?" onBack={() => history.back()}>
         <div className="jt">
-          {TRADE_LEVELS.map((x, k) => {
+          {TRADE_LEVELS.map((x) => {
             const off = none(x.id);
             const on = d.priority === x.id;
             return (
               <button key={x.id} className={on ? "on lv3" : "lv3"} disabled={off} onClick={() => pick(x.id)}>
-                <span className="lv3-m" aria-hidden="true">{[0, 1, 2].map((b) => <i key={b} className={b <= k ? "f" : ""} />)}</span>
+                <span className="lv3-i" aria-hidden="true">{LEVEL_ICON[x.id]}</span>
                 <span className="jt-t">
                   <b>{x.label}{x.id === "best" && bestLocked && !off && <em className="jt-plus">Plus members</em>}</b>
                   <small>{off ? "None near you yet" : x.price}</small>
@@ -830,9 +830,16 @@ const LEVELS: { id: Level; label: string; cost: string; stars: string; jobs: num
 
 // Tradie jobs: what matters most to the customer. price shows until the price guide has this work's ranges.
 // The range is a guide from the price guide, not a promise: each tradie quotes their own price.
+// One symbol for each: a price tag for the lowest price, a thumbs up for good value, an award ribbon for the best quality.
+const LV = { width: 30, height: 30, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
+const LEVEL_ICON: Record<string, ReactNode> = {
+  good: <svg {...LV}><path d="M3 12.6V4.5A1.5 1.5 0 0 1 4.5 3h8.1a1.5 1.5 0 0 1 1.06.44l6.9 6.9a1.5 1.5 0 0 1 0 2.12l-8.1 8.1a1.5 1.5 0 0 1-2.12 0l-6.9-6.9A1.5 1.5 0 0 1 3 12.6z" /><circle cx="8" cy="8" r="1.6" /></svg>,
+  better: <svg {...LV}><path d="M7 10v11H4V10zM7 20h9.6a2 2 0 0 0 1.96-1.6l1.4-7A2 2 0 0 0 18 9h-5l.7-3.6A1.9 1.9 0 0 0 11.8 3L7 10" /></svg>,
+  best: <svg {...LV}><circle cx="12" cy="9" r="6" /><path d="M8.5 13.8 7 22l5-3 5 3-1.5-8.2" /><path d="m12 6.2.9 1.8 2 .3-1.45 1.4.35 2-1.8-.95-1.8.95.35-2L9.1 8.3l2-.3z" fill="currentColor" stroke="none" /></svg>,
+};
 const TRADE_LEVELS: { id: Level; label: string; price: string }[] = [
   { id: "good", label: "Lowest price", price: "Tradies who quote under the usual price" },
-  { id: "better", label: "Fair price", price: "The usual price for the job" },
+  { id: "better", label: "Good value", price: "The usual price for the job" },
   { id: "best", label: "Best quality", price: "Top-rated tradies. Costs more" },
 ];
 

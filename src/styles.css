@@ -4420,3 +4420,5 @@ button.p5-panel { cursor: pointer; }
 .jt-plus { white-space: nowrap; }
 .jt button.lv3 .jt-t b { display: flex; align-items: baseline; flex-wrap: wrap; column-gap: 8px; }
 .jt button.lv3 .jt-plus { margin-left: 0; }
+.lv3-i { flex: none; width: 34px; display: flex; justify-content: center; color: #0d8a5f; }
+.jt button.lv3.on .lv3-i { color: #fff; }
