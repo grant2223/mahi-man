@@ -41,7 +41,7 @@ export function ServicesPage() {
 
       <section className="sv-hero">
         <div className="ld-wrap">
-          <h1>Get help with anything</h1>
+          <h1>Get Help On Demand</h1>
           <label className="sv-search">
             {Icon.search("var(--muted)")}
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search, like lawn, logo or haircut" />

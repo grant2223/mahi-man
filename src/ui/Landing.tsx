@@ -364,7 +364,7 @@ export function SiteFooter() {
       <div className="ld-wrap ld-foot-grid">
         <div className="ld-foot-brand">
           <a className="brand" href="/" onClick={nav("/")}><Logo /> Mahi Man</a>
-          <p>Get help with anything, on demand.</p>
+          <p>Get Help On Demand</p>
           <StoreBadges stack />
         </div>
         <nav className="ld-foot-col">
