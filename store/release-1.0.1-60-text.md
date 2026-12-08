@@ -2,12 +2,12 @@
 
 Live prices it's checked against (settings table, 8 Dec):
 booking fee 10%, $2 to $10 (helping-hand jobs only; tradie jobs have none);
-worker fee 10%, up to $100 a job; Premium $97 a month or $970 a year;
+worker fee 10%, up to $150 a job; Premium $999 a year (yearly only);
 Plus $99 a year (yearly only, no monthly), free at 60 and over; Business $599 a year, up to 5 staff.
 
 ## What was wrong in the current text
 
-- "Get the help you need in minutes" (description and promo): no promise of a time now. Speed stays the selling point: "Find help quickly and easily".
+- "Get the help you need in minutes" (description and promo): no promise of a time now. The line is now "Get Help On Demand. Make your life easier." (locked 8 Dec).
 - No word about tradie jobs, and the booking fee line read as if it applied to every job. Tradie jobs have no booking fee.
 - Review notes said photos are optional. A job now needs a photo or video.
 - The Plus price everywhere was $27 a month or $270 a year. It's $99 a year, with no monthly option (fixed in the live settings, the app and the terms on 8 Dec).
@@ -30,7 +30,7 @@ NEED A TRADIE?
 Plumbing, electrical, air conditioning and more. Pick the trade and the kind of job, then choose Lowest price, Good value or Best quality, each with its real price range. Licensed tradies quote and you choose. There's no booking fee on tradie jobs.
 
 DO WORK
-Select the kinds of work you do, build your portfolio with every job, switch on when you're free and take only the jobs you want. When a customer selects you, Mahi Man takes 10% of the job price, never more than $100 a job. Or go Premium and keep all of it. Jobs that need a licence, like electrical work or an RSA, only go to workers whose licence we've checked.
+Select the kinds of work you do, build your portfolio with every job, switch on when you're free and take only the jobs you want. When a customer selects you, Mahi Man takes 10% of the job price, never more than $150 a job. Or go Premium and keep all of it. Jobs that need a licence, like electrical work or an RSA, only go to workers whose licence we've checked.
 
 MAHI MAN FOR BUSINESS (Play only, not on the App Store)
 Book jobs often for your business? One yearly plan covers you and up to 5 staff: no booking fees, a monthly statement with every worker's ABN for your bookkeeper, and the choice to use only workers with an ABN.
@@ -62,7 +62,7 @@ A quicker sign-up: your email, a code, your name and mobile, then straight into 
 
 ## App Review notes (changed parts only; the sign-in, location and deletion parts stay)
 
-Pricing. Customers pay Mahi Man a booking fee of 10% of the job price, from $2 to $10, on helping-hand jobs. Tradie jobs have no booking fee. The fee is charged when they select a worker and invoiced by bank transfer. Mahi Man Plus ($99 a year) removes the booking fee on in-person jobs and lets customers choose Best quality, our Premium tradies, on trade jobs. It unlocks no app features. Customers 60 and over get Plus free. Workers pay Mahi Man 10% of the job price, never more than $100 a job, invoiced when a customer selects them, or Premium ($97 a month or $970 a year) and keep all of it.
+Pricing. Customers pay Mahi Man a booking fee of 10% of the job price, from $2 to $10, on helping-hand jobs. Tradie jobs have no booking fee. The fee is charged when they select a worker and invoiced by bank transfer. Mahi Man Plus ($99 a year) removes the booking fee on in-person jobs and lets customers choose Best quality, our Premium tradies, on trade jobs. It unlocks no app features. Customers 60 and over get Plus free. Workers pay Mahi Man 10% of the job price, never more than $150 a job, invoiced when a customer selects them, or Premium ($999 a year) and keep all of it.
 
 Mahi Man for Business is a plan sold directly to businesses for their staff, on our website only, under guideline 3.1.3(c). The iPhone app has no price for it and no way to buy or renew it; people on a business account just sign in. It removes the booking fee on in-person jobs for the business's staff, can limit the business's jobs to workers with an ABN, and gives a monthly statement of those in-person jobs for its bookkeeper. Everything it covers is real-world services done in person (guideline 3.1.3(e)).
 

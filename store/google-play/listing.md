@@ -21,13 +21,13 @@ Select who comes. Workers who are free say they're available. See photos of thei
 
 Watch them on the way. When your worker taps I'm on my way, you see them on a map until they arrive.
 
-Pay when it's done. You pay your worker directly by bank transfer or cash once the job is finished, never before. Mahi Man's booking fee is 10% of the job price, from $2 to $10, and it's shown before you post. Use it a lot? Plus is $99 a year with no booking fees.
+Pay when it's done. You pay your worker directly by bank transfer or cash once the job is finished, never before. Mahi Man's booking fee is 10% of the job price, from $2 to $10, and it's shown before you post. Get the best. Go Plus, $99 a year.
 
 NEED A TRADIE?
 Plumbing, electrical, air conditioning and more. Pick the trade and the kind of job, then choose Lowest price, Good value or Best quality, each with its real price range. Licensed tradies quote and you choose. There's no booking fee on tradie jobs.
 
 DO WORK
-Select the kinds of work you do, build your portfolio with every job, switch on when you're free and take only the jobs you want. When a customer selects you, Mahi Man takes 10% of the job price, never more than $100 a job. Or go Premium and keep all of it. Jobs that need a licence, like electrical work or an RSA, only go to workers whose licence we've checked.
+Select the kinds of work you do, build your portfolio with every job, switch on when you're free and take only the jobs you want. When a customer selects you, Mahi Man takes 10% of the job price, never more than $150 a job. Or go Premium and keep all of it. Jobs that need a licence, like electrical work or an RSA, only go to workers whose licence we've checked.
 
 MAHI MAN FOR BUSINESS
 Book jobs often for your business? One yearly plan covers you and up to 5 staff: no booking fees, a monthly statement with every worker's ABN for your bookkeeper, and the choice to use only workers with an ABN.
