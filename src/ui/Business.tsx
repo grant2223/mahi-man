@@ -59,7 +59,7 @@ export function BusinessPage() {
         <div className="ld-wrap bz-hero-in">
           <div>
             <h1>Extra hands for your business, on demand.</h1>
-            <p>A busy shift, social media posts, a delivery or a quick clean-up. Verified locals, booked in minutes. No agency, no hiring.</p>
+            <p>A busy shift, social media posts, a delivery or a quick clean-up. Checked locals. No agency, no hiring.</p>
             <div className="row ld-ctas">
               <a className="btn lime" href="/post" onClick={nav("/post")}>Post a job {Icon.arrow("var(--ink)")}</a>
               <a className="btn ghost" href={mail}>{Icon.mail("#fff")} Email us</a>
