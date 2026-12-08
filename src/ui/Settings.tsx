@@ -174,6 +174,7 @@ export function Settings() {
 
       {!worker && <>
         {!plus && <section className="p5-panel p5-tight"><PlusRow /></section>}
+        <section className="p5-panel p5-tight"><BusinessRow /></section>
         <YourPeople onAll={() => setSub("people")} />
       </>}
       <div className="p5-end" />
@@ -200,6 +201,16 @@ export function Settings() {
       {sub === "delete" && <DeleteAccount onBack={close} />}
       {sub === "verify" && <VerifyFlow onClose={() => { close(); reload(); loadWorker(); }} />}
     </div>
+  );
+}
+
+/* Mahi Man for Business: one plan for a business and its staff. */
+export function BusinessRow() {
+  return (
+    <button className="pr-plus" onClick={() => go("/business/account")}>
+      <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3" fill="#0d8a5f" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" stroke="#0d8a5f" strokeWidth="2" fill="none" /><path d="M3 12.5h18" stroke="#fff" strokeOpacity=".5" strokeWidth="1.4" /></svg>
+      <span><b>Mahi Man for Business</b><small>Your staff on one account, no booking fees</small></span>{Icon.chevron("var(--faint)")}
+    </button>
   );
 }
 

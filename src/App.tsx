@@ -16,6 +16,8 @@ import { Work } from "./worker/Work";
 import { Admin } from "./admin/Admin";
 import { Settings } from "./ui/Settings";
 import { Console } from "./business/Console";
+import { BusinessAccountPage } from "./ui/BusinessAccount";
+import { AuthScreen } from "./ui/Auth";
 import { VerifyPage } from "./ui/Verify";
 import { PayoutsDone, Privacy, Support, Terms } from "./ui/Legal";
 import { AddCodePage, ClaimPage, GiftPage, GiveHelpPage } from "./ui/Gifts";
@@ -76,6 +78,12 @@ function Routes() {
   if (path === "/partners") return <PartnerPage />;
   if (path === "/tradies") return <TradiesPage />;
   if (path === "/services") return <ServicesPage />;
+  if (path === "/business/account") {
+    if (!ready) return null;
+    // Signed out: sign up or sign in first, then straight back here.
+    if (!session) return <AuthScreen title="Mahi Man for Business" reason="Sign up or sign in first, then set up your business." quick="customer" onDone={() => {}} onBack={() => go("/business")} />;
+    return <BusinessAccountPage />;
+  }
   if (path === "/business") return <BusinessPage />;
   // A worker's card or link. Mahi Man is app only: with the app installed the link opens their page in the app
   // (Book starts a job sent to them); in a browser it goes straight to the App Store or Google Play.

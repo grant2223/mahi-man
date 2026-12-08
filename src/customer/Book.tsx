@@ -194,6 +194,7 @@ export function Book() {
     const amt = (pct: number, min: number, max?: number) => connFee(jobCents, pct, min, max);
     const plan = (payInfo?.plan ?? "now") as "now" | "weekly" | "fortnightly";
     if (payInfo?.senior) return { cents: 0, pct: 0, min: false, from: "senior" as const };
+    if (payInfo?.business) return { cents: 0, pct: 0, min: false, from: "business" as const };
     if (payInfo && payInfo.plus_until && new Date(payInfo.plus_until) > new Date()) {
       const c = amt(r.plus, r.plus_min, r.plus_max);
       return { cents: c, pct: r.plus, min: c === r.plus_min && c > Math.round((jobCents * r.plus) / 100), from: payInfo.balance >= c ? "balance" as const : plan };
@@ -656,7 +657,7 @@ export function Book() {
         <h2 className="wk-h">How will you pay your worker?</h2>
         <div className="seg-s seg-full">{PAY_METHODS.map((m) => <button key={m.id} className={(d.payMethod ?? "cash") === m.id ? "on" : ""} onClick={() => setD({ ...d, payMethod: m.id })}>{m.short}</button>)}</div>
         {/* The booking fee, the same figure Check and post showed: only charged when they select someone. */}
-        <div className="pr-fee"><span>Booking fee <b>{invoiceFee?.from === "senior" || plusNow ? "Free" : (invoiceFee ? true : bookingFee > 0) ? money2(invoiceFee ? invoiceFee.cents : bookingFee) : "Free"}</b>, only when you select someone</span>
+        <div className="pr-fee"><span>Booking fee <b>{invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow ? "Free" : (invoiceFee ? true : bookingFee > 0) ? money2(invoiceFee ? invoiceFee.cents : bookingFee) : "Free"}</b>, only when you select someone</span>
           <button className="ck-i" onClick={() => go("/pricing")} aria-label="How the booking fee works">{Icon.help("currentColor", 20)}</button></div>
         {postOverlays}
       </WalkShell>
@@ -773,7 +774,7 @@ export function Book() {
               {isTrade ? (<>
                 <div className="cp2-pay">{Icon.card("var(--emerald)")}<span>Price</span><b className="cp2-q">Businesses quote you</b><small>Select a quote and pay the business directly.</small></div>
                 <div className="cp2-fee">
-                  <span>Booking fee <b>{invoiceFee?.from === "senior" || plusNow ? "Free" : `${money(feeMin)} to ${money(feeMax)}`}</b>, only when you select someone</span>
+                  <span>Booking fee <b>{invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow ? "Free" : `${money(feeMin)} to ${money(feeMax)}`}</b>, only when you select someone</span>
                   <button className="ck-i" onClick={() => go("/pricing")} aria-label="How the fee works">{Icon.help("currentColor", 20)}</button>
                 </div>
               </>) : (<>
@@ -785,7 +786,7 @@ export function Book() {
                 })()}
                 <button className="qk-row" onClick={() => setPickRepeat(true)}>{Icon.repeat("var(--emerald)")}<span>Repeat</span><b className={d.repeatWeeks ? "" : "ph"}>{REPEATS.find((r) => r.v === (d.repeatWeeks ?? 0))!.label}</b>{Icon.chevron("var(--muted)")}</button>
                 <div className="cp2-fee">
-                  <span>Booking fee <b>{invoiceFee?.from === "senior" || plusNow ? "Free" : connCharged ? money2(connCents) : "Free"}</b>, only when you select someone</span>
+                  <span>Booking fee <b>{invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow ? "Free" : connCharged ? money2(connCents) : "Free"}</b>, only when you select someone</span>
                   <button className="ck-i" onClick={() => go("/pricing")} aria-label="How the fee works">{Icon.help("currentColor", 20)}</button>
                 </div>
                 {bookingFee > 0 && session && <button className="qk-row" onClick={() => setCardScreen(true)}>{Icon.card("var(--emerald)")}<span>Card</span><b>{profile?.card_last4 ? cardLabel(profile) : "Add a card"}</b>{Icon.chevron("var(--muted)")}</button>}

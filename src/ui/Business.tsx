@@ -8,7 +8,7 @@ import { Icon, Logo } from "./kit";
 import { LdLinks, SiteFooter } from "./Landing";
 
 /* mahiman.app/business: Mahi Man for Business. One yearly price, no booking fees, a few staff on one account
-   and one statement a month. Sold by Mahi Man directly, so the button opens an email. */
+   and a statement every month. Get Business opens the Business screen (BusinessAccount.tsx), paid by bank transfer. */
 
 const nav = (to: string) => (e: React.MouseEvent) => { e.preventDefault(); go(to); };
 const EMAIL = "hello@mahiman.app";
@@ -62,7 +62,7 @@ export function BusinessPage() {
             <p>A busy shift, social media posts, a delivery or a quick clean-up. Checked locals. No agency, no hiring.</p>
             <div className="row ld-ctas">
               <a className="btn lime" href="/post" onClick={nav("/post")}>Post a job {Icon.arrow("var(--ink)")}</a>
-              <a className="btn ghost" href={mail}>{Icon.mail("#fff")} Email us</a>
+              <a className="btn ghost" href="/business/account" onClick={nav("/business/account")}>Get Business</a>
             </div>
           </div>
           <img className="bz-hero-img" src={UNS("1743130940714-91b221fa49ec", 900)} alt="A local worker in hi-vis" />
@@ -92,12 +92,13 @@ export function BusinessPage() {
           {([
             ["$0 booking fees", "On every job, all year. You still pay workers directly."],
             [`Up to ${s.seats} staff`, "Managers and staff post and select on one business account."],
-            ["One statement a month", "Every job, every worker's ABN, ready for your bookkeeper."],
+            ["A statement every month", "Every job and every worker's ABN, ready to download for your bookkeeper."],
             ["ABN-only workers", "Choose to only take workers with an ABN, so their invoices are in order."],
           ] as const).map(([b, t]) => (
             <div key={b} className="bz-get-i">{Icon.tick("var(--emerald)", 26)}<span><b>{b}</b><span>{t}</span></span></div>
           ))}
         </div>
+        <a className="btn primary bz-get-btn" href="/business/account" onClick={nav("/business/account")}>Get Mahi Man for Business {Icon.arrow("#fff")}</a>
       </section>
 
       <section className="bz-calc">

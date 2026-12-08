@@ -4480,3 +4480,44 @@ button.p5-panel { cursor: pointer; }
 .lv4 button.on .lv4-t small, .lv4 button.on .lv4-p i, .lv4 button.on .lv4-foot { color:#4b5d55; }
 .lv4 button.on .lv4-bar { background:#cfe9dc; }
 .lv4 button.on .lv4-bar span { background:#0d8a5f; }
+/* Mahi Man for Business: the owner's screen. White page, solid fields, lifted cards only where something is chosen or shown. */
+.ba { min-height:100dvh; }
+.ba-head { display:flex; align-items:center; gap:14px; padding:calc(env(safe-area-inset-top) + 14px) 20px 6px; }
+.ba-head h1 { margin:0; font-size:22px; font-weight:650; letter-spacing:-.01em; }
+.ba-back { width:44px; height:44px; border:0; border-radius:var(--r-ui,14px); background:#eef2f6; display:flex; align-items:center; justify-content:center; flex:none; }
+.ba-body { padding:12px 20px calc(env(safe-area-inset-bottom) + 32px); display:flex; flex-direction:column; gap:26px; }
+.ba-hero { background:#fff; border-radius:var(--r-card,20px); padding:22px 20px 8px; box-shadow:0 1px 3px rgba(16,24,40,.08),0 8px 24px rgba(16,24,40,.08); }
+.ba-price { margin:0 0 14px; display:flex; align-items:baseline; gap:8px; }
+.ba-price b { font-size:40px; font-weight:700; color:#0d8a5f; letter-spacing:-.02em; }
+.ba-price span { font-size:16px; color:#667085; }
+.ba-perks { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; }
+.ba-perks li { display:flex; gap:12px; align-items:flex-start; padding:12px 0; }
+.ba-perks li span { display:flex; flex-direction:column; gap:2px; }
+.ba-perks b { font-size:16px; font-weight:600; } .ba-perks small { font-size:14px; color:#667085; }
+.ba-status { display:flex; gap:14px; align-items:center; padding:18px; border-radius:var(--r-card,20px); background:#e6f6ee; }
+.ba-status span { display:flex; flex-direction:column; gap:2px; } .ba-status b { font-size:17px; font-weight:650; } .ba-status small { font-size:14px; color:#4b5d55; }
+.ba-wait { display:flex; gap:12px; align-items:center; width:100%; text-align:left; border:0; padding:16px 18px; border-radius:var(--r-ui,14px); background:#fdf0c4; }
+.ba-wait span { flex:1; display:flex; flex-direction:column; gap:2px; } .ba-wait b { font-size:15px; font-weight:600; } .ba-wait small { font-size:13px; color:#7a5c00; }
+.ba-sec { display:flex; flex-direction:column; gap:12px; }
+.ba-sec h2 { margin:0; font-size:19px; font-weight:650; }
+.ba-why { margin:-6px 0 2px; font-size:14px; color:#667085; }
+.ba-note { margin:0; font-size:14px; color:#667085; }
+.ba-switch { display:flex; align-items:center; gap:14px; padding:14px 16px; border-radius:var(--r-ui,14px); background:#f2f4f7; }
+.ba-switch span { flex:1; display:flex; flex-direction:column; gap:2px; } .ba-switch b { font-size:16px; font-weight:600; } .ba-switch small { font-size:13px; color:#667085; }
+.ba-staff { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.ba-staff li { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:var(--r-ui,14px); background:#f2f4f7; }
+.ba-staff li > span:nth-child(2) { flex:1; display:flex; flex-direction:column; gap:2px; min-width:0; }
+.ba-staff b { font-size:15px; font-weight:600; overflow:hidden; text-overflow:ellipsis; } .ba-staff small { font-size:13px; color:#667085; }
+.ba-av { width:38px; height:38px; border-radius:12px; background:#0d8a5f; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:650; flex:none; }
+.ba-x { border:0; background:none; padding:6px; display:flex; }
+.ba-confirm { display:flex; gap:6px; }
+.ba-add { display:flex; gap:10px; align-items:stretch; }
+.ba-add .field { flex:1; margin:0; } .ba-add .btn { flex:none; gap:6px; padding:0 18px; }
+.ba-jobs { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.ba-jobs li { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:var(--r-ui,14px); background:#f2f4f7; }
+.ba-d { width:46px; font-size:13px; color:#667085; flex:none; }
+.ba-j { flex:1; display:flex; flex-direction:column; gap:2px; min-width:0; } .ba-j b { font-size:15px; font-weight:600; } .ba-j small { font-size:13px; color:#667085; }
+.ba-c { font-size:16px; font-weight:650; }
+.ba-total { margin:2px 4px; display:flex; justify-content:space-between; font-size:15px; color:#667085; } .ba-total b { color:#101828; font-size:18px; }
+.ba-saved { position:fixed; top:0; left:0; right:0; z-index:60; display:flex; align-items:center; justify-content:center; gap:8px; padding:calc(env(safe-area-inset-top) + 14px) 16px 14px; background:#0d8a5f; color:#fff; font-weight:600; font-size:16px; }
+.bz-get-btn { margin-top:24px; display:inline-flex; gap:8px; }
