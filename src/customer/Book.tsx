@@ -884,7 +884,7 @@ const LEVEL_ICON: Record<string, ReactNode> = {
 const TRADE_LEVELS: { id: Level; label: string; price: string }[] = [
   { id: "good", label: "Lowest price", price: "Under the usual price" },
   { id: "better", label: "Good value", price: "The usual price" },
-  { id: "best", label: "Best quality", price: "Top-rated tradies only" },
+  { id: "best", label: "Best quality", price: "Premium tradies only" },
 ];
 
 export const ProBadge = () => <span className="pro-badge">{Icon.star("currentColor", true)}PRO</span>;
