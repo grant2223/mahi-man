@@ -4557,3 +4557,35 @@ button.p5-panel { cursor: pointer; }
 .bp .pq-gold, .bp .pq-gold:not(:disabled) { background:#0d8a5f !important; background-image:none !important; color:#fff !important; box-shadow:none; }
 .bp .pq-gold:disabled { background:#a9d4c3 !important; }
 .bp .pq-gold span { color:#fff !important; background:none !important; -webkit-text-fill-color:#fff; }
+/* Plus, payments and thank-you screens on the same white page as the rest of the app. The Plus card keeps its gold foil. */
+.app.pq { background:#fff !important; color:#101828; }
+.app.pq .pq-back { background:#eef2f6; border-radius:var(--r-ui,14px); width:44px; height:44px; display:flex; align-items:center; justify-content:center; margin-top:10px; }
+.app.pq .pq-back svg, .app.pq .pq-back svg * { stroke:#101828 !important; }
+.app.pq .pq-h, .app.pq .pq-pt { color:#101828; }
+.app.pq .pq-h em, .app.pq .pq-pt em { background:linear-gradient(90deg,#c99400,#a87b00); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.app.pq .pq-perks span b, .app.pq .pq-steps span b { color:#101828; font-weight:600; }
+.app.pq .pq-perks small, .app.pq .pq-steps small { color:#667085; }
+.app.pq .pq-plus { color:#0d8a5f !important; background:none !important; -webkit-text-fill-color:#0d8a5f; }
+.app.pq .pq-lead { color:#475467; }
+.app.pq .pq-small { color:#667085; }
+.app.pq .pq-waiting { background:#fdf0c4; color:#101828; }
+.app.pq .pq-waiting small { color:#7a5c00; }
+.app.pq .pq-waiting svg, .app.pq .pq-waiting svg * { stroke:#a07800; }
+.app.pq .pt-h { color:#101828; }
+.app.pq .pt-amt { color:#0d8a5f !important; background:none !important; -webkit-text-fill-color:#0d8a5f !important; }
+.app.pq .pt-amt span { color:#667085 !important; -webkit-text-fill-color:#667085 !important; }
+.app.pq .pt-track li:not(:last-child)::after { background:#e4e7ec; }
+.app.pq .pt-track li.done::after { background:#0d8a5f; }
+.app.pq .pt-track i { background:#eef2f6; }
+.app.pq .pt-track li.done i { background:#0d8a5f; }
+.app.pq .pt-track li.done i svg, .app.pq .pt-track li.done i svg * { stroke:#fff; }
+.app.pq .pt-track li.now i { background:#e6f6ee; box-shadow:inset 0 0 0 2px #0d8a5f; }
+.app.pq .pt-track b { color:#101828; font-weight:600; }
+.app.pq .pt-track li:not(.done):not(.now) b { color:#98a2b3; }
+.app.pq .pt-track small { color:#667085; }
+/* Actions are green everywhere; the two Plus prices stay gold, as they are the Plus card's own colour. */
+.app.pq .pq-foot > .pq-gold { background:#0d8a5f !important; background-image:none !important; color:#fff !important; border-radius:var(--r-ui,14px); }
+.app.pq .pq-foot > .pq-gold span { color:#fff !important; -webkit-text-fill-color:#fff; }
+.app.pq .pq-two .pq-gold { border-radius:var(--r-ui,14px); }
+.app.pq .pq-foot > .pq-gold::before, .app.pq .pq-foot > .pq-gold::after { display:none !important; }
+.app.pq .pq-two .pq-gold span { align-items:center; padding:0 10px; }
