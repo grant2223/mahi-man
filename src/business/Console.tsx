@@ -11,6 +11,7 @@ import type { MyOffer, Offer } from "../worker/Work";
 import { comeTimes, type TradeStatus } from "../worker/Trade";
 import { BankPay, claimArgs, type PayDetails } from "../ui/Payments";
 import { Details, StaffList, StatementView, type Mine } from "../ui/BusinessAccount";
+import { ConsolePost, type PostPrefill } from "./ConsolePost";
 
 /* The business console: Mahi Man on a desktop for a business that takes tradie leads (a roofing company's office, say).
    Leads on one page: New (jobs near them for the work they tick, with what the lead costs) and Yours (leads they've got:
@@ -1031,7 +1032,7 @@ const BSTATE = (j: BJob): [string, string] =>
   : j.status === "finished" ? ["Check and confirm", "act"] : j.status === "confirmed" ? ["Done", "done"]
   : j.status === "cancelled" ? ["Cancelled", "off"] : j.status === "disputed" ? ["Being looked at", "wait"] : [j.status, "off"];
 
-type BPage = "overview" | "jobs" | "statement" | "staff" | "business";
+type BPage = "overview" | "post" | "jobs" | "statement" | "staff" | "business";
 export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; onChanged: () => void }) {
   const a = m.account!;
   const toast = useToast();
@@ -1039,12 +1040,15 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
   const [jobs, setJobs] = useState<BJob[] | null>(null);
   const [filter, setFilter] = useState<"all" | "act" | "open" | "done">("all");
   const [paying, setPaying] = useState<{ id: number; reference: string; amount: number; pay: PayDetails } | null>(null);
+  // Posting happens right here on the computer. Book again and the regulars fill the job in.
+  const [prefill, setPrefill] = useState<PostPrefill | null>(null);
+  const postJob = (p: PostPrefill | null = null) => { setPrefill(p); setPage("post"); window.scrollTo(0, 0); };
   const payNow = async () => { try { setPaying(await rpc("business_request")); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } };
   useEffect(() => { rpc<BJob[]>("business_jobs").then((x) => setJobs(x ?? [])).catch(() => setJobs([])); }, []);
   const all = jobs ?? [];
   const needs = all.filter((j) => BSTATE(j)[1] === "act");
   const nav: CxNav<BPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs", (c) => Icon.msg(c), needs.length], ...(a.owner ? [["statement", "Statement", (c: string) => Icon.doc(c)], ["staff", "Staff", (c: string) => Icon.person(c)], ["business", "Your business", (c: string) => bizIcon(c)]] as CxNav<BPage> : [])];
-  const titles: Record<BPage, string> = { overview: `${greet()}${name ? `, ${name.split(" ")[0]}` : ""}`, jobs: "Jobs", statement: "Statement", staff: "Staff", business: "Your business" };
+  const titles: Record<BPage, string> = { overview: `${greet()}${name ? `, ${name.split(" ")[0]}` : ""}`, post: "Post a job", jobs: "Jobs", statement: "Statement", staff: "Staff", business: "Your business" };
   const covers = useCovers(all.map((j) => j.cover_path));
   // Repeat weekly: the same job posts itself every week, with the same person asked first.
   const repeat = async (j: BJob) => {
@@ -1053,7 +1057,7 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
   };
   const [q, setQ] = useState("");
   const find = (r: BJob[]) => { const t = q.trim().toLowerCase(); return !t ? r : r.filter((j) => [j.job, j.suburb, j.worker, j.posted_by].some((v) => (v ?? "").toLowerCase().includes(t))); };
-  const post = <><label className="cx-search">{Icon.search("#667085")}<input value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value && page !== "jobs") setPage("jobs"); }} placeholder="Search jobs, people, suburbs" /></label><a className="btn primary" href="/post">{Icon.plus("#fff")}Post a job</a></>;
+  const post = <><label className="cx-search">{Icon.search("#667085")}<input value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value && page !== "jobs") setPage("jobs"); }} placeholder="Search jobs, people, suburbs" /></label><button className="btn primary" onClick={() => postJob()}>{Icon.plus("#fff")}Post a job</button></>;
   const table = (rows: BJob[]) => (
     <table className="cx-table">
       <thead><tr><th>Job</th><th>Posted by</th><th>Who's doing it</th><th>When</th><th>Status</th><th className="r">Price</th><th /></tr></thead>
@@ -1064,7 +1068,7 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
           <td>{shortWhen(j.when, j.asap)}</td><td><span className={`cx-pill ${tone}`}>{st}</span></td><td className="r">{j.cents ? <b>{$(j.cents)}</b> : <span className="cx-dim">{j.trade ? "By quote" : ""}</span>}</td>
           <td className="r cx-rowact" onClick={(e) => e.stopPropagation()}>{j.repeat ? <span className="cx-pill ok">Repeats</span>
             : j.mine && !j.trade && ["confirmed", "finished"].includes(j.status) ? <button className="btn stone small" onClick={() => repeat(j)}>Repeat weekly</button>
-            : j.mine && ["confirmed", "finished", "cancelled"].includes(j.status) ? <button className="btn stone small" onClick={() => { try { sessionStorage.setItem("mm-again", j.id); } catch { /* private mode */ } location.href = "/post"; }}>Book again</button> : null}</td>
+            : j.mine && ["confirmed", "finished", "cancelled"].includes(j.status) ? <button className="btn stone small" onClick={() => postJob({ jobId: j.id })}>Book again</button> : null}</td>
         </tr>); })}</tbody>
     </table>
   );
@@ -1081,11 +1085,13 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
             onConfirm={async (c) => { await rpc("business_claim", { p_id: paying.id, ...claimArgs(c) }); setPaying(null); toast("Business is on. We'll confirm your payment within 24 hours."); onChanged(); }} />
         </div>}
         <BookerOverview jobs={jobs} a={a} onFilter={(f) => { setFilter(f); setPage("jobs"); }} onBudget={() => setPage("business")} />
-        <Regulars />
+        <Regulars onBook={(r) => postJob({ jobId: r.my_last_job_id ?? undefined, workerId: r.worker_id, workerName: r.name })} />
         <Panel title="Recent jobs" sub="Everything your business posted in the last 90 days" right={<button className="cx-link" onClick={() => setPage("jobs")}>All jobs</button>}>
           {!jobs ? <Loading /> : !all.length ? <p className="cx-empty">No jobs yet. Post your first one and it shows here, with who's doing it and what it costs.</p> : table(all.slice(0, 8))}
         </Panel>
       </>}
+      {page === "post" && <ConsolePost key={JSON.stringify(prefill)} prefill={prefill} business={a.active} onCancel={() => setPage("overview")}
+        onPosted={() => { rpc<BJob[]>("business_jobs").then((x) => setJobs(x ?? [])).catch(() => {}); setFilter("all"); setPage("jobs"); window.scrollTo(0, 0); }} />}
       {page === "jobs" && <Panel title={`${all.length} job${all.length === 1 ? "" : "s"}`} sub="The last 90 days" right={
         <div className="cx-seg small">{([["all", "All"], ["act", "Needs you"], ["open", "Booked"], ["done", "Done"]] as const).map(([k, l]) => <button key={k} className={filter === k ? "on" : ""} onClick={() => setFilter(k)}>{l}</button>)}</div>}>
         {table(find(all).filter((j) => filter === "all" ? true : filter === "act" ? BSTATE(j)[1] === "act" : filter === "open" ? ["searching", "accepted", "in_progress"].includes(j.status) : ["confirmed", "finished"].includes(j.status)))}
@@ -1292,14 +1298,9 @@ function Customers() {
 
 // ---------- Business: regulars, booked again in one click ----------
 interface Regular { worker_id: string; name: string; photo_path: string | null; rating: number | null; jobs: number; last_at: string | null; last_job: string; my_last_job_id: string | null; online: boolean }
-function Regulars() {
+function Regulars({ onBook }: { onBook: (r: Regular) => void }) {
   const [list, setList] = useState<Regular[] | null>(null);
   useEffect(() => { rpc<Regular[]>("business_regulars").then((x) => setList(x ?? [])).catch(() => setList([])); }, []);
-  // Book again: the same job, filled in, with this person asked first. Posting it is one more tap.
-  const again = (r: Regular) => {
-    if (r.my_last_job_id) { try { sessionStorage.setItem("mm-again", r.my_last_job_id); } catch { /* private mode */ } location.href = "/post"; }
-    else location.href = `/w/${r.worker_id}`;
-  };
   if (!list || !list.length) return null;
   return (
     <Panel title="Your regulars" sub="People your team has booked before. Book again asks them first.">
@@ -1307,7 +1308,7 @@ function Regulars() {
         <div key={r.worker_id} className="cx-reg">
           <Face name={r.name} path={r.photo_path} size={44} />
           <span><b>{r.name}</b><small>{r.jobs} job{r.jobs === 1 ? "" : "s"}{r.rating ? `, ${r.rating.toFixed(1)} stars` : ""}</small><small className={r.online ? "on" : ""}>{r.online ? "Available now" : r.last_job}</small></span>
-          <button className="btn stone small" onClick={() => again(r)}>Book again</button>
+          <button className="btn stone small" onClick={() => onBook(r)}>Book again</button>
         </div>
       ))}</div>
     </Panel>

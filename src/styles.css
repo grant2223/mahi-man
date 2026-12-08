@@ -4827,3 +4827,56 @@ button.p5-panel { cursor: pointer; }
 .cx .bz-pay .bp > * { background-color:transparent; }
 .cx .bz-pay .bp .pq-tbl > div, .cx .bz-pay .bp .pq-sel, .cx .bz-pay .bp .pq-from { background:#f2f4f7 !important; }
 .cx .bz-pay .bp .pq-proof { background:#e6f6ee !important; }
+/* Console: post a job on one screen, summary on the right. */
+.cp { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:20px; align-items:start; }
+.cp-form { display:flex; flex-direction:column; gap:16px; }
+.cp-sec { padding:20px 22px 22px; display:flex; flex-direction:column; gap:12px; }
+.cp-sec h2 { margin:0 0 2px; font-size:17px; font-weight:650; }
+.cp-sec .field { margin:0; }
+.cp-sec textarea { border:0; background:none; font:inherit; font-size:16px; resize:vertical; outline:none; width:100%; }
+.cp-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start; }
+.cp-row.tight { gap:10px; }
+.cp-seg { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:10px; }
+.cp-seg button { text-align:left; border:0; padding:14px 16px; border-radius:12px; background:#f2f4f7; font:inherit; color:#101828; cursor:pointer; display:flex; flex-direction:column; gap:3px; }
+.cp-seg button b { font-size:15px; font-weight:600; } .cp-seg button small { font-size:13px; color:#667085; }
+.cp-seg button.on { background:#0d8a5f; color:#fff; } .cp-seg button.on small { color:#d7efe4; }
+.cp-seg.small button { padding:0 14px; height:54px; justify-content:center; align-items:center; text-align:center; }
+.cp-drop { display:flex; flex-wrap:wrap; gap:10px; padding:12px; border-radius:12px; background:#f7faf9; box-shadow:inset 0 0 0 2px #d7ebe1; }
+.cp-ph { position:relative; width:132px; height:96px; border-radius:10px; background:#e9edf1 center/cover; }
+.cp-ph button { position:absolute; top:6px; right:6px; width:26px; height:26px; border-radius:50%; border:0; background:rgba(16,24,40,.6); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.cp-ph button svg { width:14px; height:14px; }
+.cp-add { flex:1; min-width:180px; min-height:96px; border:0; border-radius:10px; background:#fff; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; cursor:pointer; font:inherit; color:#101828; }
+.cp-add b { font-size:14.5px; font-weight:600; } .cp-add small { font-size:12.5px; color:#667085; }
+.cp-drop:not(.has) .cp-add { min-height:150px; }
+.cp-sub { position:relative; }
+.cp-subs { position:absolute; z-index:10; left:0; right:0; top:calc(100% + 6px); list-style:none; margin:0; padding:6px; background:#fff; border-radius:12px; box-shadow:0 12px 32px rgba(16,24,40,.16); max-height:300px; overflow:auto; }
+.cp-subs button { width:100%; text-align:left; border:0; background:none; padding:10px 12px; border-radius:8px; display:flex; justify-content:space-between; gap:10px; font:inherit; cursor:pointer; }
+.cp-subs button:hover { background:#f2f7f5; } .cp-subs small { color:#667085; }
+.cp-note { margin:0; font-size:13.5px; color:#475467; }
+.cp-levels { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; }
+.cp-levels button { text-align:left; border:0; padding:16px; border-radius:12px; background:#f2f4f7; font:inherit; cursor:pointer; display:flex; flex-direction:column; gap:4px; color:#101828; }
+.cp-levels b { font-size:15.5px; font-weight:650; } .cp-levels small { font-size:13px; color:#667085; } .cp-levels strong { margin-top:6px; font-size:15px; color:#0d8a5f; }
+.cp-levels button.on { background:#0d8a5f; color:#fff; } .cp-levels button.on small { color:#d7efe4; } .cp-levels button.on strong { color:#fff; }
+.cp-sum { position:sticky; top:96px; padding:20px 22px 18px; display:flex; flex-direction:column; gap:12px; }
+.cp-sum h2 { margin:0; font-size:17px; font-weight:650; }
+.cp-sum-ph { display:block; aspect-ratio:16/9; border-radius:10px; background:#e9edf1 center/cover; }
+.cp-sum dl { margin:0; display:flex; flex-direction:column; gap:10px; }
+.cp-sum dl div { display:flex; justify-content:space-between; gap:12px; } .cp-sum dt { color:#667085; font-size:13.5px; } .cp-sum dd { margin:0; font-size:14px; font-weight:600; text-align:right; }
+.cp-inv { margin:0; display:flex; gap:10px; align-items:flex-start; padding:10px 12px; border-radius:10px; background:#f0f9f4; font-size:13px; color:#344054; }
+.cp-inv button { margin-left:auto; border:0; background:none; color:#0d8a5f; font:inherit; font-weight:600; cursor:pointer; }
+.cp-left { margin:-4px 0 0; font-size:12.5px; color:#b54708; text-align:center; }
+.cp-sum .cx-link { align-self:center; }
+.cp-sum .btn.block { height:46px; font-size:15px; }
+/* Business hero: the photo is the message. Full width, changes every 2.5 seconds, big words on it. */
+.bz-hero3 { position:relative; height:min(78vh,680px); min-height:460px; overflow:hidden; background:#0e2a21; }
+.bz-hero3 > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transform:scale(1.04); transition:opacity .8s ease, transform 3.2s ease; }
+.bz-hero3 > img.on { opacity:1; transform:scale(1); }
+.bz-hero3::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.68) 100%); }
+.bz-hero3-in { position:relative; z-index:2; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:flex-start; padding-bottom:48px; color:#fff; }
+.bz-hero3 h1 { margin:0; font-size:clamp(40px,6vw,76px); line-height:1; letter-spacing:-1.8px; font-weight:700; text-shadow:0 2px 18px rgba(0,0,0,.35); }
+.bz-use { margin:10px 0 24px; font-size:clamp(26px,3.2vw,40px); font-weight:600; color:#d9f99d; animation:bzIn .45s ease both; text-shadow:0 2px 14px rgba(0,0,0,.4); }
+.bz-hero3 .btn { gap:8px; height:52px; font-size:16px; padding:0 22px; }
+.bz-hero3 .bz-dots { position:static; transform:none; margin-top:26px; display:flex; gap:6px; }
+.bz-hero3 .bz-dots button { width:8px; height:8px; padding:0; border:0; border-radius:4px; background:rgba(255,255,255,.5); cursor:pointer; transition:all .3s; }
+.bz-hero3 .bz-dots button.on { width:26px; background:#fff; }
+@media (max-width:900px) { .bz-hero3 { height:74vh; min-height:440px; } .bz-hero3-in { padding-bottom:28px; } .bz-hero3 h1 { font-size:40px; letter-spacing:-1px; } }

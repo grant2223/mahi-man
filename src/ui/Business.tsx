@@ -19,16 +19,16 @@ const EMAIL = "hello@mahiman.app";
 // Who books odd jobs every week, and what they book. [who, typical jobs, photo]
 // The jobs businesses book most, shown one at a time in the hero. [use, photo, booking line, worker first name]
 const USES: [string, string, string, string][] = [
-  ["Kitchen hands for the rush", CAT_PHOTO.cooking, "Kitchen hand, lunch shift, 11 am", "Mia"],
-  ["Cleaning after close or an event", CAT_PHOTO.cleaning, "Clean after close, 9 pm", "Ava"],
-  ["Event set-up and pack-down", CAT_PHOTO.events, "Set-up for Saturday's function", "Jake"],
-  ["Deliveries and pick-ups", CAT_PHOTO.delivery, "Pick up stock from the supplier", "Liam"],
-  ["Moving stock and heavy lifting", CAT_PHOTO.moving, "Two people to move the stockroom", "Tom"],
-  ["Social media posts and photos", CAT_PHOTO.social, "Three posts for this week's special", "Priya"],
-  ["Flyer drops and promo staff", CAT_PHOTO.promo, "500 flyers around the suburb", "Sam"],
-  ["Repairs and odd jobs", CAT_PHOTO.maintenance, "Fix the back door and two shelves", "Ben"],
-  ["Admin and data entry", CAT_PHOTO.admin, "Enter last month's invoices", "Chloe"],
-  ["Grounds and gardens", CAT_PHOTO.garden, "Tidy the garden beds out front", "Noah"],
+  ["Kitchen hands", CAT_PHOTO.cooking, "Kitchen hand, lunch shift, 11 am", "Mia"],
+  ["Cleaning", CAT_PHOTO.cleaning, "Clean after close, 9 pm", "Ava"],
+  ["Event staff", CAT_PHOTO.events, "Set-up for Saturday's function", "Jake"],
+  ["Deliveries", CAT_PHOTO.delivery, "Pick up stock from the supplier", "Liam"],
+  ["Heavy lifting", CAT_PHOTO.moving, "Two people to move the stockroom", "Tom"],
+  ["Social media", CAT_PHOTO.social, "Three posts for this week's special", "Priya"],
+  ["Flyer drops", CAT_PHOTO.promo, "500 flyers around the suburb", "Sam"],
+  ["Repairs", CAT_PHOTO.maintenance, "Fix the back door and two shelves", "Ben"],
+  ["Admin help", CAT_PHOTO.admin, "Enter last month's invoices", "Chloe"],
+  ["Gardens", CAT_PHOTO.garden, "Tidy the garden beds out front", "Noah"],
 ];
 
 const WHO: [string, string, string][] = [
@@ -53,10 +53,10 @@ const WHO: [string, string, string][] = [
 export function BusinessPage() {
   const [s, setS] = useState({ price: 49900, pct: 10, min: 200, max: 1000, seats: 5 });
   const [jobs, setJobs] = useState(4);
-  // The hero photo moves on every 2.8 seconds, and holds while the mouse is on it or someone picked one.
+  // The hero photo moves on every 2.5 seconds, and holds while the mouse is on it or someone picked one.
   const [slide, setSlide] = useState(0);
   const [hold, setHold] = useState(false);
-  useEffect(() => { if (hold) return; const t = setInterval(() => setSlide((x) => (x + 1) % USES.length), 2800); return () => clearInterval(t); }, [hold]);
+  useEffect(() => { if (hold) return; const t = setInterval(() => setSlide((x) => (x + 1) % USES.length), 2500); return () => clearInterval(t); }, [hold]);
   const pickSlide = (k: number) => { setSlide(k); setHold(true); window.setTimeout(() => setHold(false), 6000); };
   useEffect(() => {
     sb.from("settings").select("key,value").in("key", ["business_year_cents", "business_seats", "booking_fee_percent", "booking_fee_min_cents", "booking_fee_max_cents"]).then(({ data }) => {
@@ -77,34 +77,19 @@ export function BusinessPage() {
         <LdLinks />
       </div></header>
 
-      {/* What a business books, shown fast: the photo changes every few seconds, and the list beside it shows every use at once. */}
-      <section className="bz-hero2">
-        <div className="ld-wrap bz-hero2-in">
-          <div className="bz-hero2-copy">
-            <span className="bz-eyebrow">Mahi Man for Business</span>
-            <h1>Extra hands for your business</h1>
-            <p>Post a job. Workers who are free reply. You choose who comes.</p>
-            <ul className="bz-uses" aria-label="What businesses book">
-              {USES.map((u, k) => (
-                <li key={u[0]} className={k === slide ? "on" : ""}><button onClick={() => pickSlide(k)}>{u[0]}</button></li>
-              ))}
-            </ul>
-            {/* Phones use the app; computers use the console. */}
-            <div className="row ld-ctas">
-              {onPhone ? <a className="btn primary" href="/get">Get the app {Icon.arrow("#fff")}</a>
-                : <a className="btn primary" href="/console" onClick={nav("/console")}>Set up your business {Icon.arrow("#fff")}</a>}
-            </div>
-          </div>
-          <div className="bz-hero2-vis" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
-            {USES.map((u, k) => (
-              <img key={u[0]} className={k === slide ? "on" : ""} src={UNS(u[1], 1100)} alt={u[0]} loading={k < 2 ? "eager" : "lazy"} />
-            ))}
-            <div className="bz-float f1" key={slide}><span className="bz-fface">{USES[slide][3].charAt(0)}</span><span><b>{USES[slide][3]} is on the way</b><small>{USES[slide][2]}</small></span></div>
-            <div className="bz-dots">{USES.map((u, k) => <i key={u[0]} className={k === slide ? "on" : ""} />)}</div>
-          </div>
+      {/* Understood in a second: a full-width photo of what businesses book, changing every 2.5 seconds, with what it is in big type on it. */}
+      <section className="bz-hero3" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
+        {USES.map((u, k) => (
+          <img key={u[0]} className={k === slide ? "on" : ""} src={UNS(u[1], 1800)} alt={u[0]} loading={k < 2 ? "eager" : "lazy"} />
+        ))}
+        <div className="bz-hero3-in ld-wrap">
+          <h1>Extra hands for business</h1>
+          <p className="bz-use" key={slide}>{USES[slide][0]}</p>
+          {onPhone ? <a className="btn lime" href="/get">Get the app {Icon.arrow("var(--ink)")}</a>
+            : <a className="btn lime" href="/console" onClick={nav("/console")}>Set up your business {Icon.arrow("var(--ink)")}</a>}
+          <div className="bz-dots">{USES.map((u, k) => <button key={u[0]} className={k === slide ? "on" : ""} onClick={() => pickSlide(k)} aria-label={u[0]} />)}</div>
         </div>
       </section>
-
 
       <section className="bz-product">
         <div className="ld-wrap bz-product-in">
