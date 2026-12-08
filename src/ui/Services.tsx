@@ -47,8 +47,9 @@ export function ServicesPage() {
             {Icon.search("var(--muted)")}
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search, like lawn, logo or haircut" />
           </label>
+          {/* A jump link only for a group with kinds of work live, so none scrolls to nothing. */}
           <div className="sv-jump">
-            {CAT_GROUPS.map(([g]) => <a key={g} href={`#${slug(g)}`} onClick={(e) => { e.preventDefault(); document.getElementById(slug(g))?.scrollIntoView({ behavior: "smooth" }); }}>{g}</a>)}
+            {CAT_GROUPS.filter(([, keys]) => cats.some((c) => keys.includes(c.icon ?? ""))).map(([g]) => <a key={g} href={`#${slug(g)}`} onClick={(e) => { e.preventDefault(); document.getElementById(slug(g))?.scrollIntoView({ behavior: "smooth" }); }}>{g}</a>)}
           </div>
         </div>
       </section>
