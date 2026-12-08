@@ -35,14 +35,14 @@ export const CAT_PHOTO: Record<string, string> = {
 
 // How the services page groups the kinds of work, so people scan a handful of headings, not one long list.
 export const CAT_GROUPS: [string, string[]][] = [
-  ["Home and garden", ["cleaning", "garden", "trees", "pool", "maintenance", "handyman", "assembly", "laundry", "organising", "blinds", "furniture", "housesit", "xmas"]],
-  ["Trades", ["electrical", "plumbing", "gas", "aircon", "solar", "evcharger", "carpentry", "painting", "plastering", "tiling", "flooring", "fencing", "decking", "concrete", "bricks", "roofing", "cladding", "landscaping", "building", "kitchens", "glass", "garagedoors", "waterproofing", "locksmith", "pest", "appliance", "security", "antenna"]],
-  ["Moving and running around", ["moving", "delivery", "rubbish", "errands", "bike"]],
-  ["Cars and vehicles", ["car", "mechanic", "autoelec", "tyres", "windscreen", "dents", "transport"]],
-  ["People and pets", ["fitness", "barber", "beauty", "kids", "tutoring", "eldercare", "pets", "dogtraining", "sewing"]],
-  ["Lessons", ["music", "swim", "driving", "dance", "language", "art", "sport"]],
-  ["Food and events", ["cooking", "bakers", "events", "hospitality", "promo", "entertainment", "eventav", "weddings", "florist"]],
-  ["Business and online", ["labour", "warehouse", "retail", "reception", "social", "design", "web", "camera", "writing", "admin", "accounting", "tech", "translation", "interior"]],
+  ["Home and garden", ["cleaning", "garden", "trees", "pool", "maintenance", "handyman", "assembly", "laundry", "organising", "blinds", "furniture", "housesit", "xmas", "sharpening"]],
+  ["Trades", ["electrical", "plumbing", "gas", "aircon", "solar", "evcharger", "carpentry", "painting", "plastering", "tiling", "flooring", "fencing", "decking", "concrete", "bricks", "roofing", "cladding", "landscaping", "building", "kitchens", "glass", "garagedoors", "waterproofing", "locksmith", "pest", "appliance", "security", "antenna", "wallpaper", "drafting"]],
+  ["Moving and running around", ["moving", "delivery", "rubbish", "errands", "bike", "courier"]],
+  ["Cars and vehicles", ["car", "mechanic", "autoelec", "tyres", "windscreen", "dents", "transport", "motorbike", "carinspect"]],
+  ["People and pets", ["fitness", "barber", "beauty", "kids", "tutoring", "eldercare", "pets", "dogtraining", "sewing", "makeup"]],
+  ["Lessons", ["music", "swim", "driving", "dance", "language", "art", "sport", "martialarts"]],
+  ["Food and events", ["cooking", "bakers", "events", "hospitality", "promo", "entertainment", "eventav", "weddings", "florist", "balloons"]],
+  ["Business and online", ["labour", "warehouse", "retail", "reception", "social", "design", "web", "camera", "writing", "admin", "accounting", "tech", "translation", "interior", "electronics"]],
 ];
 
 // A trade's own photo: the tradie photos we hold, otherwise the photo of the kind of work it sits under.

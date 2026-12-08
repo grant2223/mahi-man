@@ -191,7 +191,7 @@ export function DateField({ label, value, onChange, min, max }: { label: string;
 }
 
 /* ---------- Searchable dropdown, full bleed ---------- */
-export interface Option { id: number | string; label: string; hint?: string; disabled?: boolean; right?: string; action?: () => void }
+export interface Option { id: number | string; label: string; hint?: string; disabled?: boolean; right?: string; action?: () => void; keywords?: string[] }
 
 export function SearchPicker(props: {
   title: string; options: Option[]; value: (number | string)[]; multi?: boolean;
@@ -200,7 +200,12 @@ export function SearchPicker(props: {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(props.value);
   // Action rows (like "Not in Cairns?") stay visible while searching, so there's always a way out.
-  const shown = useMemo(() => props.options.filter((o) => o.action || o.label.toLowerCase().includes(q.trim().toLowerCase())), [q, props.options]);
+  // Search matches the label, or any of the option's keywords (everyday job names like "move a piano"), every word typed.
+  const shown = useMemo(() => {
+    const t = q.trim().toLowerCase(); const words = t.split(/\s+/).filter(Boolean);
+    return props.options.filter((o) => o.action || o.label.toLowerCase().includes(t)
+      || (words.length > 0 && (o.keywords ?? []).some((k) => { const l = k.toLowerCase(); return words.every((w) => l.includes(w)); })));
+  }, [q, props.options]);
   const pick = (id: number | string) => {
     const opt = props.options.find((o) => o.id === id);
     if (opt?.action) { opt.action(); return; }
