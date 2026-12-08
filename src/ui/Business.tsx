@@ -14,6 +14,20 @@ const nav = (to: string) => (e: React.MouseEvent) => { e.preventDefault(); go(to
 const EMAIL = "hello@mahiman.app";
 
 // Who books odd jobs every week, and what they book. [who, typical jobs, photo]
+// The jobs businesses book most, shown one at a time in the hero. [use, photo, booking line, worker first name]
+const USES: [string, string, string, string][] = [
+  ["Kitchen hands for the rush", CAT_PHOTO.cooking, "Kitchen hand, lunch shift, 11 am", "Mia"],
+  ["Cleaning after close or an event", CAT_PHOTO.cleaning, "Clean after close, 9 pm", "Ava"],
+  ["Event set-up and pack-down", CAT_PHOTO.events, "Set-up for Saturday's function", "Jake"],
+  ["Deliveries and pick-ups", CAT_PHOTO.delivery, "Pick up stock from the supplier", "Liam"],
+  ["Moving stock and heavy lifting", CAT_PHOTO.moving, "Two people to move the stockroom", "Tom"],
+  ["Social media posts and photos", CAT_PHOTO.social, "Three posts for this week's special", "Priya"],
+  ["Flyer drops and promo staff", CAT_PHOTO.promo, "500 flyers around the suburb", "Sam"],
+  ["Repairs and odd jobs", CAT_PHOTO.maintenance, "Fix the back door and two shelves", "Ben"],
+  ["Admin and data entry", CAT_PHOTO.admin, "Enter last month's invoices", "Chloe"],
+  ["Grounds and gardens", CAT_PHOTO.garden, "Tidy the garden beds out front", "Noah"],
+];
+
 const WHO: [string, string, string][] = [
   ["Cafés and restaurants", "Kitchen hands, waiting staff, deliveries", CAT_PHOTO.cooking],
   ["Pubs, bars and venues", "Bar staff, glassies, set-up and pack-down", CAT_PHOTO.events],
@@ -36,6 +50,11 @@ const WHO: [string, string, string][] = [
 export function BusinessPage() {
   const [s, setS] = useState({ price: 49900, pct: 10, min: 200, max: 1000, seats: 5 });
   const [jobs, setJobs] = useState(4);
+  // The hero photo moves on every 2.8 seconds, and holds while the mouse is on it or someone picked one.
+  const [slide, setSlide] = useState(0);
+  const [hold, setHold] = useState(false);
+  useEffect(() => { if (hold) return; const t = setInterval(() => setSlide((x) => (x + 1) % USES.length), 2800); return () => clearInterval(t); }, [hold]);
+  const pickSlide = (k: number) => { setSlide(k); setHold(true); window.setTimeout(() => setHold(false), 6000); };
   useEffect(() => {
     sb.from("settings").select("key,value").in("key", ["business_year_cents", "business_seats", "booking_fee_percent", "booking_fee_min_cents", "booking_fee_max_cents"]).then(({ data }) => {
       const m = Object.fromEntries((data ?? []).map((r) => [r.key, Number(r.value)]));
@@ -55,28 +74,29 @@ export function BusinessPage() {
         <LdLinks />
       </div></header>
 
-      {/* Who it's for and what it does, at a glance: a real photo of a busy business, and the app's own moments on top of it. */}
+      {/* What a business books, shown fast: the photo changes every few seconds, and the list beside it shows every use at once. */}
       <section className="bz-hero2">
         <div className="ld-wrap bz-hero2-in">
           <div className="bz-hero2-copy">
             <span className="bz-eyebrow">Mahi Man for Business</span>
-            <h1>Extra hands, booked fast</h1>
-            <p>Post a shift or a job. Checked locals who are free reply. You pick who comes, and pay them directly.</p>
+            <h1>Extra hands for your business</h1>
+            <p>Post it, people who are free reply, you pick who comes.</p>
+            <ul className="bz-uses" aria-label="What businesses book">
+              {USES.map((u, k) => (
+                <li key={u[0]} className={k === slide ? "on" : ""}><button onClick={() => pickSlide(k)}>{u[0]}</button></li>
+              ))}
+            </ul>
             <div className="row ld-ctas">
-              <a className="btn primary" href="/business/account" onClick={nav("/business/account")}>Get Business {Icon.arrow("#fff")}</a>
+              <a className="btn primary" href="/console" onClick={nav("/console")}>Set up your business {Icon.arrow("#fff")}</a>
               <a className="btn stone" href="/post" onClick={nav("/post")}>Post a job</a>
             </div>
-            <ul className="bz-ticks">
-              <li>{Icon.tick("var(--emerald)", 18)}No booking fees</li>
-              <li>{Icon.tick("var(--emerald)", 18)}Your staff on one account</li>
-              <li>{Icon.tick("var(--emerald)", 18)}A statement every month</li>
-            </ul>
           </div>
-          <div className="bz-hero2-vis">
-            <img src={UNS("1653233797467-1a528819fd4f", 1100)} alt="A cook plating up in a busy café kitchen" />
-            <div className="bz-float f1"><span className="bz-fface">S</span><span><b>Sam is on the way</b><small>Kitchen hand, lunch shift. Arrives 11:00 am</small></span></div>
-            <div className="bz-float f2"><b>3</b><span><b>people can do it</b><small>Pick who comes</small></span></div>
-            <div className="bz-float f3"><small>Booking fee</small><b>$0</b></div>
+          <div className="bz-hero2-vis" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
+            {USES.map((u, k) => (
+              <img key={u[0]} className={k === slide ? "on" : ""} src={UNS(u[1], 1100)} alt={u[0]} loading={k < 2 ? "eager" : "lazy"} />
+            ))}
+            <div className="bz-float f1" key={slide}><span className="bz-fface">{USES[slide][3].charAt(0)}</span><span><b>{USES[slide][3]} is on the way</b><small>{USES[slide][2]}</small></span></div>
+            <div className="bz-dots">{USES.map((u, k) => <i key={u[0]} className={k === slide ? "on" : ""} />)}</div>
           </div>
         </div>
       </section>

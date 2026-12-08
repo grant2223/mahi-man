@@ -1,4 +1,4 @@
-import { tradePhoto } from "../lib/catPhotos";
+import { CAT_PHOTO, UNS, tradePhoto } from "../lib/catPhotos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, avatarUrl, mediaUrls, rpc, sb } from "../lib/supabase";
 import { useSession } from "../lib/session";
@@ -9,7 +9,7 @@ import { loadMapKit } from "../ui/LiveMap";
 import { AddCredential, latestCreds, useCatalog, useMine } from "../worker/Skills";
 import type { MyOffer, Offer } from "../worker/Work";
 import { comeTimes, type TradeStatus } from "../worker/Trade";
-import { BankPay, claimArgs } from "../ui/Payments";
+import { BankPay, claimArgs, type PayDetails } from "../ui/Payments";
 import { Details, StaffList, StatementView, type Mine } from "../ui/BusinessAccount";
 
 /* The business console: Mahi Man on a desktop for a business that takes tradie leads (a roofing company's office, say).
@@ -57,6 +57,9 @@ export function Console() {
   const [ts, setTs] = useState<TradeStatus | null>(null);
   // A Mahi Man for Business account (customers who book work: staff, statement), if they have one.
   const [bm, setBm] = useState<Mine | null>(null);
+  // What this business does on Mahi Man, picked once: book help (Business plan) or do the work (tradie or service business).
+  const [kind, setKind] = useState<"book" | "work" | null>(() => { try { return (localStorage.getItem("mm-console-kind") as "book" | "work" | null) ?? null; } catch { return null; } });
+  const pickKind = (k: "book" | "work") => { setKind(k); try { localStorage.setItem("mm-console-kind", k); } catch { /* private mode */ } };
   const loadStatus = () => {
     if (!session) return;
     rpc<{ on: boolean }>("my_leads").then((x) => setLeadsOn(!!x?.on)).catch(() => setLeadsOn(false));
@@ -80,6 +83,9 @@ export function Console() {
   if (isWorker === null || leadsOn === null) return <div className="bz-auth"><Loading /></div>;
   // A business that books work (a cafe, an office) and doesn't quote as a tradie: their own console.
   if (bm?.account && !biz?.name) return <BookerConsole2 m={bm} name={profile?.full_name ?? ""} onChanged={loadStatus} />;
+  // New to the console: one question, then straight into setting up that kind of business.
+  if (!biz?.name && !bm?.account && !kind) return <KindPick name={profile?.full_name ?? ""} onPick={pickKind} />;
+  if (!biz?.name && !bm?.account && kind === "book" && bm) return <BookerSetup m={bm} name={profile?.full_name ?? ""} onBack={() => { setKind(null); try { localStorage.removeItem("mm-console-kind"); } catch { /* private mode */ } }} onDone={loadStatus} />;
   // Set up means: sign-in (always done here), business details, at least one trade, and insurance sent in.
   const details = !!(biz?.kind && biz?.abn && biz?.name && biz?.address);
   const steps = { details, trades: (trades ?? 0) > 0, licences: !!insured };
@@ -1032,6 +1038,8 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
   const [page, setPage] = useState<BPage>("overview");
   const [jobs, setJobs] = useState<BJob[] | null>(null);
   const [filter, setFilter] = useState<"all" | "act" | "open" | "done">("all");
+  const [paying, setPaying] = useState<{ id: number; reference: string; amount: number; pay: PayDetails } | null>(null);
+  const payNow = async () => { try { setPaying(await rpc("business_request")); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } };
   useEffect(() => { rpc<BJob[]>("business_jobs").then((x) => setJobs(x ?? [])).catch(() => setJobs([])); }, []);
   const all = jobs ?? [];
   const needs = all.filter((j) => BSTATE(j)[1] === "act");
@@ -1064,7 +1072,14 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
     <CxShell who={a.name || name || "Your business"} sub={a.owner ? "Business plan, owner" : `Staff, ${a.owner_name ?? "business account"}`} status={a.active ? { text: a.until ? `Business plan until ${new Date(a.until).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : "Business plan", ok: true } : { text: "Plan not active", ok: false }}
       nav={nav} page={page} onNav={setPage} title={titles[page]} action={post}>
       {page === "overview" && <>
-        {!a.active && <Panel title="Your Business plan isn't active" sub="Jobs still post, but with a booking fee. Pay for the year in the Mahi Man app under Settings, Mahi Man for Business." className="cx-warn"><span /></Panel>}
+        {!a.active && !paying && <Panel title={m.order?.status === "claimed" ? "We're checking your payment" : "Your Business plan isn't on yet"} sub={m.order?.status === "claimed" ? "It's on while we check, usually within 24 hours." : "Jobs still post, but with a booking fee until it's on."} className="cx-warn"
+          right={a.owner && m.order?.status !== "claimed" ? <button className="btn primary" onClick={payNow}>Pay {money2(m.price)} for the year</button> : undefined}><span /></Panel>}
+        {paying && <div className="cx-panel cx-pad bz-pay">
+          <button className="btn stone small" style={{ alignSelf: "flex-start" }} onClick={() => setPaying(null)}>{Icon.back("var(--ink)")}Back</button>
+          <BankPay title="Mahi Man for Business" sub={`12 months, ${paying.reference}`} amount={paying.amount} pay={paying.pay} reference={paying.reference}
+            note="Business starts as soon as you confirm. We check your payment within 24 hours."
+            onConfirm={async (c) => { await rpc("business_claim", { p_id: paying.id, ...claimArgs(c) }); setPaying(null); toast("Business is on. We'll confirm your payment within 24 hours."); onChanged(); }} />
+        </div>}
         <BookerOverview jobs={jobs} a={a} onFilter={(f) => { setFilter(f); setPage("jobs"); }} onBudget={() => setPage("business")} />
         <Regulars />
         <Panel title="Recent jobs" sub="Everything your business posted in the last 90 days" right={<button className="cx-link" onClick={() => setPage("jobs")}>All jobs</button>}>
@@ -1325,3 +1340,59 @@ function Limits({ a, onSaved }: { a: NonNullable<Mine["account"]> & { budget_cen
     </section>
   );
 }
+
+// ---------- First time in the console: which kind of business, then set it up here on the computer ----------
+function KindPick({ name, onPick }: { name: string; onPick: (k: "book" | "work") => void }) {
+  return (
+    <div className="cx-first">
+      <span className="cx-brand dark"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
+      <h1>{name ? `Welcome, ${name.split(" ")[0]}. ` : ""}What does your business need?</h1>
+      <p>Pick one to set up. You can use the Mahi Man app as well, with the same account.</p>
+      <div className="cx-kinds">
+        <button onClick={() => onPick("book")}>
+          <img src={UNS(CAT_PHOTO.cooking, 900)} alt="" />
+          <span><b>We need extra hands</b><small>Cafés, venues, offices, shops, property managers. Post jobs, your staff on one account, no booking fees, a statement every month.</small></span>
+          <em className="btn primary">Set up Mahi Man for Business {Icon.arrow("#fff")}</em>
+        </button>
+        <button onClick={() => onPick("work")}>
+          <img src="/tradies/plumbing.jpg" alt="" />
+          <span><b>We do the work</b><small>Tradies and service businesses. Get jobs in your trades and areas, quote in seconds, pay a fee only when you win.</small></span>
+          <em className="btn stone">Set up your trade business {Icon.arrow("currentColor")}</em>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function BookerSetup({ m, name, onBack, onDone }: { m: Mine; name: string; onBack: () => void; onDone: () => void }) {
+  const toast = useToast();
+  const [paying, setPaying] = useState<{ id: number; reference: string; amount: number; pay: PayDetails } | null>(null);
+  const start = async () => {
+    try { setPaying(await rpc("business_request")); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
+  };
+  return (
+    <CxShell who={name || "Your business"} sub="Setting up" status={{ text: paying ? "Step 2 of 2, pay" : "Step 1 of 2, your business", ok: false }}
+      nav={[["setup", "Set up", (c) => bizIcon(c)]] as CxNav<"setup">} page="setup" onNav={() => {}} title="Set up Mahi Man for Business"
+      action={<button className="btn stone" onClick={paying ? () => setPaying(null) : onBack}>{Icon.back("var(--ink)")}Back</button>}>
+      <div className="cx-grid">
+        {paying ? (
+          <div className="cx-panel cx-pad bz-pay">
+            <BankPay title="Mahi Man for Business" sub={`12 months, ${paying.reference}`} amount={paying.amount} pay={paying.pay} reference={paying.reference}
+              note="Business starts as soon as you confirm. We check your payment within 24 hours."
+              onConfirm={async (c) => { await rpc("business_claim", { p_id: paying.id, ...claimArgs(c) }); toast("Business is on. We'll confirm your payment within 24 hours."); onDone(); }} />
+          </div>
+        ) : (
+          <div className="cx-panel cx-pad"><Details a={null} paid={false} onSaved={async () => { await start(); }} /></div>
+        )}
+        <Panel title={`${money2(m.price)} a year`} sub="Everything your business gets">
+          <ul className="cx-perks">
+            {([["No booking fees", "On every job, all year"], [`Up to ${m.seats} people`, "Owner and staff on one account"], ["A statement every month", "Every job and every worker's ABN"], ["ABN-only workers", "Only workers with a valid ABN take your jobs"], ["Your regulars", "Book the people you liked again in one click"], ["Spend controls", "A monthly budget and a limit for staff"]] as const).map(([b, t]) => (
+              <li key={b}>{Icon.tick("var(--emerald)", 20)}<span><b>{b}</b><small>{t}</small></span></li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
+    </CxShell>
+  );
+}
+const money2 = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { maximumFractionDigits: 0 });
