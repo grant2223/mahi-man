@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { sb } from "../lib/supabase";
 import { go } from "../lib/router";
 import { money } from "../lib/format";
@@ -8,12 +9,28 @@ import { Icon, Logo } from "./kit";
 import { LdLinks, SiteFooter } from "./Landing";
 
 /* mahiman.app/business: Mahi Man for Business. One yearly price, no booking fees, a few staff on one account
-   and one statement a month. Sold by Mahi Man directly, so the button opens an email. */
+   and a statement every month. Get Business opens the Business screen (BusinessAccount.tsx), paid by bank transfer. */
 
+// A phone on the website: everything happens in the app, so buttons go to the app store.
+const onPhone = !Capacitor.isNativePlatform() && /iPhone|iPad|iPod|Android/.test(navigator.userAgent);
 const nav = (to: string) => (e: React.MouseEvent) => { e.preventDefault(); go(to); };
 const EMAIL = "hello@mahiman.app";
 
 // Who books odd jobs every week, and what they book. [who, typical jobs, photo]
+// The jobs businesses book most, shown one at a time in the hero. [use, photo, booking line, worker first name]
+const USES: [string, string, string, string][] = [
+  ["Kitchen hands", CAT_PHOTO.cooking, "Kitchen hand, lunch shift, 11 am", "Mia"],
+  ["Cleaning", CAT_PHOTO.cleaning, "Clean after close, 9 pm", "Ava"],
+  ["Event staff", CAT_PHOTO.events, "Set-up for Saturday's function", "Jake"],
+  ["Deliveries", CAT_PHOTO.delivery, "Pick up stock from the supplier", "Liam"],
+  ["Heavy lifting", CAT_PHOTO.moving, "Two people to move the stockroom", "Tom"],
+  ["Social media", CAT_PHOTO.social, "Three posts for this week's special", "Priya"],
+  ["Flyer drops", CAT_PHOTO.promo, "500 flyers around the suburb", "Sam"],
+  ["Repairs", CAT_PHOTO.maintenance, "Fix the back door and two shelves", "Ben"],
+  ["Admin help", CAT_PHOTO.admin, "Enter last month's invoices", "Chloe"],
+  ["Gardens", CAT_PHOTO.garden, "Tidy the garden beds out front", "Noah"],
+];
+
 const WHO: [string, string, string][] = [
   ["Cafés and restaurants", "Kitchen hands, waiting staff, deliveries", CAT_PHOTO.cooking],
   ["Pubs, bars and venues", "Bar staff, glassies, set-up and pack-down", CAT_PHOTO.events],
@@ -36,6 +53,11 @@ const WHO: [string, string, string][] = [
 export function BusinessPage() {
   const [s, setS] = useState({ price: 49900, pct: 10, min: 200, max: 1000, seats: 5 });
   const [jobs, setJobs] = useState(4);
+  // The hero photo moves on every 2.5 seconds, and holds while the mouse is on it or someone picked one.
+  const [slide, setSlide] = useState(0);
+  const [hold, setHold] = useState(false);
+  useEffect(() => { if (hold) return; const t = setInterval(() => setSlide((x) => (x + 1) % USES.length), 2500); return () => clearInterval(t); }, [hold]);
+  const pickSlide = (k: number) => { setSlide(k); setHold(true); window.setTimeout(() => setHold(false), 6000); };
   useEffect(() => {
     sb.from("settings").select("key,value").in("key", ["business_year_cents", "business_seats", "booking_fee_percent", "booking_fee_min_cents", "booking_fee_max_cents"]).then(({ data }) => {
       const m = Object.fromEntries((data ?? []).map((r) => [r.key, Number(r.value)]));
@@ -49,39 +71,34 @@ export function BusinessPage() {
   const mail = `mailto:${EMAIL}?subject=${encodeURIComponent("Mahi Man for Business")}`;
 
   return (
-    <div className="ld bz">
+    <div className="ld bz-page">
       <header className="ld-nav"><div className="ld-wrap ld-nav-in">
         <a className="brand" href="/" onClick={nav("/")}><Logo /> Mahi Man</a>
         <LdLinks />
       </div></header>
 
-      <section className="bz-hero">
-        <div className="ld-wrap bz-hero-in">
-          <div>
-            <h1>Extra hands for your business, on demand.</h1>
-            <p>A busy shift, social media posts, a delivery or a quick clean-up. Verified locals, booked in minutes. No agency, no hiring.</p>
-            <div className="row ld-ctas">
-              <a className="btn lime" href="/post" onClick={nav("/post")}>Post a job, free {Icon.arrow("var(--ink)")}</a>
-              <a className="btn ghost" href={mail}>{Icon.mail("#fff")} Email us</a>
-            </div>
-          </div>
-          <img className="bz-hero-img" src={UNS("1743130940714-91b221fa49ec", 900)} alt="A local worker in hi-vis" />
+      {/* Understood in a second: a full-width photo of what businesses book, changing every 2.5 seconds, with what it is in big type on it. */}
+      <section className="bz-hero3" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
+        {USES.map((u, k) => (
+          <img key={u[0]} className={k === slide ? "on" : ""} src={UNS(u[1], 1800)} alt={u[0]} loading={k < 2 ? "eager" : "lazy"} />
+        ))}
+        <div className="bz-hero3-in ld-wrap">
+          <h1>Extra hands for business</h1>
+          <p className="bz-use" key={slide}>{USES[slide][0]}</p>
+          {onPhone ? <a className="btn lime" href="/get">Get the app {Icon.arrow("var(--ink)")}</a>
+            : <a className="btn lime" href="/console" onClick={nav("/console")}>Set up your business {Icon.arrow("var(--ink)")}</a>}
+          <div className="bz-dots">{USES.map((u, k) => <button key={u[0]} className={k === slide ? "on" : ""} onClick={() => pickSlide(k)} aria-label={u[0]} />)}</div>
         </div>
       </section>
 
-      <section className="ld-wrap bz-sec">
-        <h2>Why businesses use Mahi Man</h2>
-        <div className="bz-why">
-          {([
-            ["Extra hands on a busy day", "Kitchen help, bar staff, set-up and pack-down when it's flat out.", "1551529563-fce9529e67ac"],
-            ["The jobs nobody has time for", "Cleans, deliveries, tip runs, flyers and social media posts.", CAT_PHOTO.delivery],
-            ["No agency, no hiring", "Pick a checked local, pay them for the job, done.", "1688372199140-cade7ae820fe"],
-          ] as const).map(([b, t, id]) => (
-            <div key={b} className="bz-who-i">
-              <img src={UNS(id, 700)} alt="" loading="lazy" />
-              <b>{b}</b><span>{t}</span>
-            </div>
-          ))}
+      <section className="bz-product">
+        <div className="ld-wrap bz-product-in">
+          <div>
+            <h2>Run it from your desk</h2>
+            <p>See who's coming today, what needs you, what you've spent and the fees you've saved. Book your regulars again in one click.</p>
+            <a className="btn stone" href="/console">Open the console {Icon.arrow("currentColor")}</a>
+          </div>
+          <img src="/business/console.jpg" alt="The Mahi Man console: jobs that need you, who's coming today, spend by week" loading="lazy" />
         </div>
       </section>
 
@@ -92,12 +109,14 @@ export function BusinessPage() {
           {([
             ["$0 booking fees", "On every job, all year. You still pay workers directly."],
             [`Up to ${s.seats} staff`, "Managers and staff post and select on one business account."],
-            ["One statement a month", "Every job, every worker's ABN, ready for your bookkeeper."],
+            ["A statement every month", "Every job and every worker's ABN, ready to download for your bookkeeper."],
             ["ABN-only workers", "Choose to only take workers with an ABN, so their invoices are in order."],
           ] as const).map(([b, t]) => (
             <div key={b} className="bz-get-i">{Icon.tick("var(--emerald)", 26)}<span><b>{b}</b><span>{t}</span></span></div>
           ))}
         </div>
+        <a className="btn primary bz-get-btn" href={onPhone ? "/get" : "/console"} onClick={onPhone ? undefined : nav("/console")}>{onPhone ? "Get the app" : "Set up your business"} {Icon.arrow("#fff")}</a>
+        <p className="bz-desk-line">On your computer at <a href="/console">mahiman.app/console</a>, and in the Mahi Man app on your phone.</p>
       </section>
 
       <section className="bz-calc">
@@ -112,7 +131,7 @@ export function BusinessPage() {
           <div className="bz-calc-out">
             <div><span>Booking fees in a year</span><b>{money(fees)}</b></div>
             <div><span>Mahi Man for Business</span><b>{money(s.price)}</b></div>
-            <div className="bz-save"><span>{saved > 0 ? "You save" : "Worth it from about 2 jobs a month"}</span><b>{saved > 0 ? money(saved) : ""}</b></div>
+            <div className="bz-save"><span>{saved > 0 ? "You save" : breakEven(s.price, s.max)}</span><b>{saved > 0 ? money(saved) : ""}</b></div>
           </div>
         </div>
       </section>
@@ -135,4 +154,12 @@ export function BusinessPage() {
       <SiteFooter />
     </div>
   );
+}
+
+// Where the yearly price pays for itself: the price over the most a booking fee can be, in jobs a year, put in words.
+function breakEven(priceCents: number, feeMaxCents: number) {
+  const perYear = Math.round(priceCents / Math.max(1, feeMaxCents));
+  const perWeek = perYear / 52;
+  const roughly = perWeek < 0.75 ? `roughly ${Math.max(1, Math.round(perYear / 12))} a month` : perWeek < 1.5 ? "roughly one a week" : `roughly ${Math.round(perWeek)} a week`;
+  return `Pays for itself at about ${perYear} jobs a year, ${roughly}`;
 }

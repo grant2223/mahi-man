@@ -2123,11 +2123,11 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
 
 // Every invoice in one place: customer booking fees, customer bank top-ups, worker fees, Premium and partner months.
 // Match the reference on the bank statement, then mark it paid. "They say paid" means the customer confirmed they've paid.
-interface MoneyRow { kind: "invoice" | "topup" | "gift" | "plus" | "tradie" | "partner"; id: number; ref: string; who: string; what: string; item: string; amount: number; due: string; state: "due" | "late" | "claimed" | "paid"; paused: boolean; created: string; paid_at: string | null;
+interface MoneyRow { kind: "invoice" | "topup" | "gift" | "plus" | "business" | "tradie" | "partner"; id: number; ref: string; who: string; what: string; item: string; amount: number; due: string; state: "due" | "late" | "claimed" | "paid"; paused: boolean; created: string; paid_at: string | null;
   proof?: string | null; paid_on?: string | null; paid_part?: string | null; paid_from?: string | null; claimed_at?: string | null;
   receipt_sent_at?: string | null; receipt_sent_to?: string | null }
 interface MoneyData { rows: MoneyRow[]; due_week: number; due_week_n: number; late: number; late_n: number; paid_month: number; paid_month_n: number }
-const MONEY_VIEWS: [string, string][] = [["open", "To check and due"], ["late", "Overdue"], ["topups", "Gift cards and Plus"], ["paid", "Paid"], ["all", "Everything"]];
+const MONEY_VIEWS: [string, string][] = [["open", "To check and due"], ["late", "Overdue"], ["topups", "Gift cards, Plus and Business"], ["paid", "Paid"], ["all", "Everything"]];
 function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
   const [view, setView] = useState("open");
@@ -2143,6 +2143,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
       else if (r.kind === "topup") await rpc("admin_topup_paid", { p_id: r.id });
       else if (r.kind === "gift") await rpc("admin_gift_paid", { p_id: r.id });
       else if (r.kind === "plus") await rpc("admin_plus_paid", { p_id: r.id });
+      else if (r.kind === "business") await rpc("admin_business_paid", { p_id: r.id });
       else if (r.kind === "tradie") await rpc("admin_trade_order_paid", { p_id: r.id, p_note: `Bank transfer ${r.ref}` });
       else await rpc("admin_partner_paid", { p_invoice: r.id });
       toast(`${r.ref} marked paid`); load(); onChanged();
@@ -2153,7 +2154,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [big, setBig] = useState<MoneyRow | null>(null);
   const [open, setOpen] = useState<MoneyRow | null>(null);
-  const KIND: Record<MoneyRow["kind"], string> = { invoice: "Invoice", topup: "Top-up", gift: "Gift card", plus: "Plus", tradie: "Worker fee", partner: "Partner" };
+  const KIND: Record<MoneyRow["kind"], string> = { invoice: "Invoice", topup: "Top-up", gift: "Gift card", plus: "Plus", business: "Business", tradie: "Worker fee", partner: "Partner" };
   const dayTime = (iso: string) => `${day(iso)}, ${new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" }).toLowerCase()}`;
   useEffect(() => {
     const paths = (d?.rows ?? []).map((r) => r.proof).filter((x): x is string => !!x);
@@ -2167,7 +2168,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
   const sent = (r: MoneyRow) => r.paid_on ? `${day(r.paid_on + "T12:00:00+10:00")}${r.paid_part ? `, ${PART[r.paid_part] ?? r.paid_part}` : ""}` : "";
   const notReceived = async (r: MoneyRow) => {
     setBusy(`${r.kind}${r.id}`);
-    try { await rpc("admin_plus_not_received", { p_id: r.id }); toast(`${r.ref}: Plus switched off`); setOpen(null); load(); onChanged(); }
+    try { await rpc(r.kind === "business" ? "admin_business_not_received" : "admin_plus_not_received", { p_id: r.id }); toast(`${r.ref}: ${r.kind === "business" ? "Business" : "Plus"} switched off`); setOpen(null); load(); onChanged(); }
     catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(null); }
   };
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "Australia/Brisbane" }).replace(",", "");
@@ -2221,8 +2222,8 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
               : <button className="mn-shot" onClick={() => setBig(open)} aria-label="Their transfer receipt, full screen">{urls[open.proof] ? <img src={urls[open.proof]} alt={`Their transfer receipt for ${open.ref}`} /> : <span />}</button>)}
           </div>
           {open.state !== "paid" && (
-            <div className={`mn-foot ps-btns${open.kind === "plus" && open.state === "claimed" ? "" : " one"}`}>
-              {open.kind === "plus" && open.state === "claimed" && <button className="btn stone" disabled={!!busy} onClick={() => notReceived(open)}>{Icon.x("currentColor")}Not received</button>}
+            <div className={`mn-foot ps-btns${(open.kind === "plus" || open.kind === "business") && open.state === "claimed" ? "" : " one"}`}>
+              {(open.kind === "plus" || open.kind === "business") && open.state === "claimed" && <button className="btn stone" disabled={!!busy} onClick={() => notReceived(open)}>{Icon.x("currentColor")}Not received</button>}
               <button className="btn primary" disabled={!!busy} onClick={() => paid(open)}>{Icon.tick("currentColor", 20)}Mark paid</button>
             </div>
           )}

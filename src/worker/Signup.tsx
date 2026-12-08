@@ -19,7 +19,7 @@ export const VEHICLES = ["Ute", "Van", "Trailer", "Car"];
 
 const STEP_INFO: { key: keyof Steps; title: string; hint: string }[] = [
   { key: "photo", title: "Your photo", hint: "Customers see it before you arrive" },
-  { key: "id_and_bank", title: "Verify your ID", hint: "Passport or national ID, plus a selfie" },
+  { key: "id_and_bank", title: "Verify your ID", hint: "Passport, driver licence or national ID, plus a selfie" },
   { key: "abn", title: "Getting paid", hint: "Your PayID or bank account" },
   { key: "area", title: "Where you work", hint: "Your suburb and how far you'll travel" },
   { key: "jobs", title: "My skills", hint: "The kinds of work you're happy to do" },
@@ -31,8 +31,9 @@ export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { 
     : idStatus === "retake" ? `Retake needed: ${idNote ?? "photo wasn't clear"}`
     : idStatus === "rejected" ? `Not approved: ${idNote ?? "try a different ID"}`
     : idStatus === "verified" && !pilot && !steps.id_and_bank ? "ID verified. Now add your bank for payouts"
-    : "Passport or national ID, plus a selfie";
-  const info = STEP_INFO.map((s) => (s.key === "id_and_bank" ? { ...s, hint: idHint } : s));
+    : "Passport, driver licence or national ID, plus a selfie";
+  // Three steps before the first job. Where you work comes from the phone's location and skills are suggested from the jobs they open; both stay in Settings.
+  const info = STEP_INFO.filter((s) => s.key === "photo" || s.key === "id_and_bank" || s.key === "abn").map((s) => (s.key === "id_and_bank" ? { ...s, hint: idHint } : s));
   const done = info.filter((s) => steps[s.key]).length;
   const waiting = (k: keyof Steps) => k === "id_and_bank" && idStatus === "pending";
   const next = info.find((s) => !steps[s.key] && !waiting(s.key))?.key;
@@ -47,12 +48,13 @@ export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { 
           </span>
           <span className="t15 light" style={{ color: "rgba(255,255,255,0.85)" }}>Worker</span>
         </div>
-        <h1 className="mid">Get ready<br />to earn</h1>
+        <h1 className="mid">Before your<br />first job</h1>
+        <p className="lede" style={{ marginBottom: 14 }}>So customers know who's coming and how to pay you.</p>
         <div className="row" style={{ alignItems: "baseline", gap: 8 }}>
-          <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: -1.5, color: "var(--lime)" }}>{done} of 5</span>
-          <span className="t15 light" style={{ color: "rgba(255,255,255,0.88)" }}>done. {5 - done} {5 - done === 1 ? "step" : "steps"} to your first job.</span>
+          <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: -1.5, color: "var(--lime)" }}>{done} of {info.length}</span>
+          <span className="t15 light" style={{ color: "rgba(255,255,255,0.88)" }}>done</span>
         </div>
-        <div className="progress" style={{ gridTemplateColumns: "repeat(5, minmax(0,1fr))" }}>
+        <div className="progress" style={{ gridTemplateColumns: `repeat(${info.length}, minmax(0,1fr))` }}>
           {info.map((s) => <span key={s.key} className={steps[s.key] ? "on" : ""} />)}
         </div>
       </section>
@@ -67,14 +69,6 @@ export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { 
         ))}
       </div>
 
-      <section className="row" style={{ margin: "22px 20px 0", alignItems: "flex-start", gap: 14 }}>
-        {Icon.shield("var(--ink)")}
-        <span className="stack" style={{ flex: 1, gap: 4 }}>
-          <span className="t17 w5">Licences and certificates <span className="light muted">optional</span></span>
-          <span className="small light muted" style={{ lineHeight: 1.45 }}>Insurance, RSA, Blue Card, trade licences. Unlocks jobs that need them.</span>
-        </span>
-        <button className="btn stone small" onClick={() => setOpen("creds")}>Add</button>
-      </section>
 
       {open === "photo" && <PhotoStep onBack={() => setOpen(null)} onSaved={() => { setOpen(null); onChanged(); }} />}
       {open === "id_and_bank" && (idStatus === "verified"

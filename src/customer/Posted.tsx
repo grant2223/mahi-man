@@ -6,6 +6,8 @@ import { mediaUrls, sb } from "../lib/supabase";
 import { go } from "../lib/router";
 import { shareLink, SITE } from "../lib/share";
 import { Icon, Logo, useToast } from "../ui/kit";
+import { useSession } from "../lib/session";
+import { PhotoStep } from "../worker/Signup";
 
 const hmShort = (d: string) => new Date(d).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase();
 // "Posted 3:02 pm today, 37 minutes ago": when, without a ticking clock.
@@ -55,6 +57,14 @@ export function PostedView({ jobId, title, price, when, trade, onCancel }: {
     </div>
   );
   const who = trade ? "tradies" : "people";
+  // While you wait: the photo and the ID check, asked here after the job is live, never before posting.
+  const { profile, reload } = useSession();
+  const [hours, setHours] = useState<number | null>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  useEffect(() => { sb.from("settings").select("value").eq("key", "verify_within_hours").maybeSingle().then(({ data }) => data && setHours(Number(data.value))); }, []);
+  const needPhoto = !!profile && !profile.photo_path;
+  const needId = !!profile && profile.id_status !== "verified" && profile.id_status !== "pending";
+  const dueIn = profile && hours != null ? Math.max(0, Math.ceil((new Date(profile.created_at).getTime() + hours * 3600000 - Date.now()) / 3600000)) : null;
 
   // Light, like the rest of the app: the green header says it worked, the radar shows we're looking.
   return (
@@ -64,7 +74,7 @@ export function PostedView({ jobId, title, price, when, trade, onCancel }: {
         <h1 className="ps-h">Your job is posted.</h1>
         {job}
       </section>
-      <div className="sb-a ps-look" aria-live="polite">
+      <div className={`sb-a ps-look${needPhoto || needId ? " waiting" : ""}`} aria-live="polite">
         <div className="sb-radar" aria-hidden="true">
           <span className="ring" /><span className="ring" /><span className="ring" /><span className="sweep" />
           <span className="dot" style={{ left: "22%", top: "30%" }} /><span className="dot" style={{ left: "74%", top: "24%", animationDelay: "1.1s" }} />
@@ -74,8 +84,17 @@ export function PostedView({ jobId, title, price, when, trade, onCancel }: {
         <p className="sb-h">Finding {who} near you<span className="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>
         <p className="sb-s">When someone's free, they'll show here and you select who does it. We'll send you an alert.</p>
       </div>
+      {(needPhoto || needId) && (
+        <section className="ps-wait">
+          <h2>While you wait</h2>
+          {needPhoto && <button className="ps-wr" onClick={() => setPhotoOpen(true)}>{Icon.person("var(--emerald)")}<span><b>Add your photo</b><small>{who === "tradies" ? "Tradies" : "Workers"} like to see who they're helping.</small></span><span className="btn primary small">Add</span></button>}
+          {needId && <button className="ps-wr" onClick={() => go("/verify")}>{Icon.shieldTick("var(--emerald)", 30, 1.8)}<span><b>Verify your ID</b><small className="due">{dueIn != null ? `Due in ${dueIn} hour${dueIn === 1 ? "" : "s"}` : "Due soon"}</small><small>Passport, driver licence or national ID, then a selfie. Verify in time to keep posting jobs.</small></span><span className="btn primary small">Verify</span></button>}
+        </section>
+      )}
       <div style={{ flex: 1 }} />
       <div className="ps-foot">{buttons}</div>
+      {photoOpen && <PhotoStep note="Workers see it before they say they're available, so they know who they're meeting." saveLabel="Save" photoOnly
+        onBack={() => setPhotoOpen(false)} onSaved={() => { setPhotoOpen(false); void reload(); }} />}
     </div>
   );
 }

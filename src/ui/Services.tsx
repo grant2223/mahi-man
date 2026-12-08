@@ -1,3 +1,4 @@
+import { Capacitor } from "@capacitor/core";
 import { useEffect, useMemo, useState } from "react";
 import { sb, type Category } from "../lib/supabase";
 import { go } from "../lib/router";
@@ -10,6 +11,8 @@ import { LdLinks, SiteFooter } from "./Landing";
 
 type Skill = { id: number; category_id: number; name: string };
 const slug = (g: string) => g.toLowerCase().replace(/[^a-z]+/g, "-").replace(/-$/, "");
+// Posting happens in the app: phones go to the store, computers to the download section.
+const APP = Capacitor.isNativePlatform() ? "/post" : /iPhone|iPad|iPod|Android/.test(navigator.userAgent) ? "/get" : "/#app";
 const nav = (to: string) => (e: React.MouseEvent) => { e.preventDefault(); go(to); };
 
 export function ServicesPage() {
@@ -69,7 +72,7 @@ export function ServicesPage() {
             </div>
           )}
           <div className="sv-cta">
-            <a className="btn primary" href="/post" onClick={nav("/post")}>Post a job, free {Icon.arrow("#fff")}</a>
+            <a className="btn primary" href={APP}>Post a job {Icon.arrow("#fff")}</a>
             <a className="btn stone" href="/business" onClick={nav("/business")}>For business {Icon.arrow("currentColor")}</a>
           </div>
         </div>
@@ -85,7 +88,7 @@ function Card({ c, skills }: { c: Category; skills: Skill[] }) {
   const top = skills.slice(0, 4).map((s) => s.name);
   const more = skills.length - top.length;
   return (
-    <a className="sv-card" href="/post" onClick={nav("/post")}>
+    <a className="sv-card" href={APP}>
       {id && ok ? <img src={UNS(id, 700)} alt={c.name} loading="lazy" onError={() => setOk(false)} />
         : <span className="sv-noimg"><CatIcon name={c.icon} size={40} color="var(--emerald)" /></span>}
       <b>{c.name}</b>

@@ -20,7 +20,7 @@ import { inLine, pausedOvernight, timeLeft } from "../lib/quotes";
 
 const fmtAt = (at: string) => new Date(at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" }).replace(":00", "");
 // Top worker in a kind of work: earned, never bought. Shown on quotes, the profile and job cards.
-export const TopBadge = ({ cat, trade = false }: { cat?: string; trade?: boolean }) => <span className="tw-badge">{Icon.star("currentColor", true)}{trade ? "Top quality" : "Top worker"}{cat ? `: ${cat}` : ""}</span>;
+export const TopBadge = ({ cat, trade = false }: { cat?: string; trade?: boolean }) => <span className="tw-badge">{Icon.star("currentColor", true)}{trade ? "Best quality" : "Top worker"}{cat ? `: ${cat}` : ""}</span>;
 
 export interface Offer {
   worker_id: string; full_name: string; photo_path: string | null; id_verified: boolean; rating: number | null; jobs_done: number;
@@ -179,7 +179,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         {!shown.length && (
           <div className="cp-sec">
             <span className="cp-title">Waiting for quotes</span>
-            <span className="t15 light muted" style={{ lineHeight: 1.45 }}>{best ? "Top quality tradies near you have been told." : "Tradies near you have been told."} Their quotes show here, and you get an alert for each one.</span>
+            <span className="t15 light muted" style={{ lineHeight: 1.45 }}>{best ? "Premium tradies near you have been told." : "Tradies near you have been told."} Their quotes show here, and you get an alert for each one.</span>
           </div>
         )}
         <div className="offers">

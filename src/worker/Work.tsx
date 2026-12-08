@@ -125,7 +125,8 @@ export function Work() {
     const done = Object.values(status.steps).filter(Boolean).length;
     return setupOpen
       ? <div className="app"><Signup steps={status.steps} pilot={status.pilot} idStatus={status.id_status} idNote={status.id_note} onChanged={refresh} onBack={() => setSetupOpen(false)} /></div>
-      : <Feed setup={{ done, total: Object.keys(status.steps).length, onFinish: () => setSetupOpen(true) }} />;
+      : <Feed setup={{ done, total: 3, onFinish: () => setSetupOpen(true), onChanged: refresh,
+          need: { photo: !status.steps.photo, id: status.id_status !== "verified" && status.id_status !== "pending", pay: !status.steps.abn } }} />;
   }
   return <div className="app"><Home pilot={status.pilot} onTaken={refresh} wrapups={wrapups} onOpen={(j) => { unhide(j.id); setCurrent(j); }} /></div>;
 }
@@ -364,7 +365,8 @@ function customerLine(o: Offer, since: string) {
   return bits.join(", ");
 }
 
-function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone, onOwing }: { o: Offer; pilot: boolean; trade: ReturnType<typeof useTrade>["trade"]; onBack: () => void; onPass: () => void; onOffered: () => void; onGone: () => void; onOwing: () => void }) {
+// beforeFirst: a worker who hasn't done their photo, ID and getting paid yet. I'm available opens Before your first job instead.
+export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone, onOwing, beforeFirst }: { o: Offer; pilot: boolean; trade: ReturnType<typeof useTrade>["trade"]; onBack: () => void; onPass: () => void; onOffered: () => void; onGone: () => void; onOwing: () => void; beforeFirst?: () => void }) {
   const toast = useToast();
   const [items, setItems] = useState<{ kind: string; url: string }[]>([]);
   const [idx, setIdx] = useState(0);
@@ -391,6 +393,7 @@ function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone, onOwi
   }, [o.id]);
 
   async function offer() {
+    if (beforeFirst) { beforeFirst(); return; }
     if (!mins) { setEta(true); return; }
     setBusy(true);
     try { await rpc("offer_job", { p_job: o.id, p_eta_minutes: mins }); toast(`${o.customer_name.split(" ")[0]} can see you're available`); onOffered(); }

@@ -39,7 +39,7 @@ export function TopApply({ onBack }: { onBack: () => void }) {
   if (!m) return <div className="screen tt" role="dialog" aria-label="Your level" />;
   const s = m.stats, n = m.need;
   const rows: { k: string; ok: boolean; big: string; label: string; sub: string; go?: () => void }[] = [
-    { k: "premium", ok: s.premium, big: s.premium ? "On" : "Off", label: "Premium", sub: s.premium ? "Your plan" : "Needed for Top quality jobs", go: s.premium ? undefined : () => go("/work?trade=premium") },
+    { k: "premium", ok: s.premium, big: s.premium ? "On" : "Off", label: "Premium", sub: s.premium ? "Your plan" : "Needed for Best quality jobs", go: s.premium ? undefined : () => go("/work?trade=premium") },
     { k: "rating", ok: (s.rating ?? 0) >= n.rating, big: s.rating != null ? `${s.rating}★` : "–", label: `Rating, ${n.rating}★ or more`, sub: s.reviews ? `From ${s.reviews} reviews` : "No reviews yet" },
     { k: "reviews", ok: s.reviews >= n.reviews, big: String(s.reviews), label: `Reviews, ${n.reviews} or more`, sub: `${s.mm_reviews} on Mahi Man, ${s.google_reviews} on Google`, go: () => setEdit(true) },
     { k: "jobs", ok: s.jobs_12m >= n.jobs_12m, big: String(s.jobs_12m), label: `Jobs done, ${n.jobs_12m} or more`, sub: "Mahi Man jobs, last 12 months" },
@@ -51,12 +51,12 @@ export function TopApply({ onBack }: { onBack: () => void }) {
       <div className="screen-body">
         <section className="tt-hero">
           <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button></div>
-          {m.top && <span className="tt-badge">{Icon.star("var(--ink)", true)}Top quality</span>}
-          <h1>{m.top ? "You get Top quality jobs" : `${left} to go for Top quality`}</h1>
+          {m.top && <span className="tt-badge">{Icon.star("var(--ink)", true)}Best quality</span>}
+          <h1>{m.top ? "You get Best quality jobs" : `${left} to go for Best quality`}</h1>
           <span className="tt-sub">Updates live from your numbers. Nobody decides it.</span>
         </section>
         <section className="tt-sec last">
-          <h2>Top quality jobs</h2>
+          <h2>Best quality jobs</h2>
           {rows.map((r) => (
             <button key={r.k} className={`yl-row${r.ok ? " ok" : ""}`} disabled={!r.go} onClick={r.go}>
               <b className="yl-big">{r.big}</b>
@@ -103,7 +103,7 @@ function GoogleEdit({ s, onBack, onSaved }: { s: TopStatus; onBack: () => void; 
 export function TopChecked({ checks }: { checks: TopCheck[] }) {
   return (
     <div className="tt-cust">
-      <span className="tt-badge">{Icon.star("var(--ink)", true)}Top quality</span>
+      <span className="tt-badge">{Icon.star("var(--ink)", true)}Best quality</span>
       <b>Checked by Mahi Man</b>
       <div className="tt-cust-g">
         {ORDER.filter((k) => checks.some((c) => c.key === k && c.ok)).map((k) => {

@@ -8,7 +8,7 @@ import { BankPay, claimArgs } from "../ui/Payments";
 import type { Offer, MyOffer } from "./Work";
 
 // The customer's choice, shown on every lead so a tradie knows what the customer is after before quoting.
-export const LEVEL_NAME = { good: "Save money", better: "Good value", best: "Top quality" } as const;
+export const LEVEL_NAME = { good: "Lowest price", better: "Good value", best: "Best quality" } as const;
 
 /* Licensed jobs for businesses, and Premium for everyone who works on Mahi Man.
    Every worker and business: Mahi Man takes a share of the agreed price (capped) when a customer selects them, or Premium, monthly or yearly, keeps 100%.
@@ -279,7 +279,7 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
               <span className="fa-meta">{o.suburb}, {o.distance_km} km, {when(o)}</span>
               <div className="fa-foot">
                 {locked
-                  ? <><span className="fa-lock">{Icon.lock("var(--muted)")}<span>Top quality job</span><span className="fa-need">Premium tradies with the numbers</span></span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); go("/work/top"); }}>Your level</button></>
+                  ? <><span className="fa-lock">{Icon.lock("var(--muted)")}<span>Best quality job</span><span className="fa-need">Premium tradies with the numbers</span></span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); go("/work/top"); }}>Your level</button></>
                   : <><span /><button className="btn primary small" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>Send quote</button></>}
               </div>
             </div>
@@ -294,7 +294,7 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
 }
 
 // Times a business can offer: the next 7 days, every two hours from 7 am, at least an hour from now.
-function comeTimes() {
+export function comeTimes() {
   const out: { id: string; label: string }[] = [];
   const min = Date.now() + 3600e3;
   for (let d = 0; d < 7; d++) for (const h of [7, 9, 11, 13, 15, 17]) {

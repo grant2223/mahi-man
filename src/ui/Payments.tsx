@@ -22,7 +22,7 @@ export interface MyPayments {
   mode: string; card_live: boolean;
   rates: { payg: number; payg_min: number; payg_max?: number; plus_max?: number; topup: number; topup_min: number; plus: number; plus_min: number; plus_cents: number; plus_year: number; auto_topup: number; auto_below: number };
   balance: number; gift_balance: number; gift_from: string | null; plan: "now" | "weekly" | "fortnightly"; payday: number; anchor: string | null;
-  plus_until: string | null; senior?: boolean; plus_renew: boolean; plus_order: PlusOrder | null; auto_topup: boolean; card: string | null; pay: PayDetails;
+  plus_until: string | null; senior?: boolean; business?: boolean; plus_renew: boolean; plus_order: PlusOrder | null; auto_topup: boolean; card: string | null; pay: PayDetails;
   next: { total: number; lines: Line[] }; invoices: InvoiceRow[]; log: { delta: number; kind: string; note: string; at: string }[]; topups: TopupRow[];
   gifts: { id: number; amount: number; to: string; status: string; send_by: string; send_on: string; sent_at: string | null; redeemed: boolean }[];
 }
@@ -120,7 +120,7 @@ export function HowYouPay() {
         <div className="pl-row"><span>Booking fee</span><b>{dollars(r.min)} to {dollars(r.max)}</b><b className="pl-plus">None</b></div>
         <div className="pl-row"><span>To join</span><span>Free</span><span className="pl-plus">{dollars(r.month)} a month</span></div>
         <div className="pl-row"><span>Everyone nearby alerted</span><span className="pl-plus">{Icon.tick("var(--emerald)", 20)}</span><span className="pl-plus">{Icon.tick("var(--emerald)", 20)}</span></div>
-        <div className="pl-row"><span>Top quality tradies</span><span>—</span><span className="pl-plus">{Icon.tick("var(--emerald)", 20)}</span></div>
+        <div className="pl-row"><span>Best quality tradies</span><span>—</span><span className="pl-plus">{Icon.tick("var(--emerald)", 20)}</span></div>
       </div>
       <div className="cp-sec" style={{ paddingBottom: Capacitor.isNativePlatform() ? 18 : "calc(var(--safe-bottom) + 32px)" }}>
         <Li b="Pay as you go" s={`${pctLabel(r.pct)} of the job price, ${dollars(r.min)} to ${dollars(r.max)}, only when you select someone. Paid by bank transfer.`} />
@@ -370,7 +370,8 @@ export function BankPay({ title, sub, amount, pay, reference, note, onConfirm, o
   };
   const copy = (v: string) => { navigator.clipboard?.writeText(v).then(() => toast("Copied")).catch(() => {}); };
   const rows: [string, string | undefined][] = [["Account name", pay.account_name || pay.legal_name], ["BSB", fmtBsb(pay.bsb)], ["Account number", pay.account], ["Reference", reference]];
-  return <>
+  // One payment screen for the whole app, in the same light look as posting a job.
+  return <div className="bp">
     <div className="pq-sum">
       <img src="/mahi-head.png" alt="" />
       <span><b>{title}</b><small>{sub}</small></span>
@@ -425,7 +426,7 @@ export function BankPay({ title, sub, amount, pay, reference, note, onConfirm, o
     </Screen>}
     {pick === "day" && <SearchPicker title="Day you sent it" options={days} value={[paidOn]} onClose={() => setPick(null)} onChange={(v) => setPaidOn(String(v[0]))} />}
     {pick === "part" && <SearchPicker title="Time you sent it" options={PARTS} value={[part]} onClose={() => setPick(null)} onChange={(v) => setPart(String(v[0]))} />}
-  </>;
+  </div>;
 }
 
 /* Thank you, after someone confirms a bank transfer: their payment and where it's up to, like a bank's transfer tracker. */
@@ -482,7 +483,7 @@ export function PlusPage() {
           <p className="pq-lead">Plus is on for the next 24 hours while we check your transfer. Once it lands, it's yours.</p>
           <div className="pq-steps">
             <div><b className="pq-plus">+</b><span><b>Our team has been notified</b><small>We'll confirm your payment within 24 hours</small></span></div>
-            <div><b className="pq-plus">+</b><span><b>Use Plus straight away</b><small>No booking fees, and Top quality tradies on any job</small></span></div>
+            <div><b className="pq-plus">+</b><span><b>Use Plus straight away</b><small>No booking fees, and Best quality tradies on any job</small></span></div>
           </div>
           <div className="pq-foot"><button className="pq-gold" onClick={() => go("/")}><span>Post a job</span></button></div>
         </> : <>
@@ -512,7 +513,7 @@ export function PlusPage() {
       <h1 className="pq-h">For our <em>loyal customers.</em></h1>
 
       <div className="pq-perks">
-        <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Top quality tradies</b><small>Ask for our best-rated tradies on any job</small></span></div>
+        <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Best quality tradies</b><small>Premium tradies on any job</small></span></div>
         <div><i className="pq-plus" aria-hidden="true">+</i>{p.senior ? <span><b>No booking fees</b><small>As you're 60 or over</small></span> : <span><b>No booking fees</b><small>Instead of {money(p.rates.payg_min)} to {money(p.rates.payg_max ?? 1000)} every job</small></span>}</div>
       </div>
 

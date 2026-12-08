@@ -86,12 +86,12 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
   ]],
   ["Tradies", [
     ["Tradie or a helping hand?", "It's the first thing you pick when you post. A tradie sends you a quote. A helping hand takes the price you set."],
-    ["What's a tradie job?", "Work for a business at your place: landscaping, carpentry, concreting, roofing, painting, tiling, fencing, decking, electrical, plumbing, gas, pest control, air conditioning, bond cleaning, carpet cleaning, pressure washing, window cleaning, a mobile mechanic, appliance repair and locksmiths. Businesses quote a fixed price and come to you."],
+    ["What's a tradie job?", "Work done by a business, like plumbing, electrical, air conditioning, painting, tiling, roofing, landscaping, cleaning, pest control, solar, a mobile mechanic, tax returns or catering. Businesses send you a fixed quote."],
     ["Which jobs are a helping hand?", "Lawn mowing, yard tidy-ups, regular house cleaning, moving help, rubbish and tip runs, flat-pack assembly and small handyman jobs. You set the price and local workers take them."],
     ["Who can quote?", "Businesses with a complete business profile, whose ABN and insurance we've checked. Licensed work like electrical, plumbing, air conditioning or locksmith work needs that licence too, and in Queensland any quote over $3,300 for building work needs a QBCC licence."],
-    ["What's Top quality?", "When you post a tradie job you pick what matters most: Save money, Good value or Top quality. Top quality jobs go to our best-rated tradies, worked out from their record on Mahi Man. Plus members can ask for it."],
+    ["What's Best quality?", "When you post a tradie job you pick Lowest price, Good value or Best quality. Best quality jobs go only to Premium tradies with the best record on Mahi Man. Plus members can ask for it."],
     ["How do I get a quote?", "Post the job with photos. Every business available nearby is alerted at once and sends a fixed quote, what it includes and when they can come. Select one, or say no to all of them."],
-    ["What does it cost me?", `The same booking fee as any job, ${money(fee.min)} to ${money(fee.max)}, only when you select a quote. You pay the business their quote directly when the job's done.`],
+    ["What does it cost me?", "No booking fee on a tradie job. You pay the business their quote directly when the job's done."],
     ["I'm a business. How does it work?", <>{workerLine(fee)}{" "}
       <a href="/tradies" onClick={(e) => { e.preventDefault(); go("/tradies"); }} style={{ color: "var(--emerald)", fontWeight: 500 }}>See the business page</a></>],
     ["What if the customer goes quiet?", `Your quote stays open for ${fee.tquiet} hours. Sending a quote is free. No contract.`],
@@ -115,10 +115,10 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
     ["What's my Turns up score?", "How often you turn up on time for the jobs you take. Customers see it every time you say you're available."],
   ]],
   ["Payments and fees", [
-    ["What does it cost?", `Posting is free. When you select someone, the booking fee is ${pctLabel(fee.pct)} of the job price, ${money(fee.min)} to ${money(fee.max)}. You pay your worker directly by bank transfer or cash.`],
+    ["What does it cost?", `When you select someone, the booking fee is ${pctLabel(fee.pct)} of the job price, ${money(fee.min)} to ${money(fee.max)}. You pay your worker directly by bank transfer or cash.`],
     ["How do I pay the fee?", `By bank transfer. Pick an invoice after each job, weekly, or every 2 weeks on your payday. If you have credit, your fees come off it first.`],
     ["Is my card safe?", "Cards are stored by Stripe, our payment provider. We never see or keep your full card number."],
-    ["Is there a way to pay less?", `Mahi Man Plus is ${money(fee.plus)} a month or ${money(fee.plusYear)} a year, with no booking fees on any job, and Top quality tradies. It suits people who book often. Customers 60 and over pay no booking fees.`],
+    ["Is there a way to pay less?", `Mahi Man Plus is ${money(fee.plus)} a month or ${money(fee.plusYear)} a year, with no booking fees on any job, and Best quality tradies. It suits people who book often. Customers 60 and over pay no booking fees.`],
     ["Can I give Mahi Man as a gift?", "Yes. A Mahi Man gift card of $50, $100 or $200 pays for any job, the worker and the fee. Text it from your phone or we email it on the day you pick, like Christmas morning. Buy one in the app under You, Buy a gift card, or at mahiman.app/gift. It lasts 3 years."],
   ]],
   ["Local offers", [
@@ -161,7 +161,7 @@ export function Landing() {
             <h1>Get help with anything.</h1>
             <p className="ld-sub">{customerLine(fee)}</p>
             <div className="row ld-ctas">
-              <a className="btn lime" href="/post" onClick={link("/post")}>Post a job, free {Icon.arrow("var(--ink)")}</a>
+              <a className="btn lime" href="/post" onClick={link("/post")}>Post a job {Icon.arrow("var(--ink)")}</a>
               <a className="btn ghost" href="/find" onClick={link("/find")}>Want work?</a>
             </div>
           </div>
@@ -471,7 +471,7 @@ export function GetAppPage() {
 
 // How it works: the real app screens for each step, customers and workers on their own tab.
 const HOW = {
-  help: { tab: "Get help", line: "Post a job, select help, job done.", cta: ["Post a job, free", "/post"], steps: [
+  help: { tab: "Get help", line: "Post a job, select help, job done.", cta: ["Post a job", "/post"], steps: [
     ["Post a job", "Add a photo, say what needs doing and set your price.", "/how/post.jpg"],
     ["Select help", "People who are free say they're available. See photos of their past work, reviews and ID check, then select.", "/how/choose.jpg"],
     ["Job done", "Check the after photos and pay when you're happy.", "/how/done.jpg"]] },

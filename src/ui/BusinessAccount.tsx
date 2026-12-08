@@ -1,0 +1,232 @@
+import { useCallback, useEffect, useState } from "react";
+import { rpc } from "../lib/supabase";
+import { useSession } from "../lib/session";
+import { go } from "../lib/router";
+import { Icon, Loading, SearchPicker, useToast } from "./kit";
+import { BankPay, claimArgs, fmtAbn, type PayDetails } from "./Payments";
+
+/* Mahi Man for Business: one yearly plan. The owner and up to the plan's number of staff post and select on one account,
+   with no booking fees on any job (fee_quote), ABN-only workers if they switch it on (worker_eligible), and a statement
+   for every month with every job and every worker's ABN. Paid by bank transfer, checked by the money team, like Plus. */
+
+interface Staff { email: string; name: string | null; joined: boolean }
+export interface Account { id: number; name: string | null; abn: string | null; abn_only: boolean; until: string | null; active: boolean; owner: boolean; owner_name: string | null; staff: Staff[] }
+export interface Mine { price: number; seats: number; pay: PayDetails; account: Account | null; order: { id: number; reference: string; amount: number; status: string } | null }
+interface StatementJob { date: string; job: string; suburb: string | null; posted_by: string; worker: string | null; abn: string | null; cents: number; paid_by: string | null; status: string }
+interface Statement { business: string | null; abn: string | null; month: string; jobs: StatementJob[] }
+
+const TZ = "Australia/Brisbane";
+const money = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
+const day = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: TZ });
+const longDay = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: TZ });
+// The last 12 months, newest first, as the first day of each month.
+const months = () => Array.from({ length: 12 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return d.toISOString().slice(0, 8) + "01"; });
+const monthName = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-AU", { month: "long", year: "numeric" });
+
+const PERKS: [string, string][] = [
+  ["No booking fees", "On every job, all year"],
+  ["Your staff on one account", "They post and select, you see it all"],
+  ["A statement every month", "Every job and every worker's ABN"],
+  ["ABN-only workers", "Switch it on and only workers with an ABN can take your jobs"],
+];
+
+export function BusinessAccountPage() {
+  const toast = useToast();
+  const { profile, reload: reloadMe } = useSession();
+  const [m, setM] = useState<Mine | null>(null);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => rpc<Mine>("business_mine").then((x) => { setM(x); setFailed(false); }).catch(() => setFailed(true)), []);
+  useEffect(() => { load(); }, [load]);
+  const [paying, setPaying] = useState<{ id: number; reference: string; amount: number; pay: PayDetails } | null>(null);
+  const [saved, setSaved] = useState(false);
+  const flash = () => { setSaved(true); window.setTimeout(() => setSaved(false), 4000); };
+
+  if (!m) return <Shell title="Mahi Man for Business"><Loading failed={failed} onRetry={load} /></Shell>;
+  const a = m.account;
+
+  if (paying) return (
+    <div className="app pq">
+      <button className="back pq-back" onClick={() => setPaying(null)} aria-label="Back">{Icon.back("#fff")}</button>
+      <BankPay title="Mahi Man for Business" sub={`12 months, ${paying.reference}`} amount={paying.amount} pay={paying.pay} reference={paying.reference}
+        note="Business starts as soon as you confirm. We check your payment within 24 hours."
+        onConfirm={async (c) => { await rpc("business_claim", { p_id: paying.id, ...claimArgs(c) }); setPaying(null); await load(); reloadMe(); toast("Business is on. We'll confirm your payment within 24 hours."); }} />
+    </div>
+  );
+
+  const pay = async () => {
+    try { setPaying(await rpc<{ id: number; reference: string; amount: number; pay: PayDetails }>("business_request")); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
+  };
+
+  // Staff on someone else's account: what it means for them, nothing to manage.
+  if (a && !a.owner) return (
+    <Shell title="Mahi Man for Business">
+      <div className="ba-body">
+        <section className="ba-status on">
+          {Icon.shieldTick("var(--emerald)", 34, 1.8)}
+          <span><b>You're on {a.name ?? "a business account"}</b><small>{a.active ? "No booking fees on jobs you post." : `${a.owner_name ?? "The owner"} needs to renew the plan.`}</small></span>
+        </section>
+        <p className="ba-note">{a.owner_name ?? "The owner"} sees the jobs you post on the monthly statement.</p>
+      </div>
+    </Shell>
+  );
+
+  return (
+    <Shell title="Mahi Man for Business">
+      {saved && <div className="ba-saved" role="status">{Icon.tick("#fff", 20)}Saved</div>}
+      <div className="ba-body">
+        {a?.active ? (
+          <section className="ba-status on">
+            {Icon.shieldTick("var(--emerald)", 34, 1.8)}
+            <span><b>{a.name} is on Business</b><small>{a.until ? `Until ${longDay(a.until)}` : ""}</small></span>
+          </section>
+        ) : (
+          <section className="ba-hero">
+            <p className="ba-price"><b>{money(m.price)}</b><span>a year</span></p>
+            <ul className="ba-perks">
+              {PERKS.map(([b, s]) => <li key={b}>{Icon.tick("var(--emerald)", 22)}<span><b>{b}</b><small>{s}</small></span></li>)}
+            </ul>
+          </section>
+        )}
+
+        {m.order && !a?.active && (
+          <button className="ba-wait" onClick={pay}>
+            {Icon.clock("var(--emerald)")}
+            <span><b>{m.order.status === "claimed" ? "We're checking for your transfer" : `Waiting for your ${money(m.order.amount)} transfer`}</b><small>{m.order.reference}</small></span>
+            {Icon.chevron("var(--faint)")}
+          </button>
+        )}
+
+        {a && <p className="ba-desk">{Icon.frame("var(--emerald)")}<span><b>On a computer?</b><small>Go to mahiman.app/console and sign in with this account.</small></span></p>}
+
+        <Details a={a} onSaved={async (first) => { await load(); flash(); if (first) await pay(); }} paid={!!a?.active || !!m.order} />
+
+        {a && <StaffList a={a} seats={m.seats} onChanged={load} />}
+        {a && <StatementView />}
+        {!profile && <p className="ba-note">Sign in to set up Business.</p>}
+      </div>
+    </Shell>
+  );
+}
+
+function Shell({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <div className="app ba" style={{ background: "#fff" }}>
+      <div className="ba-head"><button className="ba-back" onClick={() => (history.length > 1 ? history.back() : go("/settings"))} aria-label="Back">{Icon.back("var(--ink)")}</button><h1>{title}</h1></div>
+      {children}
+    </div>
+  );
+}
+
+// Business name, ABN and the ABN-only switch. The first save creates the account and goes straight to paying.
+export function Details({ a, onSaved, paid }: { a: Account | null; onSaved: (first: boolean) => Promise<void>; paid: boolean }) {
+  const toast = useToast();
+  const [name, setName] = useState(a?.name ?? "");
+  const [abn, setAbn] = useState(a?.abn ? fmtAbn(a.abn) : "");
+  const [only, setOnly] = useState(!!a?.abn_only);
+  const [busy, setBusy] = useState(false);
+  const changed = !a || name !== (a.name ?? "") || abn.replace(/\D/g, "") !== (a.abn ?? "") || only !== a.abn_only;
+  const save = async () => {
+    setBusy(true);
+    try { await rpc("business_save", { p_name: name, p_abn: abn, p_abn_only: only }); await onSaved(!a && !paid); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+  };
+  return (
+    <section className="ba-sec">
+      <h2>Your business</h2>
+      <p className="ba-why">Shown on your statement, and to workers on your jobs.</p>
+      <label className="field big"><span className="k">Business name</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="organization" /></label>
+      <label className="field big"><span className="k">ABN</span><input value={abn} inputMode="numeric" maxLength={14} onChange={(e) => setAbn(e.target.value)} placeholder="11 digits" /></label>
+      <div className="ba-switch">
+        <span><b>ABN-only workers</b><small>Only workers with a valid ABN can take your jobs</small></span>
+        <button className={`ax-sw${only ? " on" : ""}`} role="switch" aria-checked={only} aria-label="ABN-only workers" onClick={() => setOnly(!only)}><i /></button>
+      </div>
+      {(changed || !paid) && (
+        <button className="btn primary block" disabled={busy || !name.trim()} onClick={save}>
+          {busy ? "One sec…" : !a ? "Save and pay" : !paid ? "Save and pay" : "Save"}
+        </button>
+      )}
+    </section>
+  );
+}
+
+export function StaffList({ a, seats, onChanged }: { a: Account; seats: number; onChanged: () => Promise<void> | void }) {
+  const toast = useToast();
+  const [email, setEmail] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const left = seats - 1 - a.staff.length;
+  const add = async () => {
+    setBusy(true);
+    try { await rpc("business_add_staff", { p_email: email }); setEmail(""); await onChanged(); toast("Added"); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+  };
+  const remove = async (em: string) => {
+    try { await rpc("business_remove_staff", { p_email: em }); setRemoving(null); await onChanged(); toast("Removed"); }
+    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
+  };
+  return (
+    <section className="ba-sec">
+      <h2>Your staff</h2>
+      <p className="ba-why">They post and select jobs with no booking fees. {seats} people on the plan, you included.</p>
+      <ul className="ba-staff">
+        <li><span className="ba-av">{(a.owner_name ?? "Y").charAt(0)}</span><span><b>{a.owner_name ?? "You"}</b><small>Owner</small></span></li>
+        {a.staff.map((s) => (
+          <li key={s.email}>
+            <span className="ba-av">{(s.name ?? s.email).charAt(0).toUpperCase()}</span>
+            <span><b>{s.name ?? s.email}</b><small>{s.joined ? s.email : "Not on Mahi Man yet. They're added when they sign up with this email."}</small></span>
+            {removing === s.email
+              ? <span className="ba-confirm"><button className="btn stone small" onClick={() => setRemoving(null)}>Keep</button><button className="btn danger small" onClick={() => remove(s.email)}>Remove</button></span>
+              : <button className="ba-x" onClick={() => setRemoving(s.email)} aria-label={`Remove ${s.name ?? s.email}`}>{Icon.cross("var(--muted)")}</button>}
+          </li>
+        ))}
+      </ul>
+      {left > 0 ? (
+        <div className="ba-add">
+          <label className="field big"><span className="k">Their email</span><input type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <button className="btn primary" disabled={busy || !email.includes("@")} onClick={add}>{Icon.plus("#fff")}Add</button>
+        </div>
+      ) : <p className="ba-note">Your plan is full. Remove someone to add another.</p>}
+    </section>
+  );
+}
+
+// The month's statement: every job your business booked, who did it and their ABN, with a download for the bookkeeper.
+export function StatementView() {
+  const toast = useToast();
+  const list = months();
+  const [month, setMonth] = useState(list[0]);
+  const [pick, setPick] = useState(false);
+  const [s, setS] = useState<Statement | null>(null);
+  useEffect(() => { setS(null); rpc<Statement>("business_statement", { p_month: month }).then(setS).catch((e) => toast(e instanceof Error ? e.message : String(e), "err")); }, [month, toast]);
+  const total = (s?.jobs ?? []).reduce((t, j) => t + (j.cents ?? 0), 0);
+  const download = () => {
+    if (!s) return;
+    const q = (v: string | null | undefined) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const rows = [["Date", "Job", "Suburb", "Posted by", "Worker", "Worker ABN", "Price", "Paid by"].map(q).join(","),
+      ...s.jobs.map((j) => [day(j.date), j.job, j.suburb, j.posted_by, j.worker, j.abn ? fmtAbn(j.abn) : "", (j.cents / 100).toFixed(2), j.paid_by === "bank" ? "Bank transfer" : j.paid_by === "cash" ? "Cash" : j.paid_by].map(q).join(","))];
+    const url = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
+    const el = document.createElement("a"); el.href = url; el.download = `Mahi Man statement ${s.month}.csv`; el.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 2000);
+  };
+  return (
+    <section className="ba-sec">
+      <h2>Statement</h2>
+      <button className="field big sel" onClick={() => setPick(true)}><span className="k">Month</span><span className="v">{monthName(month)}</span></button>
+      {!s ? <Loading /> : s.jobs.length === 0 ? <p className="ba-note">No jobs in {s.month}.</p> : <>
+        <ul className="ba-jobs">
+          {s.jobs.map((j, i) => (
+            <li key={i}>
+              <span className="ba-d">{day(j.date)}</span>
+              <span className="ba-j"><b>{j.job}</b><small>{j.worker ?? "Worker"}{j.abn ? `, ABN ${fmtAbn(j.abn)}` : ", no ABN"}. Posted by {j.posted_by}</small></span>
+              <b className="ba-c">{money(j.cents)}</b>
+            </li>
+          ))}
+        </ul>
+        <p className="ba-total"><span>{s.jobs.length} job{s.jobs.length === 1 ? "" : "s"}</span><b>{money(total)}</b></p>
+        <button className="btn stone block" onClick={download}>{Icon.down("currentColor")}Download for your bookkeeper</button>
+      </>}
+      {pick && <SearchPicker title="Month" value={[month]} options={list.map((x) => ({ id: x, label: monthName(x) }))} onClose={() => setPick(false)} onChange={(v) => { setMonth(String(v[0])); setPick(false); }} />}
+    </section>
+  );
+}
