@@ -13,7 +13,7 @@ const TYPES = ["Skip bin hire", "Hardware", "Tool hire", "Removalists", "Storage
   "Car wash", "Workwear", "Pet shop", "Vet", "Cafe", "Bakery", "Takeaway", "Gym", "Hairdresser", "Printing", "Phone repairs", "Other"];
 const WHO: [string, string][] = [["customers", "Customers"], ["workers", "Workers"], ["both", "Customers and workers"]];
 
-const Tick = ({ children }: { children: ReactNode }) => <li style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 16, fontWeight: 300, lineHeight: 1.45 }}>{Icon.tick("var(--emerald)", 20)}<span>{children}</span></li>;
+const Tick = ({ children }: { children: ReactNode }) => <li style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 16, fontWeight: 400, lineHeight: 1.45 }}>{Icon.tick("var(--emerald)", 20)}<span>{children}</span></li>;
 const scrollTo = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
 
 // The offer as it shows in the app, so a business sees exactly what they're buying.

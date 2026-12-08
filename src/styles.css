@@ -5061,3 +5061,7 @@ button.p5-panel { cursor: pointer; }
 .ld .ws-app .screen-head h3, .ld .ws-app .wk-head h1 { font-size: 34px; font-weight: 800; letter-spacing: -0.03em; color: #101828; }
 .ws-app .screen-body { padding-left: 0 !important; padding-right: 0 !important; }
 .ld .pp-h1 { font-weight: 800; font-size: clamp(40px, 5.4vw, 72px); letter-spacing: -0.035em; line-height: 1; }
+/* App pieces shown inside the website frame: no thin 300 text there either, and app flows fill the column. */
+.ld .light, .ld .hp-row span, .ld .pl-row > :first-child { font-weight: 400; }
+.ws-app .screen { width: 100%; }
+.ws-app .screen-body > .row > .btn.primary:only-child { flex: 1; }

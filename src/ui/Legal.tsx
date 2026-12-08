@@ -11,11 +11,13 @@ const hrs = (min: number) => min % 60 === 0 ? `${min / 60} hour${min === 60 ? ""
 export const SUPPORT_EMAIL = "hello@mahiman.app";
 const UPDATED = "8 December 2026";
 
-function Page({ title, children }: { title: string; children: ReactNode }) {
-  if (!Capacitor.isNativePlatform()) return <WebDoc title={title} sub={`Last updated ${UPDATED}`}><div className="legal wd-legal">{children}</div></WebDoc>;
+// Terms and Privacy show when they were last updated; Help and Payouts aren't documents, so they don't.
+function Page({ title, dated = true, children }: { title: string; dated?: boolean; children: ReactNode }) {
+  const sub = dated ? `Last updated ${UPDATED}` : undefined;
+  if (!Capacitor.isNativePlatform()) return <WebDoc title={title} sub={sub}><div className="legal wd-legal">{children}</div></WebDoc>;
   return (
     <div className="app">
-      <StepHero title={title} sub={`Last updated ${UPDATED}`} onBack={() => (history.length > 1 ? history.back() : go("/"))} />
+      <StepHero title={title} sub={sub} onBack={() => (history.length > 1 ? history.back() : go("/"))} />
       <div className="legal">{children}</div>
     </div>
   );
@@ -192,7 +194,7 @@ export function Terms() {
 // Where Stripe sends a worker after payout setup started in the app.
 export function PayoutsDone() {
   return (
-    <Page title="Payouts set up">
+    <Page title="Payouts set up" dated={false}>
       <p>Thanks, your payout details are saved with Stripe.</p>
       <p>Go back to the Mahi Man app to keep going. If anything still needs doing, it'll show there.</p>
     </Page>
@@ -201,7 +203,7 @@ export function PayoutsDone() {
 
 export function Support() {
   return (
-    <Page title="Help">
+    <Page title="Help" dated={false}>
       <h2>Something urgent or unsafe?</h2>
       <p>Call 000 in an emergency. Then use Report on the job or the person's profile in the app so we can act.</p>
       <h2>Contact us</h2>
