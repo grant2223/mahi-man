@@ -875,7 +875,7 @@ function CxShell<K extends string>({ who, sub, status, nav, page, onNav, title, 
   who: string; sub: string; status: { text: string; ok: boolean }; nav: CxNav<K>; page: K; onNav: (k: K) => void; title: string; action?: React.ReactNode; children: React.ReactNode;
 }) {
   return (
-    <div className="cx">
+    <div className="bzc">
       <aside className="cx-side">
         <span className="cx-brand"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
         <div className="cx-org"><span className="cx-av">{(who || "M").charAt(0).toUpperCase()}</span><span><b>{who}</b><small>{sub}</small></span></div>

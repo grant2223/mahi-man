@@ -631,7 +631,7 @@ function CancelScreen({ job, title, onBack, onDone }: { job: Job; title: string;
     <div className="screen cx" role="dialog" aria-label="Cancel this job">
       <div className="screen-body" style={{ display: "flex", flexDirection: "column", background: "var(--card)" }}>
         <section className="hero ps-hero">
-          <div className="hero-top"><button className="cx-back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button></div>
+          <div className="hero-top"><button className="cx-back" onClick={onBack} aria-label="Back">{Icon.back("var(--ink)")}</button></div>
           <h1 className="ps-h">Cancel this job?</h1>
           {line}
           {t.posted_at && <span className="cx-when">{postedAgo(t.posted_at)}</span>}

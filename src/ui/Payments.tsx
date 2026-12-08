@@ -371,7 +371,7 @@ export function BankPay({ title, sub, amount, pay, reference, note, onConfirm, o
   const copy = (v: string) => { navigator.clipboard?.writeText(v).then(() => toast("Copied")).catch(() => {}); };
   const rows: [string, string | undefined][] = [["Account name", pay.account_name || pay.legal_name], ["BSB", fmtBsb(pay.bsb)], ["Account number", pay.account], ["Reference", reference]];
   // One payment screen for the whole app, in the same light look as posting a job.
-  return <div className="bp">
+  return <div className="bkp">
     <div className="pq-sum">
       <img src="/mahi-head.png" alt="" />
       <span><b>{title}</b><small>{sub}</small></span>
