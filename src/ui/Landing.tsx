@@ -117,7 +117,7 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
     ["What's my Turns up score?", "How often you turn up on time for the jobs you take. Customers see it every time you say you're available."],
   ]],
   ["Payments and fees", [
-    ["What does it cost?", `When you select someone, the booking fee is ${pctLabel(fee.pct)} of the job price, ${money(fee.min)} to ${money(fee.max)}. You pay your worker directly by bank transfer or cash.`],
+    ["What does it cost?", `When you select someone, the booking fee is ${pctLabel(fee.pct)} of the job price, ${money(fee.min)} to ${money(fee.max)}. Tradie jobs have no booking fee. You pay your worker directly by bank transfer or cash.`],
     ["How do I pay the fee?", `By bank transfer. Pick an invoice after each job, weekly, or every 2 weeks on your payday. If you have credit, your fees come off it first.`],
     ["Is my card safe?", "Cards are stored by Stripe, our payment provider. We never see or keep your full card number."],
     ["Is there a way to pay less?", `Mahi Man Plus is ${money(fee.plusYear)} a year, with no booking fees on any job, and Best quality tradies. It suits people who book often. Customers 60 and over pay no booking fees.`],

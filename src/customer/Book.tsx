@@ -784,7 +784,8 @@ export function Book() {
               {isTrade ? (<>
                 <div className="cp2-pay">{Icon.card("var(--emerald)")}<span>Price</span><b className="cp2-q">Businesses quote you</b><small>Select a quote and pay the business directly.</small></div>
                 <div className="cp2-fee">
-                  <span>Booking fee <b>{invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow ? "Free" : `${money(feeMin)} to ${money(feeMax)}`}</b>, only when you select someone</span>
+                  {/* Tradie jobs carry no booking fee for anyone. */}
+                  <span>Booking fee <b>Free</b> on tradie jobs</span>
                   <button className="ck-i" onClick={() => go("/pricing")} aria-label="How the fee works">{Icon.help("currentColor", 20)}</button>
                 </div>
               </>) : (<>
@@ -948,7 +949,7 @@ const LIVE: Record<string, string> = { searching: "Finding people near you", acc
 
 interface Recent {
   id: string; title: string | null; extra_categories: number[] | null; details: string; skill_ids: number[] | null; included: string[] | null; excluded: string[] | null; price_cents: number; price_unit: "fixed" | "hour" | "day" | "visit" | null; unit_price_cents: number | null; unit_qty: number | null; suburb_id: number; address: string; notes: string; created_at: string;
-  status: string; worker_id: string | null; job_types: { category_id: number | null } | null; suburbs: { name: string } | null;
+  status: string; worker_id: string | null; trade: boolean | null; job_type_id: number | null; priority: string | null; job_types: { category_id: number | null } | null; suburbs: { name: string } | null;
   job_media: { path: string; kind: "photo" | "video"; sort: number }[];
 }
 
@@ -989,7 +990,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   const feedOffer = useFeedOffer(true, "help");
   useEffect(() => {
     if (!uid) { setRecent([]); return; }
-    sb.from("jobs").select("id,title,extra_categories,details,skill_ids,included,excluded,price_cents,price_unit,unit_price_cents,unit_qty,suburb_id,address,notes,created_at,status,worker_id,job_types(category_id),suburbs(name),job_media(path,kind,sort)")
+    sb.from("jobs").select("id,title,extra_categories,details,skill_ids,included,excluded,price_cents,price_unit,unit_price_cents,unit_qty,suburb_id,address,notes,created_at,status,worker_id,trade,job_type_id,priority,job_types(category_id),suburbs(name),job_media(path,kind,sort)")
       .eq("customer_id", uid).neq("status", "awaiting_payment").order("created_at", { ascending: false }).limit(5)
       .then(({ data }) => setRecent((data ?? []) as unknown as Recent[]));
   }, [uid]);
@@ -1016,7 +1017,9 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   useEffect(() => { if (uid) claimGifts(); }, [uid]);
   const [paying, setPaying] = useState<OwedFee | null>(null);
 
-  const again = (r: Recent) => onStart({ repeatWeeks: 0,
+  // A tradie job posts again as a tradie job: same trade, same kind of job, same priority.
+  const again = (r: Recent) => onStart({ repeatWeeks: 0, kind: r.trade ? "trade" : "help",
+    ...(r.trade ? { workType: r.job_type_id, typeSet: true, priority: (r.priority ?? undefined) as Draft["priority"] } : {}),
     categoryId: r.job_types?.category_id ?? null, extraCats: r.extra_categories ?? [], title: r.title ?? "", priceCents: r.price_unit && r.price_unit !== "fixed" && r.unit_price_cents != null ? r.unit_price_cents : r.price_cents, priceUnit: r.price_unit ?? "fixed", unitQty: Number(r.unit_qty ?? 1), suburbId: r.suburb_id, address: r.address, notes: r.notes,
     details: r.details, skills: r.skill_ids ?? [], included: r.included ?? [], excluded: r.excluded ?? [], reuse: [...r.job_media].sort((a, b) => a.sort - b.sort).map((m) => ({ path: m.path, kind: m.kind })),
     invited: r.worker_id && ["finished", "confirmed"].includes(r.status) ? [r.worker_id] : [],
@@ -1124,7 +1127,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
                     <span className="t">
                       <b>{r.title || r.details}</b>
                       {ENDED[r.status] && <span className="end-st">{ENDED[r.status]}</span>}
-                      <span>{money(r.price_cents)}, {r.suburbs?.name ?? ""}, {new Date(r.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</span>
+                      <span>{priceWords(r)}, {r.suburbs?.name ?? ""}, {new Date(r.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</span>
                     </span>
                   </button>
                   <button className="btn stone small" onClick={() => again(r)}>Post again</button>

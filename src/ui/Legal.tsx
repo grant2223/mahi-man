@@ -114,7 +114,7 @@ export function Terms() {
       </ul>
       <h2>Fees for customers</h2>
       <ul>
-        <li>Customers pay Mahi Man a booking fee on each job that goes ahead: {f.pct}% of the job price, minimum {money(f.min)} and never more than {money(f.max)}. It's the same on every kind of job, including tradie jobs, where it's worked out on the quote you select. The fee is shown before you post.</li>
+        <li>Customers pay Mahi Man a booking fee on each job that goes ahead: {f.pct}% of the job price, minimum {money(f.min)} and never more than {money(f.max)}. There's no booking fee on tradie jobs. The fee is shown before you post.</li>
         <li>The fee is charged when you select someone. If you cancel once your worker is on the way, the fee stays. If your worker cancels, or you cancel before they're on the way, it comes off your invoice, or back as credit if you've already paid it.</li>
         <li>Plus: {money(f.plusYear)} a year, with no booking fees on any job, and Best quality tradies. While we're in beta it's paid by bank transfer. Once you confirm you've paid, Plus is on for 24 hours while we check, and for the year from the day your payment is confirmed. If the payment doesn't arrive, Plus is switched off. A false or misleading confirmation may lead to your Plus membership being cancelled and your account being suspended. Plus doesn't renew by itself.</li>
         <li>Customers aged 60 and over pay no booking fees and get Plus at no cost. It switches on automatically once your ID confirms your age.</li>
