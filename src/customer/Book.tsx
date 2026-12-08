@@ -543,13 +543,14 @@ export function Book() {
     const jobName = d.title?.trim() || cat?.name || "Your job";
     const shot = (k: number) => levelShots[k] ?? null;
     if (isTrade) return (
-      <WalkShell n={3} of={steps} title="Price or quality?" onBack={() => history.back()}>
+      <WalkShell n={3} of={steps} title="Do you prefer a lower price or better quality?" onBack={() => history.back()}>
         <div className="jt">
           {TRADE_LEVELS.map((x, k) => {
             const off = none(x.id);
             const on = d.priority === x.id;
             return (
               <button key={x.id} className={on ? "on" : ""} disabled={off} onClick={() => pick(x.id)}>
+                <span className={`jt-ic ${x.id}`} aria-hidden="true">{x.id === "good" ? "$" : x.id === "better" ? "$$" : Icon.star("currentColor", true)}</span>
                 <span className="jt-t">
                   <b>{x.label}</b>
                   <small>{off ? "None near you yet" : x.price}</small>
