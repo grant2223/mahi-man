@@ -22,7 +22,6 @@ import { TabBar } from "../ui/TabBar";
 import { FeedOfferCard, useFeedOffer } from "../ui/LocalOffers";
 import { UpsellScreen, upsellStatus, wantsPlusUpsell, type UpsellStatus } from "../ui/Upsell";
 import { tradePhoto } from "../lib/catPhotos";
-import { PlaceMap } from "../ui/PlaceMap";
 import { AreaPin, ComingSoon, isSoon, useArea, useChangeArea, useHere } from "../lib/area";
 
 /* Post a job: price, show the job, who can take it, where, when, check. */
@@ -453,30 +452,6 @@ export function Book() {
       onPaid={async () => { sessionStorage.removeItem(DRAFT_KEY); await draftMedia.clear(); go(`/job/${payJob}`); }} />}
   </>);
 
-  // What they've answered so far, one line each, tap to change (Airbnb's search: answered questions fold up above the open one).
-  const recap = (keys: ("who" | "when" | "where" | "matters" | "trade" | "job")[]) => {
-    const when = d.asap ? "Now" : /T\d/.test(d.startAt) ? new Date(d.startAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "Later";
-    const rows: { k: string; label: string; v: string; to: string; ph?: string }[] = [];
-    for (const k of keys) {
-      if (k === "who") rows.push({ k, label: "Who", v: isTrade ? "A qualified tradie" : "A helping hand", to: "/book/kind" });
-      if (k === "when") rows.push({ k, label: "When, where", v: [when, d.address?.trim(), suburb?.name].filter(Boolean).join(", "), to: "/book/when-where" });
-      if (k === "matters" && d.priority) rows.push({ k, label: "Priority", v: TRADE_LEVELS.find((x) => x.id === d.priority)?.label ?? "", to: "/book/tier" });
-      if (k === "trade" && tradeSkill) rows.push({ k, label: "Trade", v: [tradeSkill.name.replace(/ work$/i, ""), pickedType?.name].filter(Boolean).join(", "), to: "/book/trade" });
-      if (k === "job" && d.details.trim()) rows.push({ k, label: "Job", v: d.title?.trim() || d.details.trim(), to: "/book/start", ph: photos[0]?.url });
-    }
-    if (!rows.length) return null;
-    return (
-      <div className="rc">
-        {rows.map((r) => (
-          <button key={r.k} className="rc-row" onClick={() => go(r.to)}>
-            {r.ph && <span className="rc-ph" style={{ backgroundImage: `url("${r.ph}")` }} />}
-            <span className="rc-l">{r.label}</span><b>{r.v}</b><span className="rc-ch">Change</span>
-          </button>
-        ))}
-      </div>
-    );
-  };
-
   // ---------- Screens ----------
   if (path === "/book/price" && isTrade) { go("/book/check", true); return null; }
   if (path === "/book/price") {
@@ -490,7 +465,7 @@ export function Book() {
   if (path === "/book/start") {
     const urls = [...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)];
     return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList.filter((k) => !d.kind || (d.kind === "trade" ? k.trade : !k.trade))} suggest={(id) => types.find((t) => t.category_id === id)?.price_cents ?? null} of={steps}
-      trade={isTrade} photoUrls={urls} onPhotos={(l) => { void addPicked(l); }} recap={recap(isTrade ? ["who", "when", "where", "matters", "trade"] : ["who", "when", "where"])} />;
+      trade={isTrade} photoUrls={urls} onPhotos={(l) => { void addPicked(l); }} />;
   }
 
   // Step 2: a photo, shown big. One tap adds one (camera or library, the phone asks). Adding the first moves on by itself.
@@ -501,7 +476,7 @@ export function Book() {
     // Copy the files first: the input is cleared straight after, which empties its live FileList.
     const take = async (list: FileList | null) => { const files = Array.from(list ?? []); const had = photoCount; await addPicked(files); if (!had && files.length) go(nextStep); };
     return (
-      <WalkShell n={7} of={steps} title="Add photos or video" onBack={() => history.back()} err={err} recap={recap(["who", "when", "where", "matters", "trade", "job"])}
+      <WalkShell n={7} of={steps} title="Add photos or video" onBack={() => history.back()} err={err}
         onNext={() => { if (!photoCount) return setErr("Add a photo so tradies can see the job."); setErr(""); go(nextStep); }}>
         <label className={urls.length ? "wk-hero" : "wk-hero empty"} style={urls[0] ? { backgroundImage: `url("${urls[0]}")` } : undefined}>
           {!urls.length && <span>{Icon.camera("var(--emerald)")}<b>Add photos or video</b></span>}
@@ -565,7 +540,7 @@ function WhenPicker({ days, times, value, onClose, onSet }: {
 // Tradie step 4: which trade. Every trade from Admin, searchable, each with its own photo and the jobs it covers.
   if (path === "/book/trade") {
     if (!isTrade) { go("/book/start", true); return null; }
-    return <TradeStep recap={recap(["who", "when", "where", "matters"])} trades={skillList.filter((k) => k.trade)} cats={cats} workTypes={workTypes} of={steps} value={tradeSkill?.id ?? null}
+    return <TradeStep trades={skillList.filter((k) => k.trade)} cats={cats} workTypes={workTypes} of={steps} value={tradeSkill?.id ?? null}
       onPick={(k) => { setD({ ...d, skills: [k.id], categoryId: k.category_id, extraCats: [], workType: null }); go("/book/type"); }} />;
   }
   if (path === "/book/type") {
@@ -573,7 +548,7 @@ function WhenPicker({ days, times, value, onClose, onSet }: {
     if (!tradeTypes.length) { go("/book/start", true); return null; }
     const choose = (id: number | null) => { setD({ ...d, workType: id }); go("/book/start"); };
     return (
-      <WalkShell n={5} of={steps} recap={recap(["who", "when", "where", "matters", "trade"])} title={`What kind of ${tradeSkill!.name.replace(/ work$/i, "").toLowerCase()} job?`} onBack={() => history.back()}>
+      <WalkShell n={5} of={steps} title={`What kind of ${tradeSkill!.name.replace(/ work$/i, "").toLowerCase()} job?`} onBack={() => history.back()}>
         <div className="wt">
           {tradeTypes.map((t) => (
             <button key={t.id} className={d.workType === t.id ? "on" : ""} onClick={() => choose(t.id)}>
@@ -608,7 +583,7 @@ function WhenPicker({ days, times, value, onClose, onSet }: {
     const jobName = d.title?.trim() || cat?.name || "Your job";
     const shot = (k: number) => levelShots[k] ?? null;
     if (isTrade) return (
-      <WalkShell n={3} of={steps} title="What matters most?" onBack={() => history.back()} recap={recap(["who", "when", "where"])}>
+      <WalkShell n={3} of={steps} title="What matters most?" onBack={() => history.back()}>
         <div className="lq-all">{Icon.shieldTick("var(--emerald)", 18)}Every tradie is licensed, insured and ID checked</div>
         <div className="lq">
           {TRADE_LEVELS.map((x, k) => {
@@ -664,7 +639,7 @@ function WhenPicker({ days, times, value, onClose, onSet }: {
     const startAt = (u: string) => u === "hour" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 / 500) * 500
       : u === "day" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 * 7 / 500) * 500 : jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
     return (
-      <WalkShell n={4} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} onNext={() => { setErr(""); void book(); }} next="Post my job" recap={recap(["who", "when", "where", "job"])}>
+      <WalkShell n={4} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} onNext={() => { setErr(""); void book(); }} next="Post my job">
         <p className="wk-sub">Most people pay {money(lo)} to {money(hi)} {per}.</p>
         <div className="wk-hist" aria-hidden="true">
           {Array.from({ length: 36 }, (_, k) => {
@@ -718,28 +693,24 @@ function WhenPicker({ days, times, value, onClose, onSet }: {
       after(isTrade ? "/book/tier" : "/book/start");
     };
     return (
-      <WalkShell n={2} of={steps} title="When and where?" onBack={() => history.back()} err={err} onNext={next} recap={recap(["who"])}>
-        <h2 className="wk-h">When do you need it?</h2>
+      <WalkShell n={2} of={steps} title="When and where?" onBack={() => history.back()} err={err} onNext={next}>
+        <h2 className="wk-h first">When</h2>
         <div className="ww-seg" role="tablist">
           <button role="tab" aria-selected={!later} className={later ? "" : "on"} onClick={() => setD({ ...d, asap: true })}>{Icon.clock("currentColor", 20)}Now</button>
-          <button role="tab" aria-selected={later} className={later ? "on" : ""} onClick={() => setPickDay(true)}>{Icon.cal("currentColor", 20)}Later</button>
+          <button role="tab" aria-selected={later} className={later ? "on" : ""} onClick={() => setPickDay(true)}>{Icon.cal("currentColor", 20)}{later && /T\d/.test(d.startAt) ? whenLabel : "Later"}</button>
         </div>
-        <p className="ww-when-sub">{later && /T\d/.test(d.startAt) ? whenLabel : later ? "Pick a day and time" : "As soon as possible"}</p>
-        <h2 className="wk-h">Where is the job?</h2>
+        <h2 className="wk-h">Where</h2>
         <button className="btn primary block ww-loc" onClick={useMyLocation} disabled={locating}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button>
         {locOff && <p className="qp-off">Location is off for Mahi Man. Type the address below, or turn it on in your phone's Settings.</p>}
-        <span className="ww-or">or type the address</span>
         <div className="ww-addr">
-          <label className="field"><span className="k">Street address</span><input ref={addrBox} value={d.address} placeholder="Like 14 Grove St" autoComplete="street-address" onChange={(e) => { setNeedNumber(false); typeAddress(e.target.value); }} />
+          <label className="field big"><input ref={addrBox} value={d.address} placeholder="Street address" autoComplete="street-address" onChange={(e) => { setNeedNumber(false); typeAddress(e.target.value); }} />
             {needNumber && <small className="em">{needNumber === "number" ? "Add your street number" : "Type your street address"}</small>}</label>
-          <button className="field sel" onClick={() => setPickSuburb(true)}><span className="k">Suburb</span><span className={suburb ? "v" : "v ph"}>{suburb?.name ?? "Select"}</span></button>
+          <button className="field big sel" onClick={() => setPickSuburb(true)}><span className={suburb ? "v" : "v ph"}>{suburb?.name ?? "Suburb"}</span></button>
         </div>
         {addrSug.length > 0 && (
           <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
         )}
-        {suburb && <div className="wk-where ww-map"><div className="wk-map"><PlaceMap lat={(suburb as Suburb & { lat?: number }).lat ?? null} lng={(suburb as Suburb & { lng?: number }).lng ?? null} /></div></div>}
-        <p className="qp-why">{Icon.info("var(--emerald)")}<span>Workers see your suburb. The street address shows once you choose someone.</span></p>
-        <Available />
+
         {pickSuburb && <SearchPicker title="Suburb" value={suburb ? [suburb.id] : []} options={suburbs.map((x) => ({ id: x.id, label: x.name }))}
           onClose={() => setPickSuburb(false)} onChange={(v) => { setPickSuburb(false); setD({ ...d, suburbId: Number(v[0]) }); setErr(""); }} />}
         {pickDay && <WhenPicker days={walkDays} times={walkTimes} value={!d.asap && /T\d/.test(d.startAt) ? d.startAt : ""}
@@ -1271,12 +1242,12 @@ function KindStep({ onPick, of }: { onPick: (k: "trade" | "help") => void; of: n
       <div className="kq2">
         <button onClick={() => onPick("help")}>
           <img src="/mascot.png" alt="" className="kq2-mascot" />
-          <span className="kq2-t"><b>A helping hand</b><span>Odd jobs and everyday help</span><em>You set the price</em></span>
+          <span className="kq2-t"><b>A helping hand</b><span>Odd jobs. You set the price.</span></span>
           {Icon.chevron("var(--emerald)")}
         </button>
         <button onClick={() => onPick("trade")}>
           <img src="/tradies/crew.webp" alt="" className="kq2-crew" />
-          <span className="kq2-t"><b>A qualified tradie</b><span>Plumbers, sparkies, builders and more</span><em>Tradies quote you</em></span>
+          <span className="kq2-t"><b>A qualified tradie</b><span>Licensed trades. They quote you.</span></span>
           {Icon.chevron("var(--emerald)")}
         </button>
       </div>
@@ -1340,9 +1311,9 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, onP
         <label className="wk-say wk-size">
           <textarea value={size} rows={4} placeholder="Like: about 4 m of pipe from the sink to the outside drain, one storey, easy access under the house" onChange={(e) => { setSize(e.target.value); setErr(""); }} /></label>
       </>) : (<>
-        <h2 className="wk-h">Add a photo</h2>
+        <h2 className="wk-h">Photo</h2>
         {photoUrls.length === 0 ? (
-          <label className="jp-big">{Icon.camera("var(--emerald)")}<b>Add a photo</b><small>Take one or choose from your phone</small>
+          <label className="jp-big">{Icon.camera("var(--emerald)")}<b>Add a photo</b>
             <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setErr(""); onPhotos(e.target.files); e.target.value = ""; }} /></label>
         ) : (
           <div className="jp-row">
@@ -1351,7 +1322,6 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, onP
               <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setErr(""); onPhotos(e.target.files); e.target.value = ""; }} /></label>}
           </div>
         )}
-        <p className="qp-why">{Icon.info("var(--emerald)")}<span>Workers see your photo before they say they're available. It gets quicker replies.</span></p>
       </>)}
       {voice && <VoiceScreen jobName="Job" onBack={() => setVoice(false)} raw onDone={(t) => { setVoice(false); setText(t); go2(t); }} />}
     </WalkShell>
