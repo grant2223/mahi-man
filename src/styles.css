@@ -4347,3 +4347,16 @@ button.p5-panel { cursor: pointer; }
 .wt button.on, .lq button.on, .tr-grid button.on .tr-grid-ph { box-shadow: none !important; }
 .tr-grid button.on b { color: var(--emerald); font-weight: 700; }
 .wk-auth-back, .wk-top .wk-auth-back, .pr-step, .pr-step.sm, .wk-mic { border-radius: var(--r-ui) !important; }
+/* Confirm and Posted: the main action full width on top, the rest under it at equal size (same as every other step). */
+.ck-btns, .ps-btns.three { display: grid !important; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ck-btns .btn.primary, .ps-btns.three .btn.primary { grid-column: 1 / -1; order: -1; height: 56px; font-size: 18px; font-weight: 600; box-shadow: none; }
+.ck-btns .btn:not(.primary), .ps-btns.three .btn:not(.primary) { height: 48px; background: var(--ground) !important; box-shadow: none !important; border: 0 !important; color: var(--ink); }
+.ck-btns .btn svg[data-arrow], .ck-btns .btn.primary svg:last-child { display: none; }
+.ps-hero { background: var(--card) !important; color: var(--ink) !important; }
+.ps-hero .brand, .ps-hero h1, .ps-hero .ps-h { color: var(--ink) !important; }
+.ps-foot .ps-btns.three > .btn:not(.primary), .bottombar .ck-btns > .btn:not(.primary) { background: var(--ground) !important; border-radius: var(--r-ui) !important; }
+.ck-btns > .btn:only-of-type, .ck-btns > .btn.stone:last-child:nth-child(2) { grid-column: 1 / -1; }
+.ps-hero .ps-job, .ps-hero .ps-job * { color: var(--ink) !important; }
+.ps-foot .ps-btns.three > .btn:not(.primary) { background: var(--card) !important; box-shadow: 0 1px 2px rgba(20,24,28,.08), 0 4px 12px rgba(20,24,28,.08) !important; }
+.ck-btns:not(:has(.btn.out)) > .btn.stone { grid-column: 1 / -1; }
+.btn.primary { background: var(--emerald); }
