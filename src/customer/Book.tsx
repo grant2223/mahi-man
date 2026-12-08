@@ -252,11 +252,10 @@ export function Book() {
   const mediaIn = useRef<HTMLInputElement>(null);
   const [pickUnit, setPickUnit] = useState(false);
   const [pickSuburb, setPickSuburb] = useState(false);
-  const [pickStart, setPickStart] = useState("");
   // Pick a day and time, right here: the next 6 days, then a start time from 6am to 8pm, at least an hour away.
   const [pickDay, setPickDay] = useState(false);
   const pad2 = (n: number) => String(n).padStart(2, "0");
-  const walkDays = Array.from({ length: 14 }, (_, i) => {
+  const walkDays = Array.from({ length: 30 }, (_, i) => {
     const x = new Date(); x.setDate(x.getDate() + i);
     const nice = x.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
     return { id: `${x.getFullYear()}-${pad2(x.getMonth() + 1)}-${pad2(x.getDate())}`, label: i === 0 ? `Today, ${nice}` : i === 1 ? `Tomorrow, ${nice}` : nice };
@@ -264,7 +263,7 @@ export function Book() {
   const walkTimes = (day: string) => {
     const out: { id: string; label: string }[] = [];
     const earliest = Date.now() + 60 * 60 * 1000;
-    for (let m = 6 * 60; m <= 20 * 60; m += 30) {
+    for (let m = 6 * 60; m <= 20 * 60; m += 15) {
       const id = `${pad2(Math.floor(m / 60))}:${pad2(m % 60)}`;
       if (new Date(`${day}T${id}`).getTime() < earliest) continue;
       out.push({ id, label: new Date(2000, 0, 1, m / 60, m % 60).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase() });
@@ -496,50 +495,7 @@ export function Book() {
   }
 
   // Tradie jobs: what kind of job it is under the trade. Each type carries its researched price guide; tradies who do that type are told.
-  // Later: one full screen. The days in a row to swipe, the times underneath to tap, then one button that says what's set.
-function WhenPicker({ days, times, value, start, onClose, onSet }: {
-  days: { id: string; label: string }[]; times: (day: string) => { id: string; label: string }[]; value: string; start?: string;
-  onClose: () => void; onSet: (at: string) => void;
-}) {
-  const open = days.filter((x) => times(x.id).length > 0);
-  const [day, setDay] = useState(start && open.some((x) => x.id === start) ? start : value ? value.slice(0, 10) : open[0]?.id ?? "");
-  const [time, setTime] = useState(value ? value.slice(11, 16) : "");
-  const slots = day ? times(day) : [];
-  const parts = (id: string) => { const x = new Date(`${id}T12:00`); return { wd: x.toLocaleDateString("en-AU", { weekday: "short" }), dn: x.getDate(), mo: x.toLocaleDateString("en-AU", { month: "short" }) }; };
-  const today = days[0]?.id, tomorrow = days[1]?.id;
-  const label = day && time ? `${new Date(`${day}T${time}`).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}, ${slots.find((x) => x.id === time)?.label ?? ""}` : "";
-  const groups: [string, { id: string; label: string }[]][] = [
-    ["Morning", slots.filter((x) => x.id < "12:00")], ["Afternoon", slots.filter((x) => x.id >= "12:00" && x.id < "17:00")], ["Evening", slots.filter((x) => x.id >= "17:00")],
-  ];
-  return (
-    <div className="screen wp" role="dialog" aria-label="Pick a day and time">
-      <div className="wp-head">
-        <button className="wk-auth-back" onClick={onClose} aria-label="Back">{Icon.back("var(--ink)")}</button>
-        <h1>Pick a day and time</h1>
-      </div>
-      <div className="wp-days">
-        {open.map((x) => { const p = parts(x.id); return (
-          <button key={x.id} className={x.id === day ? "on" : ""} onClick={() => { setDay(x.id); setTime(""); }}>
-            <small>{x.id === today ? "Today" : x.id === tomorrow ? "Tomorrow" : p.wd}</small><b>{p.dn}</b><small>{p.mo}</small>
-          </button>
-        ); })}
-      </div>
-      <div className="wp-body">
-        {groups.filter(([, g]) => g.length).map(([n, g]) => (
-          <div key={n} className="wp-g">
-            <h2>{n}</h2>
-            <div className="wp-times">{g.map((x) => <button key={x.id} className={x.id === time ? "on" : ""} onClick={() => setTime(x.id)}>{x.label}</button>)}</div>
-          </div>
-        ))}
-      </div>
-      <div className="wp-foot">
-        <button className="btn primary block" disabled={!day || !time} onClick={() => onSet(`${day}T${time}`)}>{label ? `Set ${label}` : "Pick a time"}</button>
-      </div>
-    </div>
-  );
-}
-
-// Tradie step 4: which trade. Every trade from Admin, searchable, each with its own photo and the jobs it covers.
+  // Tradie step 4: which trade. Every trade from Admin, searchable, each with its own photo and the jobs it covers.
   if (path === "/book/trade") {
     if (!isTrade) { go("/book/start", true); return null; }
     return <TradeStep trades={skillList.filter((k) => k.trade)} cats={cats} workTypes={workTypes} of={steps} value={tradeSkill?.id ?? null}
@@ -642,7 +598,12 @@ function WhenPicker({ days, times, value, start, onClose, onSet }: {
       : u === "day" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 * 7 / 500) * 500 : jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
     return (
       <WalkShell n={4} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} onNext={() => { setErr(""); void book(); }} next="Post my job">
-        <p className="wk-sub">Most people pay {money(lo)} to {money(hi)} {per}.</p>
+        <div className="pr-big">
+          <button className="pr-step" onClick={() => set(d.priceCents - 500)} aria-label="Five dollars less">{Icon.minus("var(--ink)")}</button>
+          <label className="pr-num">$<input inputMode="numeric" style={{ width: `${Math.max(1, String(Math.round(d.priceCents / 100)).length) * 0.62}em` }} value={Math.round(d.priceCents / 100)} onChange={(e) => set(Number(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)) * 100)} aria-label="Your price" /></label>
+          <button className="pr-step" onClick={() => set(d.priceCents + 500)} aria-label="Five dollars more">{Icon.plus("var(--ink)")}</button>
+        </div>
+        <p className="wk-sub pr-sub">Most people pay {money(lo)} to {money(hi)} {per}</p>
         <div className="wk-hist" aria-hidden="true">
           {Array.from({ length: 36 }, (_, k) => {
             const at = ((k + 0.5) / 36) * 100;
@@ -655,11 +616,8 @@ function WhenPicker({ days, times, value, start, onClose, onSet }: {
           <input className="mm-range" type="range" min={0} max={100} step={0.5} value={pct(d.priceCents)} aria-label="Price"
             onChange={(e) => set(fromPct(Number(e.target.value)))} />
         </div>
-        <div className="wk-boxes">
-          <label className="wk-box"><small>Your price</small><span>$<input inputMode="numeric" value={Math.round(d.priceCents / 100)}
-            onChange={(e) => set(Number(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)) * 100)} aria-label="Type a price" /></span></label>
-          <button className="wk-box" onClick={() => setPickUnit(true)}><small>Price is</small><span>{UNITS.find((u) => u.id === unit)!.label}{Icon.down("var(--ink)")}</span></button>
-        </div>
+        <div className="pr-row"><span>Price is</span>
+          <div className="seg-s">{UNITS.map((u) => <button key={u.id} className={unit === u.id ? "on" : ""} onClick={() => setD({ ...d, priceUnit: u.id, unitQty: u.id === "hour" ? 2 : 1, priceCents: startAt(u.id), priceSet: true })}>{u.label}</button>)}</div></div>
         {unit !== "fixed" && (
           <div className="wk-qty">
             <span>About how many {UNIT_COUNT[unit][1]}?</span>
@@ -669,13 +627,13 @@ function WhenPicker({ days, times, value, start, onClose, onSet }: {
             <small>{money(jobCents)} in all</small>
           </div>
         )}
-        <div className="wk-pay2">
-          <span>Pay by</span>
-          {PAY_METHODS.map((m) => <button key={m.id} className={(d.payMethod ?? "cash") === m.id ? "on" : ""} onClick={() => setD({ ...d, payMethod: m.id })}>{(d.payMethod ?? "cash") === m.id && Icon.tick("#fff", 18)}{m.short}</button>)}
-        </div>
+        <div className="pr-row"><span>Pay by</span>
+          <div className="seg-s">{PAY_METHODS.map((m) => <button key={m.id} className={(d.payMethod ?? "cash") === m.id ? "on" : ""} onClick={() => setD({ ...d, payMethod: m.id })}>{m.short}</button>)}</div></div>
+        {/* The booking fee, the same figure Check and post showed: only charged when they select someone. */}
+        <div className="pr-fee"><span>Booking fee <b>{invoiceFee?.from === "senior" || plusNow ? "Free" : (invoiceFee ? true : bookingFee > 0) ? money2(invoiceFee ? invoiceFee.cents : bookingFee) : "Free"}</b>, only when you select someone</span>
+          <button className="ck-i" onClick={() => go("/pricing")} aria-label="How the booking fee works">{Icon.help("currentColor", 20)}</button></div>
         {/* Top workers only: Fiverr's Pro switch and TaskRabbit's Elite badge. Off by default. On, only Top workers and the best
             reviewed can reply, and the price moves up to the typical price if it's under it. */}
-        <p className="ww-trust">{Icon.shieldTick("var(--emerald)", 20)}Free to post. You choose who does it.</p>
         {pickUnit && <SearchPicker title="Price is" value={[unit]} options={UNITS.map((u) => ({ id: u.id, label: u.label }))}
           onClose={() => setPickUnit(false)} onChange={(v) => { const u = String(v[0]) as NonNullable<Draft["priceUnit"]>; setD({ ...d, priceUnit: u, unitQty: u === "hour" ? 2 : 1, priceCents: startAt(u), priceSet: true }); }} />}
         {postOverlays}
@@ -698,22 +656,12 @@ function WhenPicker({ days, times, value, start, onClose, onSet }: {
     return (
       <WalkShell n={2} of={steps} title="When and where?" onBack={() => history.back()} err={err} onNext={next}>
         <h2 className="wk-h first">When</h2>
-        {(() => {
-          // Quick picks first, the way Airtasker and Uber do it: Now, Today, Tomorrow, or a date.
-          const set = later && /T\d/.test(d.startAt) ? d.startAt.slice(0, 10) : "";
-          const t = new Date(d.startAt);
-          const time = t.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase();
-          const chip = (on: boolean, label: string, click: () => void, icon?: ReactNode) => <button className={on ? "on" : ""} onClick={click}>{on ? Icon.tick("#fff", 18) : icon}{label}</button>;
-          const today = walkDays[0]?.id, tomorrow = walkDays[1]?.id;
-          return (
-            <div className="ww-chips">
-              {chip(!later, "Now", () => setD({ ...d, asap: true }))}
-              {chip(set === today, set === today ? `Today, ${time}` : "Today", () => { setPickStart(today ?? ""); setPickDay(true); })}
-              {chip(set === tomorrow, set === tomorrow ? `Tomorrow, ${time}` : "Tomorrow", () => { setPickStart(tomorrow ?? ""); setPickDay(true); })}
-              {chip(!!set && set !== today && set !== tomorrow, set && set !== today && set !== tomorrow ? whenLabel : "Pick a date", () => { setPickStart(""); setPickDay(true); }, Icon.cal("currentColor", 18))}
-            </div>
-          );
-        })()}
+        <div className="ww-seg" role="tablist">
+          <button role="tab" aria-selected={!later} className={later ? "" : "on"} onClick={() => setD({ ...d, asap: true })}>{Icon.clock("currentColor", 20)}Now</button>
+          <button role="tab" aria-selected={later} className={later ? "on" : ""} onClick={() => setPickDay(true)}>{Icon.cal("currentColor", 20)}Pick a date</button>
+        </div>
+        {/* What's locked in reads as a value, not as another button. */}
+        <div className="ww-val">{Icon.tick("var(--emerald)", 20)}<span><small>Starts</small><b>{later && /T\d/.test(d.startAt) ? whenLabel : "As soon as possible"}</b></span></div>
         <h2 className="wk-h">Where</h2>
         <div className="wk-where ww-map2"><div className="wk-map"><PlaceMap lat={(suburb as (Suburb & { lat?: number }) | null)?.lat ?? null} lng={(suburb as (Suburb & { lng?: number }) | null)?.lng ?? null} /></div>
           <button className="btn primary ww-loc2" onClick={useMyLocation} disabled={locating}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button></div>
@@ -729,7 +677,7 @@ function WhenPicker({ days, times, value, start, onClose, onSet }: {
 
         {pickSuburb && <SearchPicker title="Suburb" value={suburb ? [suburb.id] : []} options={suburbs.map((x) => ({ id: x.id, label: x.name }))}
           onClose={() => setPickSuburb(false)} onChange={(v) => { setPickSuburb(false); setD({ ...d, suburbId: Number(v[0]) }); setErr(""); }} />}
-        {pickDay && <WhenPicker days={walkDays} times={walkTimes} start={pickStart} value={!d.asap && /T\d/.test(d.startAt) ? d.startAt : ""}
+        {pickDay && <WhenPicker days={walkDays} times={walkTimes} value={!d.asap && /T\d/.test(d.startAt) ? d.startAt : ""}
           onClose={() => setPickDay(false)} onSet={(at) => { setPickDay(false); setD({ ...d, asap: false, startAt: at }); setErr(""); }} />}
       </WalkShell>
     );
@@ -1252,6 +1200,54 @@ function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", 
 
 // Step 1: what do you need? Type it, or pick a helping hand or a qualified tradie. One tap moves on, there's no Next.
 // Typing shows the kinds of work that match; picking one sets helping hand or tradie and carries the words into the next step.
+// Pick a date: two scroll wheels, the day and the time, the way the phone's own calendar and clock pick them. One Set button.
+function Wheel({ items, value, onChange }: { items: { id: string; label: string }[]; value: string; onChange: (id: string) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const H = 48;
+  const idx = Math.max(0, items.findIndex((x) => x.id === value));
+  useEffect(() => { if (ref.current) ref.current.scrollTop = idx * H; }, [items.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  const t = useRef<number | undefined>(undefined);
+  return (
+    <div className="wh" ref={ref} onScroll={(e) => {
+      const el = e.currentTarget; window.clearTimeout(t.current);
+      t.current = window.setTimeout(() => { const i = Math.min(items.length - 1, Math.max(0, Math.round(el.scrollTop / H))); if (items[i] && items[i].id !== value) onChange(items[i].id); }, 90);
+    }}>
+      <div style={{ height: H * 2, flex: "none" }} />
+      {items.map((x, i) => <button key={x.id} className={x.id === value ? "on" : ""} onClick={() => { ref.current?.scrollTo({ top: i * H, behavior: "smooth" }); onChange(x.id); }}>{x.label}</button>)}
+      <div style={{ height: H * 2, flex: "none" }} />
+    </div>
+  );
+}
+function WhenPicker({ days, times, value, onClose, onSet }: {
+  days: { id: string; label: string }[]; times: (day: string) => { id: string; label: string }[]; value: string;
+  onClose: () => void; onSet: (at: string) => void;
+}) {
+  const open = days.filter((x) => times(x.id).length > 0).map((x) => ({ id: x.id,
+    label: x.id === days[0]?.id ? "Today" : x.id === days[1]?.id ? "Tomorrow" : new Date(`${x.id}T12:00`).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" }) }));
+  const [day, setDay] = useState(value ? value.slice(0, 10) : open[0]?.id ?? "");
+  const slots = day ? times(day) : [];
+  const [time, setTime] = useState(value ? value.slice(11, 16) : "");
+  const t = slots.some((x) => x.id === time) ? time : slots.find((x) => x.id >= "09:00")?.id ?? slots[0]?.id ?? "";
+  const label = day && t ? `${new Date(`${day}T${t}`).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}, ${slots.find((x) => x.id === t)?.label ?? ""}` : "";
+  return (
+    <div className="screen wp" role="dialog" aria-label="Pick a date and time">
+      <div className="wp-head">
+        <button className="wk-auth-back" onClick={onClose} aria-label="Back">{Icon.back("var(--ink)")}</button>
+        <h1>When should it start?</h1>
+      </div>
+      <div className="wh-wrap">
+        <div className="wh-band" aria-hidden="true" />
+        <Wheel key="d" items={open} value={day} onChange={setDay} />
+        <Wheel key={`t-${day}`} items={slots} value={t} onChange={setTime} />
+      </div>
+      <div style={{ flex: 1 }} />
+      <div className="wp-foot">
+        <button className="btn primary block" disabled={!day || !t} onClick={() => onSet(`${day}T${t}`)}>{label ? `Set ${label}` : "Set"}</button>
+      </div>
+    </div>
+  );
+}
+
 // Ways to start the job, tapped in and then finished in their own words (Thumbtack's and hipages' popular jobs).
 const QUICK_STARTS: [string, string][] = [["Moving", "Move a "], ["Rubbish", "Take away "], ["Cleaning", "Clean the "], ["Garden", "Mow and tidy the "], ["Flat-pack", "Build a flat-pack "], ["Odd job", "Help with "]];
 function KindStep({ onPick, of }: { onPick: (k: "trade" | "help") => void; of: number }) {

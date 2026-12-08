@@ -4218,3 +4218,32 @@ button.p5-panel { cursor: pointer; }
 .ww-map2 .wk-map { height: 190px; }
 .ww-loc2 { position: absolute; left: 12px; right: 12px; bottom: 12px; height: 50px; gap: 8px; box-shadow: 0 6px 16px rgba(11,107,79,.35); }
 .ww-trust { display: flex; align-items: center; gap: 10px; margin: 26px 0 0; font-size: 15px; font-weight: 500; color: var(--ink); }
+/* What's locked in: a value on a pale green ground, never a button. */
+.ww-val { display: flex; align-items: center; gap: 12px; margin-top: 12px; padding: 12px 16px; border-radius: 16px; background: var(--emerald-tint, #f4f8f5); }
+.ww-val span { display: flex; flex-direction: column; gap: 1px; }
+.ww-val small { font-size: 13px; color: var(--muted); }
+.ww-val b { font-size: 17px; font-weight: 600; color: var(--emerald); }
+/* Scroll wheels for day and time. */
+.wh-wrap { position: relative; display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; margin: 34px 20px 0; height: 240px; }
+.wh-band { position: absolute; left: 0; right: 0; top: 96px; height: 48px; border-radius: 14px; background: var(--ground); pointer-events: none; }
+.wh { position: relative; height: 240px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; display: flex; flex-direction: column;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 30%, #000 70%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 30%, #000 70%, transparent 100%); }
+.wh::-webkit-scrollbar { display: none; }
+.wh button { flex: none; height: 48px; scroll-snap-align: center; border: 0; background: none; font: inherit; font-size: 19px; font-weight: 400; color: var(--muted); cursor: pointer; }
+.wh button.on { font-size: 21px; font-weight: 600; color: var(--ink); }
+/* What will you pay: the price big in the middle, then two simple switches, then the fee in plain words. */
+.pr-big { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; gap: 10px; margin: 10px 0 2px; }
+.pr-step { width: 52px; height: 52px; border: 0; border-radius: 999px; background: var(--card); box-shadow: 0 1px 2px rgba(20,24,28,.10), 0 6px 16px rgba(20,24,28,.12); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.pr-num { display: flex; align-items: center; justify-content: center; font-size: 60px; font-weight: 600; letter-spacing: -2px; color: var(--emerald); }
+.pr-num input { width: 4ch; border: 0; background: none; outline: none; padding: 0; font: inherit; color: inherit; text-align: center; }
+.pr-sub { text-align: center; margin: 0 0 6px !important; }
+.pr-row { display: grid; grid-template-columns: 70px 1fr; align-items: center; gap: 12px; margin-top: 20px; }
+.pr-row > span { font-size: 15px; font-weight: 600; }
+.seg-s { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--ground); }
+.seg-s button { flex: 1; height: 42px; border: 0; border-radius: 999px; background: none; font: inherit; font-size: 15px; font-weight: 500; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.seg-s button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(20,24,28,.08), 0 4px 12px rgba(20,24,28,.08); }
+.pr-fee { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 22px; font-size: 15px; font-weight: 300; color: var(--muted); }
+.pr-fee b { font-weight: 600; color: var(--ink); }
+.pr-num input { width: auto; text-align: left; }
+.wk-qty { border-radius: 22px; }
+.wk-qty button { border-radius: 999px !important; background: var(--card) !important; box-shadow: 0 1px 2px rgba(20,24,28,.10), 0 4px 12px rgba(20,24,28,.10); }
