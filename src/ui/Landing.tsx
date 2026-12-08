@@ -23,12 +23,11 @@ function Photo({ src, alt, className }: { src: string; alt: string; className: s
 
 // Free photos from Unsplash (Unsplash License), served by Unsplash at the size each frame needs.
 // The three most booked kinds of odd job in Australia (Airtasker's own numbers: removals, cleaning, rubbish removal).
-// Eight of the most common jobs, behind the hero headline. [photo id, which part of the photo to keep in view]
-// The help people book most, one photo at a time in the hero.
+// People helping people: one photo at a time in the hero, each a real job on Mahi Man. Photos live in public/hero (Pexels and Pixabay, free to use).
 const HERO: [string, string][] = [
-  ["Cleaning", CAT_PHOTO.cleaning], ["Moving", CAT_PHOTO.moving], ["Gardens", CAT_PHOTO.garden], ["Home maintenance", CAT_PHOTO.maintenance],
-  ["Tip runs", CAT_PHOTO.rubbish], ["Flat-pack", CAT_PHOTO.assembly], ["Deliveries", CAT_PHOTO.delivery], ["Pet care", CAT_PHOTO.pets],
-  ["Car cleaning", CAT_PHOTO.car], ["Pool cleaning", CAT_PHOTO.pool],
+  ["Errands", "/hero/errands.jpg"], ["Home help", "/hero/home-help.jpg"], ["Deliveries", "/hero/delivery.jpg"], ["Moving", "/hero/moving.jpg"],
+  ["Cleaning", "/hero/cleaning.jpg"], ["Plumbing", "/hero/plumbing.jpg"], ["Electrical", "/hero/electrical.jpg"], ["Mobile mechanic", "/hero/mechanic.jpg"],
+  ["Flat-pack", "/hero/assembly.jpg"], ["Personal training", "/hero/training.jpg"], ["Barber", "/hero/barber.jpg"], ["Baker", "/hero/baker.jpg"],
 ];
 const USES: [string, string, string][] = [
   ["Moving", "Extra hands to lift, carry and load. Bring a ute or van if you need one.", "1769972557854-7eae6f95585b"],
@@ -164,7 +163,7 @@ export function Landing() {
 
       {/* Understood in a second: a full-width photo of the help people book, changing every 2.5 seconds, the job named on it. */}
       <section className="bz-hero3 ld-home" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
-        {HERO.map(([t, id], k) => <img key={t} className={k === slide ? "on" : ""} src={UNS(id, 1800)} alt={t} loading={k < 2 ? "eager" : "lazy"} />)}
+        {HERO.map(([t, id], k) => <img key={t} className={k === slide ? "on" : ""} src={id} alt={t} loading={k < 2 ? "eager" : "lazy"} />)}
         <div className="bz-hero3-in ld-wrap">
           <h1>Get Help On Demand</h1>
           <p className="bz-use">Make your life easier</p>
