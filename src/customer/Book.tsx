@@ -658,10 +658,11 @@ export function Book() {
     return (
       <WalkShell n={2} of={steps} title="When and where?" onBack={() => history.back()} err={err} onNext={next}>
         <h2 className="wk-h">When do you need it?</h2>
-        <div className="ww-when">
-          <button className={later ? "" : "on"} onClick={() => setD({ ...d, asap: true })}>{Icon.clock(later ? "var(--emerald)" : "#fff", 22)}<b>Now</b><span>As soon as possible</span></button>
-          <button className={later ? "on" : ""} onClick={() => setPickDay(true)}>{Icon.cal(later ? "#fff" : "var(--emerald)", 22)}<b>Later</b><span>{later && /T\d/.test(d.startAt) ? whenLabel : "Pick a day and time"}</span></button>
+        <div className="ww-seg" role="tablist">
+          <button role="tab" aria-selected={!later} className={later ? "" : "on"} onClick={() => setD({ ...d, asap: true })}>{Icon.clock("currentColor", 20)}Now</button>
+          <button role="tab" aria-selected={later} className={later ? "on" : ""} onClick={() => setPickDay(true)}>{Icon.cal("currentColor", 20)}Later</button>
         </div>
+        <p className="ww-when-sub">{later && /T\d/.test(d.startAt) ? whenLabel : later ? "Pick a day and time" : "As soon as possible"}</p>
         <h2 className="wk-h">Where is the job?</h2>
         <button className="btn primary block ww-loc" onClick={useMyLocation} disabled={locating}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button>
         {locOff && <p className="qp-off">Location is off for Mahi Man. Type the address below, or turn it on in your phone's Settings.</p>}

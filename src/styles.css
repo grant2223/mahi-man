@@ -14,8 +14,8 @@
   --card: #ffffff;
   --hero: radial-gradient(120% 90% at 85% 0%, #1a9c72 0%, #0b6b4f 50%, #064230 100%);
   --shadow: 0 2px 4px rgba(20, 24, 28, 0.06), 0 18px 40px rgba(20, 24, 28, 0.16);
-  --radius: 6px;
-  --r-control: 4px;
+  --radius: 18px;
+  --r-control: 12px;
   --safe-top: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
   --safe-bottom: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   color-scheme: light;
@@ -4096,3 +4096,15 @@ button.p5-panel { cursor: pointer; }
 .tr-top button { display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
 .tr-top-ph { display: block; width: 100%; aspect-ratio: 16 / 10; border-radius: var(--r-control); background: var(--ground) center / cover; }
 .tr-top b { font-size: 16px; font-weight: 500; }
+
+/* Modern pass: soft rounded shapes, segmented When, cards that lift off the page. */
+.ww-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 14px; background: var(--ground); }
+.ww-seg button { display: flex; align-items: center; justify-content: center; gap: 8px; height: 48px; border: 0; border-radius: 11px; background: none; font: inherit; font-size: 17px; font-weight: 500; color: var(--muted); cursor: pointer; }
+.ww-seg button.on { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(20,24,28,.08), 0 4px 12px rgba(20,24,28,.08); }
+.ww-when-sub { margin: 8px 2px 0; font-size: 14px; font-weight: 300; color: var(--muted); }
+.kq2 button { padding: 16px 18px 18px; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px rgba(20,24,28,.06), 0 10px 30px rgba(20,24,28,.10); }
+.kq2 button img { height: 140px; }
+.wk .btn { border-radius: 14px; }
+.wk-say, .wk-say textarea { border-radius: 18px; }
+.jp-big { border-radius: 18px; }
+.tr-top-ph, .tr-ph { border-radius: 14px; }
