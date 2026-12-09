@@ -1,6 +1,8 @@
-// A real photo for each kind of work, by the category's icon key: an Unsplash photo id, or a photo we hold in public/ ("/work/...").
+// A real photo for each kind of work, by the category's icon key: an Unsplash photo id, a Pexels photo ("px:123"), or a photo we hold in public/ ("/work/...").
 // A category with its own photo (photo_path, set in Admin) uses that instead; one with neither shows its icon.
-export const UNS = (id: string, w: number) => id.startsWith("/") ? id : `https://images.unsplash.com/photo-${id}?w=${w}&q=75&auto=format&fit=crop`;
+export const UNS = (id: string, w: number) => id.startsWith("/") ? id
+  : id.startsWith("px:") ? `https://images.pexels.com/photos/${id.slice(3)}/pexels-photo-${id.slice(3)}.jpeg?auto=compress&cs=tinysrgb&w=${w}`
+  : `https://images.unsplash.com/photo-${id}?w=${w}&q=75&auto=format&fit=crop`;
 
 export const CAT_PHOTO: Record<string, string> = {
   cleaning: "1758273238415-01ec03d9ef27", garden: "1458245201577-fc8a130b8829", moving: "1769972557854-7eae6f95585b",
@@ -31,6 +33,9 @@ export const CAT_PHOTO: Record<string, string> = {
   waterproofing: "/work/waterproofing.jpg", weddings: "/work/weddings.jpg", windscreen: "/work/windscreen.jpg", xmas: "/work/xmas.jpg",
   electrical: "/tradies/electrical.jpg", plumbing: "/tradies/plumbing.jpg", roofing: "/tradies/roofing.jpg", carpentry: "/tradies/carpentry.jpg",
   concrete: "/tradies/concreting.jpg", landscaping: "/tradies/landscaping.jpg",
+  // The 10 kinds of work added on 9 December 2026: a pro doing the job (Pexels, free licence).
+  wallpaper: "px:5641766", electronics: "px:6755075", motorbike: "px:9607050", carinspect: "px:6870324", martialarts: "px:7045555",
+  sharpening: "px:37258058", balloons: "px:7180208", courier: "px:12725423", drafting: "px:9616961", makeup: "px:35983952",
 };
 
 // How the services page groups the kinds of work, so people scan a handful of headings, not one long list.
