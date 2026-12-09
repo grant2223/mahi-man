@@ -137,7 +137,7 @@ const unhide = (id: string) => { try { sessionStorage.removeItem(`mm-hide-${id}`
 const WRAP_LABEL: Record<string, string> = { finished: "Get paid", disputed: "Being looked at", confirmed: "Leave a review" };
 
 export interface Offer {
-  id: string; job_name: string; category: string | null; suburb: string; distance_km: number; earn_cents: number; max_hours: number;
+  id: string; job_name: string; category: string | null; suburb: string; distance_km: number | null; earn_cents: number; max_hours: number;
   asap: boolean; start_at: string; details: string; included: string[]; excluded: string[]; cover_path: string | null; photo_count: number;
   video_path: string | null; customer_id: string; customer_name: string; customer_photo: string | null; customer_verified: boolean;
   customer_rating: number | null; customer_jobs: number; customer_since: string; others_keen: number; invited_me: boolean; customer_scores?: Scores | null;
@@ -437,17 +437,18 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
             {o.women_only && <span className="pq-tag">Women only</span>}
           </div>}
           {/* The job and what it pays, side by side, straight under the photos. */}
-          <div className="of-title"><h1>{o.job_name}</h1>{(() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <span className="em">{p}{w && <small className="pu">{w}</small>}</span>; })()}</div>
-          {o.price_unit && o.price_unit !== "fixed" && <span className="t15 w5" style={{ display: "block", marginTop: 6 }}>{priceAbout({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents, unit_qty: o.unit_qty })}</span>}
-          <span className="t15 light muted" style={{ display: "block", marginTop: 6 }}>
+          <div className="of-title"><h1>{o.job_name}</h1>{o.trade ? <span className="em">Quote</span> : (() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <span className="em">{p}{w && <small className="pu">{w}</small>}</span>; })()}</div>
+          {o.trade && <span className="t15 light muted" style={{ display: "block", marginTop: 6 }}>A licensed job. Businesses send the customer a quote.</span>}
+          {!o.trade && o.price_unit && o.price_unit !== "fixed" && <span className="t15 w5" style={{ display: "block", marginTop: 6 }}>{priceAbout({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents, unit_qty: o.unit_qty })}</span>}
+          {!o.trade && <span className="t15 light muted" style={{ display: "block", marginTop: 6 }}>
             {o.pay_method === "cash" ? "Paid to you in cash when it's done."
               : o.pay_method === "bank" ? "Paid to you by bank transfer when it's done."
               : pilot ? "Customer pays you directly when it's done." : "Paid to your bank once the customer confirms."}
             {/* The Mahi Man fee, the same rule as the invoice: a share of the job price, capped. Premium keeps it all. */}
-            {premium(trade) ? " Premium: you keep all of it." : trade?.prices ? ` Mahi Man's fee is ${money(winFee(o.earn_cents, trade.prices))} if you're selected.` : ""}</span>
+            {premium(trade) ? " Premium: you keep all of it." : trade?.prices ? ` Mahi Man's fee is ${money(winFee(o.earn_cents, trade.prices))} if you're selected.` : ""}</span>}
         </div>
         <div className="stat3">
-          <span><b>{o.distance_km} km</b><span>{o.suburb}</span></span>
+          <span><b>{o.distance_km != null ? `${o.distance_km} km` : o.suburb}</b><span>{o.distance_km != null ? o.suburb : "suburb"}</span></span>
           {/* How long replies stay open, or Full once the cap is reached. */}
           <span><b>{full ? `${cap} of ${cap}` : left ?? `${inNow} of ${cap}`}</b><span>{full ? "replied" : left ? (pausedOvernight(o.closes_at, now) ? "replies close" : "left to reply") : "replied"}</span></span>
           <span><b>{o.asap ? "Now" : new Date(o.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</b><span>{o.asap ? "start" : new Date(o.start_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric" })}</span></span>
@@ -488,7 +489,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
               {o.excluded.length > 0 && <div className="ticks no"><h3>Not included</h3>{o.excluded.map((x) => <span key={x}>{Icon.cross("var(--faint)")}{x}</span>)}</div>}
             </div>
           )}
-          {o.asap && mins && (
+          {!o.trade && o.asap && mins && (
             <div className="row between" style={{ gap: 12, padding: "14px 16px", background: "var(--ground)", borderRadius: "var(--r-control)" }}>
               <span className="stack" style={{ gap: 2 }}>
                 <span className="t14 light muted">You can be there by</span>
@@ -497,7 +498,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
               <button className="btn stone small" onClick={() => setEta(true)}>Change</button>
             </div>
           )}
-          <p className="small light muted" style={{ margin: 0, lineHeight: 1.45 }}>{o.customer_name.split(" ")[0]} sees your profile, scores and this time, and chooses who they want. You stay available for 15 minutes. The street address shows once you're chosen.</p>
+          {!o.trade && <p className="small light muted" style={{ margin: 0, lineHeight: 1.45 }}>{o.customer_name.split(" ")[0]} sees your profile, scores and this time, and chooses who they want. You stay available for 15 minutes. The street address shows once you're chosen.</p>}
           <button className="btn stone small" style={{ alignSelf: "flex-start" }} onClick={() => setReport(true)}>{Icon.flag()} Report this job</button>
         </div>
       </div>
@@ -505,7 +506,8 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
         {o.can_reply === false && o.cant_reason && <span className="of-cant">{o.cant_reason}</span>}
         <div className="of-btns">
           <button className="btn stone" onClick={onPass}>{Icon.cancel("currentColor")}Not for me</button>
-          <button className="btn primary" disabled={busy || full || o.can_reply === false} onClick={offer}>{busy ? "Sending…" : full ? "Full" : o.can_reply === false ? "Proven workers only" : <>{Icon.tick("#fff", 20)}I'm available</>}</button>
+          {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => go("/work/trade")}>{full ? "Full" : o.can_reply === false ? o.cant_reason ?? "Closed" : "Quote this job"}</button> :
+          <button className="btn primary" disabled={busy || full || o.can_reply === false} onClick={offer}>{busy ? "Sending…" : full ? "Full" : o.can_reply === false ? "Proven workers only" : <>{Icon.tick("#fff", 20)}I'm available</>}</button>}
         </div>
       </div>
       {eta && <SearchPicker title="When can you be there?" value={mins ? [mins] : []} options={[10, 15, 20, 30, 45, 60, 90].map((n) => ({ id: n, label: `In ${n} minutes`, hint: at(n) }))}

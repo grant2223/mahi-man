@@ -29,7 +29,8 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
   const [open, setOpen] = useState<Offer | null>(null);
   // I'm available before photo, ID and pay are done: the three steps in one run, then straight back to that job.
   const [setupFor, setSetupFor] = useState<Offer | null>(null);
-  const openJob = (id: string) => rpc<Offer | null>("job_preview", { p_job: id }).then((o) => o && setOpen(o)).catch(() => {});
+  // The list's distance (from where you are) fills in when you have no base suburb yet.
+  const openJob = (id: string, km?: number | null) => rpc<Offer | null>("job_preview", { p_job: id }).then((o) => o && setOpen({ ...o, distance_km: o.distance_km ?? km ?? null })).catch(() => {});
   const [jobs, setJobsState] = useState<FeedJob[] | null>(lastJobs);
   const [cats, setCats] = useState<Category[]>(lastCats);
   const setJobs = (j: FeedJob[]) => { lastJobs = j; setJobsState(j); };
@@ -107,7 +108,7 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
       <div className="feed-list" style={soon ? { display: "none" } : undefined}>
         {!jobs && <Loading label="Loading jobs" />}
         {shown.map((j) => (
-          <button key={j.id} className="job-row" onClick={() => (session ? openJob(j.id) : setAuth({ job: j.id }))}>
+          <button key={j.id} className="job-row" onClick={() => (session ? openJob(j.id, j.distance_km) : setAuth({ job: j.id }))}>
             {j.cover_path && urls[j.cover_path]
               ? <span className="pic" style={{ backgroundImage: `url("${urls[j.cover_path]}")` }}>{j.has_video && <span className="vid">{Icon.play("#fff")} Video</span>}</span>
               : <span className="pic cat-pic"><CatIcon name={j.icon} size={34} />{j.has_video && <span className="vid">{Icon.play("#fff")} Video</span>}</span>}
