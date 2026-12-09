@@ -4,6 +4,7 @@ import { loadMapKit } from "../ui/LiveMap";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { money2, shrinkImage, validAbn } from "../lib/format";
+import { showPhone } from "../lib/people";
 import { AuthScreen } from "../ui/Auth";
 import { CatIcon, Icon, Loading, Logo, Screen, SearchPicker, useToast } from "../ui/kit";
 import { UsersPage } from "./Users";
@@ -1044,8 +1045,11 @@ function UserDetail({ p, isAdmin, isOwner, openStaff, review, test, onBack, onCh
   const [creds, setCreds] = useState<{ name: string; status: string; expiry: string | null }[]>([]);
   const [jobs, setJobs] = useState<UJob[]>([]);
   const [prof, setProf] = useState<Record<string, unknown> | null>(null);
+  const [contact, setContact] = useState<{ phone: string; dial: string; whatsapp: boolean } | null>(null);
   useEffect(() => {
-    sb.from("profiles").select("first_name,middle_names,last_name,phone,id_note,card_brand,card_last4").eq("id", p.id).single().then(({ data }) => setProf(data));
+    sb.from("profiles").select("first_name,middle_names,last_name,id_note,card_brand,card_last4").eq("id", p.id).single().then(({ data }) => setProf(data));
+    // Mobiles live in profile_contact; profiles.phone is an old column nothing fills.
+    sb.from("profile_contact").select("phone,dial,whatsapp").eq("id", p.id).maybeSingle().then(({ data }) => setContact(data));
     sb.from("jobs").select("id,title,status,price_cents,created_at,customer_id,worker_id,job_types(name)").or(`customer_id.eq.${p.id},worker_id.eq.${p.id}`).order("created_at", { ascending: false }).limit(20)
       .then(({ data }) => setJobs((data ?? []) as unknown as UJob[]));
     if (!p.is_worker) return;
@@ -1080,7 +1084,7 @@ function UserDetail({ p, isAdmin, isOwner, openStaff, review, test, onBack, onCh
           <h3>Account</h3>
           <Row k="Name" v={[prof?.first_name, prof?.middle_names, prof?.last_name].filter(Boolean).join(" ") || "—"} />
           <Row k="Email" v={p.email} />
-          <Row k="Mobile" v={(prof?.phone as string) || "—"} />
+          <Row k="Mobile" v={contact?.phone ? <a href={`tel:${contact.phone}`}>{showPhone(contact.phone, contact.dial)}{contact.whatsapp ? ", WhatsApp" : ""}</a> : "—"} />
           <Row k="ID check" v={<span className={`badge ${ID_BADGE[p.id_status]?.[0] ?? ""}`}>{ID_BADGE[p.id_status]?.[1] ?? p.id_status}</span>} />
           {!!prof?.id_note && <Row k="ID note" v={prof.id_note as string} />}
           <Row k="Saved card" v={prof?.card_last4 ? `${String(prof.card_brand).toUpperCase()} ending ${prof.card_last4}` : "None"} />
