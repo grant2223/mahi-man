@@ -33,6 +33,9 @@ export function priceAbout(j: { price_cents: number; price_unit?: string | null;
 export const money = (cents: number, decimals = true) =>
   "$" + (cents / 100).toLocaleString("en-AU", { minimumFractionDigits: decimals && cents % 100 !== 0 ? 2 : 0, maximumFractionDigits: 2 });
 
+// An open job's price in a list. A tradie request has no price (businesses quote it), so it says "Quote", never "$0".
+export const jobPay = (cents: number | null | undefined) => (cents && cents > 0 ? money(cents) : "Quote");
+
 export const money2 = (cents: number) =>
   "$" + (cents / 100).toLocaleString("en-AU", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 

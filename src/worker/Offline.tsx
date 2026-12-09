@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { mediaUrls, rpc, errText } from "../lib/supabase";
-import { money } from "../lib/format";
+import { money, jobPay } from "../lib/format";
 import { SearchPicker, useToast } from "../ui/kit";
 
 // What a worker sees while they're offline. Uber and DoorDash both show what's happening without you,
@@ -88,7 +88,7 @@ export function Offline() {
             <div className="of-strip">
               {s.missed.map((j) => (
                 <div key={j.id} className="of-job">
-                  <span className={`pic ${j.cover_path && pics[j.cover_path] ? "" : "ph-0"}`} style={j.cover_path && pics[j.cover_path] ? { backgroundImage: `url("${pics[j.cover_path]}")` } : undefined}><i>{money(j.pay_cents)}</i></span>
+                  <span className={`pic ${j.cover_path && pics[j.cover_path] ? "" : "ph-0"}`} style={j.cover_path && pics[j.cover_path] ? { backgroundImage: `url("${pics[j.cover_path]}")` } : undefined}><i>{jobPay(j.pay_cents)}</i></span>
                   <b>{j.name}</b><span>{j.suburb}</span>
                 </div>
               ))}

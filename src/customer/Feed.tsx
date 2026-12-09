@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { mediaUrls, rpc, sb, type Category } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
-import { money } from "../lib/format";
+import { jobPay } from "../lib/format";
 import { CatIcon, Icon, Loading, Logo, SearchPicker } from "../ui/kit";
 import { SetSide, SideSwitch } from "../ui/SideSwitch";
 import { TabBar } from "../ui/TabBar";
@@ -116,7 +116,7 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
               <b>{j.job_name}</b>
               <span>{j.suburb}{j.distance_km != null ? `, ${j.distance_km} km` : ""}, {j.asap ? "Now" : dayTime(j.start_at)}</span>
             </span>
-            <span className="p">{money(j.pay_cents)}</span>
+            <span className="p">{jobPay(j.pay_cents)}</span>
           </button>
         ))}
         {jobs && shown.length === 0 && (
