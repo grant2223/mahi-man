@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { rpc, sb, type Category } from "../lib/supabase";
-import { money } from "../lib/format";
+import { money, jobPay } from "../lib/format";
 import { pctLabel } from "../lib/fee";
 import { go } from "../lib/router";
 import { CatIcon, Icon, Logo } from "./kit";
@@ -36,9 +36,9 @@ const USES: [string, string, string][] = [
 ];
 
 // Every answer here is how the platform actually works (the terms and privacy policy say the same). Fees and windows come from the live settings.
-type Fee = { pct: number; min: number; max: number; plus: number; plusYear: number; cancel: number; soon: number; late: number; wait: number; window: number; s30: number; off: number; s90: number; lc30: number;
+type Fee = { pct: number; min: number; max: number; plus: number; plusYear: number; cancel: number; soon: number; late: number; wait: number; window: number; s30: number; off: number; s90: number; lc30: number; fc30: number; pause: number;
   wpct: number; wmax: number; pmonth: number; pyear: number; block: number; widen: number; tquiet: number; copyCustomer: string; copyWorker: string };
-const FEE0: Fee = { pct: 10, min: 200, max: 1000, plus: 825, plusYear: 9900, cancel: 2000, soon: 1000, late: 15, wait: 15, window: 120, s30: 3, off: 7, s90: 5, lc30: 3,
+const FEE0: Fee = { pct: 10, min: 200, max: 1000, plus: 825, plusYear: 9900, cancel: 2000, soon: 1000, late: 15, wait: 15, window: 120, s30: 3, off: 7, s90: 5, lc30: 3, fc30: 3, pause: 14,
   wpct: 10, wmax: 15000, pmonth: 0, pyear: 99900, block: 5000, widen: 10, tquiet: 48,
   // Marketing lines lead with what people get, never with fees. Admin edits the live ones.
   copyCustomer: "Find available help immediately, at a price you can afford.",
@@ -48,14 +48,14 @@ export function useSiteFees() {
   const [fee, setFee] = useState<Fee>(FEE0);
   useEffect(() => {
     sb.from("settings").select("key,value").in("key", ["booking_fee_percent", "booking_fee_min_cents", "booking_fee_max_cents", "plus_cents", "plus_year_cents", "cancel_fee_cents", "worker_late_cancel_cents", "late_minutes",
-      "noshow_wait_minutes", "worker_cancel_window_minutes", "strikes_offline_30", "offline_days", "strikes_review_90", "customer_late_cancels_30",
+      "noshow_wait_minutes", "worker_cancel_window_minutes", "strikes_offline_30", "offline_days", "strikes_review_90", "customer_late_cancels_30", "customer_free_cancels_30", "customer_cancel_pause_days",
       "provider_fee_percent", "provider_fee_max_cents", "premium_month_cents", "premium_year_cents", "provider_block_owing_cents", "widen_after_minutes", "trade_quiet_hours", "copy_customer_line", "copy_worker_line"]).then(({ data }) => {
       const m = Object.fromEntries((data ?? []).map((r) => [r.key, Number(r.value)]));
       const t = Object.fromEntries((data ?? []).map((r) => [r.key, String(r.value ?? "")]));
       setFee((f) => ({ pct: m.booking_fee_percent || f.pct, min: m.booking_fee_min_cents || f.min, max: m.booking_fee_max_cents || f.max, plus: m.plus_cents || f.plus, plusYear: m.plus_year_cents || f.plusYear,
         cancel: m.cancel_fee_cents || f.cancel, soon: m.worker_late_cancel_cents || f.soon, late: m.late_minutes || f.late, wait: m.noshow_wait_minutes || f.wait,
         window: m.worker_cancel_window_minutes || f.window, s30: m.strikes_offline_30 || f.s30, off: m.offline_days || f.off, s90: m.strikes_review_90 || f.s90,
-        lc30: m.customer_late_cancels_30 || f.lc30, wpct: m.provider_fee_percent || f.wpct, wmax: m.provider_fee_max_cents || f.wmax, pmonth: m.premium_month_cents || f.pmonth, pyear: m.premium_year_cents || f.pyear,
+        lc30: m.customer_late_cancels_30 || f.lc30, fc30: m.customer_free_cancels_30 || f.fc30, pause: m.customer_cancel_pause_days || f.pause, wpct: m.provider_fee_percent || f.wpct, wmax: m.provider_fee_max_cents || f.wmax, pmonth: m.premium_month_cents || f.pmonth, pyear: m.premium_year_cents || f.pyear,
         block: m.provider_block_owing_cents || f.block, widen: m.widen_after_minutes || f.widen, tquiet: m.trade_quiet_hours || f.tquiet,
         copyCustomer: t.copy_customer_line?.trim() || f.copyCustomer, copyWorker: t.copy_worker_line?.trim() || f.copyWorker }));
     });
@@ -103,7 +103,7 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
     ["What if my worker cancels or doesn't turn up?", "Your job goes straight back to the top and everyone who can take it is told. If they cancel close to the start or don't turn up, you get credit and they get a strike."],
     ["What if I'm not home when they arrive?", `Your worker waits ${fee.wait} minutes. If they still can't get in, the job is cancelled and the ${money(fee.cancel)} fee goes to them.`],
     ["Is the booking fee refunded?", "Yes, if you cancel before your worker is on the way, or if they cancel. Once they're on the way, it isn't."],
-    ["What if I cancel a lot?", `After ${fee.lc30} late cancels in 30 days, you pay for your next jobs upfront.`],
+    ["What if I cancel a lot?", `Cancel ${fee.fc30} posted jobs in 30 days and you can't post for ${fee.pause} days. Cancelling before you post never counts. After ${fee.lc30} late cancels in 30 days, you pay for your next jobs upfront.`],
     ["What about storms or emergencies?", "Tell us through Get help. Nobody pays a cancellation fee."],
   ]],
   ["Cancelling: workers", [
@@ -241,7 +241,7 @@ export function Landing() {
                 <a key={j.id} className="ld-job" href="/find" onClick={link("/find")}>
                   <CatIcon name={j.icon} size={26} color="var(--emerald)" />
                   <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}><b>{j.job_name}</b><span>{j.category}, {j.suburb}{j.asap ? ", now" : ""}</span></span>
-                  <span className="p">{money(j.pay_cents)}</span>
+                  <span className="p">{jobPay(j.pay_cents)}</span>
                 </a>
               ))}
             </div>

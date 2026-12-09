@@ -1477,7 +1477,7 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "noshow_wait_minutes", label: "Worker waits at the door for", hint: "Before they can cancel because the customer isn't there.", t: "num", unit: "minutes" },
     { k: "on_way_window_minutes", label: "On the way counts from", hint: "Before the start time, for jobs booked for later.", t: "num", unit: "minutes" },
     { k: "customer_late_cancels_30", label: "Customers pay upfront after", hint: "Late cancels in 30 days. Applies once card payments are on.", t: "num", unit: "cancels" },
-    { k: "customer_free_cancels_30", label: "Customers can't post after", hint: "Cancels in 30 days, free or paid. They're shown the count before they cancel.", t: "num", unit: "cancels" },
+    { k: "customer_free_cancels_30", label: "Customers can't post after", hint: "Cancels of posted jobs in 30 days, free or paid. Cancelling before posting never counts. They're shown the count before they cancel.", t: "num", unit: "cancels" },
     { k: "customer_cancel_pause_days", label: "Posting paused for", hint: "From their last cancel.", t: "num", unit: "days" },
   ] },
   { title: "Strikes", text: "Workers get a strike for cancelling late, not turning up, or arriving more than the late time after their arrival time.", fields: [

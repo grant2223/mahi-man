@@ -109,6 +109,7 @@ export function Terms() {
         <li>Cancelling is free for the customer if the worker is more than {f.late} minutes past the arrival time they gave, if the worker hasn't moved, or if the worker changed their arrival time and the customer doesn't accept the new time.</li>
         <li>If the customer isn't there or the worker can't get in, the worker waits {f.wait} minutes and can then cancel. The customer pays the cancellation fee to the worker.</li>
         <li>During the pilot, a customer pays a cancellation fee directly to the worker, and can't post another job until it's marked paid. Once card payments start, it's charged to the customer's saved card.</li>
+        <li>A customer who cancels {f.fc30} posted jobs in 30 days can't post another job for {f.pause} days. Only jobs that were posted count. Cancelling before a job is posted, including one not yet paid for, never counts.</li>
         <li>After {f.lc30} late cancellations in 30 days, a customer pays for their next jobs upfront in the app.</li>
         <li>Workers can cancel free of charge more than {hrs(f.window)} before the start. Within {hrs(f.window)} it costs the worker {money(f.soon)}, and once they're on the way or if they don't turn up, {money(f.cancel)}. The fee goes to the customer as credit against Mahi Man fees.</li>
         <li>A worker can change their arrival time once per job, before it passes. Their first emergency in 90 days, told to us when they cancel, has no fee.</li>

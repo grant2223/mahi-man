@@ -517,7 +517,7 @@ export function Track({ id }: { id: string }) {
 }
 
 interface CancelTerms {
-  kind: "free" | "fee" | "late" | "no_show" | "new_time" | "not_moving" | "started";
+  kind: "free" | "fee" | "late" | "no_show" | "new_time" | "not_moving" | "started" | "unposted";
   fee_cents?: number; set_off_at?: string; minutes_late?: number; worker: string | null; eta_at: string | null; eta_reason: string | null;
   booking_fee_cents: number; card: string | null; payments_live: boolean;
   posted_at?: string; cancels_30?: number; cancel_limit?: number; pause_days?: number;
@@ -526,7 +526,8 @@ const hm = (d: string | null | undefined) => d ? new Date(d).toLocaleTimeString(
 
 // Cancelling: free until the worker is on the way; then a fee that goes to them. Free again if they're late.
 // Like Airtasker and Uber: say what happens before they cancel, ask why, and show the receipt after.
-// Free cancels are counted: too many in 30 days pauses posting (Admin sets both numbers).
+// Cancels of posted jobs are counted: too many in 30 days pauses posting (Admin sets both numbers).
+// A job that was never posted (still waiting to be paid for) never counts.
 const ordinal = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ["th", "st", "nd", "rd"][n % 10] ?? "th"}`;
 const longWhen = (d: string) => `${hm(d)}, ${new Date(d).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}`;
 interface CancelDone { cancelled_at: string; reason: string; charged: number; cancels_30: number; cancel_limit: number; paused_until: string | null; told: string | null }
@@ -611,21 +612,23 @@ function CancelScreen({ job, title, onBack, onDone }: { job: Job; title: string;
   }
 
   // What happens if they cancel now, in plain words.
-  const counts = t.kind === "free" || t.kind === "fee";
+  const unposted = t.kind === "unposted" || job.status === "awaiting_payment";
+  const counts = !unposted && (t.kind === "free" || t.kind === "fee");
   const nth = (t.cancels_30 ?? 0) + 1, limit = t.cancel_limit ?? 3, days = t.pause_days ?? 7;
   const items: { icon: ReactNode; head: string; body: string; warn?: boolean }[] = [];
   if (t.kind === "fee") {
     items.push({ icon: Icon.warn("#b8860b"), warn: true, head: `Cancelling costs ${money(t.fee_cents ?? 0)}`, body: `${W} set off at ${hm(t.set_off_at)}. The fee goes to ${w} for their time${t.booking_fee_cents ? ", and the booking fee isn't refunded" : ""}.${t.card && t.payments_live ? ` Charged to your ${t.card}.` : ""}` });
   } else {
     const free = t.kind === "new_time" ? `${W} changed the time to ${hm(t.eta_at)}, so it's free.` : t.kind === "not_moving" ? `${W} hasn't moved in 10 minutes, so it's free.`
-      : job.worker_id ? `${W} hasn't set off yet, so nothing is charged.` : "Nobody has taken it yet, so nothing is charged.";
+      : unposted ? "It isn't posted yet, so nothing is charged." : job.worker_id ? `${W} hasn't set off yet, so nothing is charged.` : "Nobody has taken it yet, so nothing is charged.";
     items.push({ icon: Icon.tick("var(--emerald)", 22), head: "Free to cancel", body: free + (t.booking_fee_cents ? ` Your ${money2(t.booking_fee_cents)} booking fee is refunded.` : "") });
   }
-  items.push(job.worker_id
+  if (unposted) items.push({ icon: Icon.tick("var(--emerald)", 22), head: "Doesn't count as a cancel", body: "Only jobs you've posted count toward your cancels." });
+  else items.push(job.worker_id
     ? { icon: Icon.bell("var(--emerald)"), head: `${W} is told straight away`, body: "They won't come." }
     : { icon: Icon.bell("var(--emerald)"), head: "Taken down straight away", body: "It comes off everyone's alerts the moment you cancel." });
   if (counts) items.push({ icon: Icon.warn("#b8860b"), warn: true, head: "Cancelling a lot pauses your account",
-    body: nth >= limit ? `This is your ${ordinal(nth)} cancel in 30 days, so you can't post for ${days} days after it.` : `${limit} cancels in 30 days and you can't post for ${days} days. This would be your ${ordinal(nth)}.` });
+    body: (nth >= limit ? `This is your ${ordinal(nth)} cancel in 30 days, so you can't post for ${days} days after it.` : `${limit} cancels in 30 days and you can't post for ${days} days. This would be your ${ordinal(nth)}.`) + " Only posted jobs count." });
 
   return (
     <div className="screen cx" role="dialog" aria-label="Cancel this job">
