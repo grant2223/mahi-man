@@ -16,7 +16,7 @@ const OPENS: [string, string][] = [["/", "Get help: post a job"], ["/jobs", "My 
 const BOOKED: [string, string][] = [["7", "Last 7 days"], ["30", "Last 30 days"], ["90", "Last 90 days"], ["never", "Never"]];
 const LAST_IN: [string, string][] = [["1", "Today"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["not30", "Not in 30 days"]];
 const SIGNED: [string, string][] = [["7", "Last 7 days"], ["30", "Last 30 days"], ["90", "Last 90 days"]];
-const PEOPLE: [string, string][] = [["everyone", "Everyone"], ["customers", "Customers"], ["workers", "Workers"]];
+const PEOPLE: [string, string][] = [["everyone", "Everyone"], ["customers", "Customers"], ["workers", "Workers"], ["test", "Test accounts only"]];
 type Key = "people" | "area" | "suburbs" | "skill" | "booked" | "last_in" | "age" | "gender" | "nationality" | "phone" | "heard" | "signed" | "online";
 
 export function BroadcastPage() {

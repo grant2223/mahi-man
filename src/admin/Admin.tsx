@@ -1014,25 +1014,29 @@ const ID_BADGE: Record<string, [string, string]> = { none: ["", "Not verified"],
 function UserDetailFor({ p, isOwner, openStaff, onBack, onChanged }: { p: Person; isOwner: boolean; openStaff: () => void; onBack: () => void; onChanged: () => void }) {
   const [admin, setAdmin] = useState(false);
   const [review, setReview] = useState(false);
+  const [test, setTest] = useState(false);
   useEffect(() => {
+    sb.from("profiles").select("is_test").eq("id", p.id).maybeSingle().then(({ data }) => setTest(!!data?.is_test));
     sb.from("admin_roles").select("email").ilike("email", p.email).then(({ data }) => setAdmin(!!data?.length));
     sb.from("workers").select("needs_review").eq("id", p.id).maybeSingle().then(({ data }) => setReview(!!data?.needs_review));
   }, [p.id, p.email]);
-  return <UserDetail p={p} isOwner={isOwner} openStaff={openStaff} isAdmin={admin} review={review} onBack={onBack} onChanged={onChanged} />;
+  return <UserDetail p={p} isOwner={isOwner} openStaff={openStaff} isAdmin={admin} review={review} test={test} onBack={onBack}
+    onChanged={() => { sb.from("profiles").select("is_test").eq("id", p.id).maybeSingle().then(({ data }) => setTest(!!data?.is_test)); onChanged(); }} />;
 }
 
-function roleBadges(p: Person, admin: boolean, review: boolean) {
+function roleBadges(p: Person, admin: boolean, review: boolean, test = false) {
   return <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
     {admin && <span className="badge g">Admin</span>}
     {p.is_worker ? (p.approved ? <span className="badge g">Worker</span> : <span className="badge">Worker, setting up</span>) : <span className="badge">Customer</span>}
     {p.suspended && <span className="badge r">Paused</span>}
     {review && <span className="badge r">Needs review</span>}
+    {test && <span className="badge y">Test account</span>}
   </span>;
 }
 
 interface UJob { id: string; title: string | null; status: string; price_cents: number; created_at: string; customer_id: string; worker_id: string | null; job_types: { name: string } | null }
 // One user: everything about them on one page, with the actions at the top.
-function UserDetail({ p, isAdmin, isOwner, openStaff, review, onBack, onChanged }: { p: Person; isAdmin: boolean; isOwner: boolean; openStaff: () => void; review: boolean; onBack: () => void; onChanged: () => void }) {
+function UserDetail({ p, isAdmin, isOwner, openStaff, review, test, onBack, onChanged }: { p: Person; isAdmin: boolean; isOwner: boolean; openStaff: () => void; review: boolean; test: boolean; onBack: () => void; onChanged: () => void }) {
   const toast = useToast();
   const { session } = useSession();
   const [w, setW] = useState<Record<string, unknown> | null>(null);
@@ -1062,11 +1066,12 @@ function UserDetail({ p, isAdmin, isOwner, openStaff, review, onBack, onChanged 
         <div className="stack" style={{ gap: 8, flex: 1, minWidth: 0 }}>
           <h2>{p.full_name || "No name yet"}</h2>
           <span className="light muted">{p.email}, joined {dmy(p.created_at)}</span>
-          {roleBadges(p, isAdmin, review)}
+          {roleBadges(p, isAdmin, review, test)}
         </div>
         <div className="row" style={{ gap: 8, alignSelf: "flex-start", flexWrap: "wrap" }}>
           {review && <button className="btn stone" onClick={() => act(() => rpc("admin_clear_review", { p_worker: p.id }), "Cleared. They can go online again.")}>Clear review</button>}
           {isOwner && p.id !== session?.user.id && <button className="btn stone" onClick={openStaff}>{isAdmin ? "Change staff role" : "Add as staff"}</button>}
+          <button className="btn stone" onClick={() => act(() => rpc("admin_set_test", { p_user: p.id, p_test: !test }), test ? "Now a real account" : "Marked as a test account. Its jobs only reach test accounts.")}>{test ? "Unmark test account" : "Mark as test account"}</button>
           <button className={p.suspended ? "btn primary" : "btn stone"} onClick={() => act(() => rpc("admin_set_suspended", { p_user: p.id, p_suspended: !p.suspended }), p.suspended ? "Unpaused" : "Paused")}>{p.suspended ? "Unpause" : "Pause account"}</button>
         </div>
       </div>
