@@ -4325,6 +4325,7 @@ button.p5-panel { cursor: pointer; }
 .wk-head h1, .wk-auth .wk-head h1 { font-size: 30px; line-height: 1.12; letter-spacing: -0.8px; font-weight: 600; margin-top: 24px; }
 .wk-body, .wk-auth .screen-body { font-size: 16px; }
 .wk-body p, .ws-sub, .qp-why, .wk-sub, .pr-guide, .pr-fee, .pr-per, .pr-hl, .wk-auth .t17, .wk-auth p { font-size: 16px !important; color: #4d5257 !important; font-weight: 400 !important; line-height: 1.45; }
+.wk-body p.err { color: var(--danger) !important; font-weight: 500 !important; } /* an error must look like one, not like the grey help text */
 .qp-why svg { display: none; }
 .qp-why { gap: 0; }
 .wk-h { font-size: 18px; margin: 32px 0 12px; }
