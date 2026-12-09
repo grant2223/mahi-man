@@ -284,14 +284,17 @@ export function Book() {
   };
   // A place from Apple Maps into the draft: street number and street, and the suburb.
   type Place = { coordinate: { latitude: number; longitude: number }; subThoroughfare?: string; thoroughfare?: string; locality?: string; name?: string };
-  const applyPlace = (pl: Place) => {
+  const applyPlace = (pl: Place, chosen?: string) => {
+    // Apple sometimes answers with a range of house numbers ("10-30" for 14 Pease St). That is not their house, so it is never used as one.
+    const num = pl.subThoroughfare && !/\d\s*[-\u2013]\s*\d/.test(pl.subThoroughfare) ? pl.subThoroughfare : undefined;
+    // The suggestion they tapped ("14 Pease St") is the address they chose: it goes in as they saw it.
     // Only a street goes in the street box. A place name from the map ("Cairns Harbour") is not an address, so the box stays empty for them to type the street.
-    const street = [pl.subThoroughfare, pl.thoroughfare].filter(Boolean).join(" ") || (/^\d/.test(pl.name ?? "") ? pl.name! : "");
+    const street = (chosen && /^\d/.test(chosen) ? chosen : "") || [num, pl.thoroughfare].filter(Boolean).join(" ") || (/^\d/.test(pl.name ?? "") ? pl.name! : "");
     const sub = suburbFor(pl.locality, pl.coordinate.latitude, pl.coordinate.longitude);
     setD({ ...d, address: street, suburbId: sub?.id ?? d.suburbId }); // a new place never keeps the old street
     setAddrSug([]); setErr("");
-    // No house number from the map: put the cursor at the start of the street so they just add it.
-    if (!pl.subThoroughfare) { setNeedNumber(pl.thoroughfare ? "number" : "street"); window.setTimeout(() => { addrBox.current?.focus(); addrBox.current?.setSelectionRange(0, 0); }, 50); }
+    // No house number: put the cursor at the start of the street so they just add it.
+    if (!/^\d/.test(street)) { setNeedNumber(pl.thoroughfare ? "number" : "street"); window.setTimeout(() => { addrBox.current?.focus(); addrBox.current?.setSelectionRange(0, 0); }, 50); }
   };
   const [needNumber, setNeedNumber] = useState<false | "number" | "street">(false);
   const addrBox = useRef<HTMLInputElement>(null);
@@ -338,10 +341,10 @@ export function Book() {
       }, { language: "en-AU", limitToCountries: country, ...region });
     }, 250);
   };
-  const pickSuggestion = async (raw: unknown) => {
+  const pickSuggestion = async (raw: unknown, line1: string) => {
     const mk = await loadMapKit();
     if (!mk) return;
-    new mk.Search({ language: "en-AU" }).search(raw, (e: unknown, r: { places?: Place[] }) => { if (!e && r?.places?.length) applyPlace(r.places[0]); });
+    new mk.Search({ language: "en-AU" }).search(raw, (e: unknown, r: { places?: Place[] }) => { if (!e && r?.places?.length) applyPlace(r.places[0], line1); });
   };
   const addPicked = async (list: FileList | File[] | null) => {
     const all = Array.from(list ?? []);
@@ -708,7 +711,7 @@ export function Book() {
           <button className="field big sel" onClick={() => setPickSuburb(true)}><span className={suburb ? "v" : "v ph"}>{suburb?.name ?? "Suburb"}</span></button>
         </div>
         {addrSug.length > 0 && (
-          <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
+          <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw, x.line1)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
         )}
 
         {pickSuburb && <SearchPicker title="Suburb" value={suburb ? [suburb.id] : []} options={suburbs.map((x) => ({ id: x.id, label: x.name }))}
