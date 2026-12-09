@@ -13,7 +13,10 @@ import type { Profile } from "../lib/supabase";
 /* App Store and Google Play reviewers can't read our email, so this one review account skips the email and its
    6-digit code is a fixed password (kept in ~/Mahi Man Android Keys, given to the stores only). */
 const REVIEW = "review@mahiman.app";
-const isReview = (e: string) => e.trim().toLowerCase() === REVIEW;
+// The address as typed, made ready to send: no spaces, no full stop at the end (iPhone adds one after a double space),
+// lower case. Sending and checking the code both use this, so they always name the same account.
+const cleanEmail = (e: string) => e.trim().replace(/\.+$/, "").toLowerCase();
+const isReview = (e: string) => cleanEmail(e) === REVIEW;
 const appleReady = () => Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios";
 
 async function sha256(t: string) {
@@ -77,11 +80,11 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
   });
 
   const sendCode = () => { setDoing("send"); const again = step === "code"; return run(async () => {
-    const e = email.trim();
+    const e = cleanEmail(email);
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error("Check your email address");
     if (isReview(e)) { setCode(""); setStep("code"); window.setTimeout(() => codeRef.current?.focus(), 200); return; }
     const { error } = await sb.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });
-    if (error) throw new Error(/rate|seconds/i.test(error.message) ? "Wait a minute, then send it again" : error.message);
+    if (error) throw new Error(/rate|seconds/i.test(error.message) ? "Wait a minute, then send it again" : /validate email|invalid format|email address/i.test(error.message) ? "Check your email address" : error.message);
     setCode(""); setStep("code");
     if (again) setNote("We sent a new code. Use the newest email.");
     window.setTimeout(() => codeRef.current?.focus(), 200);
@@ -90,7 +93,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
   const verify = (c: string) => { setDoing("check"); return run(async () => {
     const { error } = isReview(email)
       ? await sb.auth.signInWithPassword({ email: REVIEW, password: c })
-      : await sb.auth.verifyOtp({ email: email.trim(), token: c, type: "email" });
+      : await sb.auth.verifyOtp({ email: cleanEmail(email), token: c, type: "email" });
     // Offline isn't a wrong code: keep what they typed so they can try again once they're back online.
     if (error && isOffline(`${error.name} ${error.message}`)) throw new Error(OFFLINE);
     if (error) { setCode(""); throw new Error("That code didn't work. Check it, or send a new one."); }
@@ -148,7 +151,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
         </>}
 
         {step === "code" && <>
-          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>We sent a 6-digit code to <b>{email.trim()}</b>.</p>
+          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>We sent a 6-digit code to <b>{cleanEmail(email)}</b>.</p>
           {quick ? (
             <label className={err ? "code6 bad" : "code6"}>
               {Array.from({ length: 6 }, (_, i) => <span key={i} className={i === code.length ? "cur" : ""}>{code[i] ?? ""}</span>)}
