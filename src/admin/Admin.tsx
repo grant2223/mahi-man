@@ -316,8 +316,8 @@ function Jobs({ day, onAll }: { day: string | null; onAll: () => void }) {
   const onDay = (v: unknown) => typeof v === "string" && new Date(v).toLocaleDateString("en-CA", { timeZone: "Australia/Brisbane" }) === day;
   const rows = day ? all.filter((r) => onDay(r.finished_at) || onDay(r.cancelled_at)) : all;
   const load = useCallback(() => {
-    sb.from("jobs").select("*, job_types(name), suburbs(name), customer:profiles!jobs_customer_id_fkey(full_name), worker:workers(profiles(full_name))")
-      .order("created_at", { ascending: false }).limit(200).then(({ data }) => setRows((data ?? []) as Record<string, unknown>[]));
+    sb.from("jobs").select("*, job_types(name), suburbs(name), customer:profiles!jobs_customer_id_fkey(full_name), worker:workers!jobs_worker_id_fkey(profiles(full_name))")
+      .order("created_at", { ascending: false }).limit(200).then(({ data, error }) => { if (error) console.error("Admin jobs:", error.message); setRows((data ?? []) as Record<string, unknown>[]); });
   }, []);
   useEffect(() => {
     load();
