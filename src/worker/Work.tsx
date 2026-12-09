@@ -450,7 +450,9 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
         <div className="stat3">
           <span><b>{o.distance_km != null ? `${o.distance_km} km` : o.suburb}</b><span>{o.distance_km != null ? o.suburb : "suburb"}</span></span>
           {/* How long replies stay open, or Full once the cap is reached. */}
-          <span><b>{full ? `${cap} of ${cap}` : left ?? `${inNow} of ${cap}`}</b><span>{full ? "replied" : left ? (pausedOvernight(o.closes_at, now) ? "replies close" : "left to reply") : "replied"}</span></span>
+          {o.can_reply === false && !full
+            ? <span><b>Closed</b><span>to replies</span></span>
+            : <span><b>{full ? `${cap} of ${cap}` : left ?? `${inNow} of ${cap}`}</b><span>{full ? "replied" : left ? (pausedOvernight(o.closes_at, now) ? "replies close" : "left to reply") : "replied"}</span></span>}
           <span><b>{o.asap ? "Now" : new Date(o.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</b><span>{o.asap ? "start" : new Date(o.start_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric" })}</span></span>
         </div>
         <div className="poster">
@@ -506,8 +508,8 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
         {o.can_reply === false && o.cant_reason && <span className="of-cant">{o.cant_reason}</span>}
         <div className="of-btns">
           <button className="btn stone" onClick={onPass}>{Icon.cancel("currentColor")}Not for me</button>
-          {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => go("/work/trade")}>{full ? "Full" : o.can_reply === false ? o.cant_reason ?? "Closed" : "Quote this job"}</button> :
-          <button className="btn primary" disabled={busy || full || o.can_reply === false} onClick={offer}>{busy ? "Sending…" : full ? "Full" : o.can_reply === false ? "Proven workers only" : <>{Icon.tick("#fff", 20)}I'm available</>}</button>}
+          {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => go("/work/trade")}>{full ? "Full" : o.can_reply === false ? "Closed" : "Quote this job"}</button> :
+          <button className="btn primary" disabled={busy || full || o.can_reply === false} onClick={offer}>{busy ? "Sending…" : full ? "Full" : o.can_reply === false ? "Closed" : <>{Icon.tick("#fff", 20)}I'm available</>}</button>}
         </div>
       </div>
       {eta && <SearchPicker title="When can you be there?" value={mins ? [mins] : []} options={[10, 15, 20, 30, 45, 60, 90].map((n) => ({ id: n, label: `In ${n} minutes`, hint: at(n) }))}
