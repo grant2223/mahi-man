@@ -176,14 +176,21 @@ export function Landing() {
       </section>
 
       <section className="ld-why" id="why">
-        <div className="ld-wrap">
-          <h2>Why Mahi Man</h2>
-          <div className="ld-why-row">
-            {([["clock", "Quick & Easy", "Post in under 60 seconds and receive immediate replies."], ["person", "Trusted & Reliable", "Select the right worker for you from their portfolio."],
-              ["card", "Set your budget", "Find help within your allocated budget."], ["tick", "Easy payments", "A quick cash payment or bank transfer on completion."]] as const).map(([ic, t, x]) => (
-              <div key={t} className="ld-why-item">{Icon[ic]("var(--emerald)")}<b>{t}</b><span>{x}</span></div>
-            ))}
+        <div className="ld-wrap ld-why-in">
+          <div className="ld-why-phone" aria-hidden="true">
+            {["post", "choose", "done", "paid"].map((f) => <img key={f} src={`/how/${f}.jpg`} alt="" />)}
           </div>
+          <div className="ld-why-text">
+            <h2><img src="/mahi-head.png" alt="" />Why Mahi Man</h2>
+            <div className="ld-why-row">
+              {([["60 sec", "Post a job in under a minute. Fast replies."], ["You pick", "See their past work, then choose."],
+                ["Your price", "You set the budget for the job."], ["Easy pay", "Cash or bank transfer when it's done."]] as const).map(([t, x]) => (
+                <div key={t} className="ld-why-item"><b>{t}</b><span>{x}</span></div>
+              ))}
+            </div>
+            <div className="ld-why-bars" aria-hidden="true"><i /><i /><i /><i /></div>
+          </div>
+          <img className="ld-why-mascot" src="/mascot.png" alt="" aria-hidden="true" />
         </div>
       </section>
 
