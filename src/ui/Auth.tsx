@@ -131,7 +131,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
             <div className="or-line"><span>or</span></div>
           </>}
           <label className="field"><span className="k">Email</span>
-            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" inputMode="email"
+            <input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setErr(""); }} autoComplete="email" inputMode="email"
               onKeyDown={(e) => e.key === "Enter" && sendCode()} /></label>
           {err && <p className="err">{err}</p>}
           <button className="btn primary block" style={{ marginTop: 14 }} disabled={busy || !email.trim()} onClick={sendCode}>
@@ -153,7 +153,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
           ) : (
           <label className="field"><span className="k">Code</span>
             <input ref={codeRef} value={code} inputMode="numeric" autoComplete="one-time-code" maxLength={6} className="code-in"
-              onChange={(e) => { const c = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(c); if (c.length === 6) verify(c); }} /></label>
+              onChange={(e) => { const c = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(c); setErr(""); if (c.length === 6) verify(c); }} /></label>
           )}
           {err && <p className="err">{err}</p>}
           {busy && <p className="t15 muted">Checking…</p>}
