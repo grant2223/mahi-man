@@ -1370,7 +1370,9 @@ function TradeStep({ trades, workTypes, of, value, onPick, recap }: {
   const jobNames = useJobNames();
   const t = q.trim().toLowerCase();
   // Every trade on one screen, three across, A to Z: people see the whole range at a glance and spot theirs.
-  const list = [...trades].sort((a, b) => a.name.localeCompare(b.name))
+  // When searching, a trade whose own name matches comes first ("roof" puts Roofing on top), the A to Z rest after it.
+  const rank = (k: { name: string }) => { const n = k.name.toLowerCase(); return !t ? 0 : n.startsWith(t) ? 0 : n.split(/\W+/).some((w) => w.startsWith(t)) ? 1 : n.includes(t) ? 2 : 3; };
+  const list = [...trades].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
     .filter((k) => !t || k.name.toLowerCase().includes(t) || workTypes.some((w) => w.skill_id === k.id && w.name.toLowerCase().includes(t)) || namesMatch(jobNames[k.category_id], t));
   return (
     <WalkShell n={3} of={of} title="Which trade do you need?" onBack={() => history.back()} recap={recap}>
