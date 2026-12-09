@@ -231,7 +231,7 @@ export function Book() {
     setMedia([]);
     setReuseUrls({});
     uploads.current = {};
-    setErr("");
+    setErr(""); setNeedNumber(false); setAddrSug([]); // a new job never carries the last one's address hints
     setD({ ...blank, ...prefill, ...(prefill?.priceCents ? { priceCents: Math.max(prefill.priceCents, LO) } : {}), priceSet: !!prefill?.priceCents });
     go(to);
   }
@@ -292,7 +292,7 @@ export function Book() {
     const street = (chosen && /^\d/.test(chosen) ? chosen : "") || [num, pl.thoroughfare].filter(Boolean).join(" ") || (/^\d/.test(pl.name ?? "") ? pl.name! : "");
     const sub = suburbFor(pl.locality, pl.coordinate.latitude, pl.coordinate.longitude);
     setD({ ...d, address: street, suburbId: sub?.id ?? d.suburbId }); // a new place never keeps the old street
-    setAddrSug([]); setErr("");
+    sugSeq.current++; setAddrSug([]); setErr("");
     // No house number: put the cursor at the start of the street so they just add it.
     if (!/^\d/.test(street)) { setNeedNumber(pl.thoroughfare ? "number" : "street"); window.setTimeout(() => { addrBox.current?.focus(); addrBox.current?.setSelectionRange(0, 0); }, 50); }
   };
@@ -320,13 +320,15 @@ export function Book() {
   // Typing the address: Apple Maps suggestions under the box, the way Uber's "Enter destination" works.
   const [addrSug, setAddrSug] = useState<{ line1: string; line2: string; raw: unknown }[]>([]);
   const sugTimer = useRef<number | undefined>(undefined);
+  const sugSeq = useRef(0); // only the newest search may fill the list: an older, slower answer must not wipe it
   const typeAddress = (q: string) => {
     setD({ ...d, address: q }); setErr("");
     window.clearTimeout(sugTimer.current);
+    const seq = ++sugSeq.current;
     if (q.trim().length < 3) { setAddrSug([]); return; }
     sugTimer.current = window.setTimeout(async () => {
       const mk = await loadMapKit();
-      if (!mk) return;
+      if (!mk || seq !== sugSeq.current) return;
       const near = suburb as (Suburb & { lat?: number; lng?: number }) | null;
       // Addresses in their own country only, near their suburb, else near their area, else anywhere in the country.
       // Apple needs a region for limitToCountries to work; with neither it searches the whole world (England came first).
@@ -336,6 +338,7 @@ export function Book() {
       const region = { region: new mk.CoordinateRegion(new mk.Coordinate(lat, lng), new mk.CoordinateSpan(span, span)) };
       const search = new mk.Search({ language: "en-AU", limitToCountries: country, ...region });
       search.autocomplete(q, (e: unknown, r: { results?: { displayLines: string[] }[] }) => {
+        if (seq !== sugSeq.current) return;
         if (e || !r?.results) return setAddrSug([]);
         setAddrSug(r.results.slice(0, 5).map((x) => ({ line1: x.displayLines[0] ?? "", line2: x.displayLines[1] ?? "", raw: x })));
       }, { language: "en-AU", limitToCountries: country, ...region });
@@ -821,7 +824,7 @@ export function Book() {
                 <button className="btn out" onClick={async () => {
                   // Throw it all away: the saved draft, its photos, and this screen's state, so the next job starts clean.
                   sessionStorage.removeItem(DRAFT_KEY); await draftMedia.clear();
-                  setDiscard(false); setMedia([]); setReuseUrls({}); uploads.current = {}; setErr(""); setD(blank);
+                  setDiscard(false); setMedia([]); setReuseUrls({}); uploads.current = {}; setErr(""); setNeedNumber(false); setAddrSug([]); setD(blank);
                   go("/post", true);
                 }}>{Icon.cancel("currentColor")}Throw away</button></>
               : <><button className="btn stone" onClick={() => setDiscard(true)}>{Icon.cancel("currentColor")}Cancel</button>
