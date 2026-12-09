@@ -60,7 +60,7 @@ export function ServicesPage() {
         {[...grouped, ["Something else?", rest] as const].filter(([, list]) => list.length).map(([g, list], i) => (
           <section key={g} id={slug(g)} className={i % 2 ? "sv-group alt" : "sv-group"}>
             <div className="ld-wrap">
-              <div className="sv-gh"><h2>{g}</h2>{g !== "Something else?" && <span>{list.length} services</span>}</div>
+              <div className="sv-gh"><h2>{g}</h2>{g !== "Something else?" && <span>{list.length} {list.length === 1 ? "service" : "services"}</span>}</div>
               <div className="sv-grid">
                 {list.map((c) => <Card key={c.id} c={c} skills={skills.filter((s) => s.category_id === c.id)} />)}
               </div>
