@@ -1,3 +1,4 @@
+import { useJobNames } from "../lib/jobNames";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, mediaUrls, rpc, sb, type Category, type JobType, myId, confirmWrite } from "../lib/supabase";
 import { useSession } from "../lib/session";
@@ -66,6 +67,7 @@ export function JobsAndSkills({ onBack }: { onBack: () => void }) {
   const { mine, load } = useMine();
   const [open, setOpen] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
+  const jobNames = useJobNames();
   if (!cat || !mine) return <Screen title="My skills" onBack={onBack}><div className="screen-body" /></Screen>;
   const myTypes = cat.types.filter((t) => mine.types.some((m) => m.job_type_id === t.id));
   const names = (catId: number, kind: "skill" | "gear") => cat.skills.filter((k) => k.category_id === catId && k.kind === kind && mine.skills.includes(k.id)).map((k) => k.name);
@@ -105,7 +107,7 @@ export function JobsAndSkills({ onBack }: { onBack: () => void }) {
       </div>
       {adding && (
         <SearchPicker title="What will you do?" multi placeholder="Search" value={[]}
-          options={cat.types.filter((t) => !myTypes.includes(t)).map((t) => ({ id: t.id, label: t.cat.name, hint: t.needs_driver ? "Needs your driver licence" : undefined }))}
+          options={cat.types.filter((t) => !myTypes.includes(t)).map((t) => ({ id: t.id, label: t.cat.name, keywords: jobNames[t.cat.id], hint: t.needs_driver ? "Needs your driver licence" : undefined }))}
           onClose={() => setAdding(false)} onChange={(v) => addTypes(v.map(Number))} />
       )}
       {openType && (

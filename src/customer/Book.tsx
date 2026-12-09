@@ -5,6 +5,7 @@ import { FeePayScreen, OwedBanner, useOwed, type OwedFee } from "./Fees";
 import { claimGifts, InvoiceBanner, useBookingPrices, useDueInvoices, usePayments } from "../ui/Payments";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { currentPosition } from "../lib/trip";
+import { namesMatch, useJobNames } from "../lib/jobNames";
 import { api, avatarUrl, firstPhoto, mediaUrls, rpc, sb, workPhotoUrls, type WorkPhoto, type Category, type JobType, type Suburb } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go, usePath } from "../lib/router";
@@ -1360,10 +1361,11 @@ function TradeStep({ trades, workTypes, of, value, onPick, recap }: {
   onPick: (k: { id: number; category_id: number; name: string }) => void; recap?: ReactNode;
 }) {
   const [q, setQ] = useState("");
+  const jobNames = useJobNames();
   const t = q.trim().toLowerCase();
   // Every trade on one screen, three across, A to Z: people see the whole range at a glance and spot theirs.
   const list = [...trades].sort((a, b) => a.name.localeCompare(b.name))
-    .filter((k) => !t || k.name.toLowerCase().includes(t) || workTypes.some((w) => w.skill_id === k.id && w.name.toLowerCase().includes(t)));
+    .filter((k) => !t || k.name.toLowerCase().includes(t) || workTypes.some((w) => w.skill_id === k.id && w.name.toLowerCase().includes(t)) || namesMatch(jobNames[k.category_id], t));
   return (
     <WalkShell n={3} of={of} title="Which trade do you need?" onBack={() => history.back()} recap={recap}>
       <label className="kq-search">{Icon.search("var(--ink)")}
@@ -1551,6 +1553,7 @@ function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photo
   const [snap, setSnap] = useState(false);
   const [dictate, setDictate] = useState(false);
   const [pickCat, setPickCat] = useState(false);
+  const jobNames = useJobNames();
   const [pickSkills, setPickSkills] = useState(false);
   const { fill, filling, filledFrom, filled } = useFill(d, setD, cats, skillList, suggest);
   // The job's kinds of work: the main one first, then any others (a backyard clean-up is garden and rubbish removal).
@@ -1661,7 +1664,7 @@ function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photo
       </div>
       {bar(nextLabel2(), next, filling)}
       {pickCat && <SearchPicker title="Job type" multi placeholder="Search job types" value={typeIds}
-        options={cats.map((c) => ({ id: c.id, label: c.name }))} onClose={() => setPickCat(false)}
+        options={cats.map((c) => ({ id: c.id, label: c.name, keywords: jobNames[c.id] }))} onClose={() => setPickCat(false)}
         onChange={(v) => { const ids = v.map(Number); setTypes([...typeIds.filter((x) => ids.includes(x)), ...ids.filter((x) => !typeIds.includes(x))].slice(0, 4)); }} />}
       {pickSkills && <SearchPicker title="Skills needed" multi placeholder="Search skills" value={chosen.map((k) => k.id)}
         options={catSkills.map((k) => ({ id: k.id, label: k.name, hint: k.trade ? (k.needs ? `Trade job, quoted. ${k.needs} checked` : "Trade job, quoted by tradies") : k.needs ? `Only workers with a verified ${lc(k.needs)}` : undefined }))}

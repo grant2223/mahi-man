@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { sb, type Category } from "../lib/supabase";
 import { go } from "../lib/router";
 import { CAT_GROUPS, CAT_PHOTO, UNS } from "../lib/catPhotos";
+import { namesMatch, useJobNames } from "../lib/jobNames";
 import { CatIcon, Icon, Logo } from "./kit";
 import { LdLinks, SiteFooter } from "./Landing";
 
@@ -19,6 +20,7 @@ export function ServicesPage() {
   const [cats, setCats] = useState<Category[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);
   const [q, setQ] = useState("");
+  const jobNames = useJobNames();
   useEffect(() => {
     sb.from("categories").select("*").eq("active", true).order("sort").then(({ data }) => setCats((data ?? []) as Category[]));
     sb.from("skills").select("id,category_id,name").eq("active", true).eq("kind", "skill").order("sort").then(({ data }) => setSkills((data ?? []) as Skill[]));
@@ -27,8 +29,8 @@ export function ServicesPage() {
   // Search matches the kind of work or any skill under it.
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return cats.filter((c) => !t || c.name.toLowerCase().includes(t) || skills.some((s) => s.category_id === c.id && s.name.toLowerCase().includes(t)));
-  }, [cats, skills, q]);
+    return cats.filter((c) => !t || c.name.toLowerCase().includes(t) || skills.some((s) => s.category_id === c.id && s.name.toLowerCase().includes(t)) || namesMatch(jobNames[c.id], t));
+  }, [cats, skills, q, jobNames]);
   const grouped = CAT_GROUPS.map(([g, keys]) => [g, keys.map((k) => shown.find((c) => c.icon === k)).filter(Boolean) as Category[]] as const);
   const rest = shown.filter((c) => !CAT_GROUPS.some(([, keys]) => keys.includes(c.icon ?? "")));
 
