@@ -178,13 +178,13 @@ export function Landing() {
       <section className="ld-why" id="why">
         <div className="ld-wrap ld-why-in">
           <div className="ld-why-phone" aria-hidden="true">
-            {["post", "choose", "done", "paid"].map((f) => <img key={f} src={`/how/${f}.jpg`} alt="" />)}
+            {["post", "find", "choose", "done"].map((f) => <img key={f} src={`/how/${f}.jpg`} alt="" />)}
           </div>
           <div className="ld-why-text">
             <h2><img src="/mahi-head.png" alt="" />Why Mahi Man</h2>
             <div className="ld-why-row">
-              {([["60 sec", "Post a job in under a minute. Fast replies."], ["You pick", "See their past work, then choose."],
-                ["Your price", "You set the budget for the job."], ["Easy pay", "Cash or bank transfer when it's done."]] as const).map(([t, x]) => (
+              {([["Fast help", "Post in a minute. Everyone free nearby gets it straight away."], ["Clear price", "You set the price up front. No surprises."],
+                ["Verified help", "ID checked. See their past work and who recommends them."], ["Pay direct", "Cash or bank transfer to them, once it's done."]] as const).map(([t, x]) => (
                 <div key={t} className="ld-why-item"><b>{t}</b><span>{x}</span></div>
               ))}
             </div>
