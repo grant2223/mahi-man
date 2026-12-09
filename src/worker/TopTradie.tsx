@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { rpc } from "../lib/supabase";
+import { rpc, errText } from "../lib/supabase";
 import { go } from "../lib/router";
 import { Icon, Screen } from "../ui/kit";
 
@@ -82,7 +82,7 @@ function GoogleEdit({ s, onBack, onSaved }: { s: TopStatus; onBack: () => void; 
     if (!/^https?:\/\/\S+\.\S+/.test(link.trim())) return setErr("Add the link to your Google Business profile.");
     if (!Number(rating) || !Number(reviews)) return setErr("Add your rating and how many reviews.");
     try { onSaved(await rpc<TopStatus>("top_save_google", { p_link: link.trim(), p_rating: Number(rating), p_reviews: Number(reviews) })); }
-    catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    catch (e) { setErr(errText(e)); }
   }
   return (
     <Screen title="Google reviews" onBack={onBack}>

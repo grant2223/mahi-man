@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
-import { api, rpc } from "../lib/supabase";
+import { api, rpc, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { money } from "../lib/format";
@@ -113,7 +113,7 @@ export function GiveHelpPage() {
       }
       try { sessionStorage.removeItem(GIFT_DRAFT); } catch { /* private mode */ }
       go(`/gifts/${r.id}`, true);
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   };
 
   const ai = Math.max(0, AMOUNTS.indexOf(amount));
@@ -208,7 +208,7 @@ export function GiftPage({ id }: { id: number }) {
       <BankPay title="Mahi Man gift card" sub={`For ${g.to}, ${g.reference}`} amount={g.amount} pay={g.pay} reference={g.reference}
         note="It sends once your payment is confirmed, within 24 hours and usually faster."
         onConfirm={async (c) => { await rpc("gift_claim_paid", { p_id: g.id, ...claimArgs(c) }); setThanks(true); await load(); }}
-        onCancel={async () => { try { await rpc("gift_cancel", { p_id: g.id }); toast("Gift card cancelled"); go("/payments", true); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } }} />
+        onCancel={async () => { try { await rpc("gift_cancel", { p_id: g.id }); toast("Gift card cancelled"); go("/payments", true); } catch (e) { toast(errText(e), "err"); } }} />
     </div>
   );
   const due = g.send_on <= todayIso();
@@ -261,7 +261,7 @@ export function ClaimPage({ code }: { code: string }) {
   const redeem = async () => {
     setBusy(true);
     try { const r = await rpc<{ amount: number }>("gift_redeem", { p_code: code }); toast(`${money(r.amount)} added to your wallet`); go("/payments", true); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); setBusy(false); }
+    catch (e) { toast(errText(e), "err"); setBusy(false); }
   };
   if (g === undefined) return <div className="app"><Loading /></div>;
   if (g === null) return (
@@ -316,7 +316,7 @@ export function AddCodePage() {
   const add = async () => {
     setBusy(true); setErr("");
     try { const r = await rpc<{ amount: number; from: string }>("gift_redeem", { p_code: code }); toast(`${money(r.amount)} from ${r.from} added`); go("/payments", true); }
-    catch (e) { setErr(e instanceof Error ? e.message : String(e)); setBusy(false); }
+    catch (e) { setErr(errText(e)); setBusy(false); }
   };
   return (
     <Page title="Redeem a gift card" onBack={back("/payments")}>

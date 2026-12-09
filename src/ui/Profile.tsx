@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { rpc, sb, type Profile } from "../lib/supabase";
+import { rpc, sb, type Profile, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { useArea, useHere } from "../lib/area";
 import { currentPosition } from "../lib/trip";
@@ -80,7 +80,7 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
       await rpc("save_contact", { p_country: f.country, p_dial: dial, p_number: digits, p_whatsapp: !!digits && f.whatsapp });
       await reload();
       onSaved();
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setErr(errText(e)); }
     setBusy(false);
   };
   const dc = DIAL_CODES.find(([c]) => c === f.country) ?? DIAL_CODES[0];
@@ -160,7 +160,7 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
       await rpc("save_contact", { p_country: country, p_dial: dial, p_number: digits, p_whatsapp: false });
       await reload();
       onSaved();
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setErr(errText(e)); }
     setBusy(false);
   };
   const dc = DIAL_CODES.find(([c]) => c === country) ?? DIAL_CODES[0];
@@ -220,7 +220,7 @@ export function ContactEdit({ onBack, onDone }: { onBack: () => void; onDone: (m
       const newEmail = email !== (session.user.email ?? "").toLowerCase();
       if (newEmail) { const { error } = await sb.auth.updateUser({ email }); if (error) throw error; }
       onDone(newEmail ? `Saved. Open the link we sent to ${email} to switch your email.` : "Saved");
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setBusy(false); }
+    } catch (e) { setErr(errText(e)); setBusy(false); }
   };
   const dc = f ? DIAL_CODES.find(([c]) => c === f.country) ?? DIAL_CODES[0] : DIAL_CODES[0];
   return (
@@ -275,7 +275,7 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
         p_gender: f.gender, p_nationality: f.nationality, p_suburb: d.home_suburb_id ?? null, p_heard: d.heard_from ?? "" });
       await reload();
       onDone();
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setBusy(false); }
+    } catch (e) { setErr(errText(e)); setBusy(false); }
   };
   return (
     <Screen title="About you" onBack={onBack} why="Only your age can show on your profile; the Mahi Man team sees the rest. At 60 and over, booking fees are free.">
@@ -307,7 +307,7 @@ export function SuburbEdit({ value, onBack, onDone }: { value: number | null; on
         p_gender: x.gender ?? "", p_nationality: x.nationality ?? "", p_suburb: sub.id, p_heard: x.heard_from ?? "" });
       await reload();
       onDone();
-    } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
+    } catch (e) { toast(errText(e), "err"); }
   }} />;
 }
 

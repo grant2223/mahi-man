@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { rpc, sb } from "../lib/supabase";
+import { rpc, sb, errText } from "../lib/supabase";
 import { areaSuburbs } from "../lib/suburbs";
 import { Icon, Screen, SearchPicker, useToast, WhyScreen } from "./kit";
 
@@ -44,7 +44,7 @@ export function TaxDetails({ onBack, onBank }: { onBack: () => void; onBank: () 
       await rpc("save_tax", { p_street: null, p_suburb: null, p_postcode: null, p_abn: abnNow });
       if (abnNow.replace(/\D/g, "").length === 11) await sb.functions.invoke("abn-check", { body: {} }).catch(() => {});
       toast("Saved"); setAbn(null); reload();
-    } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+    } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   };
   const changed = abn !== null && abn.replace(/\D/g, "") !== (t.abn ?? "");
   return (
@@ -87,7 +87,7 @@ function AddressScreen({ t, onBack, onSaved }: { t: MyTax; onBack: () => void; o
     const postcode = list.find((x) => x.id === suburb.id)?.postcode ?? t.postcode ?? "";
     setBusy(true);
     try { await rpc("save_tax", { p_street: street, p_suburb: suburb.id, p_postcode: postcode, p_abn: t.abn ?? "" }); toast("Saved"); onSaved(); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+    catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   };
   return (
     <Screen title="Home address" onBack={onBack} why="The law says Mahi Man reports what you earn to the ATO twice a year, with your home address. Nobody else sees it.">

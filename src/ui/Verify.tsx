@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { api, rpc, sb, type IdStatus } from "../lib/supabase";
+import { api, rpc, sb, type IdStatus, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { shrinkImage } from "../lib/format";
 import { Icon, SearchPicker, StepHero } from "./kit";
@@ -117,7 +117,7 @@ export function VerifyFlow({ onClose, onSubmitted }: { onClose: () => void; onSu
       setStage("sent");
       onSubmitted?.();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(errText(e));
       setStage("intro");
     }
   }
@@ -333,7 +333,7 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
       const r = await sb.from("profiles").update({ photo_path: path }).eq("id", session.user.id);
       if (r.error) throw r.error;
       await reload(); next();
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
   async function sendId() {
     if (!session) return;
@@ -348,7 +348,7 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
       if (b.error) throw new Error("The photo of you didn't upload. Check your signal and try again.");
       await rpc("submit_id_check", { p_doc_type: docType, p_country: "Australia", p_doc_path: `${uid}/doc-${t}.jpg`, p_selfie_path: `${uid}/selfie-${t}.jpg` });
       await reload(); next();
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
   async function savePay() {
     setErr("");
@@ -362,7 +362,7 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
       await api("worker_save", { abn: w?.abn ?? "", payid: bank ? "" : payid.trim(), bsb: bank ? digits(bsb) : "", account_number: bank ? digits(acct) : "" });
       next();
     }
-    catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
 
   const keep = (set: (s: Shot) => void) => (b: Blob) => { set({ blob: b, url: URL.createObjectURL(b) }); setCam(null); };

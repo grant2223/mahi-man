@@ -1,7 +1,7 @@
 import { go } from "../lib/router";
 import { useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { sb, confirmWrite } from "../lib/supabase";
+import { sb, confirmWrite, errText, isOffline, OFFLINE, plain } from "../lib/supabase";
 import { Icon, Screen } from "./kit";
 import { ProfileForm, QuickProfileForm, profileComplete } from "./Profile";
 import type { Profile } from "../lib/supabase";
@@ -45,7 +45,9 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [, setNote] = useState("");
+  const [note, setNote] = useState("");
+  // What the busy line says: checking a code, or sending one.
+  const [doing, setDoing] = useState<"check" | "send">("check");
   const codeRef = useRef<HTMLInputElement>(null);
   // "Wait a minute" goes away once the minute is up, so it doesn't look like it's still blocked.
   useEffect(() => {
@@ -56,7 +58,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
 
   const run = async (f: () => Promise<void>) => {
     setErr(""); setNote(""); setBusy(true);
-    try { await f(); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    try { await f(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   };
   const finish = async () => { if (!askProfile || (await hasProfile(quick))) onDone(); else setStep("name"); };
 
@@ -74,23 +76,26 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     await finish();
   });
 
-  const sendCode = () => run(async () => {
+  const sendCode = () => { setDoing("send"); const again = step === "code"; return run(async () => {
     const e = email.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error("Check your email address");
     if (isReview(e)) { setCode(""); setStep("code"); window.setTimeout(() => codeRef.current?.focus(), 200); return; }
     const { error } = await sb.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });
     if (error) throw new Error(/rate|seconds/i.test(error.message) ? "Wait a minute, then send it again" : error.message);
     setCode(""); setStep("code");
+    if (again) setNote("We sent a new code. Use the newest email.");
     window.setTimeout(() => codeRef.current?.focus(), 200);
-  });
+  }); };
 
-  const verify = (c: string) => run(async () => {
+  const verify = (c: string) => { setDoing("check"); return run(async () => {
     const { error } = isReview(email)
       ? await sb.auth.signInWithPassword({ email: REVIEW, password: c })
       : await sb.auth.verifyOtp({ email: email.trim(), token: c, type: "email" });
+    // Offline isn't a wrong code: keep what they typed so they can try again once they're back online.
+    if (error && isOffline(`${error.name} ${error.message}`)) throw new Error(OFFLINE);
     if (error) { setCode(""); throw new Error("That code didn't work. Check it, or send a new one."); }
     await finish();
-  });
+  }); };
 
 
 
@@ -156,7 +161,8 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
               onChange={(e) => { const c = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(c); setErr(""); if (c.length === 6) verify(c); }} /></label>
           )}
           {err && <p className="err">{err}</p>}
-          {busy && <p className="t15 muted">Checking…</p>}
+          {busy && <p className="t15 muted">{doing === "send" ? "Sending a new code…" : "Checking…"}</p>}
+          {!busy && !err && note && <p className="t15 ok-note" role="status">{note}</p>}
           <div className="auth-switch row between" style={{ alignItems: "center", gap: 12 }}><span>No email? Check your junk folder.</span><button className="btn stone small" disabled={busy} onClick={sendCode}>Send a new code</button></div>
         </>}
 
@@ -183,7 +189,7 @@ export function ResetPassword({ onDone }: { onDone: () => void }) {
           <button className="btn primary" onClick={async () => {
             if (pw.length < 8) return setErr("Use at least 8 characters");
             const { error } = await sb.auth.updateUser({ password: pw });
-            if (error) return setErr(error.message);
+            if (error) return setErr(plain(error.message));
             onDone();
           }}>Save</button>
         </div>

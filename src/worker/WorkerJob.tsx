@@ -1,6 +1,6 @@
 import { Capacitor } from "@capacitor/core";
 import { useCallback, useEffect, useState } from "react";
-import { isDirectPay, mediaUrls, payWay, rpc, sb, type Job, type JobType, type PersonCard, myId } from "../lib/supabase";
+import { isDirectPay, mediaUrls, payWay, rpc, sb, type Job, type JobType, type PersonCard, myId, errText, plain } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { elapsed, firstName, money, rateLine, shrinkImage } from "../lib/format";
 import { Icon, Loading, Perf, Screen, SearchPicker, Tile, useNow, useToast } from "../ui/kit";
@@ -29,7 +29,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   const toggleItem = (x: string) => {
     const next = done.includes(x) ? done.filter((y) => y !== x) : [...done, x];
     setDone(next);
-    rpc("tick_items", { p_job: job.id, p_items: next }).catch((e) => { setDone(done); toast(e instanceof Error ? e.message : String(e), "err"); });
+    rpc("tick_items", { p_job: job.id, p_items: next }).catch((e) => { setDone(done); toast(errText(e), "err"); });
   };
   const [extras, setExtras] = useState<Extra[]>([]);
   const [screen, setScreen] = useState<null | "reportUser" | "chat" | "code" | "extra" | "emergency" | "problem" | "before" | "after" | "cant" | "eta" | "help">(null);
@@ -44,7 +44,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   useEffect(() => { resumeTrip(j.id, j.status === "accepted").then(setOnWay); }, [j.id, j.status]);
   async function goNow() {
     try { await startTrip(j.id); setOnWay(true); try { localStorage.setItem("mm-trip-asked", "1"); } catch { /* */ } }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
+    catch (e) { toast(errText(e), "err"); }
   }
   const tripAsked = (() => { try { return localStorage.getItem("mm-trip-asked") === "1"; } catch { return false; } })();
   // "I'm on my way" shows from 3 hours before the start (straight away for as-soon-as-possible jobs).
@@ -90,7 +90,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   async function finish() {
     setBusy(true);
     try { await rpc("finish_job", { p_job: j.id }); toast("Done. The customer has been asked to confirm."); await load(); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+    catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   }
 
   const approved = extras.filter((e) => e.status === "approved");
@@ -164,7 +164,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           <button className="btn primary" style={{ flex: 1 }} disabled={busy} onClick={async () => {
             setBusy(true);
             try { await rpc("worker_confirm_received", { p_job: j.id }); await load(); }
-            catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+            catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
           }}>{busy ? "Saving…" : told ? "Payment received" : "I've been paid"}</button>
         </ActionBar>
         {problem}
@@ -235,7 +235,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
                   const pos = await currentPosition(8000);
                   await rpc("worker_arrived", { p_job: j.id, p_lat: pos?.lat ?? null, p_lng: pos?.lng ?? null });
                   toast(`${cName} has been told you're here`); await load();
-                } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+                } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
               }}>I'm here</button>
             </>
           ) : (() => {
@@ -246,7 +246,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
                 <button className="btn stone small" disabled={busy || left > 0} onClick={async () => {
                   setBusy(true);
                   try { await rpc("customer_not_here", { p_job: j.id }); await stopTrip(j.id); toast(`Cancelled. ${cName} pays you ${money(rules.fee)}.`); onChanged(); }
-                  catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); setBusy(false); }
+                  catch (e) { toast(errText(e), "err"); setBusy(false); }
                 }}>Not here</button>
               </>
             );
@@ -265,7 +265,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           <button className="btn primary small" disabled={busy} onClick={async () => {
             setBusy(true);
             try { await rpc("confirm_tomorrow", { p_job: j.id }); toast(`Confirmed. ${cName} has been told.`); await load(); }
-            catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
+            catch (e) { toast(errText(e), "err"); }
             finally { setBusy(false); }
           }}>Confirm</button>
           </span>
@@ -376,7 +376,7 @@ function WorkerCancelScreen({ job, name, onBack, onEta, onDone }: { job: Job; na
   const [emergency, setEmergency] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { rpc<WorkerTerms>("worker_cancel_preview", { p_job: job.id }).then(setT).catch((e) => toast(e instanceof Error ? e.message : String(e), "err")); }, [job.id]);
+  useEffect(() => { rpc<WorkerTerms>("worker_cancel_preview", { p_job: job.id }).then(setT).catch((e) => toast(errText(e), "err")); }, [job.id]);
   if (!t) return <Screen title="Cancel this job" onBack={onBack}><Loading /></Screen>;
   const canEta = !t.eta_changed && t.eta_at && new Date(t.eta_at).getTime() > Date.now();
   return (
@@ -409,7 +409,7 @@ function WorkerCancelScreen({ job, name, onBack, onEta, onDone }: { job: Job; na
           <button className="btn danger" style={{ flex: 1.4 }} disabled={busy || (emergency && reason.trim().length <= 3)} onClick={async () => {
             setBusy(true);
             try { await rpc("worker_cancel", { p_job: job.id, p_reason: emergency ? reason.trim() : null }); toast(`Cancelled. ${name} has been told.`); onDone(); }
-            catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); setBusy(false); }
+            catch (e) { toast(errText(e), "err"); setBusy(false); }
           }}>{busy ? "Cancelling…" : emergency ? "Cancel, no fee" : !t.strike ? "Cancel the job" : `Cancel and pay ${money(t.fee_cents)}`}</button>
         </ActionBar>
       </div>
@@ -443,7 +443,7 @@ function EtaScreen({ job, name, onBack, onDone }: { job: Job; name: string; onBa
         <ActionBar><button className="btn primary block" disabled={!mins || !reason || busy} onClick={async () => {
           setBusy(true);
           try { await rpc("update_eta", { p_job: job.id, p_new_at: new Date(base + mins! * 60000).toISOString(), p_reason: reason }); toast(`${name} has been told`); onDone(); }
-          catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); setBusy(false); }
+          catch (e) { toast(errText(e), "err"); setBusy(false); }
         }}>Send to {name}</button></ActionBar>
         {pick === "time" && <SearchPicker title="New arrival time" placeholder="Search times" options={times} value={mins ? [mins] : []} onClose={() => setPick(null)} onChange={(v) => setMins(Number(v[0]))} />}
         {pick === "reason" && <SearchPicker title="Reason" placeholder="Search reasons" options={REASONS.map((r) => ({ id: r, label: r }))} value={reason ? [reason] : []} onClose={() => setPick(null)} onChange={(v) => setReason(String(v[0]))} />}
@@ -474,7 +474,7 @@ function CodeScreen({ jobId, name, onBack, onDone }: { jobId: string; name: stri
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
           <button className="btn primary" disabled={code.length !== 4} onClick={async () => {
             // A wrong code comes back as a message (and counts towards the 5-try lockout); "ok" means started.
-            try { const r = await rpc<string>("start_job_code", { p_job: jobId, p_code: code }); if (r === "ok") onDone(); else { setErr(r); setCode(""); } } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+            try { const r = await rpc<string>("start_job_code", { p_job: jobId, p_code: code }); if (r === "ok") onDone(); else { setErr(r); setCode(""); } } catch (e) { setErr(errText(e)); }
           }}>Start job</button>
         </div>
       </div>
@@ -510,7 +510,7 @@ function PhotoScreen({ jobId, kind, onBack, onDone }: { jobId: string; kind: "be
                 if (ins.error) throw ins.error;
               }
               onDone();
-            } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setBusy(false); }
+            } catch (e) { setErr(errText(e)); setBusy(false); }
           }}>{busy ? "Uploading…" : `Save ${files.length || ""} photo${files.length === 1 ? "" : "s"}`}</button>
         </div>
       </div>
@@ -534,7 +534,7 @@ function ExtraScreen({ jobId, onBack, onDone }: { jobId: string; onBack: () => v
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
           <button className="btn primary" disabled={!amount || reason.trim().length < 4} onClick={async () => {
             try { await rpc("request_extra", { p_job: jobId, p_amount_cents: Math.round(Number(amount) * 100), p_reason: reason }); onDone(); }
-            catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+            catch (e) { setErr(errText(e)); }
           }}>Send request</button>
         </div>
       </div>
@@ -570,7 +570,7 @@ function ProblemScreen({ jobId, onBack }: { jobId: string; onBack: () => void })
           <button className="btn primary" disabled={details.trim().length < 5} onClick={async () => {
             if (!session) return;
             const { error } = await sb.from("incidents").insert({ job_id: jobId, reporter_id: session.user.id, kind: "problem", details: details.trim() });
-            if (error) { toast(error.message, "err"); return; }
+            if (error) { toast(plain(error.message), "err"); return; }
             toast("Sent. We'll be in touch shortly."); onBack();
           }}>Send</button>
         </div>

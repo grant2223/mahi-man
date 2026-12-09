@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { mediaUrls, rpc, sb } from "../lib/supabase";
+import { mediaUrls, rpc, sb, errText } from "../lib/supabase";
 import { Icon, Screen, useToast } from "../ui/kit";
 import { go } from "../lib/router";
 
@@ -50,7 +50,7 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
     setD(r); setAbout(r.about?.text ?? "");
     setUrls(await mediaUrls([r.logo?.path, r.video?.path, r.video?.poster].filter((x): x is string => !!x)));
   };
-  useEffect(() => { load().catch((e) => toast(e instanceof Error ? e.message : String(e), "err")); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load().catch((e) => toast(errText(e), "err")); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function put(file: Blob, name: string) {
     const path = `${d!.worker_id}/biz/${Date.now()}-${name}`;
@@ -70,7 +70,7 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
       await rpc("business_media_add", { p_kind: "video", p_path: path, p_poster: poster, p_seconds: Math.round(seconds), p_text: null });
       toast("Sent. We'll check it and it'll show on your page.");
       await load();
-    } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(""); }
+    } catch (e) { toast(errText(e), "err"); } finally { setBusy(""); }
   }
   async function addLogo(f: File | undefined) {
     if (!f || !d) return;
@@ -80,7 +80,7 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
       await rpc("business_media_add", { p_kind: "logo", p_path: path, p_poster: null, p_seconds: null, p_text: null });
       toast("Sent. We'll check it and it'll show on your page.");
       await load();
-    } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(""); }
+    } catch (e) { toast(errText(e), "err"); } finally { setBusy(""); }
   }
   async function saveAbout() {
     setBusy("about");
@@ -88,10 +88,10 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
       await rpc("business_media_add", { p_kind: "about", p_path: null, p_poster: null, p_seconds: null, p_text: about.trim() });
       toast("Saved. We'll check it and it'll show on your page.");
       await load();
-    } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(""); }
+    } catch (e) { toast(errText(e), "err"); } finally { setBusy(""); }
   }
   async function remove(i: Item) {
-    try { await rpc("business_media_remove", { p_id: i.id }); await load(); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
+    try { await rpc("business_media_remove", { p_id: i.id }); await load(); } catch (e) { toast(errText(e), "err"); }
   }
 
   const v = d?.video ?? null, lg = d?.logo ?? null;

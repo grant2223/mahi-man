@@ -106,15 +106,24 @@ export async function myId(): Promise<string> {
 // A change only counts once the database confirms it. When a change isn't allowed (signed out, another account),
 // the database changes nothing and reports no error, so a write that touched fewer rows than expected is a failed write.
 // Use with .select() on the query: await confirmWrite(sb.from("x").update(v).eq("id", id).select("id")).
+// Every message a person sees comes through here. A dropped connection reaches the app as the browser's own words
+// ("Failed to fetch" on Android, "Load failed" on iPhone, "TypeError: ..." from the database client), so it's said plainly.
+export const OFFLINE = "No internet connection. Check it, then try again.";
+export const isOffline = (m: string) =>
+  /failed to fetch|load failed|networkerror|network request failed|fetch failed|network connection was lost|internet connection appears to be offline|err_internet|err_name_not_resolved|retryablefetcherror/i.test(m);
+export const plain = (m: string) => (isOffline(m) ? OFFLINE : m);
+export const errText = (e: unknown, fallback?: string) =>
+  plain(e instanceof Error ? e.message : typeof e === "string" ? e : fallback ?? String(e));
+
 export async function confirmWrite(q: PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>, rows = 1): Promise<void> {
   const { data, error } = await q;
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(plain(error.message));
   if ((data?.length ?? 0) < rows) throw new Error("That didn't save. Sign in again, then try once more.");
 }
 
 export async function rpc<T = unknown>(fn: string, args: Record<string, unknown> = {}): Promise<T> {
   const { data, error } = await sb.rpc(fn, args);
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(plain(error.message));
   return data as T;
 }
 

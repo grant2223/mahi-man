@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { rpc } from "../lib/supabase";
+import { rpc, errText } from "../lib/supabase";
 import { Icon, Screen, SearchPicker, useToast } from "./kit";
 
 const REASONS = [
@@ -33,7 +33,7 @@ export function ReportScreen({ name, userId, jobId, messageId, onBack, onDone }:
       if (block && userId) await rpc("block_user", { p_user: userId });
       toast(block ? `Reported and blocked ${name}` : "Reported. We'll look at it within 24 hours.");
       onDone();
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
 
   return (

@@ -1,6 +1,6 @@
 import { TopChecked, type TopCheck } from "../worker/TopTradie";
 import { useEffect, useRef, useState } from "react";
-import { avatarUrl, mediaUrls, rpc, type Work, type WorkPhoto, workPhotoUrls } from "../lib/supabase";
+import { avatarUrl, mediaUrls, rpc, type Work, type WorkPhoto, workPhotoUrls, plain } from "../lib/supabase";
 import { CatIcon, Icon, Screen } from "./kit";
 import { GoldTick, TopBadge } from "../customer/Offers";
 import type { Scores } from "./Ratings";
@@ -44,7 +44,7 @@ export function WorkerProfile({ workerId, category = null, onBack, onBook }: { w
       const b = r.business;
       const [w, m] = await Promise.all([workPhotoUrls(r.sections.flatMap((s) => s.photos)), mediaUrls(b ? [b.logo, b.video, b.poster].filter((x): x is string => !!x) : [])]);
       setUrls({ ...w, ...m });
-    }).catch((e) => setErr(e.message));
+    }).catch((e) => setErr(plain(e.message)));
   }, [workerId, category]);
   const first = p?.name.split(" ")[0] ?? "";
   const face = avatarUrl(p?.photo);

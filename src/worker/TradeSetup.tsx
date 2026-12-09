@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { avatarUrl, rpc, sb } from "../lib/supabase";
+import { avatarUrl, rpc, sb, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { DIAL_CODES, flag } from "../lib/people";
 import { Icon, SearchPicker, StepHero, useToast } from "../ui/kit";
@@ -98,7 +98,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
       try {
         await rpc("trade_save_business", { p: { kind: b.kind, abn: b.abn, acn: b.acn, gst: b.gst, name: b.name, address: b.address, dial: dc[2], phone: b.phone, email: b.email, website: b.website, established: b.established } });
         setStep(3);
-      } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+      } catch (e) { setErr(errText(e)); }
       setBusy(false);
     };
     const abnDigits = (b.abn ?? "").replace(/\D/g, "");
@@ -151,7 +151,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
         }
         await load(); setStep(6);
       }
-      catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+      catch (e) { setErr(errText(e)); }
       setBusy(false);
     };
     return (
@@ -298,7 +298,7 @@ export function AreasStep({ areas, onBack, onSaved, title = "Where you work" }: 
   const save = async () => {
     setBusy(true); setErr("");
     try { await rpc("save_extra_areas", { p_suburbs: extra.map((a) => a.id) }); onSaved(extra); }
-    catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    catch (e) { setErr(errText(e)); }
     setBusy(false);
   };
   return (

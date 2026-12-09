@@ -1,6 +1,6 @@
 import { CAT_PHOTO, UNS, tradePhoto } from "../lib/catPhotos";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, avatarUrl, mediaUrls, rpc, sb } from "../lib/supabase";
+import { api, avatarUrl, mediaUrls, rpc, sb, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { AuthScreen } from "../ui/Auth";
@@ -368,7 +368,7 @@ function NewLead({ o, ts, onGot, onGone }: { o: Offer; ts: TradeStatus | null; o
   const get = async () => {
     setBusy(true); setErr("");
     try { await rpc("get_lead", { p_job: o.id }); onGot(o.id); }
-    catch (e) { const m = e instanceof Error ? e.message : String(e); setErr(m.replace(/^PAY_FEES: /, "")); if (/taken|not available|closed|all the tradies/i.test(m)) onGone(); }
+    catch (e) { const m = errText(e); setErr(m.replace(/^PAY_FEES: /, "")); if (/taken|not available|closed|all the tradies/i.test(m)) onGone(); }
     setBusy(false);
   };
   if (sure && o.lead_cents != null) return (
@@ -556,7 +556,7 @@ function Profile({ biz, onSaved }: { biz: Biz | null; onSaved: (b: Biz) => void 
       await rpc("trade_save_business", { p: { ...b, kind: b.kind || null } });
       const x = await rpc<Biz>("trade_business"); onSaved(x);
       setSaved(true); setTimeout(() => setSaved(false), 4000);
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setErr(errText(e)); }
     setBusy(false);
   };
   const latest = mine ? latestCreds(mine.creds) : new Map();
@@ -647,7 +647,7 @@ function LeadsYouGet() {
       await rpc("save_extra_areas", { p_suburbs: extra.map((a) => a.id) });
       await load();
       setSaved(true); setTimeout(() => setSaved(false), 4000);
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setErr(errText(e)); }
     setBusy(false);
   };
   return (
@@ -769,7 +769,7 @@ function QuoteForm({ o, ts, onSent, onGone }: { o: Offer; ts: TradeStatus | null
       await rpc("offer_job", { p_job: o.id, p_price_cents: cents, p_included: note.trim() || null, p_can_come_at: at });
       rpc("quote_template_save", { p_job: o.id, p_price_cents: cents, p_included: note }).catch(() => {});
       toast(`Quote sent to ${o.customer_name.split(" ")[0]}`); onSent();
-    } catch (e) { const m = e instanceof Error ? e.message : String(e); setErr(m.replace(/^PAY_FEES: /, "")); if (/taken|not available|all the quotes|closed/i.test(m)) onGone(); }
+    } catch (e) { const m = errText(e); setErr(m.replace(/^PAY_FEES: /, "")); if (/taken|not available|all the quotes|closed/i.test(m)) onGone(); }
     setBusy(false);
   };
   return (
@@ -1043,7 +1043,7 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
   // Posting happens right here on the computer. Book again and the regulars fill the job in.
   const [prefill, setPrefill] = useState<PostPrefill | null>(null);
   const postJob = (p: PostPrefill | null = null) => { setPrefill(p); setPage("post"); window.scrollTo(0, 0); };
-  const payNow = async () => { try { setPaying(await rpc("business_request")); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } };
+  const payNow = async () => { try { setPaying(await rpc("business_request")); } catch (e) { toast(errText(e), "err"); } };
   useEffect(() => { rpc<BJob[]>("business_jobs").then((x) => setJobs(x ?? [])).catch(() => setJobs([])); }, []);
   const all = jobs ?? [];
   const needs = all.filter((j) => BSTATE(j)[1] === "act");
@@ -1053,7 +1053,7 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
   // Repeat weekly: the same job posts itself every week, with the same person asked first.
   const repeat = async (j: BJob) => {
     try { await rpc("repeat_set", { p_job: j.id, p_weeks: 1 }); setJobs((x) => (x ?? []).map((y) => (y.id === j.id ? { ...y, repeat: true } : y))); toast("Repeats every week. Change or stop it in the app, under Home."); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
+    catch (e) { toast(errText(e), "err"); }
   };
   const [q, setQ] = useState("");
   const find = (r: BJob[]) => { const t = q.trim().toLowerCase(); return !t ? r : r.filter((j) => [j.job, j.suburb, j.worker, j.posted_by].some((v) => (v ?? "").toLowerCase().includes(t))); };
@@ -1269,7 +1269,7 @@ function Customers() {
   const remind = async (c: Cust) => {
     setBusy(c.customer_id);
     try { await rpc("remind_customer", { p_customer: c.customer_id }); toast(`${c.name.split(" ")[0]} has been reminded`); await load(); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(null); }
+    catch (e) { toast(errText(e), "err"); } finally { setBusy(null); }
   };
   const all = list ?? [];
   const due = all.filter((c) => c.last_at && Date.now() - new Date(c.last_at).getTime() > 150 * 864e5 && !recent(c.reminded_at));
@@ -1328,7 +1328,7 @@ function Limits({ a, onSaved }: { a: NonNullable<Mine["account"]> & { budget_cen
   const save = async () => {
     setBusy(true);
     try { await rpc("business_save_limits", { p_budget_cents: c(budget), p_staff_limit_cents: c(limit) }); toast("Saved"); onSaved(); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+    catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   };
   return (
     <section className="ba-sec">
@@ -1371,7 +1371,7 @@ function BookerSetup({ m, name, onBack, onDone }: { m: Mine; name: string; onBac
   const toast = useToast();
   const [paying, setPaying] = useState<{ id: number; reference: string; amount: number; pay: PayDetails } | null>(null);
   const start = async () => {
-    try { setPaying(await rpc("business_request")); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
+    try { setPaying(await rpc("business_request")); } catch (e) { toast(errText(e), "err"); }
   };
   return (
     <CxShell who={name || "Your business"} sub="Setting up" status={{ text: paying ? "Step 2 of 2, pay" : "Step 1 of 2, your business", ok: false }}

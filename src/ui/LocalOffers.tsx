@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Capacitor } from "@capacitor/core";
-import { brandUrl, rpc } from "../lib/supabase";
+import { brandUrl, rpc, errText } from "../lib/supabase";
 import { go } from "../lib/router";
 import { useArea } from "../lib/area";
 import { Icon, Loading, useToast } from "./kit";
@@ -99,7 +99,7 @@ export function OfferDetail({ id }: { id: number }) {
   const toast = useToast();
   const [o, setO] = useState<PartnerOffer | null>(null);
   const [err, setErr] = useState("");
-  useEffect(() => { rpc<PartnerOffer>("partner_offer", { p_id: id }).then(setO).catch((e) => setErr(e instanceof Error ? e.message : String(e))); }, [id]);
+  useEffect(() => { rpc<PartnerOffer>("partner_offer", { p_id: id }).then(setO).catch((e) => setErr(errText(e))); }, [id]);
   const used = () => { rpc("partner_used", { p_id: id }).catch(() => {}); };
   const back = () => (history.length > 1 ? history.back() : go("/offers"));
   if (err) return <div className="app"><div className="screen-head brand"><button className="back" onClick={back} aria-label="Back">{Icon.back("#fff")}</button><h3>Offer</h3></div><p className="t17 light" style={{ padding: 16 }}>{err}</p></div>;

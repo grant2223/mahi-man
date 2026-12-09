@@ -2,7 +2,7 @@ import { cardName } from "../lib/format";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
 import { Capacitor } from "@capacitor/core";
-import { avatarUrl, rpc } from "../lib/supabase";
+import { avatarUrl, rpc, errText } from "../lib/supabase";
 import { shareLink } from "../lib/share";
 import { loadMapKit } from "./LiveMap";
 import { CatIcon, Icon, useToast } from "./kit";
@@ -241,14 +241,14 @@ export function ShareCard({ onBack }: { onBack: () => void }) {
       setSlug(s);
       setQr(await QRCode.toString(`https://${SHARE_HOST}/w/${s}`, { type: "svg", margin: 0, color: { dark: "#073f2f", light: "#ffffff" } }));
       setW(await rpc<PublicWorker>("worker_public", { p_key: s }));
-    }).catch((e) => toast(e instanceof Error ? e.message : String(e), "err"));
+    }).catch((e) => toast(errText(e), "err"));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const prev = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = prev; }; }, []);
   const save = async (k: "phone" | "print") => {
     if (!w) return;
     setBusy(k);
     try { await saveImage(await cardImage(w, slug, k), `Mahi-Man-${slug}-${k === "phone" ? "card" : "print"}.png`); }
-    catch (e) { toast(e instanceof Error ? e.message : "Couldn't make the image"); }
+    catch (e) { toast(errText(e, "Couldn't make the image")); }
     setBusy("");
   };
   const pic = avatarUrl(w?.photo);

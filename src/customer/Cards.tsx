@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
-import { api } from "../lib/supabase";
+import { api, errText, plain } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { Icon, Screen, useToast } from "../ui/kit";
 
@@ -32,7 +32,7 @@ export function AddCardScreen({ onBack, onSaved }: { onBack: () => void; onSaved
   useEffect(() => {
     api<{ client_secret: string; publishable_key: string }>("card_setup")
       .then((r) => { if (!r.publishable_key) throw new Error("Card payments are being switched on. Try again soon."); setPk(r.publishable_key); setSecret(r.client_secret); })
-      .catch((e) => setErr(e.message));
+      .catch((e) => setErr(plain(e.message)));
   }, []);
   return (
     <Screen title="Add a card" onBack={onBack} why="It pays the Mahi Man booking fee when you select someone. Stripe keeps your card; we never see the full number.">
@@ -65,7 +65,7 @@ function CardForm({ onSaved }: { onSaved: () => void }) {
     const { error, setupIntent } = await stripe.confirmSetup({ elements, redirect: "if_required", confirmParams: { return_url: location.href } });
     if (error || !setupIntent) { setErr(error?.message ?? "That card didn't work. Try another."); setBusy(false); return; }
     try { await api("card_saved", { setup_intent_id: setupIntent.id, keep }); await reload(); onSaved(); }
-    catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
   return (
     <div className="stack" style={{ gap: 0 }}>
@@ -102,7 +102,7 @@ export function PaymentMethods({ onBack }: { onBack: () => void }) {
               <span className="stack" style={{ gap: 2 }}><b>{cardLabel(p)}</b><span className="small muted light">Expires {p.card_exp}. Used for booking fees</span></span></span>
             <button className="btn stone small" disabled={busy} onClick={async () => {
               setBusy(true);
-              try { await api("card_remove"); await reload(); toast("Card removed"); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+              try { await api("card_remove"); await reload(); toast("Card removed"); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
             }}>Remove</button>
           </div>
         ) : <p className="t17 light" style={{ padding: "20px 16px 0", margin: 0 }}>No card saved.</p>}

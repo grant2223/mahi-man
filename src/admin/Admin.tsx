@@ -1,5 +1,5 @@
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
-import { api, avatarUrl, brandUrl, mediaUrls, rpc, sb, type Area, type Category, type JobType } from "../lib/supabase";
+import { api, avatarUrl, brandUrl, mediaUrls, rpc, sb, type Area, type Category, type JobType, errText, plain } from "../lib/supabase";
 import { loadMapKit } from "../ui/LiveMap";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
@@ -496,7 +496,7 @@ function DisputeDecide({ inc, onBack }: { inc: Incident; onBack: () => void }) {
     try {
       await api("admin_resolve", { job_id: job.id, outcome, note: note.trim(), amount_cents: Math.round(Number(amount) * 100), pause_user: pause === "none" ? null : pause });
       toast("Saved"); onBack();
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setBusy(false); }
+    } catch (e) { setErr(errText(e)); setBusy(false); }
   }
 
   return (
@@ -903,7 +903,7 @@ function Skills() {
     if (cat == null) return;
     const n = rows.filter((r) => r.kind === kind).length + 1;
     const { error } = await sb.from("skills").insert({ category_id: cat, kind, name: kind === "skill" ? `New skill ${n}` : `New gear ${n}`, sort: n });
-    if (error) toast(error.message, "err"); else load();
+    if (error) toast(plain(error.message), "err"); else load();
   }
   return (
     <>
@@ -1150,7 +1150,7 @@ function Areas() {
     if (!at) { setBusy(false); return toast("Couldn't find that place on the map. Check the spelling.", "err"); }
     const { error } = await sb.from("areas").insert({ name: name.trim(), state, lat: at.lat, lng: at.lng, active: false, sort: 100 });
     setBusy(false);
-    if (error) return toast(error.message, "err");
+    if (error) return toast(plain(error.message), "err");
     setName(""); setAdding(false); toast("Area added. Add its suburbs, then open it."); load();
   }
 
@@ -1332,7 +1332,7 @@ function Types() {
         </table>
       </div>
       <div className="row" style={{ margin: "10px 0 28px" }}>
-        <button className="btn stone small" onClick={async () => { const { error } = await sb.from("categories").insert({ name: "New category", sort: cats.length + 1, active: false }); if (error) toast(error.message, "err"); else load(); }}>Add a category</button>
+        <button className="btn stone small" onClick={async () => { const { error } = await sb.from("categories").insert({ name: "New category", sort: cats.length + 1, active: false }); if (error) toast(plain(error.message), "err"); else load(); }}>Add a category</button>
       </div>
 
       {/* Replies per job and how long they stay open, per kind of work. A job closes at the cap or the window, whichever comes
@@ -1392,7 +1392,7 @@ function Types() {
         </table>
       </div>
       <div className="row between" style={{ marginTop: 16 }}>
-        <button className="btn stone small" onClick={async () => { const { error } = await sb.from("job_types").insert({ name: "New job", price_cents: 5000, max_hours: 2, sort: rows.length + 1, active: false }); if (error) toast(error.message, "err"); else load(); }}>Add a job type</button>
+        <button className="btn stone small" onClick={async () => { const { error } = await sb.from("job_types").insert({ name: "New job", price_cents: 5000, max_hours: 2, sort: rows.length + 1, active: false }); if (error) toast(plain(error.message), "err"); else load(); }}>Add a job type</button>
         <button className="btn primary" disabled={!anyDirty} onClick={save}>Save</button>
       </div>
       <p className="small muted">Photos show on the customer's home screen. Changes only apply to new bookings.</p>
@@ -1589,7 +1589,7 @@ function LaunchList() {
   const toast = useToast();
   const [rows, setRows] = useState<Signup[] | null>(null);
   const load = useCallback(() => {
-    sb.from("launch_signups").select("*").order("created_at", { ascending: false }).then(({ data, error }) => { if (error) toast(error.message, "err"); setRows((data ?? []) as Signup[]); });
+    sb.from("launch_signups").select("*").order("created_at", { ascending: false }).then(({ data, error }) => { if (error) toast(plain(error.message), "err"); setRows((data ?? []) as Signup[]); });
   }, [toast]);
   useEffect(() => { load(); }, [load]);
   const waiting = (rows ?? []).filter((r) => !r.invited_at);
@@ -2138,7 +2138,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
   const [d, setD] = useState<MoneyData | null>(null);
   const [pick, setPick] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
-  const load = useCallback(() => rpc<MoneyData>("admin_money", { p_view: view }).then(setD).catch((e) => toast(e.message, "err")), [view, toast]);
+  const load = useCallback(() => rpc<MoneyData>("admin_money", { p_view: view }).then(setD).catch((e) => toast(plain(e.message), "err")), [view, toast]);
   useEffect(() => { load(); }, [load]);
   const paid = async (r: MoneyRow) => {
     setBusy(`${r.kind}${r.id}`);
@@ -2152,7 +2152,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
       else await rpc("admin_partner_paid", { p_invoice: r.id });
       toast(`${r.ref} marked paid`); load(); onChanged();
       rpc<MoneyData>("admin_money", { p_view: "all" }).then((a) => { const now = a.rows.find((x) => x.kind === r.kind && x.id === r.id); if (now) setOpen(now); }).catch(() => {});
-    } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(null); }
+    } catch (e) { toast(errText(e), "err"); } finally { setBusy(null); }
   };
   // The customer's transfer receipt shows right on the row, so it can be checked against the bank without opening anything.
   const [urls, setUrls] = useState<Record<string, string>>({});
@@ -2173,7 +2173,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
   const notReceived = async (r: MoneyRow) => {
     setBusy(`${r.kind}${r.id}`);
     try { await rpc(r.kind === "business" ? "admin_business_not_received" : "admin_plus_not_received", { p_id: r.id }); toast(`${r.ref}: ${r.kind === "business" ? "Business" : "Plus"} switched off`); setOpen(null); load(); onChanged(); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(null); }
+    catch (e) { toast(errText(e), "err"); } finally { setBusy(null); }
   };
   const day = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: "Australia/Brisbane" }).replace(",", "");
   const month = new Date().toLocaleDateString("en-AU", { month: "long", timeZone: "Australia/Brisbane" });
@@ -2252,7 +2252,7 @@ function GiftCardsAdmin({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
   const [d, setD] = useState<GiftsData | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
-  const load = useCallback(() => rpc<GiftsData>("admin_gifts").then(setD).catch((e) => toast(e.message, "err")), [toast]);
+  const load = useCallback(() => rpc<GiftsData>("admin_gifts").then(setD).catch((e) => toast(plain(e.message), "err")), [toast]);
   useEffect(() => { load(); }, [load]);
   if (!d) return <Loading />;
   const month = new Date().toLocaleDateString("en-AU", { month: "long", timeZone: "Australia/Brisbane" });
@@ -2261,7 +2261,7 @@ function GiftCardsAdmin({ onChanged }: { onChanged: () => void }) {
   const paid = async (r: PayoutRow) => {
     setBusy(r.id);
     try { await rpc("admin_payout_paid", { p_id: r.id }); toast(`${r.worker} marked paid`); load(); onChanged(); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(null); }
+    catch (e) { toast(errText(e), "err"); } finally { setBusy(null); }
   };
   return (
     <>
@@ -2599,7 +2599,7 @@ function PriceEdit({ row, area, skills, onClose, onSaved }: { row: PriceRow | nu
       }
       await rpc("admin_type_price_save", { p_id: id, p_area: area.id, p_name: name, p_active: active, p_lo: c(lo), p_mid: c(mid), p_hi: c(hi), p_note: note, p_source: source, p_url: url, p_known: known });
       onSaved();
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setErr(errText(e)); }
     setBusy(false);
   };
   const money3 = ([k, v, set]: [string, string, (x: string) => void]) => (

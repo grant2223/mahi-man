@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
 import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
-import { api } from "../lib/supabase";
+import { api, errText, plain } from "../lib/supabase";
 import { Icon, Screen } from "../ui/kit";
 
 const stripeCache: Record<string, Promise<Stripe | null>> = {};
@@ -19,7 +19,7 @@ export function PayScreen(props: { jobId?: string; requestId?: string; amountLab
         if (!r.publishable_key) throw new Error("Payments are being switched on. Try again in a few minutes.");
         setPk(r.publishable_key); setSecret(r.client_secret);
       })
-      .catch((e) => setErr(e.message));
+      .catch((e) => setErr(plain(e.message)));
   }, [props.jobId, props.requestId]);
 
   if (pk && !stripeCache[pk]) stripeCache[pk] = loadStripe(pk);
@@ -62,12 +62,12 @@ function PayForm({ jobId, requestId, onPaid }: { jobId?: string; requestId?: str
     if (!stripe || !elements) return;
     setBusy(true); setErr("");
     const { error } = await stripe.confirmPayment({ elements, redirect: "if_required", confirmParams: { return_url: location.href } });
-    if (error) { setErr(error.message ?? "Card not approved. Try another card."); setBusy(false); return; }
+    if (error) { setErr(plain(error.message ?? "Card not approved. Try another card.")); setBusy(false); return; }
     try {
       if (requestId) await api("extra_done", { request_id: requestId });
       else await api("payment_done", { job_id: jobId });
       onPaid();
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setBusy(false); }
+    } catch (e) { setErr(errText(e)); setBusy(false); }
   }
   return (
     <div className="stack" style={{ gap: 16 }}>

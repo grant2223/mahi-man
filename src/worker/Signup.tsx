@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { areaSuburbs } from "../lib/suburbs";
 import { Capacitor } from "@capacitor/core";
 import { SITE } from "../lib/share";
-import { api, rpc, sb, type IdStatus, type Suburb, myId, confirmWrite } from "../lib/supabase";
+import { api, rpc, sb, type IdStatus, type Suburb, myId, confirmWrite, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { shrinkImage, validAbn } from "../lib/format";
 import { Icon, Logo, NameFields, Screen, SearchPicker, Tile, nameError, nameRow, type NameParts } from "../ui/kit";
@@ -107,7 +107,7 @@ export function PhotoStep({ onBack, onSaved, note = "A clear photo of your face.
       await confirmWrite(sb.from("profiles").update({ ...nameRow(name), photo_path }).eq("id", session.user.id).select("id"));
       await reload();
       onSaved();
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
   return (
     <Screen title="Your photo" onBack={onBack}>
@@ -164,7 +164,7 @@ function PayoutStep({ done, onBack }: { done: boolean; onBack: () => void }) {
               if (native) try { localStorage.setItem("mm-payouts", "1"); } catch { /* private mode */ }
               const r = await api<{ url: string }>("worker_payouts", { return_url: native ? `${SITE}/payouts-done` : location.origin + "/work?payouts=1" });
               location.href = r.url;
-            } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setBusy(false); }
+            } catch (e) { setErr(errText(e)); setBusy(false); }
           }}>{done ? "Update details" : "Start"} {Icon.arrow("#fff")}</button>
         </div>
       </div>
@@ -207,7 +207,7 @@ export function AbnStep({ onBack, onSaved }: { onBack: () => void; onSaved: () =
             if (abn.trim() && !validAbn(abn)) return setErr("That ABN doesn't look right. Check the 11 digits.");
             setBusy(true);
             try { await api("worker_save", { abn: abn.trim(), payid: payid.trim(), bsb: digits(bsb), account_number: digits(acct) }); onSaved(); }
-            catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+            catch (e) { setErr(errText(e)); } finally { setBusy(false); }
           }}>{busy ? "Saving…" : "Save"}</button>
         </div>
       </div>
@@ -245,7 +245,7 @@ export function AreaStep({ onBack, onSaved }: { onBack: () => void; onSaved: () 
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 12 }}>
           <button className="btn primary" disabled={!base} onClick={async () => {
-            try { await api("worker_save", { base_suburb_id: base, radius_km: radius }); await rpc("set_vehicles", { p_vehicles: vehicles }); onSaved(); } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+            try { await api("worker_save", { base_suburb_id: base, radius_km: radius }); await rpc("set_vehicles", { p_vehicles: vehicles }); onSaved(); } catch (e) { setErr(errText(e)); }
           }}>Save</button>
         </div>
       </div>

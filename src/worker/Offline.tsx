@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { mediaUrls, rpc } from "../lib/supabase";
+import { mediaUrls, rpc, errText } from "../lib/supabase";
 import { money } from "../lib/format";
 import { SearchPicker, useToast } from "../ui/kit";
 
@@ -65,12 +65,12 @@ export function Offline() {
   async function setAlarm() {
     setBusy(true);
     try { await rpc("set_work_alarm", { p_at: chosen }); toast(`Alarm set for ${label(new Date(chosen))}`); await load(); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+    catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   }
   async function clearAlarm() {
     setBusy(true);
     try { await rpc("clear_work_alarm"); setWhen(null); await load(); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+    catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   }
 
   if (!s) return null;

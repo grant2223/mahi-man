@@ -4,7 +4,7 @@ import { GENDERS, showPhone } from "../lib/people";
 import { Capacitor } from "@capacitor/core";
 import { Reliability } from "../worker/Reliability";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { api, avatarUrl, rpc, sb, type PersonCard, confirmWrite } from "../lib/supabase";
+import { api, avatarUrl, rpc, sb, type PersonCard, confirmWrite, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { money, shrinkImage } from "../lib/format";
@@ -110,7 +110,7 @@ export function Settings() {
   const goOnline = async () => {
     setOnlineBusy(true);
     try { await rpc("set_online", { p_online: true }); toast("You're online"); loadWorker(); }
-    catch (e) { const m = e instanceof Error ? e.message : String(e); if (m.startsWith("Add your PayID")) setSub("payid"); else toast(m); }
+    catch (e) { const m = errText(e); if (m.startsWith("Add your PayID")) setSub("payid"); else toast(m); }
     setOnlineBusy(false);
   };
   const finishProfile = () => setSub(profile.id_status !== "verified" ? "verify" : !profile.photo_path ? "account" : "payid");
@@ -276,12 +276,12 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
       if (up.error) throw up.error;
       await confirmWrite(sb.from("profiles").update({ photo_path: path }).eq("id", session.user.id).select("id"));
       await reload(); toast("Photo saved");
-    } catch (e) { toast(e instanceof Error ? e.message : "Couldn't save the photo", "err"); }
+    } catch (e) { toast(errText(e, "Couldn't save the photo"), "err"); }
   };
   const save = async () => {
     setBusy(true);
     try { await rpc("set_alert_prefs", { p: on }); onPrefs(on); toast("Saved"); }
-    catch (e) { toast(e instanceof Error ? e.message : "Couldn't save", "err"); }
+    catch (e) { toast(errText(e, "Couldn't save"), "err"); }
     setBusy(false);
   };
   const rows: [keyof Prefs, string][] = [
@@ -330,7 +330,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
               <div key={b.id} className="p5-li"><span>{b.name}</span>
                 <button className="btn small primary" onClick={async () => {
                   try { await confirmWrite(sb.from("blocks").delete().eq("blocker_id", session.user.id).eq("blocked_id", b.id).select("blocked_id")); }
-                  catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); return; }
+                  catch (e) { toast(errText(e), "err"); return; }
                   setBlocked((x) => (x ?? []).filter((y) => y.id !== b.id)); toast("Unblocked");
                 }}>Unblock</button></div>
             ))}</section> : <section className="p5-panel p5-empty"><b>Nobody blocked</b><small>Block someone from a chat or their profile.</small></section>}
@@ -436,7 +436,7 @@ export function DeleteAccount({ onBack }: { onBack: () => void }) {
               await signOut();
               sessionStorage.clear();
               go("/", true);
-            } catch (e) { setErr(e instanceof Error ? e.message : String(e)); setBusy(false); }
+            } catch (e) { setErr(errText(e)); setBusy(false); }
           }}>{busy ? "Deleting…" : "Delete account"}</button>
         </div>
       </div>

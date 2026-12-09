@@ -1,6 +1,6 @@
 import { useJobNames } from "../lib/jobNames";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { api, mediaUrls, rpc, sb, type Category, type JobType, myId, confirmWrite } from "../lib/supabase";
+import { api, mediaUrls, rpc, sb, type Category, type JobType, myId, confirmWrite, errText, plain } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { blobBase64, photoForReading, shrinkImage } from "../lib/format";
 import { CatIcon, Icon, Screen, SearchPicker, useToast } from "../ui/kit";
@@ -78,7 +78,7 @@ export function JobsAndSkills({ onBack }: { onBack: () => void }) {
   async function addTypes(ids: number[]) {
     if (!ids.length || !session) return;
     const { error } = await sb.from("worker_job_types").upsert(ids.map((id) => ({ worker_id: session.user.id, job_type_id: id })), { onConflict: "worker_id,job_type_id", ignoreDuplicates: true });
-    if (error) { toast(error.message, "err"); return; }
+    if (error) { toast(plain(error.message), "err"); return; }
     toast(ids.length === 1 ? "Added" : `${ids.length} added`); load(); rpc("worker_status").catch(() => {});
   }
 
@@ -164,11 +164,11 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
         if (ins.error) throw ins.error;
       }
       await loadWork();
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setAdding(false); }
+    } catch (e) { setErr(errText(e)); } finally { setAdding(false); }
   }
   async function removeWork(w: { id: number; path: string }) {
     try { await confirmWrite(sb.from("worker_work_photos").delete().eq("id", w.id).select("id")); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); return; }
+    catch (e) { toast(errText(e), "err"); return; }
     await sb.storage.from("job-media").remove([w.path]);
     setWork((x) => (x ?? []).filter((y) => y.id !== w.id));
   }
@@ -188,7 +188,7 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
         if (r.error) throw r.error;
       }
       toast("Saved"); onSaved(!!next);
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
 
   async function stop() {
@@ -198,7 +198,7 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
       const r = await sb.from("worker_skills").delete().eq("worker_id", session.user.id).in("skill_id", catSkills.map((k) => k.id));
       if (r.error) throw new Error(r.error.message);
       await confirmWrite(sb.from("worker_job_types").delete().eq("worker_id", session.user.id).eq("job_type_id", type.id).select("job_type_id"));
-    } catch (e) { setBusy(false); toast(e instanceof Error ? e.message : String(e), "err"); return; }
+    } catch (e) { setBusy(false); toast(errText(e), "err"); return; }
     setBusy(false); toast(`Removed ${kind}`); onSaved(false);
   }
 
@@ -389,7 +389,7 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
       }
       await rpc("submit_credential", { p_type: got.type_id, p_number: got.number.trim(), p_expiry: got.expiry || null, p_photo: path, p_back: backPath, p_class: driver ? cls : null });
       toast("Sent. We'll check it within a few hours."); onSaved();
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
 
   const inputs = <>

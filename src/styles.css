@@ -5128,3 +5128,6 @@ button.p5-panel { cursor: pointer; }
 @media (max-width: 1099px) { .ld-why-mascot { display: none; } }
 @media (prefers-reduced-motion: reduce) { .ld-why-mascot { animation: none; } }
 @media (min-width: 1100px) { .ld-why-text { padding-right: 230px; } }
+
+/* Sign in: "We sent a new code" after Send a new code. */
+.ok-note { color: var(--emerald); margin: 8px 0 0; }

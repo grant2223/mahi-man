@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { rpc, sb } from "../lib/supabase";
+import { rpc, sb, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { Icon, SearchPicker, useToast } from "../ui/kit";
 import { lc } from "../worker/Skills";
@@ -158,7 +158,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
       });
       toast("Job posted");
       onPosted(id);
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); }
+    } catch (e) { setErr(errText(e)); }
     setBusy(false);
   };
 

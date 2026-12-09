@@ -2,7 +2,7 @@ import { AlertsBell } from "../ui/Alerts";
 import { recLine, ScoreStrip, type Scores } from "../ui/Ratings";
 import { pausedOvernight, quotesLine, timeLeft } from "../lib/quotes";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { api, firstPhoto, mediaUrls, rpc, sb, type IdStatus, type Job, myId } from "../lib/supabase";
+import { api, firstPhoto, mediaUrls, rpc, sb, type IdStatus, type Job, myId, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { hours, money, priceAbout, pricePair, whenLabel } from "../lib/format";
@@ -33,7 +33,7 @@ interface WorkerStatus { steps: Steps; approved: boolean; suspended: boolean; pi
 function BecomeWorker({ onDone }: { onDone: () => Promise<void> }) {
   const [err, setErr] = useState("");
   useEffect(() => {
-    rpc("become_worker").then(onDone).catch((e) => setErr(e instanceof Error ? e.message : String(e)));
+    rpc("become_worker").then(onDone).catch((e) => setErr(errText(e)));
   }, []);
   return (
     <div className="app">
@@ -60,7 +60,7 @@ export function Work() {
     let back = location.search.includes("payouts=1");
     try { if (localStorage.getItem("mm-payouts")) { back = true; localStorage.removeItem("mm-payouts"); } } catch { /* private mode */ }
     const status = (back ? api<WorkerStatus>("worker_status") : rpc<WorkerStatus>("worker_status"))
-      .then(setStatus).catch((e) => setErr(e instanceof Error ? e.message : String(e)));
+      .then(setStatus).catch((e) => setErr(errText(e)));
     const [, cur, open, closed] = await Promise.all([
       status,
       sb.from("jobs").select("*").eq("worker_id", uid).in("status", ["accepted", "in_progress"]).order("accepted_at", { ascending: false }).limit(1).maybeSingle(),
@@ -244,7 +244,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       await rpc("set_online", { p_online: !online }); setOnline(!online); if (online) setOffers((x) => x.filter((o) => o.trade));
       if (!online && !askedFor("work") && (await alertsState()) === "prompt") setAsk(true);
     }
-    catch (e) { if (needsPay(e)) setNeedPay("online"); else toast(e instanceof Error ? e.message : String(e), "err"); }
+    catch (e) { if (needsPay(e)) setNeedPay("online"); else toast(errText(e), "err"); }
   }
 
   return (
@@ -398,7 +398,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
     setBusy(true);
     try { await rpc("offer_job", { p_job: o.id, p_eta_minutes: mins }); toast(`${o.customer_name.split(" ")[0]} can see you're available`); onOffered(); }
     catch (e) {
-      const m = e instanceof Error ? e.message : String(e);
+      const m = errText(e);
       // Owing past the limit: straight to paying it.
       if (m.startsWith("PAY_FEES")) { onOwing(); return; }
       toast(m); onGone();

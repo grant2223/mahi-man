@@ -1,7 +1,7 @@
 import { cardName } from "../lib/format";
 import { recLine, type Scores } from "../ui/Ratings";
 import { useEffect, useState } from "react";
-import { avatarUrl, rpc, sb, type Work, workPhotoUrls } from "../lib/supabase";
+import { avatarUrl, rpc, sb, type Work, workPhotoUrls, errText } from "../lib/supabase";
 import { elapsed } from "../lib/format";
 import { CatIcon, Icon, Logo, Screen, SearchPicker, StepHero, useNow, useToast } from "../ui/kit";
 import { Note } from "../ui/Completion";
@@ -119,7 +119,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
   async function rescue(run: () => Promise<unknown>, done: string) {
     setRescueBusy(true);
     try { await run(); toast(done); onBoosted(); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
+    catch (e) { toast(errText(e), "err"); }
     finally { setRescueBusy(false); }
   }
   const pad = (n: number) => String(n).padStart(2, "0");
@@ -157,7 +157,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       }
       toast(`${o.full_name.split(" ")[0]} is booked`); onChosen();
     } catch (e) {
-      const msg = e instanceof Error ? e.message : String(e);
+      const msg = errText(e);
       if (/card|declined|bank/i.test(msg)) { setNeedCard(o); toast(msg); }
       else { toast(msg); setOffers((x) => (x ?? []).filter((y) => y.worker_id !== o.worker_id)); }
     } finally { setBusy(null); }

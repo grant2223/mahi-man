@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
-import { rpc } from "../lib/supabase";
+import { rpc, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { Icon, Loading, SearchPicker, useToast } from "./kit";
@@ -60,7 +60,7 @@ export function BusinessAccountPage() {
 
   const pay = async () => {
     try { setPaying(await rpc<{ id: number; reference: string; amount: number; pay: PayDetails }>("business_request")); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
+    catch (e) { toast(errText(e), "err"); }
   };
 
   // Staff on someone else's account: what it means for them, nothing to manage.
@@ -146,7 +146,7 @@ export function Details({ a, onSaved, paid }: { a: Account | null; onSaved: (fir
   const save = async () => {
     setBusy(true);
     try { await rpc("business_save", { p_name: name, p_abn: abn, p_abn_only: only }); await onSaved(!a && !paid); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+    catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   };
   return (
     <section className="ba-sec">
@@ -176,11 +176,11 @@ export function StaffList({ a, seats, onChanged }: { a: Account; seats: number; 
   const add = async () => {
     setBusy(true);
     try { await rpc("business_add_staff", { p_email: email }); setEmail(""); await onChanged(); toast("Added"); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+    catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   };
   const remove = async (em: string) => {
     try { await rpc("business_remove_staff", { p_email: em }); setRemoving(null); await onChanged(); toast("Removed"); }
-    catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); }
+    catch (e) { toast(errText(e), "err"); }
   };
   return (
     <section className="ba-sec">
@@ -215,7 +215,7 @@ export function StatementView() {
   const [month, setMonth] = useState(list[0]);
   const [pick, setPick] = useState(false);
   const [s, setS] = useState<Statement | null>(null);
-  useEffect(() => { setS(null); rpc<Statement>("business_statement", { p_month: month }).then(setS).catch((e) => toast(e instanceof Error ? e.message : String(e), "err")); }, [month, toast]);
+  useEffect(() => { setS(null); rpc<Statement>("business_statement", { p_month: month }).then(setS).catch((e) => toast(errText(e), "err")); }, [month, toast]);
   const total = (s?.jobs ?? []).reduce((t, j) => t + (j.cents ?? 0), 0);
   const download = () => {
     if (!s) return;

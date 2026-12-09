@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { rpc, sb } from "../lib/supabase";
+import { rpc, sb, errText } from "../lib/supabase";
 import { go } from "../lib/router";
 import { money } from "../lib/format";
 import { Icon, Logo, SearchPicker } from "./kit";
@@ -61,7 +61,7 @@ export function PartnerPage() {
     try {
       await rpc("partner_apply", { p_business: f.business, p_abn: f.abn, p_name: f.name, p_email: f.email, p_phone: f.phone, p_type: f.type, p_plan: f.plan, p_offer: f.offer, p_audience: f.audience, p_website: f.website || null });
       setSent(true);
-    } catch (e) { setErr(e instanceof Error ? e.message : String(e)); } finally { setBusy(false); }
+    } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
   const Input = ({ k, label, ph, span, type = "text" }: { k: keyof typeof f; label: string; ph?: string; span?: boolean; type?: string }) => (
     <label className="field" style={span ? { gridColumn: "1 / -1" } : undefined}><span className="k">{label}</span>

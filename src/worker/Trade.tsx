@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { mediaUrls, rpc, sb } from "../lib/supabase";
+import { mediaUrls, rpc, sb, errText } from "../lib/supabase";
 import { go } from "../lib/router";
 import { dayTime, money } from "../lib/format";
 import { Icon, Screen, SearchPicker, useNow, useToast } from "../ui/kit";
@@ -88,7 +88,7 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
       onJoined(plan);
     } catch (e) {
       setBusy(false);
-      if (e instanceof Error && e.message.startsWith("Add your PayID") && onNeedPay) onNeedPay(); else toast(e instanceof Error ? e.message : String(e), "err");
+      if (e instanceof Error && e.message.startsWith("Add your PayID") && onNeedPay) onNeedPay(); else toast(errText(e), "err");
     }
   };
   return (
@@ -182,7 +182,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
   const due = o && o.status !== "claimed" ? { id: o.id, amount: o.amount_cents, name: oName } : null;
   const run = async (fn: string, done: string) => {
     setBusy(true);
-    try { await rpc(fn, {}); toast(done); onChanged(); } catch (e) { toast(e instanceof Error ? e.message : String(e), "err"); } finally { setBusy(false); }
+    try { await rpc(fn, {}); toast(done); onChanged(); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   };
   const payRows = ([["PayID", pay.payid], ["BSB", pay.bsb], ["Account", pay.account], ["Account name", pay.account_name || pay.trading_name]] as [string, string | undefined][]).filter(([, v]) => v);
   return (
@@ -334,7 +334,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
       await rpc("offer_job", { p_job: o.id, p_price_cents: c, p_included: note.trim() || null, p_can_come_at: at });
       toast(`Quote sent to ${o.customer_name.split(" ")[0]}`); onSent();
     } catch (e) {
-      const m = e instanceof Error ? e.message : String(e);
+      const m = errText(e);
       if (m.startsWith("PAY_FEES") && onOwing) onOwing();
       else if (/taken|not available|all the quotes|opens to you soon/i.test(m)) { toast(m); onGone(); } else setErr(m);
     } finally { setBusy(false); }

@@ -6,7 +6,7 @@ import { claimGifts, InvoiceBanner, useBookingPrices, useDueInvoices, usePayment
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { currentPosition } from "../lib/trip";
 import { namesMatch, useJobNames } from "../lib/jobNames";
-import { api, avatarUrl, firstPhoto, mediaUrls, rpc, sb, workPhotoUrls, type WorkPhoto, type Category, type JobType, type Suburb } from "../lib/supabase";
+import { api, avatarUrl, firstPhoto, mediaUrls, rpc, sb, workPhotoUrls, type WorkPhoto, type Category, type JobType, type Suburb, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go, usePath } from "../lib/router";
 import { money, money2, photoForReading, priceAbout, priceWords, shrinkImage, UNIT_COUNT } from "../lib/format";
@@ -445,7 +445,7 @@ export function Book() {
       };
       if (isTrade || feeMode === "invoice") await finish(); else setPayJob(id);
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(errText(e));
     } finally { setBusy(false); }
   }
 
@@ -1012,7 +1012,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   const skipNext = async (r: Repeat) => {
     const day = localDay(r.next_at), skipped = r.skips.includes(day);
     try { await rpc("repeat_skip", { p_id: r.id, p_date: day, p_skip: !skipped }); toast(skipped ? "It's back on." : `Skipped. Next one ${nextLabel(new Date(r.dates[1]))}.`); loadRepeats(); }
-    catch (e) { toast(e instanceof Error ? e.message : "That didn't save. Try again."); }
+    catch (e) { toast(errText(e, "That didn't save. Try again.")); }
   };
 
   const { owed, reload: reloadOwed } = useOwed(!!uid);
@@ -1188,12 +1188,12 @@ function RepeatScreen({ r, pic, onClose, onSaved }: { r: Repeat; pic?: string; o
     try {
       await rpc("repeat_save", { p_id: r.id, p_weeks: weeks, p_next_at: next.toISOString(), p_worker: worker, p_price_cents: price, p_skips: skips });
       toast("Saved"); onSaved();
-    } catch (e) { toast(e instanceof Error ? e.message : "That didn't save. Try again."); } finally { setBusy(false); }
+    } catch (e) { toast(errText(e, "That didn't save. Try again.")); } finally { setBusy(false); }
   };
   const stopIt = async () => {
     setBusy(true);
     try { await rpc("repeat_stop", { p_id: r.id }); toast("Stopped. It won't post again."); onSaved(); }
-    catch (e) { toast(e instanceof Error ? e.message : "That didn't stop. Try again."); } finally { setBusy(false); }
+    catch (e) { toast(errText(e, "That didn't stop. Try again.")); } finally { setBusy(false); }
   };
   return (
     <Screen title={r.title} onBack={onClose}>
