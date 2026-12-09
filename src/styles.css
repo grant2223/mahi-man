@@ -4329,7 +4329,9 @@ button.p5-panel { cursor: pointer; }
 .wt button span, .lq small, .lq span { font-size: 15px; }
 .qp-h { margin: 22px 0 10px; font-size: 18px; font-weight: 600; }
 .qp-h:first-child { margin-top: 6px; }
-.pf-mob { display: grid; grid-template-columns: 110px 1fr; gap: 10px; }
+/* The code column fits the flag and the whole code (+61, +971): a fixed width cut it to "+..." on Android. */
+.pf-mob { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px; }
+.pf-mob .field.big.sel .v { overflow: visible; text-overflow: clip; }
 /* Kind of job: plain rows with air, the price on the right, no boxes (hipages, Thumbtack). */
 .wt { gap: 0 !important; }
 .wt button { background: none !important; box-shadow: none !important; border-radius: 0 !important; min-height: 64px; padding: 0 2px !important; }
