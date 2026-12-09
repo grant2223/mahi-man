@@ -36,7 +36,7 @@ a { color: inherit; }
 .app { max-width: 480px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column; position: relative; background: var(--ground); }
 
 /* Hero */
-.hero { position: relative; background: var(--hero); color: #fff; padding: calc(var(--safe-top) + 22px) 20px 100px; overflow: hidden; }
+.hero { position: relative; background: var(--hero); color: #fff; padding: calc(var(--safe-top) + 22px) 20px 100px; overflow: hidden; flex-shrink: 0; } /* never squashed on a short phone: the page scrolls instead */
 .hero.short { padding-bottom: 76px; }
 .hero-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; }
 .wordmark { font-size: 22px; font-weight: 600; letter-spacing: -0.8px; background: none; border: 0; padding: 0; color: #fff; cursor: pointer; }
@@ -2766,6 +2766,7 @@ img.mb-img.mm { object-fit: contain; background: var(--card); }
 .btn.out { background: #f6e3e1; color: var(--danger); }
 /* Cancel a job, and the cancelled receipt */
 .cx { background: var(--card); }
+.cx .screen-body > * { flex-shrink: 0; }
 .cx-when { position: relative; display: block; margin-top: 14px; font-size: 14px; font-weight: 300; color: rgba(255, 255, 255, 0.82); }
 .cx-back { position: relative; border: 0; background: none; padding: 0; margin-left: -4px; display: flex; color: #fff; }
 .cx-sec { padding: 20px 20px 6px; }
