@@ -1,6 +1,7 @@
 import { CAT_PHOTO, UNS, tradePhoto } from "../lib/catPhotos";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { api, avatarUrl, mediaUrls, rpc, sb, errText } from "../lib/supabase";
+import { api, avatarUrl, mediaUrls, rpc, sb, errText, confirmWrite } from "../lib/supabase";
+import { shrinkImage } from "../lib/format";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { AuthScreen } from "../ui/Auth";
@@ -148,6 +149,8 @@ export function Console() {
 }
 
 const INSURANCE = "Public liability insurance";
+const chartIc = (c: string) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d="M4 20.5h16M7 17v-5M12 17V7M17 17v-8" /></svg>;
+const starIc = (c: string) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>;
 const bizIcon = (c: string) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M3.5 20.5h17M5 20.5V9l7-5 7 5v11.5M10 20.5v-5h4v5" /></svg>;
 const outIcon = (c: string) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14 4.5H5.5v15H14M10 12h10M16.5 8.5 20 12l-3.5 3.5" /></svg>;
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
@@ -899,12 +902,13 @@ function FeesBilling({ ts, onChanged }: { ts: TradeStatus | null; onChanged: () 
     </div>
   );
   return (<>
-    <Kpis items={[
-      ["Fees to pay", $(ts.owing_cents ?? 0), ts.owed.length ? `${ts.owed.length} job${ts.owed.length === 1 ? "" : "s"} won` : "Nothing owing"],
-      ["Jobs won this month", ts.won_this_month, "Customers who selected you"],
-      ["Your plan", ts.plan?.premium ? "Premium" : "Pay per job", ts.plan?.premium ? "No fees on any job" : `${pct}% of a job won, up to ${$(ts.prices.win_max_cents)}`],
-      ["Premium", $(ts.prices.year_cents), "A year. Keep 100% of every job"],
-    ]} />
+    <section className="cx-kfig">
+      <div><small>Fees to pay</small><b className={dueCents ? "hot" : ""}>{$(ts.owing_cents ?? 0)}</b><span>{ts.owed.length ? `${ts.owed.length} job${ts.owed.length === 1 ? "" : "s"} won` : "Nothing owing"}</span></div>
+      <div><small>Jobs won this month</small><b>{ts.won_this_month}</b><span>Customers who selected you</span></div>
+      <div><small>Your plan</small><b>{ts.plan?.premium ? "Premium" : "Pay per job"}</b><span>{ts.plan?.premium ? "No fees on any job" : `${pct}% of a job won, up to ${$(ts.prices.win_max_cents)}`}</span></div>
+      <div><small>Premium</small><b>{$(ts.prices.year_cents)}</b><span>A year. Keep 100% of every job</span></div>
+    </section>
+    <PremiumPlan ts={ts} onChanged={onChanged} />
     <Panel title="Fees" sub="One for each job you win. Pay by bank transfer within 7 days." right={dueCents > 0 ? <button className="btn primary" onClick={() => setPaying(true)}>Pay {$(dueCents)}</button> : undefined}>
       {!ts.owed.length ? <p className="cx-empty">No fees to pay. Sending quotes is always free.</p> : (
         <table className="cx-table">
@@ -917,6 +921,357 @@ function FeesBilling({ ts, onChanged }: { ts: TradeStatus | null; onChanged: () 
       )}
     </Panel>
   </>);
+}
+
+// ---------- Get work: Premium, the plan itself. Go Premium (with a second check, it's money), the invoice, paying it,
+// and stopping it. Same rules and RPCs as the app (premium_request, trade_claim_paid, trade_order_cancel, trade_stop). ----------
+function PremiumPlan({ ts, onChanged, bare }: { ts: TradeStatus; onChanged: () => void; bare?: boolean }) {
+  const toast = useToast();
+  const [sure, setSure] = useState<null | "go" | "stop" | "cancel">(null);
+  const [paying, setPaying] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const pl = ts.plan, o = ts.order && (ts.order.kind ?? "plan") === "plan" ? ts.order : null;
+  const pct = ts.prices.fee_pct ?? ts.prices.win_pct_bp / 100;
+  const run = async (fn: string, args: Record<string, unknown>, done: string) => {
+    setBusy(true);
+    try { await rpc(fn, args); toast(done); setSure(null); onChanged(); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
+  };
+  const day = (d?: string | null) => d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "";
+  if (paying && o) return (
+    <div className="cx-panel cx-pad bz-pay">
+      <button className="btn stone small" style={{ alignSelf: "flex-start" }} onClick={() => setPaying(false)}>{Icon.back("var(--ink)")}Back</button>
+      <BankPay title="Premium, yearly" sub={`TR-${o.id}`} amount={o.amount_cents} pay={ts.pay} reference={`TR-${o.id}`}
+        note="We check your payment within 24 hours. Premium starts the moment it's confirmed."
+        onConfirm={async (c) => { await rpc("trade_claim_paid", { p_id: o.id, ...claimArgs(c) }); setPaying(false); toast("Thanks. We're checking your payment."); onChanged(); }} />
+    </div>
+  );
+  return (
+    <section className="cx-zone">
+      <h2 className="cx-zh">{bare ? "Step 1: Premium" : "Premium"}</h2>
+      {pl?.premium ? (
+        <div className="cx-plan on">
+          <span><b>{pl.status === "stopped" ? "Premium, stopped" : "You're on Premium"}</b>
+            <small>{pl.status === "stopped" ? `Runs until ${day(pl.renews_at)}, then it's pay per job.` : `No fees on any job. Renews ${day(pl.renews_at)}.`}</small></span>
+          {pl.status === "active" && (sure === "stop"
+            ? <span className="cx-sure"><small>Stop Premium? It runs to {day(pl.renews_at)}, then fees come back.</small><button className="btn stone" disabled={busy} onClick={() => setSure(null)}>{Icon.back("currentColor")}Keep it</button><button className="btn primary" disabled={busy} onClick={() => run("trade_stop", {}, "Premium won't renew")}>{Icon.x("currentColor")}Stop</button></span>
+            : <button className="btn stone" onClick={() => setSure("stop")}>Stop Premium</button>)}
+        </div>
+      ) : o ? (
+        <div className="cx-plan wait">
+          <span><b>{o.status === "claimed" ? "Premium: checking your payment" : `Premium: invoice ${$(o.amount_cents)} to pay`}</b>
+            <small>{o.status === "claimed" ? "Usually within 24 hours. Premium starts the moment it's confirmed." : `Reference TR-${o.id}. Pay by bank transfer and Premium starts once it's confirmed.`}</small></span>
+          {o.status !== "claimed" && (sure === "cancel"
+            ? <span className="cx-sure"><small>Cancel this invoice?</small><button className="btn stone" disabled={busy} onClick={() => setSure(null)}>{Icon.back("currentColor")}Keep it</button><button className="btn primary" disabled={busy} onClick={() => run("trade_order_cancel", {}, "Invoice cancelled")}>{Icon.x("currentColor")}Cancel it</button></span>
+            : <span className="cx-btns"><button className="btn stone" onClick={() => setSure("cancel")}>{Icon.x("currentColor")}Cancel</button><button className="btn primary" onClick={() => setPaying(true)}>{Icon.card("currentColor")}Pay {$(o.amount_cents)}</button></span>)}
+        </div>
+      ) : (
+        <div className="cx-plan">
+          <span><b>Keep 100% of every job for {$(ts.prices.year_cents)} a year</b>
+            <small>Instead of {pct}% of each job you win, up to {$(ts.prices.win_max_cents)}. Premium is also the first step to Best quality jobs. Stop any time.</small></span>
+          {sure === "go"
+            ? <span className="cx-sure"><small>Go Premium for {$(ts.prices.year_cents)} a year? We send the invoice now.</small><button className="btn stone" disabled={busy} onClick={() => setSure(null)}>{Icon.back("currentColor")}Back</button><button className="btn primary" disabled={busy} onClick={() => run("premium_request", { p_billing: "year" }, "Invoice sent. Premium starts once it's paid.")}>{Icon.tick("currentColor", 18)}Yes, go Premium</button></span>
+            : <button className="btn gold" onClick={() => setSure("go")}>{starIc("currentColor")}Go Premium</button>}
+        </div>
+      )}
+    </section>
+  );
+}
+
+// ---------- Get work: your results. How much work reaches them, what they quote and win, which kinds of work pay,
+// how fast they answer, how their prices sit against other quotes, and the Best quality jobs they couldn't see. ----------
+interface Results {
+  days: number; sent: number; quoted: number; won: number; earned_cents: number; passed: number; month_won: number; month_cents: number;
+  locked_best: number; locked_cents: number; top_status: string; levels_auto: boolean;
+  kinds: { kind: string; sent: number; quoted: number; won: number; earned: number }[];
+  weeks: { week: string; quoted: number; won: number; earned: number }[];
+  level: { reviews: number; rating: number | null; jobs_12m: number; leads: number; answered_pct: number | null; price_quotes: number; price_pct: number | null; premium: boolean };
+}
+function useResults(days: number) {
+  const [r, setR] = useState<Results | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { setR(null); rpc<Results>("trade_results", { p_days: days }).then((x) => { setR(x); setFailed(false); }).catch(() => setFailed(true)); }, [days]);
+  return { r, failed };
+}
+const pctOf = (a: number, b: number) => (b ? Math.round((100 * a) / b) + "%" : "–");
+
+function TradeResults({ onOpen }: { onOpen: (p: TPage) => void }) {
+  const [days, setDays] = useState(90);
+  const { r, failed } = useResults(days);
+  if (failed) return <p className="cx-quiet">Your results show here once you've had your first job alert.</p>;
+  if (!r) return <Loading />;
+  const L = r.level;
+  const price = L.price_pct == null ? null : L.price_pct <= 95 ? "Under the middle" : L.price_pct <= 105 ? "In the middle" : "Over the middle";
+  return <>
+    <div className="cx-tabs" role="tablist">
+      {([[30, "Last 30 days"], [90, "Last 90 days"], [365, "Last 12 months"]] as [number, string][]).map(([d, l]) => (
+        <button key={d} role="tab" aria-selected={days === d} className={days === d ? "on" : ""} onClick={() => setDays(d)}>{l}</button>))}
+    </div>
+    <section className="cx-kfig five">
+      <div><small>Jobs sent to you</small><b>{r.sent}</b><span>In your trades and area</span></div>
+      <div><small>Quotes sent</small><b>{r.quoted}</b><span>{pctOf(r.quoted, r.sent)} of jobs sent</span></div>
+      <div><small>Jobs won</small><b>{r.won}</b><span>{pctOf(r.won, r.quoted)} of your quotes</span></div>
+      <div><small>Earned</small><b>{$(r.earned_cents)}</b><span>{r.won ? `${$(Math.round(r.earned_cents / r.won / 100) * 100)} a job on average` : "From jobs won"}</span></div>
+      <div><small>Answered in 24 hours</small><b>{L.answered_pct != null ? `${L.answered_pct}%` : "–"}</b><span>{L.answered_pct != null ? `Quote or pass, last ${L.leads} jobs` : "Counts after 5 jobs"}</span></div>
+    </section>
+
+    {r.locked_best > 0 && (
+      <section className="cx-band gold">
+        <span><b>{r.locked_best} Best quality {r.locked_best === 1 ? "job" : "jobs"} in your trades went to other tradies</b>
+          <small>{r.locked_cents ? `About ${$(r.locked_cents)} of work. ` : ""}Customers who want the best only send these to Best quality tradies.</small></span>
+        <button className="btn primary" onClick={() => onOpen("level")}>See how to get them{Icon.arrow("currentColor")}</button>
+      </section>
+    )}
+
+    <div className="cx-two">
+      <section>
+        <h2 className="cx-h3">By kind of work</h2>
+        {!r.kinds.length ? <p className="cx-quiet">Nothing yet in this time.</p> : (
+          <div className="cx-ktab">
+            <div className="cx-rh"><span>Kind of work</span><span>Sent</span><span>Quoted</span><span>Won</span><span>Earned</span></div>
+            {r.kinds.map((k) => (
+              <div key={k.kind} className="cx-rr"><b>{k.kind}</b><span>{k.sent}</span><span>{k.quoted}</span><span>{k.won}<small>{k.quoted ? ` ${pctOf(k.won, k.quoted)}` : ""}</small></span><span><b>{$(k.earned)}</b></span></div>))}
+          </div>
+        )}
+        <button className="btn stone" onClick={() => onOpen("business")}>{Icon.filter("currentColor")}Change your trades and area</button>
+      </section>
+      <section>
+        <h2 className="cx-h3">How you compare</h2>
+        <div className="cx-facts">
+          <div><small>Your prices</small><b>{price ?? "–"}</b><span>{L.price_pct != null ? `Your last ${L.price_quotes} quotes sat at ${L.price_pct}% of the middle quote on the same jobs` : "Shows after 3 quotes on jobs others quoted too"}</span></div>
+          <div><small>Rating</small><b>{L.rating != null ? `${L.rating}★` : "–"}</b><span>{L.reviews ? `From ${L.reviews} reviews` : "No reviews yet"}</span></div>
+          <div><small>Jobs done</small><b>{L.jobs_12m}</b><span>Last 12 months</span></div>
+          <div><small>Jobs you passed on</small><b>{r.passed}</b><span>{r.sent ? `${pctOf(r.passed, r.sent)} of jobs sent` : "None"}</span></div>
+        </div>
+      </section>
+    </div>
+
+    <section>
+      <h2 className="cx-h3">Earned by week</h2>
+      <Bars weeks={r.weeks.map((w) => ({ label: new Date(w.week).toLocaleDateString("en-AU", { day: "numeric", month: "short" }), cents: w.earned }))} label="Earned by week" />
+    </section>
+  </>;
+}
+
+// ---------- Get work: Premium and Best quality. The whole process on one page, in order, each step with its own
+// button: go Premium, pass every check, send it for checking, and the answer. Best quality jobs only reach tradies who are
+// through it. With levels on the numbers (Admin setting), the steps are the numbers instead, and nobody decides. ----------
+interface TopState {
+  status: "none" | "applied" | "approved" | "declined"; reason: string | null;
+  need: { google_rating: number; google_reviews: number; photos: number; refs: number };
+  checks: { key: string; ok: boolean; detail: string | null }[];
+  google_link: string | null; google_rating: number | null; google_reviews: number | null; refs: { name: string; phone: string; job: string }[] | null;
+}
+interface Level { stats: Results["level"] & { mm_reviews: number; google_reviews: number }; top: boolean; need: { rating: number; reviews: number; jobs_12m: number; answered_pct: number } }
+
+function BestQuality({ ts, onChanged, onOpen }: { ts: TradeStatus | null; onChanged: () => void; onOpen: (p: TPage, tab?: "profile" | "leads") => void }) {
+  const toast = useToast();
+  const [t, setT] = useState<TopState | null>(null);
+  const [lv, setLv] = useState<Level | null>(null);
+  const [edit, setEdit] = useState<null | "google" | "refs" | "photos">(null);
+  const [busy, setBusy] = useState(false);
+  const { r } = useResults(90);
+  const load = () => {
+    rpc<TopState>("top_status").then(setT).catch(() => setT(null));
+    rpc<Level>("my_level").then(setLv).catch(() => setLv(null));
+  };
+  useEffect(load, []);
+  if (!ts || !t || !r) return <Loading />;
+  const premium = !!ts.plan?.premium;
+  const auto = r.levels_auto;
+  const ck = (k: string) => t.checks.find((c) => c.key === k);
+  const checks: { k: string; label: string; ok: boolean; detail: string; fix?: [string, () => void] }[] = [
+    { k: "id", label: "Your ID", ok: !!ck("id")?.ok, detail: ck("id")?.ok ? "Checked" : "Not checked yet", fix: ["Verify your ID", () => go("/verify")] },
+    { k: "abn", label: "ABN", ok: !!ck("abn")?.ok, detail: ck("abn")?.detail ?? "Not added", fix: ["Add your ABN", () => onOpen("business", "profile")] },
+    { k: "licence", label: "Licence", ok: !!ck("licence")?.ok, detail: ck("licence")?.detail ?? "Not added", fix: ["Add your licence", () => onOpen("business", "leads")] },
+    { k: "insurance", label: "Insurance", ok: !!ck("insurance")?.ok, detail: ck("insurance")?.detail ?? "Not added", fix: ["Add your insurance", () => onOpen("business", "leads")] },
+    { k: "google", label: `Google reviews, ${t.need.google_rating}★ from ${t.need.google_reviews} or more`, ok: !!ck("google")?.ok, detail: ck("google")?.detail ?? "Not added", fix: [t.google_link ? "Update" : "Add your Google reviews", () => setEdit("google")] },
+    { k: "photos", label: `Photos of your work, ${t.need.photos} or more`, ok: !!ck("photos")?.ok, detail: ck("photos")?.detail ?? "None yet", fix: ["Add photos", () => setEdit("photos")] },
+    { k: "refs", label: `Past customers we can call, ${t.need.refs}`, ok: !!ck("refs")?.ok, detail: ck("refs")?.detail ?? "None added", fix: [t.refs?.length ? "Update" : "Add past customers", () => setEdit("refs")] },
+  ];
+  const nums = lv ? [
+    { k: "rating", label: `Rating, ${lv.need.rating}★ or more`, ok: (lv.stats.rating ?? 0) >= lv.need.rating, detail: lv.stats.rating != null ? `${lv.stats.rating}★ from ${lv.stats.reviews} reviews` : "No reviews yet" },
+    { k: "reviews", label: `Reviews, ${lv.need.reviews} or more`, ok: lv.stats.reviews >= lv.need.reviews, detail: `${lv.stats.mm_reviews} on Mahi Man, ${lv.stats.google_reviews} on Google`, fix: ["Add your Google reviews", () => setEdit("google")] as [string, () => void] },
+    { k: "jobs", label: `Jobs done, ${lv.need.jobs_12m} or more`, ok: lv.stats.jobs_12m >= lv.need.jobs_12m, detail: `${lv.stats.jobs_12m} in the last 12 months` },
+    { k: "answer", label: `Jobs answered in 24 hours, ${lv.need.answered_pct}% or more`, ok: lv.stats.answered_pct == null || lv.stats.answered_pct >= lv.need.answered_pct, detail: lv.stats.answered_pct != null ? `${lv.stats.answered_pct}% of your last ${lv.stats.leads}` : "Counts after 5 jobs" },
+  ] : [];
+  const steps = auto ? nums : checks;
+  const left = steps.filter((s) => !s.ok).length + (premium ? 0 : 1);
+  const isBest = auto ? !!lv?.top : t.status === "approved";
+  const canSend = !auto && premium && checks.every((c) => c.ok) && (t.status === "none" || t.status === "declined");
+  const send = async () => {
+    setBusy(true);
+    try { await rpc("top_apply"); toast("Sent. We'll check it and call your past customers."); load(); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
+  };
+  const stage = isBest ? "You get Best quality jobs" : t.status === "applied" ? "Being checked" : t.status === "declined" ? "Not approved yet" : `${left} ${left === 1 ? "step" : "steps"} to go`;
+  return <>
+    <section className={`cx-band ${isBest ? "green" : "gold"}`}>
+      <span><b>{stage}</b>
+        <small>{isBest ? "Best quality jobs in your trades come to you, as well as every other job."
+          : t.status === "applied" ? "We're checking your details and calling your past customers. It takes up to 3 working days."
+          : t.status === "declined" ? (t.reason ? `${t.reason} Fix it and send it again.` : "Fix what's missing and send it again.")
+          : "Customers who want the best only send their jobs to Best quality tradies. Here's how to get them."}</small></span>
+      {r.locked_best > 0 && !isBest && <em>{r.locked_best} missed in 90 days{r.locked_cents ? `, about ${$(r.locked_cents)}` : ""}</em>}
+    </section>
+
+<PremiumPlan ts={ts} onChanged={() => { onChanged(); load(); }} bare />
+
+    <section className="cx-zone">
+      <h2 className="cx-zh">{auto ? "Step 2: Your numbers" : "Step 2: Pass every check"}</h2>
+      {auto && <p className="cx-tabsub">These update by themselves from your jobs and reviews. Nobody decides it.</p>}
+      {steps.map((s) => (
+        <div key={s.k} className={`cx-check${s.ok ? " ok" : ""}`}><i>{s.ok ? Icon.tick("#fff", 16) : null}</i>
+          <span><b>{s.label}</b><small>{s.detail}</small></span>
+          {!s.ok && s.fix && t.status !== "applied" && <button className="btn stone" onClick={s.fix[1]}>{s.fix[0]}</button>}
+          {s.ok && s.fix && (s.k === "google" || s.k === "refs" || s.k === "photos") && t.status !== "applied" && t.status !== "approved" && <button className="btn stone" onClick={s.fix[1]}>{s.fix[0] === "Add photos" ? "Add more" : "Update"}</button>}
+        </div>))}
+    </section>
+
+    {!auto && (
+      <section className="cx-zone">
+        <h2 className="cx-zh">Step 3: Send it for checking</h2>
+        <div className={`cx-check${t.status === "applied" || isBest ? " ok" : ""}`}><i>{t.status === "applied" || isBest ? Icon.tick("#fff", 16) : null}</i>
+          <span><b>{isBest ? "Approved" : t.status === "applied" ? "Sent, being checked" : "Send for checking"}</b>
+            <small>{isBest ? "Your quotes show the Best quality badge and the checks behind it." : t.status === "applied" ? "We'll let you know as soon as it's done." : canSend ? "Everything's ready. We check it and call your past customers." : "Opens once Premium is on and every check above is ticked."}</small></span>
+          {!isBest && t.status !== "applied" && <button className="btn primary" disabled={!canSend || busy} onClick={send}>{Icon.tick("currentColor", 18)}Send for checking</button>}
+        </div>
+      </section>
+    )}
+
+    {edit === "google" && <GoogleForm t={t} onBack={() => setEdit(null)} onSaved={() => { setEdit(null); load(); onChanged(); }} />}
+    {edit === "refs" && <RefsForm t={t} onBack={() => setEdit(null)} onSaved={() => { setEdit(null); load(); }} />}
+    {edit === "photos" && <WorkPhotos onBack={() => { setEdit(null); load(); }} />}
+  </>;
+}
+
+// Full-page forms over the console (full bleed, never a part-screen sheet).
+function CxSheet({ title, why, onBack, children, foot }: { title: string; why: string; onBack: () => void; children: React.ReactNode; foot: React.ReactNode }) {
+  return (
+    <div className="cx-sheet" role="dialog" aria-label={title}>
+      <header><button className="btn stone small" onClick={onBack}>{Icon.back("currentColor")}Back</button><h2>{title}</h2></header>
+      <p className="cx-tabsub">{why}</p>
+      <div className="cx-sheet-b">{children}</div>
+      <footer>{foot}</footer>
+    </div>
+  );
+}
+
+function GoogleForm({ t, onBack, onSaved }: { t: TopState; onBack: () => void; onSaved: () => void }) {
+  const [link, setLink] = useState(t.google_link ?? "");
+  const [rating, setRating] = useState(t.google_rating ? String(t.google_rating) : "");
+  const [reviews, setReviews] = useState(t.google_reviews ? String(t.google_reviews) : "");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const save = async () => {
+    if (!/^https?:\/\/\S+\.\S+/.test(link.trim())) return setErr("Add the link to your Google Business profile.");
+    if (!Number(rating) || !Number(reviews)) return setErr("Add your rating and how many reviews.");
+    setBusy(true);
+    try { await rpc("top_save_google", { p_link: link.trim(), p_rating: Number(rating), p_reviews: Number(reviews) }); onSaved(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  };
+  return (
+    <CxSheet title="Google reviews" why="We read your reviews from the link, so customers can trust the rating on your quotes." onBack={onBack}
+      foot={<button className="btn primary" disabled={busy} onClick={save}>{Icon.tick("currentColor", 18)}Save</button>}>
+      <label className="field"><span className="k">Google Business profile link</span><input value={link} placeholder="Paste the link" onChange={(e) => { setLink(e.target.value); setErr(""); }} /></label>
+      <div className="cx-two tight">
+        <label className="field"><span className="k">Rating</span><input inputMode="decimal" value={rating} placeholder="Out of 5" onChange={(e) => { setRating(e.target.value.replace(/[^0-9.]/g, "").slice(0, 3)); setErr(""); }} /></label>
+        <label className="field"><span className="k">Reviews</span><input inputMode="numeric" value={reviews} placeholder="How many" onChange={(e) => { setReviews(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)); setErr(""); }} /></label>
+      </div>
+      {err && <p className="err">{err}</p>}
+    </CxSheet>
+  );
+}
+
+function RefsForm({ t, onBack, onSaved }: { t: TopState; onBack: () => void; onSaved: () => void }) {
+  const n = Math.max(t.need.refs, 1);
+  const [refs, setRefs] = useState<{ name: string; phone: string; job: string }[]>(() => Array.from({ length: n }, (_, i) => t.refs?.[i] ?? { name: "", phone: "", job: "" }));
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const set = (i: number, k: "name" | "phone" | "job", v: string) => { setErr(""); setRefs((r) => r.map((x, j) => (j === i ? { ...x, [k]: v } : x))); };
+  const save = async () => {
+    setBusy(true);
+    try { await rpc("top_save_refs", { p_refs: refs }); onSaved(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  };
+  return (
+    <CxSheet title="Past customers" why={`We call ${n} past customers to hear how the job went. Ask them first.`} onBack={onBack}
+      foot={<button className="btn primary" disabled={busy} onClick={save}>{Icon.tick("currentColor", 18)}Save</button>}>
+      {refs.map((r, i) => (
+        <section key={i} className="cx-ref">
+          <h3 className="cx-h3">Customer {i + 1}</h3>
+          <div className="cx-three">
+            <label className="field"><span className="k">Name</span><input value={r.name} onChange={(e) => set(i, "name", e.target.value)} /></label>
+            <label className="field"><span className="k">Phone</span><input inputMode="tel" value={r.phone} placeholder="04xx xxx xxx" onChange={(e) => set(i, "phone", e.target.value)} /></label>
+            <label className="field"><span className="k">The job you did</span><input value={r.job} placeholder="New hot water system" onChange={(e) => set(i, "job", e.target.value)} /></label>
+          </div>
+        </section>))}
+      {err && <p className="err">{err}</p>}
+    </CxSheet>
+  );
+}
+
+// Photos of past work, by kind of work. Each one is checked by Mahi Man before it counts.
+function WorkPhotos({ onBack }: { onBack: () => void }) {
+  const toast = useToast();
+  const { session } = useSession();
+  const [cats, setCats] = useState<{ id: number; name: string }[] | null>(null);
+  const [cat, setCat] = useState<number | null>(null);
+  const [rows, setRows] = useState<{ id: number; path: string; url: string; status: string; reason: string | null; category_id: number }[]>([]);
+  const [adding, setAdding] = useState(false);
+  const file = useRef<HTMLInputElement>(null);
+  const load = async () => {
+    if (!session) return;
+    const uid = session.user.id;
+    // Their kinds of work: from their trades (skills) and the job types they do.
+    const [k, t, p] = await Promise.all([
+      sb.from("worker_skills").select("skill:skills(trade, cat:categories(id,name))").eq("worker_id", uid),
+      sb.from("worker_job_types").select("job_type:job_types(cat:categories(id,name))").eq("worker_id", uid),
+      sb.from("worker_work_photos").select("id,path,status,reason,category_id").eq("worker_id", uid).order("created_at"),
+    ]);
+    const m = new Map<number, string>();
+    for (const x of (k.data ?? []) as unknown as { skill: { trade: boolean; cat: { id: number; name: string } | null } | null }[]) if (x.skill?.trade && x.skill.cat) m.set(x.skill.cat.id, x.skill.cat.name);
+    for (const x of (t.data ?? []) as unknown as { job_type: { cat: { id: number; name: string } | null } | null }[]) if (x.job_type?.cat && !m.size) m.set(x.job_type.cat.id, x.job_type.cat.name);
+    const list = [...m].map(([id, name]) => ({ id, name }));
+    setCats(list); setCat((c) => c ?? list[0]?.id ?? null);
+    const ph = (p.data ?? []) as { id: number; path: string; status: string; reason: string | null; category_id: number }[];
+    const urls = ph.length ? await mediaUrls(ph.map((r) => r.path)) : {};
+    setRows(ph.map((r) => ({ ...r, url: urls[r.path] ?? "" })));
+  };
+  useEffect(() => { load(); }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const add = async (files: FileList | null) => {
+    if (!files?.length || !session || !cat) return;
+    setAdding(true);
+    try {
+      for (const f of Array.from(files)) {
+        const blob = await shrinkImage(f);
+        const path = `${session.user.id}/work/${cat}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+        const up = await sb.storage.from("job-media").upload(path, blob, { contentType: "image/jpeg" });
+        if (up.error) throw up.error;
+        const ins = await sb.from("worker_work_photos").insert({ worker_id: session.user.id, category_id: cat, path, status: "checking" });
+        if (ins.error) throw ins.error;
+      }
+      await load(); toast("Added. We check each photo before it shows.");
+    } catch (e) { toast(errText(e), "err"); } finally { setAdding(false); if (file.current) file.current.value = ""; }
+  };
+  const remove = async (r: { id: number; path: string }) => {
+    try { await confirmWrite(sb.from("worker_work_photos").delete().eq("id", r.id).select("id")); await sb.storage.from("job-media").remove([r.path]); setRows((x) => x.filter((y) => y.id !== r.id)); }
+    catch (e) { toast(errText(e), "err"); }
+  };
+  const shown = rows.filter((r) => r.category_id === cat);
+  const live = rows.filter((r) => r.status === "live").length;
+  return (
+    <CxSheet title="Photos of your work" why="Real jobs you've done. Customers see them on your quotes, and they count towards Best quality." onBack={onBack}
+      foot={<button className="btn primary" disabled={!cat || adding} onClick={() => file.current?.click()}>{Icon.camera("currentColor")}{adding ? "Adding…" : "Upload photos"}</button>}>
+      {cats && !cats.length ? <p className="cx-quiet">Add your trades first, then your photos.</p> : <>
+        {cats && cats.length > 1 && <div className="cx-tabs" role="tablist">{cats.map((c) => <button key={c.id} role="tab" aria-selected={cat === c.id} className={cat === c.id ? "on" : ""} onClick={() => setCat(c.id)}>{c.name}</button>)}</div>}
+        <p className="cx-quiet">{live} checked and showing, {rows.length - live} waiting or not used.</p>
+        <div className="cx-photos">
+          {shown.map((r) => (
+            <figure key={r.id}><img src={r.url} alt="" /><figcaption><em className={`cx-stat ${r.status === "live" ? "ok" : "wait"}`}>{r.status === "live" ? "Showing" : r.status === "rejected" ? (r.reason || "Not used") : "Being checked"}</em>
+              <button className="btn stone small" onClick={() => remove(r)}>{Icon.x("currentColor")}Remove</button></figcaption></figure>))}
+          {!shown.length && <p className="cx-quiet">No photos for this kind of work yet.</p>}
+        </div>
+      </>}
+      <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => add(e.target.files)} />
+    </CxSheet>
+  );
 }
 
 // =====================================================================================================================
@@ -992,7 +1347,7 @@ const shortWhen = (iso: string | null | undefined, asap?: boolean) => asap ? "As
 const range = (b?: [number, number] | null) => b ? `${$k(b[0])} to ${$k(b[1])}` : "";
 
 // ---------- Tradies (quoting) ----------
-type TPage = "overview" | "jobs" | "customers" | "help" | "billing" | "business";
+type TPage = "overview" | "jobs" | "customers" | "results" | "level" | "help" | "billing" | "business";
 export function TradieConsole({ biz, profileName, steps, idState, done, ts, onReload, bizTab, setBizTab, setBiz, onSwitch }: {
   biz: Biz | null; profileName: string; steps: SetupSteps; idState: string; done: number; ts: TradeStatus | null; onReload: () => void;
   bizTab: "profile" | "leads"; setBizTab: (t: "profile" | "leads") => void; setBiz: (b: Biz) => void; onSwitch: () => void;
@@ -1017,11 +1372,11 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, onRe
   };
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
   const go2 = (p: TPage, id?: string) => { setPage(p); if (id !== undefined) setFocus(id); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
-  const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs to quote", (c) => Icon.msg(c), fresh?.length], ["customers", "Your customers", (c) => Icon.person(c)], ["billing", "Fees and billing", (c) => Icon.card(c)], ["business", "Business details", (c) => bizIcon(c)]];
-  const titles: Record<TPage, string> = { overview: "Overview", jobs: "Jobs to quote", customers: "Your customers", help: "Post a job", billing: "Fees and billing", business: "Business details" };
+  const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs to quote", (c) => Icon.msg(c), fresh?.length], ["customers", "Your customers", (c) => Icon.person(c)], ["results", "Your results", (c) => chartIc(c)], ["level", "Best quality jobs", (c) => starIc(c)], ["billing", "Fees and billing", (c) => Icon.card(c)], ["business", "Business details", (c) => bizIcon(c)]];
+  const titles: Record<TPage, string> = { overview: "Overview", jobs: "Jobs to quote", customers: "Your customers", results: "Your results", level: "Premium and Best quality", help: "Post a job", billing: "Fees and billing", business: "Business details" };
   return (
     <CxShell who={biz?.name || profileName || "Your business"} sub={biz?.address?.split(",").slice(-1)[0]?.trim() || "Tradie business"} status={live ? { text: "Getting jobs", ok: true } : { text: `Setting up, ${done} of ${SETUP_TOTAL}`, ok: false }}
-      nav={nav} groups={[["Jobs", ["jobs", "customers"]], ["Money", ["billing"]], ["Account", ["business"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
+      nav={nav} groups={[["Jobs", ["jobs", "customers", "results"]], ["Grow", ["level"]], ["Money", ["billing"]], ["Account", ["business"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
       action={page === "jobs" || page === "business" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
       {page === "overview" && <>
         {!live && <SetupPanel steps={steps} idState={idState} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />}
@@ -1029,6 +1384,8 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, onRe
       </>}
       {page === "jobs" && (live ? <TradieJobs fresh={fresh} quotes={quotes} ts={ts} focus={focus} onChanged={load} /> : <SetupPanel steps={steps} idState={idState} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />)}
       {page === "customers" && <Customers />}
+      {page === "results" && <TradeResults onOpen={(p) => { if (p === "business") setBizTab("leads"); go2(p); }} />}
+      {page === "level" && <BestQuality ts={ts} onChanged={onReload} onOpen={(p, tab) => { if (tab) setBizTab(tab); go2(p); }} />}
       {page === "billing" && <FeesBilling ts={ts} onChanged={onReload} />}
       {page === "business" && <div className="cx-panel cx-pad"><Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={(b) => { setBiz(b); onReload(); }} onStatus={onReload} /></div>}
     </CxShell>
@@ -1289,17 +1646,20 @@ function TradieOverview({ fresh, quotes, ts, live, onQuote, onOpen }: { fresh: O
   const list = fresh ?? [];
   const covers = useCovers([...list.map((o) => (o as Offer & { cover_path?: string | null }).cover_path), ...(quotes ?? []).map((q) => q.cover_path)]);
   const q = quotes ?? [];
-  const waiting = q.filter((x) => x.status === "pending"), won = q.filter((x) => x.status === "accepted");
-  const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
-  const wonMonth = won.filter((x) => new Date(x.expires_at) >= m0);
+  const waiting = q.filter((x) => x.status === "pending");
+  // Jobs won come from trade_results: my_offers only lists the last few days and never the jobs won.
+  const { r } = useResults(90);
   const ph = (path: string | null | undefined) => <i className="cx-ph" style={covers[path ?? ""] ? { backgroundImage: `url("${covers[path ?? ""]}")` } : undefined} />;
   return <>
     <section className="cx-kfig">
       <div><small>New jobs to quote</small><b className={list.length ? "hot" : ""}>{list.length}</b><span>{list.length ? "quote before others do" : "none right now"}</span></div>
       <div><small>Quotes waiting</small><b>{waiting.length}</b><span>{$(waiting.reduce((t, x) => t + x.pay_cents, 0))} quoted</span></div>
-      <div><small>Won this month</small><b>{$(wonMonth.reduce((t, x) => t + x.pay_cents, 0))}</b><span>{wonMonth.length} {wonMonth.length === 1 ? "job" : "jobs"}</span></div>
+      <div><small>Won this month</small><b>{$(r?.month_cents ?? 0)}</b><span>{r?.month_won ?? 0} {(r?.month_won ?? 0) === 1 ? "job" : "jobs"}</span></div>
       <div><small>Fees to pay</small><b>{$(ts?.owing_cents ?? 0)}</b><span>{ts?.plan?.premium ? "Premium, no fees" : `${ts?.prices.fee_pct ?? 10}% of jobs won, up to ${$(ts?.prices.win_max_cents ?? 10000)}`}</span></div>
     </section>
+    {r && r.locked_best > 0 && <section className="cx-band gold">
+      <span><b>{r.locked_best} Best quality {r.locked_best === 1 ? "job" : "jobs"} in your trades went to other tradies</b><small>In the last 90 days{r.locked_cents ? `, about ${$(r.locked_cents)} of work` : ""}. Get Best quality to quote on them.</small></span>
+      <button className="btn primary" onClick={() => onOpen("level")}>See how{Icon.arrow("currentColor")}</button></section>}
     <div className="cx-two">
       <section>
         <h2 className="cx-h3">New jobs to quote</h2>
@@ -1321,8 +1681,8 @@ function TradieOverview({ fresh, quotes, ts, live, onQuote, onOpen }: { fresh: O
       </section>
     </div>
     <section>
-      <h2 className="cx-h3">Jobs won by week</h2>
-      <Bars weeks={byWeek(won, (x) => x.expires_at, (x) => x.pay_cents)} label="Jobs won by week" />
+      <h2 className="cx-h3">Earned by week</h2>
+      <Bars weeks={(r?.weeks ?? []).slice(-8).map((w) => ({ label: new Date(w.week).toLocaleDateString("en-AU", { day: "numeric", month: "short" }), cents: w.earned }))} label="Earned by week" />
     </section>
   </>;
 }
