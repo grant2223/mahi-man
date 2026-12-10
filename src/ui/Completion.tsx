@@ -70,8 +70,8 @@ export function ReviewView({ jobId, jobName, done, other, isWorker, onDone }: {
   const [showPhotos, setShowPhotos] = useState(true);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
-  // Customers already get the right name (a business name on trade jobs, else a first name), so it stays whole.
-  const first = isWorker ? other.split(" ")[0] : other;
+  // Both sides already pass the right name: a business name in full, else a first name. Never cut "Test Cafe" to "Test".
+  const first = other;
   const ready = rec !== null && keys.every((x) => scores[x.k]);
   if (saved) {
     return (

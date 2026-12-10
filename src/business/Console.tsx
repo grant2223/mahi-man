@@ -566,7 +566,7 @@ function Business({ biz, tab, setTab, onSaved, onStatus }: { biz: Biz | null; ta
       <p className="bz-sub">What customers see, and the leads you get</p>
       <div className="bz-seg2">
         <button className={tab === "profile" ? "on" : ""} onClick={() => setTab("profile")}>Details and licences</button>
-        <button className={tab === "leads" ? "on" : ""} onClick={() => setTab("leads")}>Trades and area</button>
+        <button className={tab === "leads" ? "on" : ""} onClick={() => setTab("leads")}>Trades and areas</button>
       </div>
       {tab === "profile" ? <Profile biz={biz} onSaved={onSaved} onStatus={onStatus} /> : <LeadsYouGet onStatus={onStatus} />}
     </div>
@@ -1402,7 +1402,7 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, onRe
   return (
     <CxShell who={biz?.name || profileName || "Your business"} status={live ? null : { text: `Setting up: ${done} of ${SETUP_TOTAL} done`, ok: false }}
       nav={nav} groups={[["Jobs", ["jobs", "customers", "results"]], ["Grow", ["level"]], ["Money", ["billing"]], ["Account", ["business"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
-      action={page === "jobs" || page === "business" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
+      action={page === "jobs" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
       {page === "overview" && <>
         {!live && <SetupPanel steps={steps} idState={idState} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />}
         <TradieOverview fresh={fresh} quotes={quotes} ts={ts} live={live} onQuote={(id) => go2("jobs", id)} onOpen={go2} />

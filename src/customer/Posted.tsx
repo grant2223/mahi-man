@@ -68,7 +68,7 @@ export function PostedView({ jobId, title, price, when, trade, onCancel }: {
 
   // Light, like the rest of the app: the green header says it worked, the radar shows we're looking.
   return (
-    <div className="app ps" style={{ background: "var(--ground)" }}>
+    <div className="app ps" style={{ background: "var(--card)" }}>
       <section className="hero ps-hero">
         <div className="hero-top"><button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button></div>
         <h1 className="ps-h">Your job is posted.</h1>

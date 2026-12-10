@@ -250,16 +250,19 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       <div className="app ps cx" style={{ background: "var(--card)" }}>
         <section className="hero ps-hero">
           <div className="hero-top"><button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button></div>
-          <h1 className="ps-h">No replies yet.</h1>
+          <h1 className="ps-h">{trade ? "No quotes yet." : "No replies yet."}</h1>
           <JobLine photo={look.photo} title={title} parts={[price, look.suburb, asap ? "As soon as possible" : startAt ? dayTime(startAt) : ""]} />
           <span className="cx-when">{postedAgo(searchingAt)}</span>
         </section>
         <div className="rs">
-          <h2 className="sh">Get more replies</h2>
-          <p>{widenedAt ? "We've also asked workers further away. Raising your budget or choosing a later day gets the most replies." : "Workers near you are busy right now. Raising your budget or choosing a later day gets the most replies."}</p>
-          <div className="nq-btns">
-            <button className="btn primary" disabled={rescueBusy} onClick={() => setPickRaise(true)}>{Icon.plus("#fff")}Raise budget</button>
-            <button className="btn stone" disabled={rescueBusy} onClick={() => setPickWhen("day")}>{Icon.clock("currentColor", 20)}Repost for later</button>
+          <h2 className="sh">{trade ? "Get more quotes" : "Get more replies"}</h2>
+          {/* A quote job has no budget to raise: tradies set the price. Only a later day helps there. */}
+          <p>{trade
+            ? (widenedAt ? "We've also asked tradies further away. Choosing a later day gets the most quotes." : "Tradies near you are busy right now. Choosing a later day gets the most quotes.")
+            : (widenedAt ? "We've also asked workers further away. Raising your budget or choosing a later day gets the most replies." : "Workers near you are busy right now. Raising your budget or choosing a later day gets the most replies.")}</p>
+          <div className={trade ? "nq-btns one" : "nq-btns"}>
+            {!trade && <button className="btn primary" disabled={rescueBusy} onClick={() => setPickRaise(true)}>{Icon.plus("#fff")}Raise budget</button>}
+            <button className={trade ? "btn primary" : "btn stone"} disabled={rescueBusy} onClick={() => setPickWhen("day")}>{Icon.clock("currentColor", 20)}{trade ? "Choose a later day" : "Later day"}</button>
           </div>
           {unverified && (
             <div className="rs-opt">

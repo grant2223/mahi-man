@@ -495,7 +495,7 @@ export function Book() {
   if (path === "/book/start") {
     const urls = [...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)];
     return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList.filter((k) => !d.kind || (d.kind === "trade" ? k.trade : !k.trade))} suggest={(id) => { const t = types.find((x) => x.category_id === id); return t?.range_lo_cents ? t.price_cents ?? null : null; }} of={steps}
-      trade={isTrade} photoUrls={urls} videoUrl={video?.url ?? null} onPhotos={(l) => { void addPicked(l); }} onPost={() => setPostNow(true)} />;
+      trade={isTrade} photoUrls={urls} videoUrl={video?.url ?? null} onPhotos={(l) => addPicked(l)} onPost={() => setPostNow(true)} />;
   }
 
   // Step 2: a photo, shown big. One tap adds one (camera or library, the phone asks). Adding the first moves on by itself.
@@ -653,7 +653,7 @@ export function Book() {
         <div className="pr-amt">
           <button className="pr-step" onClick={() => set(d.priceCents - 500)} aria-label="Five dollars less">{Icon.minus("var(--ink)")}</button>
           <div className="pr-mid">
-            <label className="pr-num">$<input inputMode="numeric" style={{ width: `${Math.max(1, String(Math.round(d.priceCents / 100)).length) * 0.62}em` }} value={Math.round(d.priceCents / 100)} onChange={(e) => set(Number(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)) * 100)} aria-label="Your price" /></label>
+            <label className="pr-num">$<input inputMode="numeric" style={{ width: `${Math.max(1, String(Math.round(d.priceCents / 100)).length) * 0.72 + 0.1}em` }} value={Math.round(d.priceCents / 100)} onChange={(e) => set(Number(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)) * 100)} aria-label="Your price" /></label>
             <span className="pr-per">{per}</span>
           </div>
           <button className="pr-step" onClick={() => set(d.priceCents + 500)} aria-label="Five dollars more">{Icon.plus("var(--ink)")}</button>
@@ -1409,13 +1409,16 @@ function TradeStep({ trades, workTypes, of, value, onPick, recap }: {
 // Step 1: what needs doing, typed or said. Claude writes up the job and suggests a price.
 function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, videoUrl, onPhotos, recap, onPost }: {
   of: number; d: Draft; setD: (d: Draft) => void; cats: Category[]; skillList: { id: number; category_id: number; name: string }[]; suggest: (catId: number) => number | null;
-  trade: boolean; photoUrls: string[]; videoUrl: string | null; onPhotos: (files: FileList | null) => void; recap?: ReactNode; onPost?: () => void;
+  trade: boolean; photoUrls: string[]; videoUrl: string | null; onPhotos: (files: FileList | null) => Promise<void>; recap?: ReactNode; onPost?: () => void;
 }) {
   const { fill, filling } = useFill(d, setD, cats, skillList, suggest);
   const [text, setText] = useState(d.details);
   const [size, setSize] = useState(d.size ?? "");
   const [voice, setVoice] = useState(false);
   const [err, setErr] = useState("");
+  // Picked photos take a few seconds to shrink and save: say so, so it never looks like nothing happened.
+  const [adding, setAdding] = useState(false);
+  const pick = (l: FileList | null) => { setErr(""); setAdding(true); onPhotos(l).catch(() => setErr("That photo couldn't be added. Try another one.")).finally(() => setAdding(false)); };
   const go2 = async (t: string) => {
     if (t.trim().length < 15) return setErr("Tell us a little more, such as what's wrong and where.");
     if (!photoUrls.length) return setErr(videoUrl ? "Add a photo too. People see the photo first, then the video." : `Add a photo or video so ${trade ? "tradies" : "workers"} can see the job.`);
@@ -1442,14 +1445,15 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, vid
       <>
         <h2 className="wk-h sh">Photos or video</h2>
         {photoUrls.length === 0 && !videoUrl ? (
-          <label className="jp-big">{Icon.camera("var(--emerald)")}<b>Add photos or video</b><small>A short video shows the job best</small>
-            <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setErr(""); onPhotos(e.target.files); e.target.value = ""; }} /></label>
+          <label className="jp-big" aria-busy={adding}>{Icon.camera("var(--emerald)")}<b>{adding ? "Adding your photos…" : "Add photos or video"}</b><small>{adding ? "This takes a few seconds" : "A short video shows the job best"}</small>
+            <input type="file" accept="image/*,video/*" multiple hidden disabled={adding} onChange={(e) => { pick(e.target.files); e.target.value = ""; }} /></label>
         ) : (
           <div className="jp-row">
             {photoUrls.map((u) => <span key={u} style={{ backgroundImage: `url("${u}")` }} />)}
             {videoUrl && <span className="jp-vid"><video src={videoUrl} muted playsInline preload="metadata" /><i>{Icon.play("#fff")}Video</i></span>}
             {photoUrls.length < MAX_PHOTOS && <label className="add" aria-label="Add another photo">{Icon.plus("var(--emerald)")}
-              <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setErr(""); onPhotos(e.target.files); e.target.value = ""; }} /></label>}
+              <input type="file" accept="image/*,video/*" multiple hidden disabled={adding} onChange={(e) => { pick(e.target.files); e.target.value = ""; }} /></label>}
+            {adding && <span className="t14 light muted" style={{ alignSelf: "center" }}>Adding…</span>}
           </div>
         )}
       </>

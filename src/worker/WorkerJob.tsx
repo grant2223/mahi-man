@@ -162,7 +162,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
             </div>}
           </>
         )}
-        <Note icon="clock">{told ? "If you don't respond within 24 hours, we'll treat the payment as received." : `Waiting for ${cName} to check your after photos and pay. If they don't respond within 48 hours, the job closes as done.`}</Note>
+        <Note icon="clock">{told ? "If you don't respond within 24 hours, we'll treat the payment as received." : `${cName} checks your after photos. If they don't respond within 48 hours, the job closes as done.`}</Note>
         <ActionBar>
           <button className="btn stone" style={{ flex: 1 }} onClick={() => setReport(true)}>{told ? "Not received" : "Not paid?"}</button>
           <button className="btn primary" style={{ flex: 1 }} disabled={busy} onClick={async () => {
@@ -495,16 +495,16 @@ function PhotoScreen({ jobId, kind, onBack, onDone }: { jobId: string; kind: "be
   const [err, setErr] = useState("");
   return (
     <Screen title={kind === "before" ? "Before photos" : "After photos"} onBack={onBack}>
-      <div className="screen-body" style={{ padding: 16 }}>
+      <div className="screen-body" style={{ padding: "16px 16px calc(var(--safe-bottom) + 20px)", display: "flex", flexDirection: "column" }}>
         <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>
           {kind === "before" ? "Show how everything looks before you start. These photos protect you." : "Show the finished job from the same spots as your before photos. The customer sees these before confirming."}
         </p>
-        <label className="btn stone" style={{ cursor: "pointer" }}>{Icon.camera()} Take or add photos
+        <label className="btn stone" style={{ cursor: "pointer", alignSelf: "flex-start" }}>{Icon.camera()} Take or add photos
           <input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => { setFiles([...files, ...Array.from(e.target.files ?? [])]); setErr(""); }} />
         </label>
         {files.length > 0 && <div className="photos" style={{ marginTop: 14 }}>{files.map((f, i) => <img key={i} src={URL.createObjectURL(f)} alt="" />)}</div>}
         {err && <p className="err">{err}</p>}
-        <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
+        <div className="row" style={{ justifyContent: "flex-end", marginTop: "auto", paddingTop: 16 }}>
           <button className="btn primary" disabled={busy} style={files.length ? undefined : { opacity: 0.55 }} onClick={async () => {
             if (!files.length) return setErr("Add at least one photo first.");
             setBusy(true); setErr("");
