@@ -803,11 +803,16 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
   const [backUrl, setBackUrl] = useState<string | null>(null);
   const [pick, setPick] = useState<null | "retake" | "rejected">(null);
   const [busy, setBusy] = useState(false);
+  const [bizNames, setBizNames] = useState<Record<string, string>>({});
+  const who = (r: CredCheck) => r.profiles.full_name?.trim() || bizNames[r.worker_id] || "No name yet";
   const load = useCallback(() => {
     sb.from("worker_credentials").select("id,worker_id,number,expiry,photo_path,photo_back_path,class,created_at,credential_types(name,short),profiles!worker_credentials_profile_fkey(full_name,photo_path,id_status)")
       .eq("status", "pending").order("created_at").then(({ data }) => {
         const list = (data ?? []) as unknown as CredCheck[];
         setRows(list);
+        // A business that signed up in the console may have a business name but no personal name yet: show that instead of a blank.
+        const ids = [...new Set(list.map((r) => r.worker_id))];
+        if (ids.length) sb.from("workers").select("id,business_name").in("id", ids).then(({ data: w }) => setBizNames(Object.fromEntries(((w ?? []) as { id: string; business_name: string | null }[]).map((x) => [x.id, x.business_name ?? ""]))));
         setSel((cur) => (cur && list.some((r) => r.id === cur) ? cur : list[0]?.id ?? null));
       });
   }, []);
@@ -823,7 +828,7 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
     setBusy(true);
     try {
       await rpc("admin_credential_decide", { p_id: cur.id, p_decision: decision, p_reason: reason });
-      toast(decision === "verified" ? `${cur.credential_types.short} verified for ${cur.profiles.full_name}` : "Sent. They'll see what to fix.");
+      toast(decision === "verified" ? `${cur.credential_types.short} verified for ${who(cur)}` : "Sent. They'll see what to fix.");
       load(); onChanged();
     } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
   }
@@ -840,14 +845,14 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
         {rows.map((r) => (
           <button key={r.id} className="li" style={r.id === sel ? { background: "var(--emerald-tint)" } : undefined} onClick={() => setSel(r.id)}>
             {r.profiles.photo_path ? <img src={avatarUrl(r.profiles.photo_path)!} alt="" style={{ width: 44, height: 44, borderRadius: 4, objectFit: "cover" }} /> : <span className="tile" style={{ width: 44, height: 44 }} />}
-            <span className="t"><b style={{ fontSize: 16 }}>{r.profiles.full_name}</b><span>{r.credential_types.name}, {ago(r.created_at)}</span></span>
+            <span className="t"><b style={{ fontSize: 16 }}>{who(r)}</b><span>{r.credential_types.name}, {ago(r.created_at)}</span></span>
           </button>
         ))}
       </div>
       {cur && (
         <div className="stack" style={{ flex: "999 1 560px", minWidth: 0, background: "var(--card)", borderRadius: 6, padding: "20px 22px", gap: 16 }}>
           <span className="stack" style={{ gap: 2 }}>
-            <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: -0.6 }}>{cur.profiles.full_name}</span>
+            <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: -0.6 }}>{who(cur)}</span>
             <span className="t15 light muted">{cur.credential_types.name}, sent {ago(cur.created_at)}</span>
           </span>
           <div className="row" style={{ gap: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
@@ -860,7 +865,7 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
               {cur.class && <span className="stack" style={{ gap: 2 }}><span className="small muted">Class</span><span className="t17">{LICENCE_CLASSES.find(([c]) => c === cur.class)?.[1] ?? cur.class}</span></span>}
               <span className="stack" style={{ gap: 2 }}><span className="small muted">Number</span><span className="t17">{cur.number || "Not given"}</span></span>
               <span className="stack" style={{ gap: 2 }}><span className="small muted">Expires</span><span className="t17">{cur.expiry ? new Date(cur.expiry + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "No expiry given"}</span></span>
-              <span className="stack" style={{ gap: 2 }}><span className="small muted">Name on account</span><span className="t17">{cur.profiles.full_name}{cur.profiles.id_status === "verified" ? ", ID verified" : ", ID not verified yet"}</span></span>
+              <span className="stack" style={{ gap: 2 }}><span className="small muted">Name on account</span><span className="t17">{cur.profiles.full_name?.trim() || "No name on the account yet"}{cur.profiles.id_status === "verified" ? ", ID verified" : ", ID not verified yet"}</span></span>
               <a className="btn stone small" style={{ alignSelf: "flex-start" }} target="_blank" rel="noreferrer"
                 href={`https://www.google.com/search?q=${encodeURIComponent(`${cur.credential_types.name} register check Australia`)}`}>Find the register to check it</a>
             </div>

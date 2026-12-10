@@ -99,6 +99,12 @@ function Routes() {
     if (!session) return null;
     return <div className="web-job"><a className="web-job-back" href="/console">{Icon.back("currentColor")}Back to console</a><div className="web-job-in"><Track id={wj[1]} /></div></div>;
   }
+  // The ID check works in a browser too (webcam, or a photo from the computer), for businesses setting up in the console.
+  if (path === "/verify" && !Capacitor.isNativePlatform()) {
+    if (ready && !session) { go("/console", true); return null; }
+    if (!session) return null;
+    return <div className="web-job"><a className="web-job-back" href="/console">{Icon.back("currentColor")}Back to console</a><div className="web-job-in"><VerifyPage onClose={() => go("/console")} /></div></div>;
+  }
   // Mahi Man is an app. The website is the landing page only; any app screen opened in a browser points to the app.
   if (!Capacitor.isNativePlatform()) return path === "/" ? <Landing /> : <GetAppPage />;
   if (path === "/settings") {

@@ -21,6 +21,9 @@ import { ConsolePost, type PostPrefill } from "./ConsolePost";
    How they run the job after that (visits, quotes, their own software) is up to them. */
 
 type Page = "home" | "leads" | "billing" | "business";
+// Sign-in, business details, trades and area, licences and insurance, ID check.
+const SETUP_TOTAL = 5;
+type SetupSteps = { details: boolean; trades: boolean; licences: boolean; id: boolean };
 interface Biz { kind: string | null; abn: string | null; name: string | null; address: string | null; dial: string | null; phone: string | null; email: string | null; website: string | null; established: number | null }
 interface LeadJob { id: string; title: string; details: string | null; customer: string; suburb: string | null; postcode: string | null; got_at: string; cents: number; status: string;
   size: string | null; access: string | null; asap: boolean; start_at: string | null; band: [number, number] | null; priority: string | null; types: string[]; photos: string[]; won: boolean }
@@ -53,6 +56,7 @@ export function Console() {
   const [newCount, setNewCount] = useState(0);
   const [bizTab, setBizTab] = useState<"profile" | "leads">("profile");
   const [trades, setTrades] = useState<number | null>(null);
+  const [hasBase, setHasBase] = useState(false);
   const [insured, setInsured] = useState<boolean | null>(null);
   // Leads (pay to quote) or quotes (a share of the job when selected): the live setting decides which the console shows.
   const [leadsOn, setLeadsOn] = useState<boolean | null>(null);
@@ -72,12 +76,14 @@ export function Console() {
     rpc<Mine>("business_mine").then(setBm).catch(() => setBm(null));
     rpc<Biz | null>("trade_business").then((b) => { setBiz(b); setIsWorker(true); }).catch(() => setIsWorker(false));
     rpc<{ trades?: number[] }>("trade_status").then((t) => setTrades(t?.trades?.length ?? 0)).catch(() => setTrades(0));
+    // Trades only count as set up with a base suburb too: without one no job can reach them.
+    rpc<{ base: unknown } | null>("my_areas").then((a) => setHasBase(!!a?.base)).catch(() => setHasBase(false));
     sb.from("worker_credentials").select("id,credential_types!inner(name)").eq("worker_id", session.user.id).eq("credential_types.name", INSURANCE).neq("status", "rejected").limit(1)
       .then(({ data }) => setInsured(!!data?.length));
   };
   useEffect(loadStatus, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // New leads for Home and the menu badge, once they're taking leads.
-  const live0 = !!(biz?.kind && biz?.abn && biz?.name && biz?.address) && (trades ?? 0) > 0 && !!insured;
+  const live0 = !!(biz?.kind && biz?.abn && biz?.name && biz?.address) && (trades ?? 0) > 0 && hasBase && !!insured && profile?.id_status === "verified";
   useEffect(() => {
     if (!live0) return;
     const f = () => rpc<Offer[]>("available_jobs_v2").then((x) => setNewCount((x ?? []).filter((o) => (o as Offer & { trade?: boolean }).trade !== false && o.can_reply !== false).length)).catch(() => {});
@@ -95,19 +101,21 @@ export function Console() {
   if (!biz?.name && !bm?.account && kind === "book" && bm) return <BookerSetup m={bm} name={profile?.full_name ?? ""} onBack={() => { setKind(null); try { localStorage.removeItem(kindKey); } catch { /* private mode */ } }} onDone={loadStatus} />;
   // Set up means: sign-in (always done here), business details, at least one trade, and insurance sent in.
   const details = !!(biz?.kind && biz?.abn && biz?.name && biz?.address);
-  const steps = { details, trades: (trades ?? 0) > 0, licences: !!insured };
+  // Jobs only reach a worker whose ID has been checked, so the console asks for it like the app does.
+  const idState = profile?.id_status ?? "none";
+  const steps = { details, trades: (trades ?? 0) > 0 && hasBase, licences: !!insured, id: idState === "verified" };
   const done = 1 + Object.values(steps).filter(Boolean).length;
-  const live = done === 4;
+  const live = done === SETUP_TOTAL;
   const open = (p: Page, tab?: "profile" | "leads") => { setPage(p); if (tab) setBizTab(tab); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
   // Quoting (pay-per-lead off): the redesigned console.
-  if (!leadsOn) return <TradieConsole biz={biz} profileName={profile?.full_name ?? ""} steps={steps} done={done} ts={ts} onReload={loadStatus} bizTab={bizTab} setBizTab={setBizTab} setBiz={setBiz} />;
+  if (!leadsOn) return <TradieConsole biz={biz} profileName={profile?.full_name ?? ""} steps={steps} idState={idState} done={done} ts={ts} onReload={loadStatus} bizTab={bizTab} setBizTab={setBizTab} setBiz={setBiz} />;
   const nav: [Page, string, (c: string) => React.ReactNode][] = [["home", "Home", (c) => Icon.home(c)], ["leads", leadsOn ? "Leads" : "Jobs", (c) => Icon.msg(c)], ["billing", "Billing", (c) => Icon.doc(c)], ["business", "Your business", (c) => bizIcon(c)]];
   return (
     <div className="bz">
       <aside className="bz-side">
         <span className="bz-brand"><img src="/mascot.png" alt="" />Mahi Man</span>
         <span className="bz-biz"><b>{biz?.name || profile?.full_name || "Your business"}</b>{biz?.address && <small>{biz.address.split(",").slice(-1)[0]?.trim()}</small>}
-          <em className={live ? "live" : ""}>{live ? "Taking leads" : `Setting up, ${done} of 4`}</em></span>
+          <em className={live ? "live" : ""}>{live ? "Taking leads" : `Setting up, ${done} of ${SETUP_TOTAL}`}</em></span>
         <nav>
           {nav.map(([k, l, ic]) => <button key={k} className={page === k ? "on" : ""} onClick={() => open(k)}>{ic(page === k ? "#fff" : "var(--ink)")}<span>{l}</span>{k === "leads" && newCount > 0 && <i>{newCount}</i>}</button>)}
         </nav>
@@ -132,7 +140,7 @@ const outIcon = (c: string) => <svg width="22" height="22" viewBox="0 0 24 24" f
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"; };
 
 // ---------- Home: the set-up guide, the numbers, and how leads work ----------
-function Home({ leadsOn, ts, first, email, name, steps, done, newCount, onOpen }: { leadsOn: boolean; ts: TradeStatus | null; first: string; email: string; name: string; steps: { details: boolean; trades: boolean; licences: boolean }; done: number; newCount: number;
+function Home({ leadsOn, ts, first, email, name, steps, done, newCount, onOpen }: { leadsOn: boolean; ts: TradeStatus | null; first: string; email: string; name: string; steps: SetupSteps; done: number; newCount: number;
   onOpen: (p: Page, tab?: "profile" | "leads") => void }) {
   const [l, setL] = useState<Leads | null>(null);
   useEffect(() => { rpc<Leads>("my_leads").then(setL).catch(() => {}); }, []);
@@ -141,18 +149,19 @@ function Home({ leadsOn, ts, first, email, name, steps, done, newCount, onOpen }
     ["Business details", "Sole trader or company, ABN, name and address. Customers see your business name on every quote.", steps.details, "Add details", () => onOpen("business", "profile")],
     ["Trades you take", "Pick your trades and tick the jobs you do. You only get leads for those.", steps.trades, "Pick trades", () => onOpen("business", "leads")],
     ["Licences and insurance", "Public liability, plus the licence for licensed trades. We check them before you quote.", steps.licences, "Upload", () => onOpen("business", "profile")],
+    ["Verify your ID", "A photo of your ID and you holding it, with your webcam or phone. Customers see Verified.", steps.id, "Verify", () => go("/verify")],
   ];
   const at = rows.findIndex((r) => !r[2]);
   return (
     <div className="bz-home">
       <h1>{greet()}{first ? `, ${first}` : ""}</h1>
-      <p className="bz-sub">{at === -1 ? "You're set up and taking leads" : `${4 - done} step${4 - done === 1 ? "" : "s"} and you start getting leads`}</p>
+      <p className="bz-sub">{at === -1 ? "You're set up and taking leads" : `${SETUP_TOTAL - done} step${SETUP_TOTAL - done === 1 ? "" : "s"} and you start getting leads`}</p>
       <div className="bz-hgrid">
         <div>
           {at !== -1 && (
             <section className="bz-pn bz-guide">
-              <div className="gh"><b>Set up your business</b><span>{done} of 4 done</span></div>
-              <div className="bz-prog"><u style={{ width: `${(done / 4) * 100}%` }} /></div>
+              <div className="gh"><b>Set up your business</b><span>{done} of {SETUP_TOTAL} done</span></div>
+              <div className="bz-prog"><u style={{ width: `${(done / SETUP_TOTAL) * 100}%` }} /></div>
               {rows.map(([t, sub, ok, btn, act], i) => (
                 <div key={t} className={`bz-gstep${ok ? " done" : i === at ? " now" : ""}`}>
                   <span className="n">{ok ? Icon.tick("#fff", 16) : i + 1}</span>
@@ -245,8 +254,8 @@ function LeadsLocked({ leadsOn, done, onSetUp }: { leadsOn: boolean; done: numbe
           <h2>Leads start once you're set up</h2>
           <p>{leadsOn ? "Finish your business details, trades and licences. Then jobs in your trades show here the moment they're posted. See every job free, and pay the lead fee only when you want to quote."
             : "Finish your business details, trades and licences. Then jobs in your trades show here the moment they're posted. See every job and send quotes free."}</p>
-          <div className="bz-prog"><u style={{ width: `${(done / 4) * 100}%` }} /></div>
-          <small>{done} of 4 done</small>
+          <div className="bz-prog"><u style={{ width: `${(done / SETUP_TOTAL) * 100}%` }} /></div>
+          <small>{done} of {SETUP_TOTAL} done</small>
           <button className="btn primary" onClick={onSetUp}>Finish setting up {Icon.arrow("#fff")}</button>
         </div>
       </section>
@@ -530,7 +539,7 @@ function Billing() {
 }
 
 // ---------- Your business: the profile, and the leads they get ----------
-// onStatus refreshes the set-up progress (2 of 4, 3 of 4) the moment trades or licences are saved, not only after a reload.
+// onStatus refreshes the set-up progress (2 of 5, 3 of 5) the moment trades or licences are saved, not only after a reload.
 function Business({ biz, tab, setTab, onSaved, onStatus }: { biz: Biz | null; tab: "profile" | "leads"; setTab: (t: "profile" | "leads") => void; onSaved: (b: Biz) => void; onStatus: () => void }) {
   return (
     <div className="bz-business">
@@ -620,6 +629,11 @@ function LeadsYouGet({ onStatus }: { onStatus: () => void }) {
   const [radius, setRadius] = useState(30);
   const [extra, setExtra] = useState<Area[]>([]);
   const [q, setQ] = useState("");
+  // The base suburb the distance is measured from. A business set up in the console had none (only the phone app asked),
+  // so it was "Getting jobs" but no job could ever reach it. Now it's picked here, and saving needs it.
+  const [base, setBase] = useState<{ id: number; name: string; postcode: string | null } | null>(null);
+  const [bq, setBq] = useState("");
+  const [bHits, setBHits] = useState<(Area & { state: string; km: number | null })[]>([]);
   const [hits, setHits] = useState<(Area & { state: string; km: number | null })[]>([]);
   const [addTrade, setAddTrade] = useState(false);
   const [err, setErr] = useState("");
@@ -628,7 +642,7 @@ function LeadsYouGet({ onStatus }: { onStatus: () => void }) {
   useEffect(() => {
     sb.from("skill_types").select("id,skill_id,name,sort").eq("active", true).order("sort").then(({ data }) => setTypes((data ?? []) as typeof types));
     rpc<number[]>("my_skill_types").then((x) => setPicked(x ?? [])).catch(() => setPicked([]));
-    rpc<typeof areas>("my_areas").then((a) => { setAreas(a); if (a) { setRadius(a.radius_km); setExtra(a.extra); } }).catch(() => {});
+    rpc<typeof areas>("my_areas").then((a) => { setAreas(a); if (a) { setRadius(a.radius_km); setExtra(a.extra); setBase(a.base); } }).catch(() => {});
   }, []);
   const tradeSkills = useMemo(() => (cat?.skills ?? []).filter((k) => (k as { trade?: boolean }).trade && k.kind === "skill"), [cat]);
   useEffect(() => { if (mine && cat && trades == null) setTrades(mine.skills.filter((id) => tradeSkills.some((k) => k.id === id))); }, [mine, cat]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -638,6 +652,12 @@ function LeadsYouGet({ onStatus }: { onStatus: () => void }) {
     const h = setTimeout(() => rpc<typeof hits>("area_find", { p_q: t }).then((x) => setHits(x ?? [])).catch(() => setHits([])), 200);
     return () => clearTimeout(h);
   }, [q]);
+  useEffect(() => {
+    const t = bq.trim();
+    if (t.length < 2) { setBHits([]); return; }
+    const h = setTimeout(() => rpc<typeof bHits>("area_find", { p_q: t }).then((x) => setBHits(x ?? [])).catch(() => setBHits([])), 200);
+    return () => clearTimeout(h);
+  }, [bq]);
   if (!cat || !picked || trades == null) return <Loading />;
   const mineTrades = tradeSkills.filter((k) => trades.includes(k.id));
   const has = (id: number) => extra.some((a) => a.id === id);
@@ -647,13 +667,14 @@ function LeadsYouGet({ onStatus }: { onStatus: () => void }) {
   const save = async () => {
     const missing = mineTrades.find((k) => types.some((t) => t.skill_id === k.id) && !types.some((t) => t.skill_id === k.id && picked.includes(t.id)));
     if (missing) { setErr(`Tick what you do in ${missing.name.toLowerCase()}`); return; }
+    if (!base) { setErr("Add your base suburb, so jobs near you reach you"); return; }
     setBusy(true); setErr("");
     try {
       await rpc("trade_set_trades", { p_skills: trades });
       for (const k of tradeSkills.filter((x) => types.some((t) => t.skill_id === x.id))) {
         await rpc("save_skill_types", { p_skill: k.id, p_types: trades.includes(k.id) ? types.filter((t) => t.skill_id === k.id && picked.includes(t.id)).map((t) => t.id) : [] });
       }
-      if (areas?.base && radius !== areas.radius_km) await api("worker_save", { base_suburb_id: areas.base.id, radius_km: radius });
+      if (base.id !== areas?.base?.id || radius !== areas?.radius_km) await api("worker_save", { base_suburb_id: base.id, radius_km: radius });
       await rpc("save_extra_areas", { p_suburbs: extra.map((a) => a.id) });
       await load(); onStatus();
       setSaved(true); setTimeout(() => setSaved(false), 4000);
@@ -689,8 +710,10 @@ function LeadsYouGet({ onStatus }: { onStatus: () => void }) {
         <section className="bz-pn bz-box">
           <h2 className="bz-h2">Where you work</h2>
           <p className="bz-meta">Distance from your base, plus any suburbs or postcodes further out</p>
-          {areas?.base && <AreaMap suburb={areas.base.id} km={radius} />}
-          <div className="bz-radius"><b>{radius} km</b><input type="range" min={5} max={150} step={5} value={radius} onChange={(e) => setRadius(Number(e.target.value))} /><small>from {areas?.base ? `${areas.base.name} ${areas.base.postcode ?? ""}` : "your base"}</small></div>
+          <label className="bz-f"><span>Your base suburb</span><input value={bq || (base ? `${base.name} ${base.postcode ?? ""}`.trim() : "")} placeholder="Where you work from, like Edge Hill" onChange={(e) => setBq(e.target.value)} onFocus={() => { if (base && !bq) setBq(""); }} /></label>
+          {bHits.length > 0 && <div className="bz-hits">{bHits.map((h) => <button key={h.id} onClick={() => { setBase({ id: h.id, name: h.name, postcode: h.postcode ?? null }); setBq(""); setBHits([]); setErr(""); }}><b>{h.name} {h.postcode}</b><small>{h.state}</small></button>)}</div>}
+          {base && <AreaMap suburb={base.id} km={radius} />}
+          <div className="bz-radius"><b>{radius} km</b><input type="range" min={5} max={150} step={5} value={radius} onChange={(e) => setRadius(Number(e.target.value))} /><small>from {base ? `${base.name} ${base.postcode ?? ""}` : "your base"}</small></div>
           <div className="bz-codes">{codes.map((c) => <button key={c} onClick={() => setExtra(extra.filter((a) => (a.postcode ?? "Other") !== c))}>{c} {extra.filter((a) => (a.postcode ?? "Other") === c).map((a) => a.name).slice(0, 2).join(", ")}{extra.filter((a) => (a.postcode ?? "Other") === c).length > 2 ? "…" : ""}{Icon.x("#fff", 14)}</button>)}</div>
           <label className="bz-f"><span>Add a suburb or postcode further out</span><input value={q} placeholder="Suburb or postcode" onChange={(e) => setQ(e.target.value)} /></label>
           {(pc.length > 0 || hits.length > 0) && (
@@ -940,11 +963,11 @@ const range = (b?: [number, number] | null) => b ? `${$k(b[0])} to ${$k(b[1])}` 
 
 // ---------- Tradies (quoting) ----------
 type TPage = "overview" | "jobs" | "customers" | "billing" | "business";
-export function TradieConsole({ biz, profileName, steps, done, ts, onReload, bizTab, setBizTab, setBiz }: {
-  biz: Biz | null; profileName: string; steps: { details: boolean; trades: boolean; licences: boolean }; done: number; ts: TradeStatus | null; onReload: () => void;
+export function TradieConsole({ biz, profileName, steps, idState, done, ts, onReload, bizTab, setBizTab, setBiz }: {
+  biz: Biz | null; profileName: string; steps: SetupSteps; idState: string; done: number; ts: TradeStatus | null; onReload: () => void;
   bizTab: "profile" | "leads"; setBizTab: (t: "profile" | "leads") => void; setBiz: (b: Biz) => void;
 }) {
-  const live = done === 4;
+  const live = done === SETUP_TOTAL;
   const [page, setPage] = useState<TPage>(() => ((new URLSearchParams(location.search).get("p") as TPage) || (live ? "overview" : "overview")));
   const [fresh, setFresh] = useState<Offer[] | null>(null);
   const [quotes, setQuotes] = useState<MyOffer[] | null>(null);
@@ -967,14 +990,14 @@ export function TradieConsole({ biz, profileName, steps, done, ts, onReload, biz
   const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs", (c) => Icon.msg(c), fresh?.length], ["customers", "Customers", (c) => Icon.person(c)], ["billing", "Billing", (c) => Icon.doc(c)], ["business", "Your business", (c) => bizIcon(c)]];
   const titles: Record<TPage, string> = { overview: `${greet()}${profileName ? `, ${profileName.split(" ")[0]}` : ""}`, jobs: "Jobs", customers: "Your customers", billing: "Billing", business: "Your business" };
   return (
-    <CxShell who={biz?.name || profileName || "Your business"} sub={biz?.address?.split(",").slice(-1)[0]?.trim() || "Tradie business"} status={live ? { text: "Getting jobs", ok: true } : { text: `Setting up, ${done} of 4`, ok: false }}
+    <CxShell who={biz?.name || profileName || "Your business"} sub={biz?.address?.split(",").slice(-1)[0]?.trim() || "Tradie business"} status={live ? { text: "Getting jobs", ok: true } : { text: `Setting up, ${done} of ${SETUP_TOTAL}`, ok: false }}
       nav={nav} page={page} onNav={(k) => go2(k)} title={titles[page]}
       action={page === "jobs" || page === "business" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
       {page === "overview" && <>
-        {!live && <SetupPanel steps={steps} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />}
+        {!live && <SetupPanel steps={steps} idState={idState} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />}
         <TradieOverview fresh={fresh} quotes={quotes} ts={ts} live={live} onQuote={(id) => go2("jobs", id)} onOpen={go2} />
       </>}
-      {page === "jobs" && (live ? <TradieJobs fresh={fresh} quotes={quotes} ts={ts} focus={focus} onChanged={load} /> : <SetupPanel steps={steps} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />)}
+      {page === "jobs" && (live ? <TradieJobs fresh={fresh} quotes={quotes} ts={ts} focus={focus} onChanged={load} /> : <SetupPanel steps={steps} idState={idState} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />)}
       {page === "customers" && <Customers />}
       {page === "billing" && <FeesBilling ts={ts} onChanged={onReload} />}
       {page === "business" && <div className="cx-panel cx-pad"><Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={(b) => { setBiz(b); onReload(); }} onStatus={onReload} /></div>}
@@ -982,17 +1005,18 @@ export function TradieConsole({ biz, profileName, steps, done, ts, onReload, biz
   );
 }
 
-function SetupPanel({ steps, done, onOpen }: { steps: { details: boolean; trades: boolean; licences: boolean }; done: number; onOpen: (tab: "profile" | "leads") => void }) {
-  const rows: [string, string, boolean, string, "profile" | "leads"][] = [
+function SetupPanel({ steps, idState, done, onOpen }: { steps: SetupSteps; idState: string; done: number; onOpen: (tab: "profile" | "leads") => void }) {
+  const rows: [string, string, boolean, string, "profile" | "leads" | "id"][] = [
     ["Business details", "Sole trader or company, ABN, name and address. Customers see your name on every quote.", steps.details, "Add details", "profile"],
     ["Trades and areas", "The jobs you do and where. You only see jobs that fit.", steps.trades, "Pick trades", "leads"],
     ["Licences and insurance", "Public liability, plus the licence for licensed work. Checked before you quote.", steps.licences, "Upload", "profile"],
+    ["Verify your ID", idState === "pending" ? "Sent. We check it within a few hours." : "A photo of your ID and you holding it, with your webcam or phone. Customers see Verified.", steps.id, idState === "pending" ? "" : "Verify", "id"],
   ];
   return (
-    <Panel title="Finish setting up" sub={`${done} of 4 done. Then new jobs in your trades come straight to you.`} className="cx-setup">
-      <div className="cx-prog"><u style={{ width: `${(done / 4) * 100}%` }} /></div>
+    <Panel title="Finish setting up" sub={`${done} of ${SETUP_TOTAL} done. Then new jobs in your trades come straight to you.`} className="cx-setup">
+      <div className="cx-prog"><u style={{ width: `${(done / SETUP_TOTAL) * 100}%` }} /></div>
       <ol className="cx-steps">{rows.map(([t, s, ok, btn, tab]) => (
-        <li key={t} className={ok ? "done" : ""}><i>{ok ? Icon.tick("#fff", 16) : null}</i><span><b>{t}</b><small>{s}</small></span>{!ok && <button className="btn primary small" onClick={() => onOpen(tab)}>{btn}</button>}</li>
+        <li key={t} className={ok ? "done" : ""}><i>{ok ? Icon.tick("#fff", 16) : null}</i><span><b>{t}</b><small>{s}</small></span>{!ok && btn && <button className="btn primary small" onClick={() => (tab === "id" ? go("/verify") : onOpen(tab))}>{btn}</button>}</li>
       ))}</ol>
     </Panel>
   );
