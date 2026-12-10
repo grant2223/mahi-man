@@ -2,10 +2,10 @@ import { AlertsBell } from "../ui/Alerts";
 import { recLine, ScoreStrip, type Scores } from "../ui/Ratings";
 import { pausedOvernight, quotesLine, timeLeft } from "../lib/quotes";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { api, firstPhoto, mediaUrls, rpc, sb, type IdStatus, type Job, myId, errText } from "../lib/supabase";
+import { api, mediaUrls, rpc, sb, type IdStatus, type Job, myId, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
-import { hours, money, priceAbout, pricePair, whenLabel } from "../lib/format";
+import { hours, money, priceAbout, pricePair } from "../lib/format";
 import { AuthScreen } from "../ui/Auth";
 import { Icon, Loading, Logo, SearchPicker, Tile, useNow, useToast } from "../ui/kit";
 import { ReportScreen } from "../ui/Report";
@@ -337,7 +337,6 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       {!online && <OfflineJobs onGoOnline={toggle} />}
       {!online && <Offline onOpen={(quote) => (quote && trade ? setTradeScreen(joined(trade) ? "feed" : "join") : toggle())} />}
       </>)}
-      <History />
       <TabBar on="work" />
       {open && <OfferScreen o={open} pilot={pilot} trade={trade} onBack={() => setOpen(null)} onOwing={() => { setOpen(null); reloadTrade(); setTradeScreen("fees"); }}
         onPass={async () => { try { await rpc("pass_job", { p_job: open.id }); setOpen(null); poll(); } catch (e) { toast(errText(e), "err"); } }}
@@ -560,33 +559,6 @@ function WaitingScreen({ o, onWithdraw, onClose }: { o: MyOffer; onWithdraw: () 
         <button className="btn primary" style={{ flex: 1 }} onClick={onClose}>See other jobs</button>
       </WithdrawBar>
     </div>
-  );
-}
-
-function History() {
-  const { session } = useSession();
-  const [jobs, setJobs] = useState<(Job & { job_types: { name: string }; job_media: { path: string; kind: string; sort: number }[] })[]>([]);
-  const [pics, setPics] = useState<Record<string, string>>({});
-  useEffect(() => { if (jobs.length) mediaUrls(jobs.map((j) => firstPhoto(j.job_media)).filter(Boolean) as string[]).then(setPics); }, [jobs]);
-  useEffect(() => {
-    if (!session) return;
-    sb.from("jobs").select("*, job_types(name), job_media(path,kind,sort)").eq("worker_id", session.user.id).in("status", ["finished", "confirmed", "disputed", "refunded", "cancelled"])
-      .order("accepted_at", { ascending: false }).limit(20).then(({ data }) => setJobs((data ?? []) as never));
-  }, [session]);
-  if (!jobs.length) return null;
-  return (
-    <section className="section">
-      <h2 className="sh">Past jobs</h2>
-      <div>
-        {jobs.map((j) => (
-          <div key={j.id} className="li" style={{ cursor: "default", paddingLeft: 0, paddingRight: 0 }}>
-            {(() => { const p = firstPhoto(j.job_media); return p && pics[p] ? <span className="li-pic" style={{ backgroundImage: `url("${pics[p]}")` }} /> : null; })()}
-            <span className="t"><b>{j.title || j.job_types?.name || "Job"}</b><span>{whenLabel(j.asap, j.start_at)}</span></span>
-            <span className={j.status === "confirmed" ? "t15 w5 em" : "small muted"}>{j.status === "confirmed" ? money(j.price_cents + (j.extra_cents ?? 0)) : j.status === "finished" ? "Waiting for confirmation" : j.status === "disputed" ? "Under review" : j.status === "cancelled" ? "Cancelled" : "Refunded"}</span>
-          </div>
-        ))}
-      </div>
-    </section>
   );
 }
 

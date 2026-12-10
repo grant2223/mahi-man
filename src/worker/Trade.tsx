@@ -143,7 +143,7 @@ export function PayFees({ trade, onBack, onChanged }: { trade: TradeStatus; onBa
   return (
     <>
     <div className="app pq pf" role="dialog" aria-label="Pay your fees">
-      <button className="back pq-back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button>
+      <button className="back pq-back" onClick={onBack} aria-label="Back">{Icon.back("#101828")}</button>
       <div className="up-top">
         <span className="up-k">{blocked ? "Pay to keep taking jobs" : "Mahi Man fees to pay"}</span>
         <b className="up-big">{cents2(owed)}</b>
@@ -161,7 +161,7 @@ export function PayFees({ trade, onBack, onChanged }: { trade: TradeStatus; onBa
       </div>
     </div>
     {paying && <div className="app pq tp-paying">
-      <button className="back pq-back" onClick={() => setPaying(false)} aria-label="Back">{Icon.back("#fff")}</button>
+      <button className="back pq-back" onClick={() => setPaying(false)} aria-label="Back">{Icon.back("#101828")}</button>
       <BankPay title={open.length === 1 ? `Fee for ${open[0].job}` : `${open.length} Mahi Man fees`} sub={open.map((x) => x.reference).join(", ")} amount={due} pay={trade.pay} reference={ref}
         note="We check your payment within 24 hours, and usually sooner."
         onConfirm={async (c) => { for (const x of open) await rpc("trade_claim_paid", { p_id: x.id, ...claimArgs(c) }); setPaying(false); toast("Thanks. We're checking your payment."); onChanged(); }} />
@@ -229,7 +229,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
       </div>
     </Screen>
       {paying && due && <div className="app pq tp-paying">
-          <button className="back pq-back" onClick={() => setPaying(false)} aria-label="Back">{Icon.back("#fff")}</button>
+          <button className="back pq-back" onClick={() => setPaying(false)} aria-label="Back">{Icon.back("#101828")}</button>
           <BankPay title={due.name} sub={`TR-${due.id}`} amount={due.amount} pay={pay} reference={`TR-${due.id}`}
             note="We check your payment within 24 hours, and usually sooner."
             onConfirm={async (c) => { await rpc("trade_claim_paid", { p_id: due.id, ...claimArgs(c) }); setPaying(false); toast("Thanks. We're checking your payment."); onChanged(); }} />

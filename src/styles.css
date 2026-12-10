@@ -5719,3 +5719,46 @@ button.tk-row { cursor: pointer; }
   .bz-cols, .bzc .bz-cols { grid-template-columns: 1fr; gap: 36px; }
   .bz-savebar { position: static; justify-content: flex-end; margin-top: 28px; }
 }
+
+/* Chat: one white ground. Their bubbles are filled grey, not white cards on grey. */
+.screen.chat { background: var(--card); }
+.chat-item .bubble:not(.me) { background: var(--ground); }
+/* Offline reminder: the time gets the whole row, so "Thursday 1 pm" is never cut off. */
+.of-remind { flex-wrap: wrap; }
+.of-remind .of-when { flex: 1 1 100%; }
+.of-remind .btn.of-alarm { flex: 1 1 100%; height: 52px; justify-content: center; }
+
+/* ---------- Segmented sections (11 Dec): every section sits in its own soft-tinted block on a white page, its bold capital
+   heading inside. One level only: never a block inside a block. ---------- */
+:root { --seg: #f1f5f3; }
+.seg { display: flex; flex-direction: column; background: var(--seg); border-radius: 18px; padding: 18px 18px 8px; }
+.seg > h2.sh:first-child { margin: 0 0 6px !important; }
+.seg .recent-row, .seg .how-row { padding: 12px 0; }
+.seg-link { flex-direction: row; align-items: center; gap: 12px; padding: 18px; border: 0; width: 100%; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.seg-link .t { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.seg-link .t b { font-size: 18px; font-weight: 700; }
+.seg-link .t span { font-size: 14px; color: var(--muted); }
+/* Plus page: the heading is a real headline, benefits sit in one block. */
+.app.pq .pq-h { font-size: 30px; font-weight: 800; letter-spacing: -0.4px; margin-top: 22px; }
+.app.pq .pq-sh { margin: 26px 0 10px !important; color: #101828; }
+.app.pq .pq-perks.seg { margin-top: 0; gap: 18px; padding: 20px 18px; }
+/* A section block in a full-width page: inset from the edges, space between blocks. */
+.seg.seg-pad { margin: 0 16px 14px; padding: 18px 18px 20px; }
+.rs.seg { background: var(--seg); }
+.seg .cx-when { display: block; margin-top: 8px; }
+/* Jobs near you: white page, and each offline section is its own block. */
+.app:has(.avail-sw) { background: var(--card); }
+.of-sec { margin: 14px 16px 0; padding: 18px 18px 20px; background: var(--seg); border-radius: 18px; }
+.of-sec h2.sh { margin-top: 0 !important; }
+.of-sec .of-strip { margin: 0 -18px; padding: 0 18px 6px; }
+/* Profile screens: each panel and each step is its own tinted block on the white page. */
+.p5-panel, .p5-step { background: var(--seg); border-radius: 18px; }
+.p5-panel.p5-map { overflow: hidden; }
+.p5-past { padding: 4px 16px; }
+.seg .ps-job b { color: var(--ink); }
+.seg .ps-job small, .seg .cx-when { color: var(--muted); }
+.of-sec .btn.stone { background: #fff; }
+/* Plus: the back button sits above the card, dark on its grey fill, never hidden under it. */
+.app.pq .pq-back { position: relative; z-index: 5; margin-bottom: 10px; opacity: 1; }
+.app.pq .pq-back svg path, .app.pq .pq-back svg polyline, .app.pq .pq-back svg line { stroke: #101828 !important; }
+.app.pq .pq-foot { padding-bottom: calc(var(--safe-bottom) + 18px); }

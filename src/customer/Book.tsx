@@ -961,8 +961,6 @@ function VideoTile({ src, onRemove }: { src: string; onRemove: () => void }) {
 
 // ---------- Get help: one button, then your recent jobs ----------
 // Jobs still under way, and what the customer sees about each one.
-// A past job that didn't go ahead says so on Home, so it never looks like it was done.
-const ENDED: Record<string, string> = { cancelled: "Cancelled", expired: "Closed. Nobody was selected." };
 const LIVE: Record<string, string> = { searching: "Finding people near you", accepted: "Booked", in_progress: "Under way", finished: "Done. Check the job and confirm it.", disputed: "Problem reported" };
 
 interface Recent {
@@ -1057,7 +1055,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   }, [recent]);
 
   return (
-    <div className="app" style={{ background: "var(--ground)" }}>
+    <div className="app" style={{ background: "var(--card)" }}>
       {/* Home top: your area and Sign in (or the bell), our line, and Post a job now. No logo, no explainer. */}
       <section className="hero home-top">
         <div className="hero-top" style={{ position: "relative", zIndex: 1 }}>
@@ -1091,7 +1089,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
         )}
 
         {repeats.length > 0 && (
-          <div className="stack" style={{ gap: 0, marginBottom: 4 }}>
+          <div className="stack seg" style={{ gap: 0 }}>
             <h2 className="sh" style={{ margin: "0 0 4px" }}>Repeats</h2>
             {repeats.map((r) => {
               const skipped = r.skips.includes(localDay(r.next_at));
@@ -1112,11 +1110,11 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
           </div>
         )}
 
-        {/* Live jobs first, tappable, with what's happening. Finished ones below, with Post again. */}
+        {/* Live jobs only, tappable, with what is happening. Past jobs are one tap away. */}
         {(() => {
           const live = (recent ?? []).filter((r) => LIVE[r.status]);
           return live.length > 0 && (
-            <div className="stack" style={{ gap: 0, marginBottom: 6 }}>
+            <div className="stack seg" style={{ gap: 0 }}>
               <h2 className="sh" style={{ margin: "0 0 4px" }}>Your live jobs</h2>
               {live.map((r) => {
                 const c = cats.find((x) => x.id === r.job_types?.category_id);
@@ -1126,7 +1124,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
                     {p && pics[p] ? <span className="sq pic" style={{ backgroundImage: `url("${pics[p]}")` }} /> : <span className="sq"><CatIcon name={c?.icon} size={28} /></span>}
                     <span className="t">
                       <b>{r.title || r.details}</b>
-                      <span className="live-st">{r.status === "searching" && <i className="live-dot" />}{LIVE[r.status]}</span>
+                      <span className="live-st">{r.status === "searching" && <i className="live-dot" />}{r.status === "searching" && r.trade ? "Getting quotes" : LIVE[r.status]}</span>
                     </span>
                     <span className="btn primary small">View</span>
                   </button>
@@ -1135,30 +1133,14 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
             </div>
           );
         })()}
+        {/* Past jobs live on their own page: the home shows only what's happening now. */}
         {recent && recent.some((r) => !LIVE[r.status]) ? (
-          <div className="stack" style={{ gap: 0 }}>
-            <span className="row between" style={{ alignItems: "baseline" }}><h2 className="sh" style={{ margin: "0 0 4px" }}>Your recent jobs</h2><button className="arrow-link" onClick={() => go("/jobs")}>All your jobs {Icon.arrow("currentColor")}</button></span>
-            {recent.filter((r) => !LIVE[r.status]).map((r) => {
-              const c = cats.find((x) => x.id === r.job_types?.category_id);
-              return (
-                <div key={r.id} className="recent-row">
-                  <button className="rp-open" onClick={() => go(`/job/${r.id}`)}>
-                    {(() => { const p = firstPhoto(r.job_media); return p && pics[p]
-                      ? <span className="sq pic" style={{ backgroundImage: `url("${pics[p]}")` }} />
-                      : <span className="sq"><CatIcon name={c?.icon} size={28} /></span>; })()}
-                    <span className="t">
-                      <b>{r.title || r.details}</b>
-                      {ENDED[r.status] && <span className="end-st">{ENDED[r.status]}</span>}
-                      <span>{[priceWords(r), r.suburbs?.name, new Date(r.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })].filter(Boolean).join(", ")}</span>
-                    </span>
-                  </button>
-                  <button className="btn primary small" onClick={() => again(r)}>Post again</button>
-                </div>
-              );
-            })}
-          </div>
+          <button className="seg seg-link" onClick={() => go("/jobs")}>
+            <span className="t"><b>Your past jobs</b><span>See them, or post one again</span></span>
+            {Icon.chevron("var(--muted)")}
+          </button>
         ) : recent && !recent.length ? (
-          <div className="stack" style={{ gap: 0 }}>
+          <div className="stack seg" style={{ gap: 0 }}>
             <h2 className="sh" style={{ margin: "0 0 4px" }}>How it works</h2>
             {[["1", "Show the job", "Describe it in a few words and add a photo."], ["2", "Set your price", "For trade jobs, tradies send you a quote instead."], ["3", "Select who does it", "You pay them directly when the job is done."]].map(([n, t, s]) => (
               <div key={n} className="how-row"><span className="n">{n}</span><span className="t"><b>{t}</b><span>{s}</span></span></div>

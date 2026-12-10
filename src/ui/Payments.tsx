@@ -295,14 +295,14 @@ export function InvoicePage({ id }: { id: number }) {
   const n = inv.lines.length;
   if (thanks) return (
     <div className="app pq">
-      <button className="back pq-back" onClick={() => setThanks(false)} aria-label="Back">{Icon.back("#fff")}</button>
+      <button className="back pq-back" onClick={() => setThanks(false)} aria-label="Back">{Icon.back("#101828")}</button>
       <PaidThanks first={profile?.full_name?.split(" ")[0]} amount={inv.total} reference={inv.number} what={`${n} booking fee${n === 1 ? "" : "s"}`} last="We mark the invoice as paid" />
       <div className="pq-foot"><button className="pq-gold" onClick={() => go("/payments", true)}><span>Done</span></button></div>
     </div>
   );
   if ((st === "due" || st === "late") && !showInv) return (
     <div className="app pq">
-      <button className="back pq-back" onClick={back("/payments")} aria-label="Back">{Icon.back("#fff")}</button>
+      <button className="back pq-back" onClick={back("/payments")} aria-label="Back">{Icon.back("#101828")}</button>
       <BankPay title={`Invoice ${inv.number}`} sub={`${n} booking fee${n === 1 ? "" : "s"}, ${st === "late" ? "was due" : "due"} ${dayShort(inv.due_at)}`} amount={inv.total} pay={pay} reference={inv.number}
         note="We confirm your payment within 24 hours, usually faster."
         onConfirm={async (c) => { await rpc("invoice_claim_paid", { p_id: inv.id, ...claimArgs(c) }); setThanks(true); await load(); }}
@@ -489,7 +489,7 @@ export function PlusPage() {
     const done = order.status === "claimed";
     return (
       <div className="app pq">
-        <button className="back pq-back" onClick={() => setOrder(null)} aria-label="Back">{Icon.back("#fff")}</button>
+        <button className="back pq-back" onClick={() => setOrder(null)} aria-label="Back">{Icon.back("#101828")}</button>
         {done ? <>
           <div className="pq-card">
             <img src="/mascot.png" alt="" /><i className="pq-sheen" />
@@ -505,7 +505,7 @@ export function PlusPage() {
           <div className="pq-foot"><button className="pq-gold" onClick={() => go("/")}><span>Post a job</span></button></div>
         </> : <>
           <BankPay title="Mahi Man Plus" sub={`1 year, ${order.reference}`} amount={order.amount} pay={pay} reference={order.reference}
-            note="Plus starts as soon as you confirm. We check your payment within 24 hours."
+            note="Pay by bank transfer. Plus starts as soon as you confirm, and we check your payment within 24 hours. Plus lasts one year and doesn't renew by itself."
             onConfirm={async (c) => { await rpc("plus_claim", { p_id: order.id, ...claimArgs(c) }); setOrder({ ...order, status: "claimed" }); reloadP(); reloadMe(); }} />
         </>}
       </div>
@@ -515,7 +515,7 @@ export function PlusPage() {
   const name = profile?.full_name ?? "";
   return (
     <div className="app pq">
-      <button className="back pq-back" onClick={back("/payments")} aria-label="Back">{Icon.back("#fff")}</button>
+      <button className="back pq-back" onClick={back("/payments")} aria-label="Back">{Icon.back("#101828")}</button>
 
       {/* The membership card: gold foil, a light sweep, Mahi Man pressed into it. */}
       <div className="pq-card">
@@ -529,9 +529,14 @@ export function PlusPage() {
 
       <h1 className="pq-h">Get the best. <em>Go Plus.</em></h1>
 
-      <div className="pq-perks">
-        <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Best quality tradies</b><small>You get premium tradies on any job</small></span></div>
-        <div><i className="pq-plus" aria-hidden="true">+</i>{p.senior ? <span><b>No booking fees</b><small>Plus is free for you because you're 60 or over</small></span> : <span><b>No booking fees</b><small>You save the {money(p.rates.payg_min)} to {money(p.rates.payg_max ?? 1000)} fee on every job</small></span>}</div>
+      {/* One purpose: the card and what Plus gives you. Paying is the next screen. */}
+      <h2 className="sh pq-sh">What you get</h2>
+      <div className="pq-perks seg">
+        <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Best quality tradies</b><small>Choose Best quality and only our top-rated, approved tradies quote on your job</small></span></div>
+        <div><i className="pq-plus" aria-hidden="true">+</i><span><b>No booking fees</b><small>{p.senior ? "Plus is free for you because you're 60 or over" : `Save the ${money(p.rates.payg_min)} to ${money(p.rates.payg_max ?? 1000)} fee on every job you book`}</small></span></div>
+        <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Your open jobs go further</b><small>When you join, jobs you already have open go out to a wider area</small></span></div>
+        <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Your own Plus card</b><small>A gold member card in your name, right here in the app</small></span></div>
+        <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Free at 60 and over</b><small>Verify your ID and Plus is yours at no cost</small></span></div>
       </div>
 
       <div className="pq-foot">
@@ -545,8 +550,7 @@ export function PlusPage() {
             {Icon.chevron("rgba(255,255,255,.5)")}
           </button>
         ) : <>
-          <button className="pq-gold pq-one" disabled={busy} onClick={() => start()}><span><b>{money(year)}</b>a year</span></button>
-          <span className="pq-small"><b>BETA</b>Pay by bank transfer for now. Plus doesn't renew automatically.</span>
+          <button className="pq-gold pq-one" disabled={busy} onClick={() => start()}><span><b>{busy ? "One sec…" : `Join Plus, ${money(year)} a year`}</b></span></button>
         </>}
       </div>
     </div>

@@ -251,10 +251,13 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         <section className="hero ps-hero">
           <div className="hero-top"><button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button></div>
           <h1 className="ps-h">{trade ? "No quotes yet." : "No replies yet."}</h1>
-          <JobLine photo={look.photo} title={title} parts={[price, look.suburb, asap ? "As soon as possible" : startAt ? dayTime(startAt) : ""]} />
-          <span className="cx-when">{postedAgo(searchingAt)}</span>
         </section>
-        <div className="rs">
+        <div className="seg seg-pad">
+          <h2 className="sh">Your job</h2>
+          <JobLine photo={look.photo} title={title} parts={[price, look.suburb, asap ? "as soon as possible" : startAt ? dayTime(startAt) : ""]} />
+          <span className="cx-when">{postedAgo(searchingAt)}</span>
+        </div>
+        <div className="rs seg seg-pad">
           <h2 className="sh">{trade ? "Get more quotes" : "Get more replies"}</h2>
           {/* A quote job has no budget to raise: tradies set the price. Only a later day helps there. */}
           <p>{trade
@@ -266,7 +269,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
           </div>
           {unverified && (
             <div className="rs-opt">
-              <span className="t"><b>Verify your ID</b><small>Workers choose verified customers first. Verifying takes about 2 minutes.</small></span>
+              <span className="t"><b>Verify your ID</b><small>Workers choose verified customers first.</small></span>
               <button className="btn stone" onClick={() => setVerifying(true)}>Verify</button>
             </div>
           )}
@@ -341,7 +344,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         <div className="boost-row">
           <span className="stack" style={{ gap: 2, flex: 1 }}>
             <b>Get help faster</b>
-            <span>Workers choose verified customers first. Verifying takes about 2 minutes.</span>
+            <span>Workers choose verified customers first.</span>
           </span>
           <button className="btn primary small" onClick={() => setVerifying(true)}>Verify</button>
         </div>

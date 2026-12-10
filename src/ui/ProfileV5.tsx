@@ -5,6 +5,7 @@ import { go } from "../lib/router";
 import { money } from "../lib/format";
 import { CatIcon, Icon, Screen } from "./kit";
 import { useTax } from "./Tax";
+import { WorkPastJobs } from "../worker/PastJobs";
 import { Badge, LEVELS, NearMap, type Driving, type TradeWork, type WorkerHomeData } from "./ProfileHome";
 
 /* The Profile tab and its four doors, built to the approved mock of 4 Dec 2026 (profile-flow-5):
@@ -98,7 +99,7 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
       <div className="screen-body p5">
         <section className={`p5-money${worker ? "" : " one"}`}>
           <div><small>Credit</small><b>{money(balance)}</b><span>{gift > 0 ? `Gift card balance ${money(gift)}` : "Used for booking fees"}</span></div>
-          {worker && <div><small>Earned this month</small><b>{money(earnedMonth)}</b><span>Paid to your account</span></div>}
+          {worker && <div><small>Earned this month</small><b>{money(earnedMonth)}</b><span>From jobs you finished</span></div>}
         </section>
         <div className="p5-sqs">
           <Sq icon={ln(P.card)} name="Card" line={profile?.card_last4 ? `Ends in ${profile.card_last4}` : "Add a card"} tone={profile?.card_last4 ? undefined : "red"} onClick={onCards} />
@@ -113,7 +114,8 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
           {trade?.tradie && <Step n={trade.plan ? 1 : 0} of={1} title={trade.plan === "premium" ? "Premium" : "How you pay"} line={trade.plan === "premium" ? "You keep 100% of every job" : trade.plan ? "You pay per job" : "Choose how you pay so you can start quoting"}
             tone={trade.plan ? undefined : "red"} btn={trade.plan ? "View" : "Choose"} soft={!!trade.plan} onClick={() => go("/work?trade=plan")} />}
           <section className="p5-panel p5-chart">
-            <div className="h"><b>Earnings</b><small>{weeks && weeks.some(Boolean) ? "Last 8 weeks" : "Your earnings show here after your first job"}</small></div>
+            <h2 className="sh" style={{ margin: "0 0 4px" }}>Earnings</h2>
+            <p className="muted" style={{ margin: "0 0 14px", fontSize: 15 }}>{weeks && weeks.some(Boolean) ? `Last 8 weeks. This week: ${money(weeks[7] ?? 0)}` : "Your earnings show here after your first job"}</p>
             <div className="bars">{(weeks ?? Array(8).fill(0)).map((c, i) => <i key={i} className={i === 7 ? "on" : ""} style={{ height: `${Math.max(4, (c / top) * 100)}%` }} title={money(c)} />)}</div>
           </section>
         </>}
@@ -175,6 +177,7 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
           <Sq icon={ln(P.car)} name="Driving" line={driveLine} tone={drive?.status === "verified" ? "ok" : drive?.status === "pending" ? undefined : "red"} onClick={onDrive} />
           <Sq icon={ln(P.chart)} name="Busy times" line="Where the work is" onClick={() => setBusy(true)} />
         </div>
+        <WorkPastJobs />
       </div>
       {busy && (
         <Screen title="Busy times" onBack={() => setBusy(false)}>

@@ -116,7 +116,7 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
       {err && <p className="err" style={{ margin: 0, padding: "8px 16px 0" }}>{err}</p>}
       <div className="chat-compose">
         <button className="sq" onClick={() => photoIn.current?.click()} disabled={busy} aria-label="Send a photo">{Icon.camera("var(--emerald)")}</button>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message ${otherName.split(" ")[0]}`} onKeyDown={(e) => e.key === "Enter" && send()} />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message ${otherName.trim().replace(/ [A-Z]\.$/, "")}`} onKeyDown={(e) => e.key === "Enter" && send()} />
         <button className="sq go" onClick={() => send()} aria-label="Send">{Icon.arrow("#fff")}</button>
         <input ref={photoIn} type="file" accept="image/*" hidden onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ""; }} />
       </div>

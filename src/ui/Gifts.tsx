@@ -199,7 +199,7 @@ export function GiftPage({ id }: { id: number }) {
     : <Loading />}</Page>;
   if (thanks) return (
     <div className="app pq">
-      <button className="back pq-back" onClick={() => setThanks(false)} aria-label="Back">{Icon.back("#fff")}</button>
+      <button className="back pq-back" onClick={() => setThanks(false)} aria-label="Back">{Icon.back("#101828")}</button>
       <PaidThanks first={profile?.full_name?.split(" ")[0]} amount={g.amount} reference={g.reference} what={`Gift card for ${g.to}`} last={g.send_by === "text" ? `You text it to ${g.to}` : `We email it to ${g.to} ${g.send_on <= todayIso() ? "straight away" : `on ${dayLong(g.send_on + "T12:00:00")}`}`} />
       <div className="pq-foot"><button className="pq-gold" onClick={() => setThanks(false)}><span>Done</span></button></div>
     </div>
@@ -207,7 +207,7 @@ export function GiftPage({ id }: { id: number }) {
   // Paying for it: the same trusted bank transfer screen as everything else.
   if (g.status === "requested") return (
     <div className="app pq">
-      <button className="back pq-back" onClick={back("/payments")} aria-label="Back">{Icon.back("#fff")}</button>
+      <button className="back pq-back" onClick={back("/payments")} aria-label="Back">{Icon.back("#101828")}</button>
       <BankPay title="Mahi Man gift card" sub={`For ${g.to}, ${g.reference}`} amount={g.amount} pay={g.pay} reference={g.reference}
         note="We send the gift card once your payment is confirmed. This takes up to 24 hours, and is usually faster."
         onConfirm={async (c) => { await rpc("gift_claim_paid", { p_id: g.id, ...claimArgs(c) }); setThanks(true); await load(); }}

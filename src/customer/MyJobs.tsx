@@ -39,7 +39,7 @@ export function MyJobs() {
             {(() => { const p = firstPhoto(j.job_media); return p && pics[p] ? <span className="li-pic" style={{ backgroundImage: `url("${pics[p]}")` }} /> : null; })()}
             <span className="t">
               <b>{j.title || j.job_types?.name || "Job"}</b>
-              <span>{whenLabel(j.asap, j.start_at)}, {money(j.price_cents + j.extra_cents + (j.payment_intent_id ? j.fee_cents : 0))}</span>
+              <span>{whenLabel(j.asap, j.start_at)}, {j.price_cents > 0 ? money(j.price_cents + j.extra_cents + (j.payment_intent_id ? j.fee_cents : 0)) : "Priced by quote"}</span>
             </span>
             <span className={j.status === "finished" ? "t15 w5 em" : "small muted"}>{STATUS[j.status]}</span>
             {Icon.chevron("var(--faint)")}

@@ -45,9 +45,19 @@ export const initials = (name: string) =>
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] || "Your worker";
 
 export const whenLabel = (asap: boolean, iso: string) => {
-  if (asap) return "Today, ASAP";
   const d = new Date(iso);
+  // ASAP only reads right on the day; an older ASAP job shows its date.
+  if (asap && d.toDateString() === new Date().toDateString()) return "Today, ASAP";
+  if (asap) return d.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
   return d.toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+};
+
+// A past job's day: "Today", "Yesterday" or "Wed 10 Dec".
+export const pastDay = (iso: string) => {
+  const d = new Date(iso), now = new Date();
+  if (d.toDateString() === now.toDateString()) return "Today";
+  if (d.toDateString() === new Date(now.getTime() - 864e5).toDateString()) return "Yesterday";
+  return d.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
 };
 
 // "today, 3 pm", "tomorrow, 9 am", or "Thu 12 Nov, 9 am".

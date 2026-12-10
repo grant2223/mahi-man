@@ -22,13 +22,13 @@ const at = (dayOffset: number, hour: number) => {
   const n = local(new Date());
   return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + dayOffset, hour - 10));
 };
-const hourLabel = (h: number) => `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
+const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
 const isoDow = (d: Date) => ((local(d).getUTCDay() + 6) % 7) + 1;
 const dayStart = (d: Date) => Math.floor(local(d).getTime() / 864e5);
 function label(d: Date) {
   const off = dayStart(d) - dayStart(new Date());
   const day = off === 0 ? "Today" : off === 1 ? "Tomorrow" : off === 7 ? `Next ${DAY[isoDow(d)]}` : DAY[isoDow(d)];
-  return `${day} ${hourLabel(local(d).getUTCHours())}`;
+  return `${day}, ${hourLabel(local(d).getUTCHours())}`;
 }
 
 // onOpen: a missed job is tapped. Quote jobs (no set price) open the trade jobs; the rest ask to go online.

@@ -56,7 +56,7 @@ export function MessagesPage({ jobId }: { jobId?: string }) {
 
   return (
     <div className="app" style={{ background: "var(--card)" }}>
-      <StepHero title="Messages" sub="Messages for every job you've posted or taken are here." />
+      <StepHero title="Messages" sub="Every job you have posted or taken, in one place." />
       <div className="threads">
         {!threads && <Loading />}
         {threads?.map((t) => (
