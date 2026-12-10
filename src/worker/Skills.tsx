@@ -376,6 +376,9 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
     if (driver && !back) return setErr("Add a photo of the back of your licence");
     if (driver && !cls) return setErr("Select your licence class");
     if (driver && !got.expiry) return setErr("Add the expiry date");
+    // A licence or insurance can't be checked without its number, and it has to have an end date so leads pause when it runs out.
+    if (!got.number.trim()) return setErr(insurance ? "Add the policy number" : "Add the number on it");
+    if (!got.expiry && (insurance || /licence/i.test(t?.name ?? ""))) return setErr("Add the expiry date");
     setErr(""); setBusy(true);
     try {
       const blob = file.type.startsWith("image/") ? await shrinkImage(file, 1800) : file;

@@ -874,7 +874,9 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
             <span className="t15 light muted" style={{ flex: 1, minWidth: 240 }}>Check: the name matches their ID, the number is on the register, it isn't expired. The photo is kept while it's valid.</span>
             <button className="btn stone" disabled={busy} onClick={() => setPick("retake")}>Ask to retake</button>
             <button className="btn danger" disabled={busy} onClick={() => setPick("rejected")}>Reject</button>
-            <button className="btn primary" disabled={busy} onClick={() => decide("verified")}>Approve</button>
+            {/* A licence or policy with no number can't be checked against a register, so it can't be approved: ask them to retake it. */}
+            {!cur.number?.trim() && <span className="small" style={{ color: "var(--danger)" }}>No number given. Ask them to retake it with the number showing.</span>}
+            <button className="btn primary" disabled={busy || !cur.number?.trim()} onClick={() => decide("verified")}>Approve</button>
           </div>
         </div>
       )}

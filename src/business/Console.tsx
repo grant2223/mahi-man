@@ -23,7 +23,7 @@ import { ConsolePost, type PostPrefill } from "./ConsolePost";
 type Page = "home" | "leads" | "billing" | "business";
 // Sign-in, business details, trades and area, licences and insurance, ID check.
 const SETUP_TOTAL = 5;
-type SetupSteps = { details: boolean; trades: boolean; licences: boolean; id: boolean };
+type SetupSteps = { details: boolean; trades: boolean; licences: boolean; id: boolean; needLic: string[] };
 interface Biz { kind: string | null; abn: string | null; name: string | null; address: string | null; dial: string | null; phone: string | null; email: string | null; website: string | null; established: number | null }
 interface LeadJob { id: string; title: string; details: string | null; customer: string; suburb: string | null; postcode: string | null; got_at: string; cents: number; status: string;
   size: string | null; access: string | null; asap: boolean; start_at: string | null; band: [number, number] | null; priority: string | null; types: string[]; photos: string[]; won: boolean }
@@ -57,6 +57,7 @@ export function Console() {
   const [bizTab, setBizTab] = useState<"profile" | "leads">("profile");
   const [trades, setTrades] = useState<number | null>(null);
   const [hasBase, setHasBase] = useState(false);
+  const [needLic, setNeedLic] = useState<string[]>([]);
   const [insured, setInsured] = useState<boolean | null>(null);
   // Leads (pay to quote) or quotes (a share of the job when selected): the live setting decides which the console shows.
   const [leadsOn, setLeadsOn] = useState<boolean | null>(null);
@@ -80,6 +81,16 @@ export function Console() {
     rpc<{ base: unknown } | null>("my_areas").then((a) => setHasBase(!!a?.base)).catch(() => setHasBase(false));
     sb.from("worker_credentials").select("id,credential_types!inner(name)").eq("worker_id", session.user.id).eq("credential_types.name", INSURANCE).neq("status", "rejected").limit(1)
       .then(({ data }) => setInsured(!!data?.length));
+    // Licences their trades need (a plumber needs a plumbing licence): without one, jobs in that trade never reach them.
+    Promise.all([
+      sb.from("worker_skills").select("skills!inner(trade,credential_type_id,credential_types(name))").eq("worker_id", session.user.id).eq("skills.trade", true),
+      sb.from("worker_credentials").select("credential_type_id,status").eq("worker_id", session.user.id).neq("status", "rejected"),
+    ]).then(([a, b]) => {
+      const sent = new Set(((b.data ?? []) as { credential_type_id: number }[]).map((c) => c.credential_type_id));
+      const need = ((a.data ?? []) as unknown as { skills: { credential_type_id: number | null; credential_types: { name: string } | null } }[])
+        .filter((r) => r.skills.credential_type_id && !sent.has(r.skills.credential_type_id)).map((r) => r.skills.credential_types?.name ?? "Licence");
+      setNeedLic([...new Set(need)]);
+    });
   };
   useEffect(loadStatus, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // New leads for Home and the menu badge, once they're taking leads.
@@ -103,8 +114,8 @@ export function Console() {
   const details = !!(biz?.kind && biz?.abn && biz?.name && biz?.address);
   // Jobs only reach a worker whose ID has been checked, so the console asks for it like the app does.
   const idState = profile?.id_status ?? "none";
-  const steps = { details, trades: (trades ?? 0) > 0 && hasBase, licences: !!insured, id: idState === "verified" };
-  const done = 1 + Object.values(steps).filter(Boolean).length;
+  const steps = { details, trades: (trades ?? 0) > 0 && hasBase, licences: !!insured && needLic.length === 0, id: idState === "verified", needLic };
+  const done = 1 + [steps.details, steps.trades, steps.licences, steps.id].filter(Boolean).length;
   const live = done === SETUP_TOTAL;
   const open = (p: Page, tab?: "profile" | "leads") => { setPage(p); if (tab) setBizTab(tab); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
   // Quoting (pay-per-lead off): the redesigned console.
@@ -148,7 +159,7 @@ function Home({ leadsOn, ts, first, email, name, steps, done, newCount, onOpen }
     ["Your sign-in", [name, email].filter(Boolean).join(", "), true, "", () => {}],
     ["Business details", "Sole trader or company, ABN, name and address. Customers see your business name on every quote.", steps.details, "Add details", () => onOpen("business", "profile")],
     ["Trades you take", "Pick your trades and tick the jobs you do. You only get leads for those.", steps.trades, "Pick trades", () => onOpen("business", "leads")],
-    ["Licences and insurance", "Public liability, plus the licence for licensed trades. We check them before you quote.", steps.licences, "Upload", () => onOpen("business", "profile")],
+    ["Licences and insurance", steps.needLic.length ? `Add your ${steps.needLic.map((n) => n.toLowerCase()).join(" and ")}. Jobs in that trade only go to licensed businesses.` : "Public liability, plus the licence for licensed trades. We check them before you quote.", steps.licences, "Upload", () => onOpen("business", "profile")],
     ["Verify your ID", "A photo of your ID and you holding it, with your webcam or phone. Customers see Verified.", steps.id, "Verify", () => go("/verify")],
   ];
   const at = rows.findIndex((r) => !r[2]);
@@ -671,6 +682,9 @@ function LeadsYouGet({ onStatus }: { onStatus: () => void }) {
     setBusy(true); setErr("");
     try {
       await rpc("trade_set_trades", { p_skills: trades });
+      // Join as a tradie (Standard, free): jobs only go to businesses on a tradie plan. The app did this when picking a plan;
+      // the console never did, so a console-only business never saw a job. Safe to repeat, and it keeps Premium if they have it.
+      if (trades.length) await rpc("trade_join", { p_plan: "standard", p_billing: "year", p_business: null });
       for (const k of tradeSkills.filter((x) => types.some((t) => t.skill_id === x.id))) {
         await rpc("save_skill_types", { p_skill: k.id, p_types: trades.includes(k.id) ? types.filter((t) => t.skill_id === k.id && picked.includes(t.id)).map((t) => t.id) : [] });
       }
@@ -808,7 +822,7 @@ function QuoteForm({ o, ts, onSent, onGone }: { o: Offer; ts: TradeStatus | null
     try {
       await rpc("offer_job", { p_job: o.id, p_price_cents: cents, p_included: note.trim() || null, p_can_come_at: at });
       rpc("quote_template_save", { p_job: o.id, p_price_cents: cents, p_included: note }).catch(() => {});
-      toast(`Quote sent to ${o.customer_name.split(" ")[0]}`); onSent();
+      toast(o.customer_name?.trim() ? `Quote sent to ${o.customer_name.split(" ")[0]}` : "Quote sent"); onSent();
     } catch (e) { const m = errText(e); setErr(m.replace(/^PAY_FEES: /, "")); if (/taken|not available|all the quotes|closed/i.test(m)) onGone(); }
     setBusy(false);
   };
@@ -1009,7 +1023,7 @@ function SetupPanel({ steps, idState, done, onOpen }: { steps: SetupSteps; idSta
   const rows: [string, string, boolean, string, "profile" | "leads" | "id"][] = [
     ["Business details", "Sole trader or company, ABN, name and address. Customers see your name on every quote.", steps.details, "Add details", "profile"],
     ["Trades and areas", "The jobs you do and where. You only see jobs that fit.", steps.trades, "Pick trades", "leads"],
-    ["Licences and insurance", "Public liability, plus the licence for licensed work. Checked before you quote.", steps.licences, "Upload", "profile"],
+    ["Licences and insurance", steps.needLic.length ? `Add your ${steps.needLic.map((n) => n.toLowerCase()).join(" and ")}. Jobs in that trade only go to licensed businesses.` : "Public liability, plus the licence for licensed work. Checked before you quote.", steps.licences, "Upload", "profile"],
     ["Verify your ID", idState === "pending" ? "Sent. We check it within a few hours." : "A photo of your ID and you holding it, with your webcam or phone. Customers see Verified.", steps.id, idState === "pending" ? "" : "Verify", "id"],
   ];
   return (
