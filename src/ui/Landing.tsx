@@ -107,9 +107,9 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
     ["What about storms or emergencies?", "If a storm or emergency stops a job, tell us through Get help. Nobody pays a cancellation fee."],
   ]],
   ["Cancelling as a worker", [
-    ["Can I cancel a job I took?", `Yes. It's free if you cancel more than ${fee.window / 60} hours before the start. Closer to the start, it costs ${money(fee.soon)}, and once you're on the way it costs ${money(fee.cancel)}. A late cancellation also gives you a strike, and the fee goes to the customer as credit.`],
+    ["Can I cancel a job I took?", `Yes. It's free if you cancel more than ${fee.window / 60} hour${fee.window === 60 ? "" : "s"} before the start. ${fee.soon === fee.cancel ? `Closer to the start, or once you're on the way, it costs ${money(fee.cancel)}.` : `Closer to the start, it costs ${money(fee.soon)}. Once you're on the way, it costs ${money(fee.cancel)}.`} A late cancellation also gives you a strike, and the fee goes to the customer as credit.`],
     ["I'm running late. What do I do?", "Change your arrival time in the app before it passes. You can do this once per job. The customer can accept the new time or cancel for free, and you don't get a strike."],
-    ["What's a strike?", `A strike is a mark against your account. You get one for cancelling within ${fee.window / 60} hours of a job, cancelling while on the way, not turning up, or arriving more than ${fee.late} minutes late.`],
+    ["What's a strike?", `A strike is a mark against your account. You get one for cancelling within ${fee.window / 60} hour${fee.window === 60 ? "" : "s"} of a job, cancelling while on the way, not turning up, or arriving more than ${fee.late} minutes late.`],
     ["What happens with strikes?", `If you get ${fee.s30} strikes in 30 days, you're offline for ${fee.off} days. If you get ${fee.s90} strikes in 90 days, we review your account. Each strike drops off after 90 days.`],
     ["What if the customer isn't home?", `Tap I'm here. If the customer still hasn't answered after ${fee.wait} minutes, you can cancel, and they pay you ${money(fee.cancel)} for your time.`],
     ["What if I have an emergency?", "Tell us what happened when you cancel. Your first emergency in 90 days has no fee and no strike."],

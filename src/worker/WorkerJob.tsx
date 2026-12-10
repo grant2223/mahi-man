@@ -390,7 +390,7 @@ function WorkerCancelScreen({ job, name, onBack, onEta, onDone }: { job: Job; na
         <div className="cp-sec">
           <span className="cp-title">{t.kind === "on_way" ? `You're on the way to ${name}` : t.kind === "soon" ? "The job starts soon" : "Hand the job back"}</span>
           <span className="t16 light" style={{ lineHeight: 1.5 }}>
-            {!t.strike ? `Cancelling is free more than ${rules.window / 60} hours before the start. We'll tell ${name}, and the job is offered to other workers.`
+            {!t.strike ? `Cancelling is free more than ${rules.window / 60} hour${rules.window === 60 ? "" : "s"} before the start. We'll tell ${name}, and the job is offered to other workers.`
               : emergency ? "Tell us what happened. Your first emergency in 90 days has no fee or strike."
               : `If you cancel now, you pay a fee and get a strike. The fee goes to ${name} as credit.`}
           </span>

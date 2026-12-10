@@ -123,8 +123,9 @@ export function HowYouPay() {
         <div className="hp-a"><Sym name="verified_user" /><p>Yes. Plus members pay no booking fee. Plus costs {dollars(r.year)} a year, and it is free if you are 60 or over.</p></div>
       </section>
       <section className="hp-q">
-        <h2 className="sh">What if the job doesn't go ahead?</h2>
-        <div className="hp-a"><Sym name="undo" /><p>If the job doesn't go ahead, we refund your booking fee in full.</p></div>
+        <h2 className="sh">Is the booking fee refunded if the job is cancelled?</h2>
+        <div className="hp-a"><Sym name="undo" /><p>Your booking fee is refunded in full if you cancel before your worker is on the way, or if your worker cancels.</p></div>
+        <div className="hp-a"><Sym name="schedule" /><p>Your booking fee is not refunded if you cancel after your worker is on the way.</p></div>
       </section>
       <section className="hp-q hp-plus"><h2 className="sh">Get the best. Go Plus.</h2></section>
       <div className="pl-table pl-two">
