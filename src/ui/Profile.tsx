@@ -191,7 +191,7 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
         <button className="btn primary block" disabled={locating} onClick={here}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button>
         {locNote && <p className="qp-off">{locNote}</p>}
         <button className="field big sel qp-gap" onClick={() => setPick("suburb")}><span className={sub ? "v" : "v ph"}>{sub ? `${sub.name}, ${sub.state}` : "Suburb"}</span></button>
-        <p className="qp-why">{Icon.info("var(--emerald)")}<span>We use this to show you jobs near you. You can change it at any time in Settings.</span></p>
+        <p className="qp-why">{Icon.info("var(--emerald)")}<span>We use this to show you jobs near you. You can change it at any time on your Profile, under Account.</span></p>
       </>}
       {err && <p className="err">{err}</p>}
       <button className="btn primary block" style={{ marginTop: 18 }} disabled={busy} onClick={save}>{busy ? "Saving…" : button}</button>
@@ -248,8 +248,8 @@ export function ContactEdit({ onBack, onDone }: { onBack: () => void; onDone: (m
           <div className="pf-wa"><span>This number is on WhatsApp</span>
             <button className={f.whatsapp ? "on" : ""} role="switch" aria-checked={f.whatsapp} aria-label="This number is on WhatsApp" onClick={() => set({ whatsapp: !f.whatsapp })}><i /></button></div>
           <label className="field pe-gap"><span className="k">Email</span><input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={f.email} onChange={(e) => set({ email: e.target.value })} /></label>
-          {err && <p className="err">{err}</p>}
         </>)}
+        {err && <p className="err">{err}</p>}
       </div>
       <div className="pe-foot"><button className="btn primary block" disabled={!f || busy} onClick={save}>{busy ? "Saving…" : "Save"}</button></div>
       {pick && f && <SearchPicker title="Country code" placeholder="Search countries" value={[f.country]}
@@ -271,8 +271,9 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
   const [err, setErr] = useState("");
   useEffect(() => {
     if (!session) return;
-    sb.from("profiles").select("first_name,middle_names,last_name,birth_date,gender,nationality,home_suburb_id,heard_from").eq("id", session.user.id).single().then(({ data }) => {
-      const x = (data ?? {}) as Record<string, unknown>;
+    sb.from("profiles").select("first_name,middle_names,last_name,birth_date,gender,nationality,home_suburb_id,heard_from").eq("id", session.user.id).single().then(({ data, error }) => {
+      if (error || !data) { setErr("Your details didn't load. Go back and open this again."); return; }
+      const x = data as Record<string, unknown>;
       const [y, m, dd] = String(x.birth_date ?? "").split("-");
       setD(x);
       setF({ day: dd ? pad(String(Number(dd))) : "", month: m ? pad(String(Number(m))) : "", year: y ?? "", gender: String(x.gender ?? ""), nationality: String(x.nationality ?? ""),
@@ -309,8 +310,8 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
           <button className="field sel pe-gap" onClick={() => setPick("nationality")}><span className="k">Nationality</span><span className={f.nationality ? "v" : "v ph"}>{f.nationality || "Select"}</span></button>
           {ask.suburb && <button className="field sel pe-gap" onClick={() => setPick("suburb")}><span className="k">Your suburb</span><span className={f.subName ? "v" : "v ph"}>{f.subName || "Select"}</span></button>}
           {ask.heard && <button className="field sel pe-gap" onClick={() => setPick("heard")}><span className="k">How you heard about us</span><span className={f.heard ? "v" : "v ph"}>{f.heard || "Select"}</span></button>}
-          {err && <p className="err">{err}</p>}
         </>)}
+        {err && <p className="err">{err}</p>}
       </div>
       <div className="pe-foot"><button className="btn primary block" disabled={!d || busy} onClick={save}>{busy ? "Saving…" : "Save"}</button></div>
       {pick === "gender" && <SearchPicker title="Gender" placeholder="Search" value={[f.gender]} options={GENDERS.map(([id, label]) => ({ id, label }))} onClose={() => setPick(null)} onChange={(v) => set({ gender: String(v[0]) })} />}
@@ -325,17 +326,20 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
 export function SuburbEdit({ value, onBack, onDone }: { value: number | null; onBack: () => void; onDone: () => void }) {
   const { session, reload } = useSession();
   const toast = useToast();
+  const saving = useRef(false);
   return <SuburbPicker value={value} onClose={onBack} onPick={async (sub) => {
-    if (!session) return;
-    const { data } = await sb.from("profiles").select("first_name,last_name").eq("id", session.user.id).single();
-    const x = (data ?? {}) as Record<string, unknown>;
+    if (!session || saving.current) return;
+    saving.current = true;
     try {
+      const { data, error } = await sb.from("profiles").select("first_name,last_name").eq("id", session.user.id).single();
+      if (error) throw error;
+      const x = (data ?? {}) as Record<string, unknown>;
       // save_basics changes only the name and suburb. save_profile also needs birthday, gender and how they heard,
       // which the short sign-up never asks, so it refused the change for those accounts.
       await rpc("save_basics", { p_first: x.first_name ?? "", p_last: x.last_name ?? "", p_suburb: sub.id });
       await reload();
       onDone();
-    } catch (e) { toast(errText(e), "err"); }
+    } catch (e) { toast(errText(e), "err"); } finally { saving.current = false; }
   }} />;
 }
 
@@ -344,7 +348,7 @@ export function ProfileScreen({ mode, onDone, onBack }: { mode: "finish" | "edit
   return (
     <Screen title="Your profile" onBack={onBack ?? (() => {})}>
       <div className="screen-body" style={{ padding: "20px 16px" }}>
-        <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{mode === "finish" ? "Add a few details to finish your profile. It only takes a minute." : "These details help people know who they're dealing with."}</p>
+        <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{mode === "finish" ? "Add a few details to finish your profile." : "These details help people know who they're dealing with."}</p>
         <ProfileForm button={mode === "finish" ? "Continue" : "Save"} onSaved={onDone} />
       </div>
     </Screen>
@@ -365,6 +369,7 @@ function SuburbPicker({ value, onClose, onPick }: { value: number | null; onClos
   const phone = useHere();
   const [q, setQ] = useState("");
   const [list, setList] = useState<Sub[] | null>(null);
+  const [failed, setFailed] = useState(false);
   const [far, setFar] = useState(false);
   const [note, setNote] = useState("");
   const [locating, setLocating] = useState(false);
@@ -377,10 +382,11 @@ function SuburbPicker({ value, onClose, onPick }: { value: number | null; onClos
     let live = true;
     const find = (km: number | null) => rpc<Sub[]>("suburb_find", { p_q: t || null, p_lat: centre.lat, p_lng: centre.lng, p_limit: 60, p_km: km }).then((r) => r ?? []);
     const id = window.setTimeout(async () => {
-      const nearby = await find(NEAR_KM).catch(() => []);
-      if (nearby.length || !t) { if (live) { setFar(false); setList(nearby); } return; }
-      const rest = await find(null).catch(() => []);
-      if (live) { setFar(rest.length > 0); setList(rest); }
+      let bad = false;
+      const nearby = await find(NEAR_KM).catch(() => { bad = true; return [] as Sub[]; });
+      if (nearby.length || !t || bad) { if (live) { setFailed(bad); setFar(false); setList(nearby); } return; }
+      const rest = await find(null).catch(() => { bad = true; return [] as Sub[]; });
+      if (live) { setFailed(bad); setFar(rest.length > 0); setList(rest); }
     }, t ? 220 : 0);
     return () => { live = false; window.clearTimeout(id); };
   }, [q, centre.lat, centre.lng]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -414,7 +420,7 @@ function SuburbPicker({ value, onClose, onPick }: { value: number | null; onClos
             </button>
           ))}
         </div>
-        {list && list.length === 0 && <p className="sp-note">No suburbs match "{q}".</p>}
+        {list && list.length === 0 && <p className="sp-note">{failed ? "We couldn't load suburbs. Check your connection and try again." : q.trim() ? `No suburbs match "${q.trim()}".` : "No suburbs found near you. Search for yours."}</p>}
       </div>
       {map && <MapPick start={centre} onBack={() => setMap(false)} onPick={onPick} />}
     </Screen>

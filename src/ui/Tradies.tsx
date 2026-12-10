@@ -147,7 +147,7 @@ function Faq({ t }: { t: T }) {
   const groups: [string, [string, string][]][] = [
     ["Joining", [
       ["Who can join as a business?", "Sole traders and companies with an ABN and public liability insurance can join. Work that always needs a licence, like electrical, plumbing, gas, air conditioning or locksmithing, also needs that licence."],
-      ["How do I sign up?", "Download Mahi Man and create your account with your photo. Verify your ID, then tap Complete Business profile. Tell us whether you're a sole trader or a company, and add your details, your services, and your licences and certificates. We check your ABN, insurance and any licence by hand before you can quote."],
+      ["How do I sign up?", "Download Mahi Man and create your account with your photo. Verify your ID, then tap Register as a tradie on your Profile. Tell us whether you're a sole trader or a company, and add your details, your services, and your licences and certificates. We check your ABN, insurance and any licence by hand before you can quote."],
       ["What does it cost to join?", "It costs nothing. Joining, job alerts and quoting are all free."],
       ["What kind of work comes through?", "The work is done at the customer's place. It includes electrical, plumbing, gas, carpentry, concreting, roofing, landscaping, painting, tiling, fencing, decking, air conditioning, bond and carpet cleaning, pressure washing, window cleaning, mobile mechanic work, appliance repairs and locksmithing. You always go to the customer."],
       ["Can I still do normal jobs?", "Yes. Lawn mowing, yard tidy-ups, moving help and similar work stay as normal jobs at the customer's price, and your account can take them too."],
@@ -161,7 +161,7 @@ function Faq({ t }: { t: T }) {
     ["Money", [
       ["How do I get paid?", "The customer pays you directly, by bank transfer or cash, when the job's done. Mahi Man never holds your money."],
       ["What does Mahi Man take?", `Mahi Man takes ${t.wpct}% of the agreed price, never more than ${money(t.wmax)} a job. We invoice you when a customer selects you. On a $170 job, the fee is ${cents2(fee(17000, t))}. Quotes that aren't selected cost nothing. You have 7 days to pay.`],
-      ["What if I don't pay?", `If you owe ${money(t.block)} or more, you can't take new jobs or send quotes until it's paid. You can pay in the app in a minute.`],
+      ["What if I don't pay?", `If you owe ${money(t.block)} or more, you can't take new jobs or send quotes until it's paid. You can pay it in the app.`],
       ["How much is Premium?", `Premium costs ${money(t.pyear)} a year, and you keep 100% of every job.`],
       ["How do I pay for Premium?", "You pay by bank transfer for now. Premium starts once your first payment arrives."],
       ["Can I cancel Premium?", "Yes, you can cancel at any time. There's no contract. Premium runs until the end of the period you've paid for. If a renewal isn't paid within 7 days, you go back to paying per job."],

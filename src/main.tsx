@@ -4,6 +4,7 @@ import "@fontsource-variable/montserrat";
 import "./styles.css";
 import "./styles-customer.css";
 import "./styles-worker.css";
+import "./styles-shared.css";
 import App from "./App";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { go } from "./lib/router";

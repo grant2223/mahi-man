@@ -1,0 +1,142 @@
+/* Shared, console, admin and website: fixes (11 Dec). Loaded last. */
+
+/* ---------- App and website (11 Dec) ---------- */
+/* Business account: the computer tip sits on the page, never a grey tile (the later .ba-desk rule had brought it back). */
+.ba-desk { background: none; padding: 0; border-radius: 0; }
+/* Website: the QR codes are not lifted cards, and the store badges have no outline stroke. */
+.ld-qr, .ga-qr { box-shadow: none; }
+.ld-badge { box-shadow: none; }
+/* Tradies, How you pay: no tan bands behind every other row. */
+.td-pr.z > span { background: none; }
+/* Website header from 861px to 1100px: links stay on one line and the store buttons shrink to their logos, so the bar keeps its height. */
+.ld-links a { white-space: nowrap; }
+@media (max-width: 1100px) {
+  .ld-nav .ld-links { gap: 18px; }
+  .ld-nav .ld-badges.small { flex-wrap: nowrap; gap: 8px; }
+  .ld-nav .ld-badges.small .ld-badge { width: 40px; height: 40px; min-width: 0; padding: 0; justify-content: center; }
+  .ld-nav .ld-badges.small .ld-badge span { display: none; }
+  .ld-nav .ld-badges.small .ld-badge svg { width: 20px; height: 22px; }
+}
+/* Website header on small phones: everything fits inside the edge. */
+@media (max-width: 400px) {
+  .ld-nav-in { gap: 10px; }
+  .ld-nav .ld-badges.small { gap: 6px; }
+  .ld-links a.ld-tr { font-size: 13px; }
+}
+/* Buttons inside a tinted block are white so they stay visible (the block is #f1f5f3). */
+.p5-panel .ax-kinds button:not(.on), .seg .ax-kinds button:not(.on) { background: #fff; }
+.p5-step .p5-soft, .p5-panel .p5-soft, .seg .p5-soft { background: #fff; color: var(--emerald); }
+.p5-lv .bar i { background: #dde5e1; }
+
+/* ---------- Admin: no boxes, segmented sections (merge into src/styles-shared.css) ---------- */
+
+/* Segmented section: one tinted block on the white page, bold capital heading inside. Never nested. */
+.adm-main .seg { background: #f1f5f3; border-radius: 18px; padding: 20px 22px; }
+.adm-main .seg .seg { background: transparent; border-radius: 0; padding: 0; }
+.adm-main .seg.adm-q-list { padding: 6px 0; }
+.adm-main .adm-q-list .li { border-radius: 0; }
+
+/* Avatars are round */
+.adm-main .u-pic, .adm-main .u-big, .adm-main .sf-ph { border-radius: 50%; }
+
+/* No grey tiles, no lifted cards, no header bands */
+.adm-main .mu-kpi, .adm-main .mu-panel, .adm-main .adm-top-rows > div { background: transparent; border-radius: 0; padding-left: 0; padding-right: 0; }
+.adm-main th { background: transparent; }
+.adm-main .u-card { background: transparent; border-radius: 0; padding-left: 0; padding-right: 0; }
+.adm-main .set-card { background: transparent; border-radius: 0; padding: 0; }
+.adm-main .set-group { border-bottom: 0; }
+.adm-main .u-row, .adm-main .set-row, .adm-main td { border-top: 0; }
+
+/* Side menu: no divider above the account block */
+.adm-me { border-top: 0; }
+
+/* Price guide: search and area are filled on the white page */
+.adm-main .pg-top .search, .adm-main .pg-area { background: var(--ground); }
+
+/* Mahi Man users: panels fit the width instead of squeezing */
+.adm-main .mu-demo:not(.two) { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important; }
+
+/* Right now on Users: light figure strip, never the dark block */
+.adm-main .ov-now.dark { background: transparent; color: inherit; margin: 0; padding: 0; border-radius: 0; }
+
+/* Broadcast: one column from 1200px down, not 860px, so fields don't squeeze on laptops */
+@media (max-width: 1200px) {
+  .adm-main .mb-grid { grid-template-columns: 1fr; gap: 24px; }
+  .adm-main .mb-fields { grid-template-columns: 1fr 1fr; }
+  .adm-main .mb-when { flex-wrap: wrap; }
+  .adm-main .mb-when .field { width: 100%; }
+}
+
+/* Settings: one column below 1100px, text fields never overflow */
+.adm-main .set-text { width: min(280px, 100%); }
+@media (max-width: 1100px) {
+  .adm-main .set-group { grid-template-columns: 1fr; gap: 12px; }
+}
+
+/* ===== Business console fixes (merge into src/styles-shared.css, loads last) ===== */
+
+/* C3: first screen (Get help / Get work pick) on one white ground, no lifted cards; one column on phones */
+.cx-first { background: #fff; }
+.cx-kinds button { background: transparent; box-shadow: none; border-radius: 0; overflow: visible; }
+.cx-kinds button:hover { transform: none; box-shadow: none; }
+.cx-kinds img { border-radius: 14px; }
+.cx-kinds span { padding: 16px 0 8px; }
+.cx-kinds small.lead { font-size: 15.5px; font-weight: 700; color: #101828; }
+.cx-kinds em { margin: 14px 0 0; }
+@media (max-width: 700px) { .cx-kinds { grid-template-columns: minmax(0, 1fr); } .cx-first h1 { font-size: 26px; } }
+
+/* C5: quote form fields filled solid on the white ground, not white-on-grey */
+.bzc .bz-quoteform, .bzc .cx-detail .bz-quoteform { background: transparent; }
+.bzc .bz-quoteform .field { background: var(--ground, #f1f5f3); }
+
+/* C8: tabs are words with a bar under the open one (no pill segment); bar takes the mode colour */
+.bzc .cx-seg { background: transparent; padding: 0; gap: 18px; border-radius: 0; margin: 0 0 12px; }
+.bzc .cx-seg button { flex: 0 0 auto; height: 40px; padding: 0 2px; border-radius: 0; background: none; box-shadow: none; border-bottom: 3px solid transparent; color: #475467; }
+.bzc .cx-seg button.on { background: none; box-shadow: none; color: #101828; border-bottom-color: #0d8a5f; }
+.bzc.mode-work .cx-seg button.on { border-bottom-color: #e2ad00; }
+@media (max-width: 860px) {
+  .bzc.mode-work .cx-nav .adm-link.on { color: #10241b; background: rgba(16,36,27,.12); }
+}
+
+/* C9: invited-regular note sits on the ground, no tinted box; its Remove is a real button */
+.bzc .cp-inv { background: transparent; padding: 0; align-items: center; }
+.bzc .cp-inv .btn { margin-left: auto; flex: 0 0 auto; }
+.cp-sum .btn.stone.block { height: 46px; font-size: 15px; }
+
+/* C12: customer rows aren't clickable, so no pointer */
+.bzc .cx-table tbody tr { cursor: default; }
+
+/* D3: sticky list and summary sit below the mode strip and the page title */
+.bzc .cx-listpane { top: 148px; max-height: calc(100vh - 168px); }
+.bzc .cp-sum { top: 148px; }
+
+/* D4: split view and job board stack on narrow windows */
+@media (max-width: 1100px) {
+  .bzc .cx-split { grid-template-columns: minmax(0, 1fr); }
+  .bzc .cx-listpane { position: static; max-height: none; }
+}
+@media (max-width: 860px) {
+  .bzc .cx-board { grid-template-columns: minmax(0, 1fr); }
+  .bzc .cx-lane { min-height: 0; }
+}
+
+/* D5: long page titles shrink then cut with an ellipsis instead of pushing the buttons off */
+.bzc .cx-top h1 { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bzc .cx-top .cx-act { flex: 0 0 auto; }
+@media (max-width: 1100px) { .bzc .cx-top h1 { font-size: 19px; } }
+
+/* D6: "Saved" strip lines up with the console menu (248px), full width on phones; savebar doesn't cover the last field */
+.bzc .bz-saved { left: 248px; }
+@media (max-width: 860px) { .bzc .bz-saved { left: 0; } }
+.bzc .bz-business { padding-bottom: 96px; }
+
+/* A9: photo remove confirm fits under the photo */
+.bzc .cx-photos .cx-sure { justify-content: flex-start; gap: 8px; }
+.bzc .cx-photos .cx-sure small { flex-basis: 100%; text-align: left; }
+.bzc .cx-photos .cx-sure .btn { min-width: 0; }
+
+/* Profile, Account: each section's bold capital heading sits inside its own tinted block. */
+.p5-panel > h2.p5-h { padding: 16px 16px 4px; }
+.p5-panel.p5-tradie > h2.p5-h { padding: 16px 16px 12px; }
+/* An optional step (a customer's ID check) is never shown in danger red. */
+.p5-need.soft { background: #fff; color: var(--muted); }

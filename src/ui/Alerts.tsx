@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { mediaUrls, rpc } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
-import { Screen } from "./kit";
+import { Loading, Screen } from "./kit";
 
 /* Alerts: every alert the app sends also lands here, so nothing is lost if someone has phone alerts blocked.
    The bell sits in the top bar of the two home pages, with the unread count. Messages have their own tab, so they don't show here. */
@@ -66,15 +66,18 @@ const dayKey = (iso: string) => {
 export function AlertsScreen({ onClose }: { onClose: () => void }) {
   const [list, setList] = useState<Alert[] | null>(null);
   const [pics, setPics] = useState<Record<string, string>>({});
-  useEffect(() => {
+  const [failed, setFailed] = useState(false);
+  const load = () => {
+    setFailed(false);
     rpc<Alert[]>("my_alerts").then((a) => {
       setList(a ?? []);
       // Job photos are private and need a signed link; broadcast photos are already a public link.
       const all = (a ?? []).map((x) => x.photo).filter(Boolean) as string[];
       const web = Object.fromEntries(all.filter((p) => p.startsWith("https://")).map((p) => [p, p]));
       mediaUrls(all.filter((p) => !p.startsWith("https://"))).then((m) => setPics({ ...m, ...web })).catch(() => setPics(web));
-    }).catch(() => setList([]));
-  }, []);
+    }).catch(() => setFailed(true));
+  };
+  useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
   const unread = (list ?? []).filter((a) => !a.read_at).length;
   const readAll = () => {
     setList((l) => (l ?? []).map((a) => ({ ...a, read_at: a.read_at ?? new Date().toISOString() })));
@@ -94,6 +97,7 @@ export function AlertsScreen({ onClose }: { onClose: () => void }) {
   return (
     <Screen title="Alerts" onBack={onClose} right={unread > 0 ? <button className="al-all" onClick={readAll}>Mark all as read</button> : undefined}>
       <div className="screen-body al">
+        {!list && <Loading failed={failed} onRetry={load} />}
         {list && list.length === 0 && (
           <div className="al-empty">
             <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20.5a2 2 0 0 0 4 0" /></svg>

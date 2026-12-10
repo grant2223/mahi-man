@@ -253,7 +253,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
             <div className="cp-levels">
               {LEVELS.map(([k, l], i) => (
                 <button key={k} className={level === k ? "on" : ""} onClick={() => setLevel(k)}>
-                  <b>{l}</b><small>{k === "good" ? "Below the usual price" : k === "better" ? "The usual price" : "Premium tradies only"}</small>
+                  <b>{l}</b><small>{k === "good" ? "Below the usual price" : k === "better" ? "The usual price" : "Best quality tradies only"}</small>
                   {bands && <strong>{$(Math.round(bands[i][0] / 500) * 500)} to {$(Math.round(bands[i][1] / 500) * 500)}</strong>}
                 </button>
               ))}
@@ -284,11 +284,11 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
             : <div><dt>Price</dt><dd>{jobCents ? `${$(jobCents)}${unit === "hour" ? `, ${hours} hours at ${$(cents)}` : ""}` : "Not set"}</dd></div>}
           {!trade && <div><dt>Booking fee</dt><dd>{business ? "No booking fee on your Business plan" : "Charged only when you select someone"}</dd></div>}
         </dl>
-        {invited && !trade && <p className="cp-inv">{Icon.person("var(--emerald)")}<span>{invited.name || "Your regular"} is asked first. If they don't take it within 15 minutes, the job opens to everyone.</span><button onClick={() => setInvited(null)}>Remove</button></p>}
+        {invited && !trade && <p className="cp-inv">{Icon.person("var(--emerald)")}<span>{invited.name || "Your regular"} is asked first. If they don't take it within 15 minutes, the job opens to everyone.</span><button className="btn stone small" onClick={() => setInvited(null)}>Remove</button></p>}
         {err && <p className="err">{err}</p>}
         <button className="btn primary block" disabled={busy} onClick={post}>{busy ? "Posting…" : <>Post job {Icon.arrow("#fff")}</>}</button>
         {missing && !err && <p className="cp-left">{missing}</p>}
-        <button className="cx-link" onClick={onCancel}>Cancel</button>
+        <button className="btn stone block" onClick={onCancel}>Cancel</button>
       </aside>
 
       {pick === "cat" && <SearchPicker title="Type of work" value={catId ? [catId] : []} options={[...helpCats].sort((x, y) => bizRank(x.name) - bizRank(y.name)).map((c) => ({ id: c.id, label: c.name, keywords: [...(jobNames[c.id] ?? []), ...skills.filter((k) => k.category_id === c.id && !k.trade).map((k) => k.name)] }))} onClose={() => setPick(null)} onChange={(v) => { const id = Number(v[0]); if (id !== catId) setHelpSkills([]); setCatId(id); setPick(null); }} />}

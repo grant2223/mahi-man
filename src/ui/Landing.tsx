@@ -70,7 +70,7 @@ export const customerLine = (f: Fee) => fill(f.copyCustomer, f);
 export const workerLine = (f: Fee) => fill(f.copyWorker, f);
 const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
   ["Getting help", [
-    ["How fast can someone come?", `Someone can come quickly. The moment you post, everyone available near you gets an alert at the same time. If nobody says they're available within ${fee.widen} minutes, workers further away are alerted too.`],
+    ["How fast can someone come?", `The moment you post, everyone available near you gets an alert at the same time. If nobody says they're available within ${fee.widen} minutes, workers further away are alerted too.`],
     ["What jobs can I post?", "You can post almost any job, including cleaning, gardening, moving, rubbish removal, handyman work, personal training, haircuts, beauty, cooking, social media, design, websites, photos and video, admin and bookkeeping. See every service at mahiman.app/services. You can't post passenger transport jobs."],
     ["Who sets the price?", "You set the price. It covers everything you list as included. Anything extra needs your approval in the app before it's done."],
     ["Do I get to choose who comes?", "Yes, you choose who comes. People who are available say so, and you see their photo, skills, verified licences, how often they turn up and how past customers rated them. You can sort them by cheapest, highest rated or earliest arrival, then choose."],
@@ -139,7 +139,7 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
 ];
 
 export function Landing() {
-  useEffect(() => { if (location.hash === "#app") window.setTimeout(toApp, 300); }, []);
+  useEffect(() => { const id = location.hash.slice(1); if (id) window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }), 300); }, []);
   const [cats, setCats] = useState<Category[]>([]);
   // Every price and rule, from the live settings.
   const fee = useSiteFees();
@@ -183,7 +183,7 @@ export function Landing() {
           <div className="ld-why-text">
             <h2><img src="/mahi-head.png" alt="" />Why Mahi Man</h2>
             <div className="ld-why-row">
-              {([["Fast help", "Post a job in a minute. Everyone free nearby sees it straight away."], ["Clear price", "You set the price up front, so there are no surprises."],
+              {([["Fast help", "Post a job in a few taps. Everyone free nearby sees it straight away."], ["Clear price", "You set the price up front, so there are no surprises."],
                 ["Verified help", "Every worker's ID is checked. You can see their past work and who recommends them."], ["Pay direct", "You pay your worker directly, by cash or bank transfer, once the job is done."]] as const).map(([t, x]) => (
                 <div key={t} className="ld-why-item"><b>{t}</b><span>{x}</span></div>
               ))}
@@ -228,7 +228,7 @@ export function Landing() {
             <p>{workerLine(fee)}</p>
             <ul>
               <li>{Icon.tick("var(--lime)", 18)} See every new job the moment it's posted</li>
-              <li>{Icon.tick("var(--lime)", 18)} Get paid straight to your bank</li>
+              <li>{Icon.tick("var(--lime)", 18)} Get paid in cash or by bank transfer</li>
               <li>{Icon.tick("var(--lime)", 18)} You don't need an ABN to start</li>
             </ul>
             <a className="btn lime" href="/find" onClick={link("/find")}>See jobs near you {Icon.arrow("var(--ink)")}</a>
@@ -303,7 +303,7 @@ export function LdLinks({ cta }: { cta?: React.ReactNode }) {
   const urls = useStores();
   return (
     <>
-      <nav className="ld-links"><a href="/#how" onClick={(e) => { if (location.pathname === "/") return; e.preventDefault(); go("/"); }}>How it works</a>
+      <nav className="ld-links"><a href="/#how" onClick={(e) => { if (location.pathname === "/") return; e.preventDefault(); go("/#how"); window.setTimeout(() => document.getElementById("how")?.scrollIntoView({ behavior: "smooth" }), 300); }}>How it works</a>
         <a href="/services" onClick={(e) => { e.preventDefault(); go("/services"); }}>Services</a>
         <a href="/business" onClick={(e) => { e.preventDefault(); go("/business"); }}>For business</a>
         {location.pathname !== "/tradies" && <a className="ld-tr" href="/tradies" onClick={(e) => { e.preventDefault(); go("/tradies"); }}>For tradies</a>}</nav>
@@ -404,7 +404,7 @@ export function SiteFooter() {
         </div>
         <nav className="ld-foot-col">
           <b>Mahi Man</b>
-          <a href="/#how" onClick={(e) => { if (location.pathname === "/") return; e.preventDefault(); go("/"); }}>How it works</a>
+          <a href="/#how" onClick={(e) => { if (location.pathname === "/") return; e.preventDefault(); go("/#how"); window.setTimeout(() => document.getElementById("how")?.scrollIntoView({ behavior: "smooth" }), 300); }}>How it works</a>
           <a href="/services" onClick={nav("/services")}>All services</a>
           <a href="/business" onClick={nav("/business")}>For business</a>
           <a href="/tradies" onClick={nav("/tradies")}>For tradies</a>
@@ -514,7 +514,7 @@ export function GetAppPage() {
         <div className="ld-wrap ga-in">
           <div className="ga-text">
             <h1>{work ? "Find work near you" : "Get Help On Demand"}</h1>
-            <p>{work ? "Get the Mahi Man app to see jobs near you." : "Get the Mahi Man app to post your job."}</p>
+            <p>{work ? "Get the Mahi Man app to see jobs near you." : "Make your life easier"}</p>
             {urls && !pc && <StoreBadges />}
             {urls && pc && <div className="ga-scan">
               <span className="ga-qr" aria-label="QR code to get Mahi Man on your phone" dangerouslySetInnerHTML={{ __html: svg }} />
@@ -538,7 +538,7 @@ const HOW = {
   work: { tab: "Do work", line: "See the work, accept a job and get paid.", cta: ["See jobs near you", "/find"], steps: [
     ["See the work", "Switch on when you're available and see the jobs near you.", "/how/find.jpg"],
     ["Accept the job", "Say you're available for the jobs you want. The customer selects who does the job.", "/how/keen.jpg"],
-    ["Get paid", "Do the job, add the after photos, and get paid to your bank.", "/how/paid.jpg"]] },
+    ["Get paid", "Do the job, add the after photos, and get paid in cash or by bank transfer.", "/how/paid.jpg"]] },
 } as const;
 type Side = keyof typeof HOW;
 

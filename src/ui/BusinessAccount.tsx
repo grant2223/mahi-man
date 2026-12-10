@@ -44,6 +44,7 @@ export function BusinessAccountPage() {
   useEffect(() => { load(); }, [load]);
   const [paying, setPaying] = useState<{ id: number; reference: string; amount: number; pay: PayDetails } | null>(null);
   const [saved, setSaved] = useState(false);
+  const [payBusy, setPayBusy] = useState(false);
   const flash = () => { setSaved(true); window.setTimeout(() => setSaved(false), 4000); };
 
   if (!m) return <Shell title="Mahi Man for Business"><Loading failed={failed} onRetry={load} /></Shell>;
@@ -59,8 +60,11 @@ export function BusinessAccountPage() {
   );
 
   const pay = async () => {
+    if (payBusy) return;
+    setPayBusy(true);
     try { setPaying(await rpc<{ id: number; reference: string; amount: number; pay: PayDetails }>("business_request")); }
     catch (e) { toast(errText(e), "err"); }
+    finally { setPayBusy(false); }
   };
 
   // Staff on someone else's account: what it means for them, nothing to manage.
@@ -107,7 +111,7 @@ export function BusinessAccountPage() {
         )}
 
         {m.order && !a?.active && (
-          <button className="ba-wait" onClick={pay}>
+          <button className="ba-wait" disabled={payBusy} onClick={pay}>
             {Icon.clock("var(--emerald)")}
             <span><b>{m.order.status === "claimed" ? "We're checking for your transfer." : `Waiting for your ${money(m.order.amount)} transfer`}</b><small>{m.order.reference}</small></span>
             {Icon.chevron("var(--faint)")}
@@ -214,12 +218,13 @@ export function StaffList({ a, seats, onChanged }: { a: Account; seats: number; 
 
 // The month's statement: every job your business booked, who did it and their ABN, with a download for the bookkeeper.
 export function StatementView() {
-  const toast = useToast();
   const list = months();
   const [month, setMonth] = useState(list[0]);
   const [pick, setPick] = useState(false);
   const [s, setS] = useState<Statement | null>(null);
-  useEffect(() => { setS(null); rpc<Statement>("business_statement", { p_month: month }).then(setS).catch((e) => toast(errText(e), "err")); }, [month, toast]);
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
+  useEffect(() => { setS(null); setFailed(false); rpc<Statement>("business_statement", { p_month: month }).then(setS).catch(() => setFailed(true)); }, [month, tries]);
   const total = (s?.jobs ?? []).reduce((t, j) => t + (j.cents ?? 0), 0);
   const download = () => {
     if (!s) return;
@@ -234,7 +239,7 @@ export function StatementView() {
     <section className="ba-sec">
       <h2 className="sh">Monthly statement</h2>
       <button className="field big sel" onClick={() => setPick(true)}><span className="k">Month</span><span className="v">{monthName(month)}</span></button>
-      {!s ? <Loading /> : s.jobs.length === 0 ? <p className="ba-note">No jobs in {monthName(month)}.</p> : <>
+      {!s ? <Loading failed={failed} onRetry={() => setTries((n) => n + 1)} /> : s.jobs.length === 0 ? <p className="ba-note">No jobs in {monthName(month)}.</p> : <>
         <ul className="ba-jobs">
           {s.jobs.map((j, i) => (
             <li key={i}>

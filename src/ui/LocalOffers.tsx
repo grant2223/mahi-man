@@ -40,12 +40,15 @@ export function OffersPage() {
   const { area } = useArea();
   const [list, setList] = useState<PartnerOffer[] | null>(null);
   const [q, setQ] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
+    setFailed(false);
     const sides = side === "all" ? ["help", "work"] : [side];
     Promise.all(sides.map((p) => rpc<PartnerOffer[]>("partner_offers", { p_side: p, p_area: area?.id ?? null }).then((r) => r ?? [])))
       .then((rs) => { const seen = new Set<number>(); setList(rs.flat().filter((o) => !seen.has(o.id) && seen.add(o.id)).sort((a, b) => Number(b.featured) - Number(a.featured))); })
-      .catch(() => setList([]));
-  }, [side, area?.id]);
+      .catch(() => setFailed(true));
+  }, [side, area?.id, tries]);
   const shown = (list ?? []).filter((o) => !q || `${o.title} ${o.business} ${o.type}`.toLowerCase().includes(q.toLowerCase()));
   const featured = shown.find((o) => o.featured);
   const rest = shown.filter((o) => o !== featured);
@@ -57,9 +60,9 @@ export function OffersPage() {
       </section>
       <div className="invite-band">
         <span className="t"><b>Invite a mate</b><span>Send a friend the link to Mahi Man</span></span>
-        <button className="btn primary small" onClick={async () => { const r = await shareLink(inviteText, SITE); if (r === "copied") toast("Link copied. Paste it in a message."); }}>Invite</button>
+        <button className="btn primary small" onClick={async () => { try { const r = await shareLink(inviteText, SITE); if (r === "copied") toast("Link copied. Paste it in a message."); } catch (e) { toast(errText(e), "err"); } }}>Invite</button>
       </div>
-      {!list ? <Loading /> : !list.length ? (
+      {!list ? <Loading failed={failed} onRetry={() => setTries((n) => n + 1)} /> : !list.length ? (
         <p className="t17 light" style={{ padding: "24px 16px", margin: 0, lineHeight: 1.45 }}>There are no offers near you yet.</p>
       ) : (
         <>
@@ -164,7 +167,7 @@ export function useFeedOffer(enabled: boolean, side: "help" | "work" = "work") {
 }
 export function FeedOfferCard({ o, side = "work", style }: { o: PartnerOffer; side?: "help" | "work"; style?: CSSProperties }) {
   return (
-    <button className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "14px 16px", width: "100%", border: 0, background: "#f4f6ec", textAlign: "left", cursor: "pointer", ...style }}>
+    <button className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "14px 16px", width: "100%", border: 0, background: "none", textAlign: "left", cursor: "pointer", ...style }}>
       <Pic o={o} w={84} h={84} />
       <span className="stack" style={{ gap: 3, flex: 1, minWidth: 0 }}>
         <span className="small muted">Partner offer for {side === "work" ? "workers" : "customers"}</span>
