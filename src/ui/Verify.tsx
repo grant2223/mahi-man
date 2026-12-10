@@ -191,7 +191,7 @@ export function VerifyFlow({ onClose, onSubmitted }: { onClose: () => void; onSu
         <button className="btn primary" disabled={stage === "sending"} style={ready ? undefined : { opacity: 0.45 }} onClick={send}>{stage === "sending" ? "Sending…" : "Send for checking"} {Icon.arrow("#fff")}</button>
       </div>
       {pick === "country" && <SearchPicker title="Country that issued it" placeholder="Search countries" value={country ? [country] : []} options={names} onChange={(v) => setCountry(String(v[0]))} onClose={() => setPick(null)} />}
-      {pick === "type" && <SearchPicker title="Which ID" value={docType ? [docType] : []} options={DOC_TYPES.map((d) => ({ id: d, label: d }))} onChange={(v) => setDocType(String(v[0]))} onClose={() => setPick(null)} />}
+      {pick === "type" && <SearchPicker title="Which ID" value={docType ? [docType] : []} options={DOC_TYPES.map((d) => ({ id: d, label: d }))} onChange={(v) => { const t = String(v[0]); setDocType(t); if (t.startsWith("Australian")) setCountry("Australia"); }} onClose={() => setPick(null)} />}
     </div>
   );
 }
