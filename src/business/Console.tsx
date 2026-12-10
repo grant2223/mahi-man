@@ -1283,7 +1283,7 @@ type CxNav<K extends string> = [K, string, (c: string) => React.ReactNode, numbe
 // The side menu is built exactly like the admin menu (same classes, same look): the first item on its own, then sections,
 // each opening with a full-width green band and a bold heading, an icon on every item, the page you're on as a white bar.
 function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, onNav, title, action, children }: {
-  who: string; sub: string; status: { text: string; ok: boolean }; nav: CxNav<K>; groups?: [string, K[]][]; side?: { on: "help" | "work"; go: (s: "help" | "work") => void }; page: K; onNav: (k: K) => void; title: string; action?: React.ReactNode; children: React.ReactNode;
+  who: string; sub?: string; status?: { text: string; ok: boolean } | null; nav: CxNav<K>; groups?: [string, K[]][]; side?: { on: "help" | "work"; go: (s: "help" | "work") => void }; page: K; onNav: (k: K) => void; title: string; action?: React.ReactNode; children: React.ReactNode;
 }) {
   const item = (k: K) => { const e = nav.find((x) => x[0] === k); if (!e) return null; const [, l, ic, n] = e;
     return <button key={k} className={page === k ? "adm-link on" : "adm-link"} onClick={() => onNav(k)}><i className="adm-ic" aria-hidden="true">{ic("currentColor")}</i><span>{l}</span>{!!n && <span className="adm-count">{n}</span>}</button>; };
@@ -1293,7 +1293,8 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
     <div className={`bzc${side ? ` mode-${side.on}` : ""}`}>
       <aside className="cx-side">
         <span className="cx-brand"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
-        <div className="cx-org"><b>{who}</b><small>{sub}</small><span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span></div>
+        {/* The menu names the business. A line under it only when something needs doing (setting up, plan not active). */}
+        <div className="cx-org"><b>{who}</b>{sub && <small>{sub}</small>}{status && <span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span>}</div>
         {side && <div className="cx-mode"><small>You're in</small><b>{side.on === "help" ? "Get help" : "Get work"}</b><span>{side.on === "help" ? "Hiring workers" : "Quoting on jobs"}</span></div>}
         <div className="cx-nav">
           {loose.length > 0 && <div className="adm-group">{loose.map(item)}</div>}
@@ -1373,7 +1374,7 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, onRe
   const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs to quote", (c) => Icon.msg(c), fresh?.length], ["customers", "Your customers", (c) => Icon.person(c)], ["results", "Your results", (c) => chartIc(c)], ["level", "Best quality jobs", (c) => starIc(c)], ["billing", "Fees and billing", (c) => Icon.card(c)], ["business", "Business details", (c) => bizIcon(c)]];
   const titles: Record<TPage, string> = { overview: "Overview", jobs: "Jobs to quote", customers: "Your customers", results: "Your results", level: "Premium and Best quality", help: "Post a job", billing: "Fees and billing", business: "Business details" };
   return (
-    <CxShell who={biz?.name || profileName || "Your business"} sub={biz?.address?.split(",").slice(-1)[0]?.trim() || "Tradie business"} status={live ? { text: "Getting jobs", ok: true } : { text: `Setting up, ${done} of ${SETUP_TOTAL}`, ok: false }}
+    <CxShell who={biz?.name || profileName || "Your business"} status={live ? null : { text: `Setting up, ${done} of ${SETUP_TOTAL}`, ok: false }}
       nav={nav} groups={[["Jobs", ["jobs", "customers", "results"]], ["Grow", ["level"]], ["Money", ["billing"]], ["Account", ["business"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
       action={page === "jobs" || page === "business" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
       {page === "overview" && <>
@@ -1491,7 +1492,7 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
   const find = (r: BJob[]) => { const t = q.trim().toLowerCase(); return !t ? r : r.filter((j) => [j.job, j.suburb, j.worker, j.posted_by].some((v) => (v ?? "").toLowerCase().includes(t))); };
   const post = <><label className="cx-search">{Icon.search("#667085")}<input value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value && page !== "jobs") setPage("jobs"); }} placeholder="Search jobs, people, suburbs" /></label><button className="btn primary" onClick={() => postJob()}>{Icon.plus("#fff")}Post a job</button></>;
   return (
-    <CxShell who={a.name || name || "Your business"} sub={a.owner ? "Business plan, owner" : `Staff, ${a.owner_name ?? "business account"}`} status={a.active ? { text: a.until ? `Business plan until ${new Date(a.until).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : "Business plan", ok: true } : { text: "Plan not active", ok: false }}
+    <CxShell who={a.name || name || "Your business"} sub={a.owner ? undefined : `Staff, ${a.owner_name ?? "business account"}`} status={a.active ? null : { text: "Plan not active", ok: false }}
       nav={nav} groups={[["Jobs", ["post", "jobs", "people"]], ["Money", ["statement"]], ["Account", ["staff", "business"]]]} side={{ on: "help", go: () => onSwitch() }} page={page} onNav={(k) => (k === "post" ? postJob(null) : setPage(k))} title={titles[page]} action={post}>
       {page === "overview" && <>
         {!a.active && !paying && <Panel title={m.order?.status === "claimed" ? "We're checking your payment" : "Your Business plan isn't on yet"} sub={m.order?.status === "claimed" ? "It's on while we check, usually within 24 hours." : "Jobs still post, but with a booking fee until it's on."} className="cx-warn"

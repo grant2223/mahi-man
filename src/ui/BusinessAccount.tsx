@@ -152,6 +152,8 @@ export function Details({ a, onSaved, paid }: { a: Account | null; onSaved: (fir
     <section className="ba-sec">
       <h2 className="sh">Your business</h2>
       <p className="ba-why">Shown on your statement, and to workers on your jobs.</p>
+      {/* The plan lives here, in the account, not in the menu. */}
+      {a && <p className="ba-plan"><b>{a.active ? "Business plan" : "Plan not active"}</b>{a.active && a.until ? <span>Until {longDay(a.until)}</span> : null}</p>}
       <label className="field big"><span className="k">Business name</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="organization" /></label>
       <label className="field big"><span className="k">ABN</span><input value={abn} inputMode="numeric" maxLength={14} onChange={(e) => setAbn(e.target.value)} placeholder="11 digits" /></label>
       <div className="ba-switch">

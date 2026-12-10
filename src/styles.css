@@ -5583,3 +5583,39 @@ h2.sh.sh:not(.wk-h) { margin-bottom: 14px; }
   .adm-main table.rows .who { max-width: 150px; }
   .adm-main table.rows td.acts > .btn { width: 100px; }
 }
+.ba-plan { display: flex; gap: 10px; align-items: baseline; margin: 0 0 6px; font-size: 15px; }
+.ba-plan b { font-weight: 700; } .ba-plan span { color: #475467; }
+
+/* ---------- Business console on a phone or narrow window (11 Dec) ----------
+   On iPhone, Mahi Man for Business is only on the website, so the console has to work at phone width. Same pattern
+   as admin: the menu becomes a band across the top with its pages in one scrolling row, and the page takes the width. */
+@media (max-width: 860px) {
+  .bzc { grid-template-columns: minmax(0, 1fr); }
+  .bzc .cx-side { position: static; height: auto; gap: 10px; padding: 14px 16px 10px; }
+  .bzc .cx-mode, .bzc .cx-nav .adm-label { display: none; }
+  .bzc .cx-org { margin: 0 -16px; padding: 10px 16px; }
+  .bzc .cx-nav { flex-direction: row; gap: 4px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .bzc .cx-nav::-webkit-scrollbar { display: none; }
+  .bzc .cx-nav .adm-group { flex-direction: row; gap: 4px; }
+  .bzc .cx-nav .adm-link { white-space: nowrap; height: 40px; gap: 8px; }
+  .bzc .cx-foot { flex-direction: row; margin: 0; gap: 4px; }
+  .bzc .cx-foot a, .bzc .cx-foot button { height: 36px; }
+  .bzc .cx-modebar { position: static; padding: 10px 16px; gap: 10px; }
+  .bzc .cx-modebar span { flex-direction: column; gap: 0; font-size: 13px; }
+  .bzc .cx-modebar b { font-size: 15px; }
+  .bzc .cx-modebar .btn { height: 36px; padding: 0 12px; font-size: 13.5px; flex: none; }
+  .bzc .cx-top { position: static; height: auto; flex-wrap: wrap; gap: 10px; padding: 14px 16px; }
+  .bzc .cx-top h1 { font-size: 22px; white-space: normal; flex: 1 1 100%; }
+  .bzc .cx-top .cx-act { flex: 1 1 100%; justify-content: stretch; }
+  .bzc .cx-top .cx-act .cx-search { flex: 1 1 auto; width: auto; }
+  .bzc .cx-body { padding: 16px 16px 48px; gap: 32px; }
+  .bzc .cx-kfig, .bzc .cx-kfig.five { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 16px; }
+  .bzc .cx-kfig > div { padding: 0 14px; }
+  .bzc .cx-kfig b { font-size: 26px; }
+  .bzc .cp-seg { grid-auto-flow: row; }
+  .bzc .cp .cp-row { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 860px) {
+  .bzc .cx-nav .adm-link { padding: 0 12px; font-size: 15px; }
+  .bzc .cx-nav .adm-link.on { color: #fff; background: rgba(255,255,255,.16); border-radius: 10px; }
+}
