@@ -243,6 +243,8 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
   const [alerts, setAlerts] = useState(false);
   const [blocked, setBlocked] = useState<{ id: string; name: string }[] | null>(null);
   const [on, setOn] = useState<Prefs>({ jobs: true, messages: true, offers: false, kinds: "both", ...(prefs ?? {}) });
+  // Fresh each time it opens: an ID sent a minute ago, or a retake asked for since, must show as it is now.
+  useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const saved = useMemo(() => ({ jobs: true, messages: true, offers: false, ...(prefs ?? {}) }), [prefs]);
   const [busy, setBusy] = useState(false);
   const [phone, setPhone] = useState<"granted" | "prompt" | "denied" | "unsupported">("unsupported");
@@ -310,7 +312,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
   // What a complete account has. The missing ones sit at the top with their own Add button.
   const todo: [boolean, string, ReactNode, () => void][] = [
     [!!pic, "Photo", A.cam, () => file.current?.click()],
-    [profile.id_status === "verified", profile.id_status === "pending" ? "ID being checked" : "Verify your ID", A.id, () => onOpen("verify")],
+    [profile.id_status === "verified", profile.id_status === "pending" ? "ID being checked" : profile.id_status === "retake" ? "Retake your ID photo" : "Verify your ID", A.id, () => onOpen("verify")],
     [!!contact, "Mobile number", A.phone, () => setEditing("contact")],
     [true, "Email", null, () => {}],
     [!!me.home_suburb_id, "Home suburb", A.pin, () => setEditing("suburb")],
@@ -371,14 +373,14 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
         <section className="p5-panel p5-me">
           <button className="pic" onClick={() => file.current?.click()} aria-label="Change photo" style={pic ? { backgroundImage: `url(${pic})` } : undefined}>{!pic && Icon.camera("var(--muted)")}</button>
           <span className="t"><b>{profile.full_name}</b>{since && <small>Member since {since}</small>}
-            {profile.id_status === "verified" ? <i className="p5-ok">{Icon.tick("var(--emerald)", 14)}ID verified</i> : <i className="p5-need">{profile.id_status === "pending" ? "ID being checked" : "ID not verified"}</i>}</span>
+            {profile.id_status === "verified" ? <i className="p5-ok">{Icon.tick("var(--emerald)", 14)}ID verified</i> : <i className="p5-need">{profile.id_status === "pending" ? "ID being checked" : profile.id_status === "retake" ? "ID retake needed" : "ID not verified"}</i>}</span>
           <button className="btn small primary" onClick={() => file.current?.click()}>Photo</button>
         </section>
 
         {left.length > 0 && (
           <section className="p5-panel p5-chk">
             <div className="h"><Ring n={todo.length - left.length} of={todo.length} /><span><b>Finish your account</b><small>{left.length} thing{left.length === 1 ? "" : "s"} left</small></span></div>
-            {left.map(([, label, icon, act]) => <div key={label} className="p5-li">{icon}<span>{label}</span><button className="btn small primary" onClick={act}>{label === "Verify your ID" ? "Verify" : label === "ID being checked" ? "View" : "Add"}</button></div>)}
+            {left.map(([, label, icon, act]) => <div key={label} className="p5-li">{icon}<span>{label}</span><button className="btn small primary" onClick={act}>{label === "Verify your ID" ? "Verify" : label === "ID being checked" ? "View" : label === "Retake your ID photo" ? "Retake" : "Add"}</button></div>)}
           </section>
         )}
 
