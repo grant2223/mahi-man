@@ -327,7 +327,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       {online && jobs.length < 3 && feedOffer && <FeedOfferCard o={feedOffer} />}
 
       {!online && <OfflineJobs onGoOnline={toggle} />}
-      {!online && <Offline />}
+      {!online && <Offline onOpen={(quote) => (quote && trade ? setTradeScreen(joined(trade) ? "feed" : "join") : toggle())} />}
       </>)}
       <History />
       <TabBar on="work" />

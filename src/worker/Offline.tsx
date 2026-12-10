@@ -31,7 +31,8 @@ function label(d: Date) {
   return `${day} ${hourLabel(local(d).getUTCHours())}`;
 }
 
-export function Offline() {
+// onOpen: a missed job is tapped. Quote jobs (no set price) open the trade jobs; the rest ask to go online.
+export function Offline({ onOpen }: { onOpen?: (quote: boolean) => void } = {}) {
   const toast = useToast();
   const [s, setS] = useState<Summary | null>(null);
   const [pics, setPics] = useState<Record<string, string>>({});
@@ -81,16 +82,19 @@ export function Offline() {
       {(s.missed_count > 0 || s.last_paid_cents) && (
         <section className="of-sec">
           <div className="of-stats">
-            {s.missed_count > 0 && <div><span className="k">Missed today</span><b className="em">{money(s.missed_cents)}</b><span>from {s.missed_count} job{s.missed_count === 1 ? "" : "s"} near you</span></div>}
+            {/* Quote jobs have no set price, so with nothing priced say how many jobs, not "$0". */}
+            {s.missed_count > 0 && (s.missed_cents > 0
+              ? <div><span className="k">Missed today</span><b className="em">{money(s.missed_cents)}</b><span>from {s.missed_count} job{s.missed_count === 1 ? "" : "s"} near you</span></div>
+              : <div><span className="k">Missed today</span><b className="em">{s.missed_count}</b><span>job{s.missed_count === 1 ? "" : "s"} near you</span></div>)}
             {s.last_paid_cents ? <div><span className="k">Your last job paid</span><b>{money(s.last_paid_cents)}</b></div> : null}
           </div>
           {s.missed_count > 0 && (
             <div className="of-strip">
               {s.missed.map((j) => (
-                <div key={j.id} className="of-job">
+                <button key={j.id} className="of-job" onClick={() => onOpen?.(!j.pay_cents)}>
                   <span className={`pic ${j.cover_path && pics[j.cover_path] ? "" : "ph-0"}`} style={j.cover_path && pics[j.cover_path] ? { backgroundImage: `url("${pics[j.cover_path]}")` } : undefined}><i>{jobPay(j.pay_cents)}</i></span>
                   <b>{j.name}</b><span>{j.suburb}</span>
-                </div>
+                </button>
               ))}
             </div>
           )}

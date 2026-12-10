@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { mediaUrls, rpc, sb, errText } from "../lib/supabase";
 import { go } from "../lib/router";
 import { dayTime, money } from "../lib/format";
@@ -324,10 +324,13 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
       setPics(rows.map((r) => urls[r.path]).filter(Boolean));
     });
   }, [o.id]);
+  // A missing price or time is said where it can be seen: on small phones the message sat below the fold.
+  const priceRef = useRef<HTMLInputElement>(null);
+  const shout = (m: string) => { setErr(m); setTimeout(() => document.querySelector(".fq-body .err")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); };
   async function send(sure = false) {
     const c = Number(price) * 100;
-    if (!c) return setErr("Add your price.");
-    if (!at) return setErr("Select when you can come.");
+    if (!c) { priceRef.current?.focus(); return shout("Add your price."); }
+    if (!at) return shout("Select when you can come.");
     if (o.lead_cents && !sure) { setConfirmLead(true); return; }
     setConfirmLead(false); setErr(""); setBusy(true);
     try {
@@ -362,7 +365,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
         <div className="fq-body" style={{ paddingBottom: 130 }}>
           <label className="qk-price">
             <span>Your price</span>
-            <span className="qk-amt"><b>$</b><input inputMode="numeric" pattern="[0-9]*" value={price} placeholder="None" style={{ width: `${Math.max(1, price.length) + 0.1}ch` }} onChange={(e) => { setPrice(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)); setErr(""); }} /></span>
+            <span className="qk-amt"><b>$</b><input ref={priceRef} inputMode="numeric" pattern="[0-9]*" value={price} placeholder="0" style={{ width: `${Math.max(1, price.length) + 0.1}ch` }} onChange={(e) => { setPrice(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)); setErr(""); }} /></span>
             <small>{o.lead_cents ? `Lead ${cents2(o.lead_cents)}, on your ${billMonth} bill` : premium(trade) ? "Premium: you keep 100%" : `Mahi Man takes ${Number(price) ? cents2(winFee(Number(price) * 100, trade.prices)) : feeRule(trade.prices)} if you're selected`}</small>
           </label>
           <button className="qk-row" onClick={() => setPick(true)}><span>When</span><b>{at ? times.find((t) => t.id === at)?.label ?? dayTime(at) : "Select a time"}</b>{Icon.chevron("var(--muted)")}</button>
