@@ -5278,7 +5278,7 @@ button.p5-panel { cursor: pointer; }
 .cx-li small { font-size: 12.5px; color: #475467; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cx-li em { align-self: flex-start; margin-top: 2px; padding: 2px 8px; border-radius: 99px; font-style: normal; font-size: 11.5px; font-weight: 700; color: #fff; background: #2f6fec; }
 .cx-li em.ok { background: #0d8a5f; }
-.cx-li > .btn { grid-area: bt; justify-self: stretch; height: 36px; border-radius: 99px; }
+.cx-li > .btn { grid-area: bt; justify-self: stretch; height: 36px; }
 .cx-lane.blue .cx-lane-h { background: #2f6fec; } .cx-lane.blue .cx-lane-b { background: #e8f0ff; }
 .cx-lane.gold .cx-lane-h { background: #e9a800; } .cx-lane.gold .cx-lane-b { background: #fff5d9; }
 .cx-lane.green .cx-lane-h { background: #0d8a5f; } .cx-lane.green .cx-lane-b { background: #e2f5ec; }
@@ -5307,7 +5307,7 @@ button.p5-panel { cursor: pointer; }
 .cx-act2 { display: grid; grid-template-columns: 52px minmax(0,1fr) auto; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 12px; cursor: pointer; }
 .cx-act2.gold { background: #fff2cc; } .cx-act2.orange { background: #ffe6d3; }
 .cx-act2 b { display: block; font-size: 16px; font-weight: 700; } .cx-act2 small { font-size: 14px; color: #475467; }
-.cx-act2 .btn { height: 42px; padding: 0 20px; border-radius: 99px; color: #fff; font-weight: 700; }
+.cx-act2 .btn { height: 42px; padding: 0 20px; color: #fff; font-weight: 700; }
 .cx-act2.gold .btn { background: #101828; } .cx-act2.orange .btn { background: #e8711c; }
 .cx-ph { width: 52px; height: 52px; border-radius: 50%; background: #d0d5dd center/cover; flex: none; }
 .cx-rows { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
@@ -5345,3 +5345,62 @@ button.p5-panel { cursor: pointer; }
 .cx-tabs button.on i { background: rgba(255,255,255,.22); }
 .cx-tabs i.hot { background: #f5c518; color: #1c1400; }
 .cx-tabsub { margin: 0 0 14px; font-size: 15px; color: #475467; }
+
+/* ===== Console finish (10 Dec), one system for each kind of element, the way professional dashboards do it:
+   - Tabs are words with a bar under the open one (never pills or boxes).
+   - Status is a small badge with a tight corner: soft colour behind, strong colour text.
+   - Buttons keep the platform's one button shape.
+   - Key figures sit together on a slight cool background so the numbers read in seconds.
+   - Lists are rows with a round photo, the words, and the action at the end; no lines between rows. */
+.cx-tabs, .bz-seg2, .cx-seg { display: flex; gap: 28px; padding: 0; margin: 0 0 22px; background: transparent !important; border-radius: 0; box-shadow: none; }
+.cx-tabs button, .bz-seg2 button, .cx-seg button { height: auto; padding: 0 0 10px; border: 0; border-radius: 0; background: transparent !important; box-shadow: none !important;
+  color: #667085; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; }
+.cx-tabs button.on, .bz-seg2 button.on, .cx-seg button.on { color: #101828; font-weight: 800; border-bottom-color: #0d8a5f; }
+.cx-sides { display: flex; gap: 24px; margin: 4px 10px 6px; grid-template-columns: none; }
+.cx-sides button { padding: 0 0 8px; border-radius: 0; background: transparent !important; color: rgba(255,255,255,.7); border-bottom: 3px solid transparent; }
+.cx-sides button b { font-size: 17px; } .cx-sides button small { display: none; }
+.cx-sides button.on { color: #fff; border-bottom-color: #f5c518; }
+.cx-pill, .cx-stat, .cx-chip, .cx-li em, .cx-li-acts em { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 6px; font-style: normal; font-size: 12.5px; font-weight: 700; }
+.cx-stat, .cx-pill { background: #eef1f5; color: #344054; }
+.cx-stat.ok, .cx-stat.set, .cx-pill.ok, .cx-li em.ok, .cx-li-acts em { background: #dcf3e7; color: #0b6b4a; }
+.cx-stat.go, .cx-li em.go, .cx-li em { background: #e1ebff; color: #1d4ed8; }
+.cx-stat.wait, .cx-pill.wait { background: #eef1f5; color: #475467; }
+.cx-pill.act { background: #fff1c7; color: #8a5a00; }
+.bzc .btn { border-radius: var(--r-control); }
+.cx-kfig { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0; margin: 0 0 8px; padding: 22px 0; border-radius: 12px; background: #f3f6f9; }
+.cx-kfig > div { display: flex; flex-direction: column; gap: 4px; padding: 0 24px; }
+.cx-kfig > div + div { box-shadow: none; }
+.cx-kfig small { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #475467; }
+.cx-kfig b { font-size: 32px; font-weight: 800; color: #101828; line-height: 1.1; }
+.cx-kfig b.hot { color: #c2410c; }
+.cx-kfig span { font-size: 13.5px; color: #475467; }
+.cx-two { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 48px; align-items: start; }
+.cx-h3 { margin: 0 0 14px; font-size: 16px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #101828; }
+.cx-list { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }
+.cx-lrow { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; align-items: center; gap: 14px; padding: 10px 10px; border-radius: 10px; cursor: pointer; }
+.cx-lrow:hover { background: #f2f7f5; }
+.cx-lrow .cx-ph { width: 44px; height: 44px; }
+.cx-lrow b { display: block; font-size: 15px; font-weight: 700; color: #101828; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-lrow small { display: block; font-size: 13.5px; color: #475467; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1180px) { .cx-two { grid-template-columns: minmax(0,1fr); } .cx-kfig { grid-template-columns: repeat(2, minmax(0,1fr)); row-gap: 18px; } }
+/* Last of the grey tiles in the console: facts, licences, statement and staff rows, the quote form. Words sit on the page;
+   rows are told apart by space and a hover tint, never a grey block each. */
+.bzc .bz-facts span, .bzc .bz-lic, .bzc .ba-staff li, .bzc .ba-jobs li, .bzc .bz-quoteform, .bzc .ba-switch { background: transparent !important; padding-left: 0; padding-right: 0; }
+.bzc .bz-facts { gap: 28px; }
+.bzc .ba-staff li:hover, .bzc .ba-jobs li:hover { background: #f2f7f5 !important; }
+.bzc .ba-av { border-radius: 50%; }
+/* Done lane: the words, then Book again and Repeat weekly on their own row. */
+.cx-li { grid-template-areas: "ph tx" "bt bt" "ac ac"; }
+.cx-li-acts { grid-area: ac; }
+.cx-kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); padding: 22px 0; border-radius: 12px; background: #f3f6f9; }
+.cx-kpis > * { background: transparent !important; box-shadow: none !important; padding: 0 24px !important; }
+.cx-li > .cx-li-acts { grid-area: ac; display: flex; }
+/* The page title already says Business details: no second heading under it. */
+.bzc .bz-business > h1, .bzc .bz-business > .bz-sub { display: none; }
+.cx-li > .cx-li-acts { gap: 6px; flex-wrap: nowrap; align-items: center; }
+.cx-li-acts .btn { flex: 1; height: 34px; padding: 0 8px; font-size: 13px; font-weight: 600; background: #fff; color: #101828; }
+.cx-li-acts em { flex: 1; justify-content: center; height: 34px; }
+.cx-li > span.cx-li-acts { flex-direction: row; }
+.cx-li-acts .btn.stone { background: #fff; }
+.cx-li > span.cx-li-acts { flex-direction: column; align-items: stretch; }
+.cx-li-acts .btn, .cx-li-acts em { flex: none; width: 100%; }

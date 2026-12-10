@@ -605,7 +605,7 @@ function Profile({ biz, onSaved, onStatus }: { biz: Biz | null; onSaved: (b: Biz
           {b.kind === "company" && <label className="bz-f"><span>ACN</span><input value={b.acn} inputMode="numeric" onChange={(e) => set({ acn: e.target.value })} /></label>}
           <div className="bz-seg">{([true, false] as const).map((g) => <button key={String(g)} className={b.gst === g ? "on" : ""} onClick={() => set({ gst: g })}>{g ? "Registered for GST" : "Not registered for GST"}</button>)}</div>
           <div className="bz-phone">
-            <label className="bz-f"><span>Code</span><input value={"+" + b.dial} onChange={(e) => set({ dial: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></label>
+            <label className="bz-f"><span>Code</span><input value={"+" + String(b.dial ?? "").replace(/\D/g, "")} onChange={(e) => set({ dial: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></label>
             <label className="bz-f"><span>Phone</span><input value={b.phone} inputMode="tel" onChange={(e) => set({ phone: e.target.value })} /></label>
           </div>
           <label className="bz-f"><span>Email</span><input value={b.email} inputMode="email" onChange={(e) => set({ email: e.target.value })} /></label>
@@ -1014,7 +1014,7 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, onRe
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
   const go2 = (p: TPage, id?: string) => { setPage(p); if (id !== undefined) setFocus(id); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
   const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs to quote", (c) => Icon.msg(c), fresh?.length], ["customers", "Your customers", (c) => Icon.person(c)], ["billing", "Fees and billing", (c) => Icon.card(c)], ["business", "Business details", (c) => bizIcon(c)]];
-  const titles: Record<TPage, string> = { overview: `${greet()}${profileName ? `, ${profileName.split(" ")[0]}` : ""}`, jobs: "Jobs to quote", customers: "Your customers", help: "Post a job", billing: "Fees and billing", business: "Business details" };
+  const titles: Record<TPage, string> = { overview: "Overview", jobs: "Jobs to quote", customers: "Your customers", help: "Post a job", billing: "Fees and billing", business: "Business details" };
   return (
     <CxShell who={biz?.name || profileName || "Your business"} sub={biz?.address?.split(",").slice(-1)[0]?.trim() || "Tradie business"} status={live ? { text: "Getting jobs", ok: true } : { text: `Setting up, ${done} of ${SETUP_TOTAL}`, ok: false }}
       nav={nav} groups={[["Jobs", ["jobs", "customers"]], ["Money", ["billing"]], ["Account", ["business"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
@@ -1139,7 +1139,7 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
         </div>}
         {/* What a business owner needs, in order: where every job is up to and what needs them, the people they book again,
             then what it's costing. The full job list lives on Jobs, so it isn't repeated here. */}
-        <BusinessHome jobs={jobs} a={a} onPost={() => postJob(null)} onJobs={() => setPage("jobs")} onBudget={() => setPage("business")} />
+        <BusinessHome jobs={jobs} a={a} onJobs={() => setPage("jobs")} onBudget={() => setPage("business")} />
       </>}
       {page === "post" && <ConsolePost key={JSON.stringify(prefill)} prefill={prefill} business={a.active} onCancel={() => setPage("overview")}
         onPosted={() => { rpc<BJob[]>("business_jobs").then((x) => setJobs(x ?? [])).catch(() => {}); setPage("jobs"); window.scrollTo(0, 0); }} />}
@@ -1160,20 +1160,6 @@ function useCovers(paths: (string | null | undefined)[]) {
   return u;
 }
 
-function Flow({ steps }: { steps: { k: string; n: number; sub: string; tone?: "act" | "ok"; onClick?: () => void }[] }) {
-  return (
-    <section className="cx-flow">
-      {steps.map((s, i) => (
-        <button key={s.k} className={`cx-step${s.tone ? " " + s.tone : ""}`} onClick={s.onClick} disabled={!s.onClick}>
-          <small>{s.k}</small><b>{s.n}</b><span>{s.sub}</span>
-          {i < steps.length - 1 && <i className="cx-arrow" aria-hidden="true">{Icon.chevron("#c3ccd5")}</i>}
-        </button>
-      ))}
-    </section>
-  );
-}
-
-// Weekly bars, newest on the right. Values in cents.
 function Bars({ weeks, label }: { weeks: { label: string; cents: number }[]; label: string }) {
   const max = Math.max(1, ...weeks.map((w) => w.cents));
   return (
@@ -1199,7 +1185,7 @@ function Face({ name, path, size = 36 }: { name: string | null; path?: string | 
 }
 
 // Overview for a business that gets help: what needs them, who's coming, and what this month has cost. Nothing else.
-function BusinessHome({ jobs, a, onPost, onJobs, onBudget }: { jobs: BJob[] | null; a: NonNullable<Mine["account"]> & { budget_cents?: number | null }; onPost: () => void; onJobs: () => void; onBudget: () => void }) {
+function BusinessHome({ jobs, a, onJobs, onBudget }: { jobs: BJob[] | null; a: NonNullable<Mine["account"]> & { budget_cents?: number | null }; onJobs: () => void; onBudget: () => void }) {
   const all = jobs ?? [];
   const covers = useCovers(all.map((j) => j.cover_path));
   const open = (id: string) => { location.href = `/job/${id}`; };
@@ -1215,53 +1201,49 @@ function BusinessHome({ jobs, a, onPost, onJobs, onBudget }: { jobs: BJob[] | nu
   const coming = all.filter((j) => ["accepted", "in_progress"].includes(j.status) || (j.status === "searching" && !j.replies))
     .filter((j) => j.asap || new Date(j.when) <= week).sort((x, y) => +new Date(x.when) - +new Date(y.when));
   const ph = (j: BJob) => <i className="cx-ph" style={covers[j.cover_path ?? ""] ? { backgroundImage: `url("${covers[j.cover_path ?? ""]}")` } : undefined} />;
-  // One thing at a time: three tabs, each answering one question. It opens on what needs them, if anything does.
-  const [tab, setTab] = useState<"needs" | "coming" | "month">(() => "needs");
+  // An overview in the way professional dashboards do it: the key figures across the top, then the two lists that matter
+  // (what's waiting on you, who's coming), then spend over time. Plain headings, no tabs.
   if (!jobs) return <Loading />;
-  const nNeeds = choose.length + check.length;
+  const waiting = choose.length + check.length;
   return <>
-    <div className="cx-tabs" role="tablist">
-      {([["needs", "Needs you", nNeeds], ["coming", "Coming up", coming.length], ["month", "This month", null]] as const).map(([k, l, n]) => (
-        <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}{n != null && <i className={k === "needs" && n ? "hot" : ""}>{n}</i>}</button>))}
+    <section className="cx-kfig">
+      <div><small>Spent this month</small><b>{$(spend)}</b><span>{a.budget_cents ? `of your ${$(a.budget_cents)} budget` : a.owner ? <button className="cx-link" onClick={onBudget}>Set a monthly budget</button> : ""}</span></div>
+      <div><small>Waiting on you</small><b className={waiting ? "hot" : ""}>{waiting}</b><span>{waiting ? "to select or check" : "nothing to do"}</span></div>
+      <div><small>Booked, next 7 days</small><b>{coming.filter((j) => j.worker).length}</b><span>{coming.filter((j) => !j.worker).length} still finding someone</span></div>
+      <div><small>Jobs this month</small><b>{month.length}</b><span>{doneMonth.length} done, {people} {people === 1 ? "person" : "people"} helped</span></div>
+    </section>
+    <div className="cx-two">
+      <section>
+        <h2 className="cx-h3">Waiting on you</h2>
+        {!waiting ? <p className="cx-quiet">Nothing is waiting on you.</p> : <div className="cx-list">
+          {choose.map((j) => (
+            <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
+              <span><b>{j.job}</b><small>{j.replies} {j.replies === 1 ? "person has" : "people have"} replied</small></span>
+              <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Select someone</button></div>))}
+          {check.map((j) => (
+            <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
+              <span><b>{j.job}</b><small>{j.worker ? `${j.worker} has finished. Check the photos, then pay` : "Finished. Check the photos, then pay"}</small></span>
+              <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Check and pay</button></div>))}
+        </div>}
+      </section>
+      <section>
+        <h2 className="cx-h3">Coming up, next 7 days</h2>
+        {!coming.length ? <p className="cx-quiet">No one booked this week.</p> : <div className="cx-list">
+          {coming.map((j) => { const [st] = BSTATE(j); return (
+            <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
+              <span><b>{j.job}</b><small>{j.asap ? "As soon as possible" : shortWhen(j.when, false)}{j.worker ? `, ${j.worker}` : ""}</small></span>
+              <em className={`cx-stat ${j.arrived ? "ok" : j.on_way ? "go" : j.worker ? "set" : "wait"}`}>{j.arrived ? "Arrived" : j.on_way ? "On the way" : st}</em></div>); })}
+        </div>}
+        <button className="btn stone small" onClick={onJobs}>All jobs</button>
+      </section>
     </div>
-    {tab === "needs" && <section className="cx-zone">
-      {!choose.length && !check.length ? <p className="cx-quiet">Nothing needs you right now.</p> : <div className="cx-acts2">
-        {choose.map((j) => (
-          <div key={j.id} className="cx-act2 gold" onClick={() => open(j.id)} role="button">{ph(j)}
-            <span><b>{j.replies} {j.replies === 1 ? "person can" : "people can"} do {j.job}</b><small>Look at who replied and select one</small></span>
-            <button className="btn" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Select someone</button></div>))}
-        {check.map((j) => (
-          <div key={j.id} className="cx-act2 orange" onClick={() => open(j.id)} role="button">{ph(j)}
-            <span><b>{j.worker ? `${j.worker} has finished ${j.job}` : `${j.job} is finished`}</b><small>Check the photos, then pay</small></span>
-            <button className="btn" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Check and pay</button></div>))}
-      </div>}
-    </section>}
-    {tab === "coming" && <section className="cx-zone">
-      <p className="cx-tabsub">The next 7 days</p>
-      {!coming.length ? <div className="cx-quiet">No one booked this week. <button className="btn primary small" onClick={onPost}>{Icon.plus("#fff")}Post a job</button></div> : <div className="cx-rows">
-        {coming.map((j) => { const [st] = BSTATE(j); return (
-          <div key={j.id} className="cx-row2" onClick={() => open(j.id)} role="button">
-            <span className="t">{j.asap ? "As soon as possible" : shortWhen(j.when, false)}</span>
-            {ph(j)}<span className="j"><b>{j.job}</b><small>{j.suburb}</small></span>
-            <span className="w">{j.worker ? <><Face name={j.worker} path={j.worker_photo} size={30} />{j.worker}</> : <span className="cx-dim">Finding someone</span>}</span>
-            <em className={`cx-chip ${j.arrived ? "ok" : j.on_way ? "go" : j.worker ? "set" : "wait"}`}>{j.arrived ? "Arrived" : j.on_way ? "On the way" : st}</em>
-          </div>); })}
-      </div>}
-      <button className="btn stone" onClick={onJobs}>See every job</button>
-    </section>}
-    {tab === "month" && <section className="cx-zone">
-      <div className="cx-stats">
-        <div><small>Spent</small><b>{$(spend)}</b><span>{a.budget_cents ? `of your ${$(a.budget_cents)} budget` : a.owner ? <button className="cx-link" onClick={onBudget}>Set a monthly budget</button> : ""}</span></div>
-        <div><small>Jobs done</small><b>{doneMonth.length}</b><span>{month.length} posted</span></div>
-        <div><small>People who helped</small><b>{people}</b><span>different workers</span></div>
-        <div><small>Booking fees saved</small><b>{$(month.reduce((t, j) => t + j.fee_saved_cents, 0))}</b><span>on your Business plan</span></div>
-      </div>
+    <section>
+      <h2 className="cx-h3">Spend by week</h2>
       <Bars weeks={byWeek(live, (j) => j.posted_at, (j) => j.cents || 0)} label="Spend by week" />
-    </section>}
+    </section>
   </>;
 }
 
-// Jobs you posted: every job in the lane for where it's up to, each lane its own colour, with the action in the lane.
 function JobsBoard({ jobs, onAgain, onRepeat }: { jobs: BJob[] | null; onAgain: (j: BJob) => void; onRepeat: (j: BJob) => void }) {
   const all = jobs ?? [];
   const covers = useCovers(all.map((j) => j.cover_path));
@@ -1298,47 +1280,46 @@ function JobsBoard({ jobs, onAgain, onRepeat }: { jobs: BJob[] | null; onAgain: 
 }
 
 function TradieOverview({ fresh, quotes, ts, live, onQuote, onOpen }: { fresh: Offer[] | null; quotes: MyOffer[] | null; ts: TradeStatus | null; live: boolean; onQuote: (id: string) => void; onOpen: (p: TPage, id?: string) => void }) {
+  // Same overview pattern as the Get help side: key figures across the top, then the two lists that matter
+  // (new jobs to quote, quotes waiting on customers), then what was won over time.
   const list = fresh ?? [];
   const covers = useCovers([...list.map((o) => (o as Offer & { cover_path?: string | null }).cover_path), ...(quotes ?? []).map((q) => q.cover_path)]);
   const q = quotes ?? [];
   const waiting = q.filter((x) => x.status === "pending"), won = q.filter((x) => x.status === "accepted");
-  const decided = q.filter((x) => x.status === "accepted" || x.status === "declined").length;
-  const rate = decided ? Math.round((won.length / decided) * 100) : null;
-  const wonCents = won.reduce((t, x) => t + x.pay_cents, 0);
+  const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
+  const wonMonth = won.filter((x) => new Date(x.expires_at) >= m0);
+  const ph = (path: string | null | undefined) => <i className="cx-ph" style={covers[path ?? ""] ? { backgroundImage: `url("${covers[path ?? ""]}")` } : undefined} />;
   return <>
-    <Flow steps={[
-      { k: "New jobs", n: list.length, sub: list.length ? "Quote before others do" : "None right now", tone: list.length ? "act" : undefined, onClick: () => onOpen("jobs") },
-      { k: "Quotes waiting", n: waiting.length, sub: waiting.length ? `${$(waiting.reduce((t, x) => t + x.pay_cents, 0))} quoted` : "Nothing waiting", onClick: () => onOpen("jobs") },
-      { k: "Won", n: won.length, sub: won.length ? $(wonCents) : "No jobs won yet", tone: won.length ? "ok" : undefined, onClick: () => onOpen("jobs") },
-      { k: "Fees to pay", n: ts?.owed.length ?? 0, sub: $(ts?.owing_cents ?? 0), tone: ts?.owing_cents ? "act" : undefined, onClick: () => onOpen("billing") },
-    ]} />
-    <div className="cx-grid">
-      <Panel title="New jobs" sub="Customers usually pick from the first quotes in" right={<button className="cx-link" onClick={() => onOpen("jobs")}>All new jobs</button>}>
-        {!live ? <p className="cx-empty">New jobs in your trades show here once you're set up.</p> : !fresh ? <Loading /> : !list.length ? <p className="cx-empty">No new jobs right now. You get an alert the moment one is posted.</p> : (
-          <div className="cx-cards">{list.slice(0, 6).map((o) => { const cp = (o as Offer & { cover_path?: string | null }).cover_path ?? ""; const at = (o as Offer & { searching_at?: string }).searching_at; return (
-            <button key={o.id} className="cx-card" onClick={() => onQuote(o.id)}>
-              <span className="ph" style={covers[cp] ? { backgroundImage: `url("${covers[cp]}")` } : undefined}>{at && <em className="cx-pill done">{ago(at)}</em>}</span>
-              <span className="bd"><b>{o.job_name}</b><small>{o.suburb}. {shortWhen(o.start_at, o.asap)}</small>
-                <span className="row2"><span><small>Usual price</small><strong>{range(o.band) || "No guide"}</strong></span><span className="btn primary small">Quote</span></span></span>
-            </button>); })}</div>
-        )}
-      </Panel>
-      <Panel title="Your month" sub="Quotes and jobs won">
-        <div className="cx-money"><b>{$(wonCents)}</b><span>in jobs won{rate != null ? `, ${rate}% of decided quotes` : ""}</span></div>
-        <Bars weeks={byWeek(won, (x) => x.expires_at, (x) => x.pay_cents)} label="Jobs won by week" />
-        <div className="cx-save">{Icon.doc("#0d8a5f")}<span><b>{ts?.plan?.premium ? "Premium: no fees" : `${ts?.prices.fee_pct ?? 10}% fee, up to ${$(ts?.prices.win_max_cents ?? 10000)}`}</b><small>{ts?.plan?.premium ? "You keep 100% of every job" : "Only on jobs you win. Quoting is free"}</small></span></div>
-      </Panel>
+    <section className="cx-kfig">
+      <div><small>New jobs to quote</small><b className={list.length ? "hot" : ""}>{list.length}</b><span>{list.length ? "quote before others do" : "none right now"}</span></div>
+      <div><small>Quotes waiting</small><b>{waiting.length}</b><span>{$(waiting.reduce((t, x) => t + x.pay_cents, 0))} quoted</span></div>
+      <div><small>Won this month</small><b>{$(wonMonth.reduce((t, x) => t + x.pay_cents, 0))}</b><span>{wonMonth.length} {wonMonth.length === 1 ? "job" : "jobs"}</span></div>
+      <div><small>Fees to pay</small><b>{$(ts?.owing_cents ?? 0)}</b><span>{ts?.plan?.premium ? "Premium, no fees" : `${ts?.prices.fee_pct ?? 10}% of jobs won, up to ${$(ts?.prices.win_max_cents ?? 10000)}`}</span></div>
+    </section>
+    <div className="cx-two">
+      <section>
+        <h2 className="cx-h3">New jobs to quote</h2>
+        {!live ? <p className="cx-quiet">New jobs in your trades show here once you're set up.</p> : !fresh ? <Loading /> : !list.length ? <p className="cx-quiet">No new jobs right now. You get an alert the moment one is posted.</p> : <div className="cx-list">
+          {list.map((o) => (
+            <div key={o.id} className="cx-lrow" onClick={() => onQuote(o.id)} role="button">{ph((o as Offer & { cover_path?: string | null }).cover_path)}
+              <span><b>{o.job_name}</b><small>{o.suburb}, {shortWhen(o.start_at, o.asap)}{range(o.band) ? `. Usual ${range(o.band)}` : ""}</small></span>
+              <button className="btn primary small" onClick={(e) => { e.stopPropagation(); onQuote(o.id); }}>Quote</button></div>))}
+        </div>}
+      </section>
+      <section>
+        <h2 className="cx-h3">Waiting on customers</h2>
+        {!waiting.length ? <p className="cx-quiet">No quotes waiting.</p> : <div className="cx-list">
+          {waiting.map((x) => (
+            <div key={x.job_id} className="cx-lrow" onClick={() => onOpen("jobs", x.job_id)} role="button">{ph(x.cover_path)}
+              <span><b>{x.title}</b><small>{$(x.pay_cents)} quoted, closes {shortDay(x.expires_at)}</small></span>
+              <em className="cx-stat wait">Waiting</em></div>))}
+        </div>}
+      </section>
     </div>
-    {waiting.length > 0 && <Panel title="Waiting on customers" sub="Quotes you've sent">
-      <table className="cx-table">
-        <thead><tr><th>Job</th><th>Your price</th><th>You can come</th><th>Closes</th><th /></tr></thead>
-        <tbody>{waiting.map((x) => (
-          <tr key={x.job_id} onClick={() => onOpen("jobs", x.job_id)}>
-            <td><span className="cx-tj"><i style={covers[x.cover_path ?? ""] ? { backgroundImage: `url("${covers[x.cover_path ?? ""]}")` } : undefined} /><span><b>{x.title}</b><small>{x.suburb}</small></span></span></td>
-            <td><b>{$(x.pay_cents)}</b></td><td>{shortWhen(x.can_come_at)}</td><td>{shortDay(x.expires_at)}</td><td className="r"><span className="cx-pill wait">Waiting</span></td>
-          </tr>))}</tbody>
-      </table>
-    </Panel>}
+    <section>
+      <h2 className="cx-h3">Jobs won by week</h2>
+      <Bars weeks={byWeek(won, (x) => x.expires_at, (x) => x.pay_cents)} label="Jobs won by week" />
+    </section>
   </>;
 }
 
@@ -1399,7 +1380,7 @@ function Regulars({ onBook }: { onBook: (r: Regular) => void }) {
   useEffect(() => { rpc<Regular[]>("business_regulars").then((x) => setList(x ?? [])).catch(() => setList([])); }, []);
   if (!list || !list.length) return null;
   return (
-    <Panel title="Your regulars" sub="People your team has booked before. Book again asks them first.">
+    <Panel title="Everyone who has worked for you" sub="Book again sends the job to them first.">
       <div className="cx-regs">{list.map((r) => (
         <div key={r.worker_id} className="cx-reg">
           <Face name={r.name} path={r.photo_path} size={44} />
