@@ -66,10 +66,10 @@ export function OffersPage() {
           <div style={{ paddingTop: 16 }}><label className="search"><span>{Icon.search("var(--muted)")}</span><input autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Search offers" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>
           {featured && (
             <div style={{ padding: "4px 16px 16px" }}>
-              <span className="small muted">Featured</span>
-              <button onClick={() => go(`/offers/${featured.id}`)} style={{ display: "block", width: "100%", marginTop: 8, padding: 0, border: 0, borderRadius: 4, overflow: "hidden", background: "var(--ground)", textAlign: "left", cursor: "pointer" }}>
+              <h3 className="sh" style={{ margin: "0 0 10px" }}>Featured</h3>
+              <button onClick={() => go(`/offers/${featured.id}`)} style={{ display: "block", width: "100%", padding: 0, border: 0, background: "none", textAlign: "left", cursor: "pointer" }}>
                 <Pic o={featured} w="100%" h={150} />
-                <span className="row between" style={{ padding: "12px 14px", alignItems: "flex-end", gap: 12 }}>
+                <span className="row between" style={{ padding: "12px 0 0", alignItems: "flex-end", gap: 12 }}>
                   <span className="stack" style={{ gap: 2 }}><span style={{ fontSize: 21, fontWeight: 800, letterSpacing: -0.14, color: "var(--ink)" }}>{featured.title}</span><span className="t15 light muted">{where(featured)}</span></span>
                   <span className="btn primary small">See offer</span>
                 </span>
@@ -77,7 +77,7 @@ export function OffersPage() {
             </div>
           )}
           {rest.map((o) => (
-            <button key={o.id} className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "12px 16px", width: "100%", border: 0, borderTop: "1px solid var(--line)", background: "none", textAlign: "left", cursor: "pointer" }}>
+            <button key={o.id} className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "12px 16px", width: "100%", border: 0, background: "none", textAlign: "left", cursor: "pointer" }}>
               <Pic o={o} w={72} h={72} />
               <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
                 <span style={{ fontSize: 17, fontWeight: 500, color: "var(--ink)" }}>{o.title}</span>
@@ -140,7 +140,7 @@ export function AfterJobOffer({ jobId }: { jobId: string }) {
   useEffect(() => { rpc<PartnerOffer | null>("partner_after_job", { p_job: jobId }).then(setO).catch(() => {}); }, [jobId]);
   if (!o) return null;
   return (
-    <button className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: 16, width: "100%", border: 0, borderTop: "1px solid var(--line)", background: "var(--card)", alignItems: "center", textAlign: "left", cursor: "pointer" }}>
+    <button className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: 16, width: "100%", border: 0, background: "var(--card)", alignItems: "center", textAlign: "left", cursor: "pointer" }}>
       <Pic o={o} w={64} h={64} />
       <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
         <span className="small em">Offer for you</span>
@@ -164,7 +164,7 @@ export function useFeedOffer(enabled: boolean, side: "help" | "work" = "work") {
 }
 export function FeedOfferCard({ o, side = "work", style }: { o: PartnerOffer; side?: "help" | "work"; style?: CSSProperties }) {
   return (
-    <button className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "14px 16px", width: "100%", border: 0, background: "#f4f6ec", borderBottom: "1px solid var(--line)", textAlign: "left", cursor: "pointer", ...style }}>
+    <button className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "14px 16px", width: "100%", border: 0, background: "#f4f6ec", textAlign: "left", cursor: "pointer", ...style }}>
       <Pic o={o} w={84} h={84} />
       <span className="stack" style={{ gap: 3, flex: 1, minWidth: 0 }}>
         <span className="small muted">Partner offer for {side === "work" ? "workers" : "customers"}</span>

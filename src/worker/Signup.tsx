@@ -37,8 +37,7 @@ export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { 
   // Getting paid is optional: workers can be paid cash. It's ticked once a PayID or bank account is saved, and never holds up the count.
   const [hasPay, setHasPay] = useState(false);
   useEffect(() => {
-    const uid = myId(); if (!uid) return;
-    sb.from("workers").select("payid,account_number").eq("id", uid).maybeSingle().then(({ data }) => setHasPay(!!(data?.payid || data?.account_number)));
+    myId().then((uid) => sb.from("workers").select("payid,account_number").eq("id", uid).maybeSingle()).then(({ data }) => setHasPay(!!(data?.payid || data?.account_number)));
   }, [open]);
   const isDone = (k: keyof Steps) => (k === "abn" ? hasPay : steps[k]);
   const required = info.filter((s) => s.key !== "abn");
@@ -231,6 +230,7 @@ export function AreaStep({ onBack, onSaved }: { onBack: () => void; onSaved: () 
   const [vehicles, setVehicles] = useState<string[]>([]);
   const [pick, setPick] = useState<null | "suburb" | "radius" | "vehicle">(null);
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   const { area } = useArea();
   const changeArea = useChangeArea();
   useEffect(() => {
@@ -253,9 +253,10 @@ export function AreaStep({ onBack, onSaved }: { onBack: () => void; onSaved: () 
         <p className="small light muted" style={{ lineHeight: 1.45 }}>Deliveries, moving and tip runs need a vehicle.</p>
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 12 }}>
-          <button className="btn primary" disabled={!base} onClick={async () => {
-            try { await api("worker_save", { base_suburb_id: base, radius_km: radius }); await rpc("set_vehicles", { p_vehicles: vehicles }); onSaved(); } catch (e) { setErr(errText(e)); }
-          }}>Save</button>
+          <button className="btn primary" disabled={!base || busy} onClick={async () => {
+            setBusy(true); setErr("");
+            try { await api("worker_save", { base_suburb_id: base, radius_km: radius }); await rpc("set_vehicles", { p_vehicles: vehicles }); onSaved(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+          }}>{busy ? "Saving…" : "Save"}</button>
         </div>
       </div>
       {changeArea.picker}

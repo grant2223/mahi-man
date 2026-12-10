@@ -277,7 +277,7 @@ export function ShareCard({ onBack }: { onBack: () => void }) {
       <div className="sc-acts">
         <button className="btn stone" disabled={!w || !!busy} onClick={() => save("print")}>{busy === "print" ? "Making…" : "Print card"}</button>
         <button className="btn stone" disabled={!w || !!busy} onClick={() => save("phone")}>{busy === "phone" ? "Making…" : "Save image"}</button>
-        <button className="btn sc-share" disabled={!w} onClick={async () => { const r = await shareLink(`Book me on Mahi Man`, `https://${SHARE_HOST}/w/${slug}`); if (r === "copied") toast("Link copied"); }}>Share</button>
+        <button className="btn sc-share" disabled={!w} onClick={async () => { try { const r = await shareLink(`Book me on Mahi Man`, `https://${SHARE_HOST}/w/${slug}`); if (r === "copied") toast("Link copied"); } catch (e) { toast(errText(e), "err"); } }}>Share</button>
       </div>
     </div>
   );

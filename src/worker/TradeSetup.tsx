@@ -237,7 +237,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
             const c = latest.get(id);
             return (
               <div key={id} className="ts-doc">
-                <span className="ts-dt"><b>{t?.name}</b>{!c && (t?.name === INSURANCE ? <span className="ts-st">You need this for licensed jobs</span>
+                <span className="ts-dt"><b>{t?.name ?? "Licence"}</b>{!c && (t?.name === INSURANCE ? <span className="ts-st">You need this for licensed jobs</span>
                   : needed.has(id) ? <span className="ts-st">You need this for {tradeSkills.filter((k) => k.credential_type_id === id && (trades ?? []).includes(k.id)).map((k) => k.name.toLowerCase()).join(", ")}</span> : null)}</span>
                 {c?.status === "verified" ? <span className="ts-up">{Icon.tick("var(--emerald)", 20)}Verified</span>
                   : c?.status === "pending" ? <span className="ts-up">{Icon.tick("var(--emerald)", 20)}Uploaded</span>

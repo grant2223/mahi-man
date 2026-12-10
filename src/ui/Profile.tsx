@@ -96,7 +96,7 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
   return (
     <>
       <NameFields value={f.name} onChange={(name) => set({ name })} />
-      <h4 className="pf-h">About you</h4>
+      <h3 className="pf-h sh">About you</h3>
       <DobField day={f.day} month={f.month} year={f.year} onChange={set} />
       <div className="pf-about">
         <button className="field sel" onClick={() => setPick("gender")}><span className="k">Gender</span><span className={f.gender ? "v" : "v ph"}>{GENDERS.find(([k]) => k === f.gender)?.[1] ?? "Select"}</span></button>
@@ -106,7 +106,7 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
         <button className="field sel" onClick={() => setPick("suburb")}><span className="k">Your suburb</span><span className={subName ? "v" : "v ph"}>{subName || "Select"}</span></button>
         <button className="field sel" onClick={() => setPick("heard")}><span className="k">How you heard about us</span><span className={f.heard ? "v" : "v ph"}>{f.heard || "Select"}</span></button>
       </div>
-      <h4 className="pf-h">Mobile</h4>
+      <h3 className="pf-h sh">Mobile</h3>
       <div className="pf-mob">
         <button className="field sel" onClick={() => setPick("dial")}><span className="k">Country code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
         <label className="field"><span className="k">Number</span><input inputMode="tel" autoComplete="tel-national" value={f.number} placeholder="Mobile number" onChange={(e) => set({ number: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
@@ -175,19 +175,19 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
   const dc = DIAL_CODES.find(([c]) => c === country) ?? DIAL_CODES[0];
   return (
     <>
-      <h4 className="qp-h">Your name</h4>
+      <h3 className="qp-h sh">Your name</h3>
       <div className="qp-names">
         <label className="field big"><input placeholder="First name" value={first} onChange={(e) => { setFirst(e.target.value); setErr(""); }} autoComplete="given-name" autoCapitalize="words" /></label>
         <label className="field big"><input placeholder="Last name" value={last} onChange={(e) => { setLast(e.target.value); setErr(""); }} autoComplete="family-name" autoCapitalize="words" /></label>
       </div>
-      <h4 className="qp-h">Mobile</h4>
+      <h3 className="qp-h sh">Mobile</h3>
       <div className="pf-mob">
         <button className="field big sel" onClick={() => setPick("dial")}><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
         <label className="field big"><input inputMode="tel" autoComplete="tel-national" value={number} placeholder="Mobile number" onChange={(e) => { setNumber(e.target.value.replace(/[^\d ]/g, "").slice(0, 16)); setErr(""); }} /></label>
       </div>
       <p className="qp-why">{Icon.info("var(--emerald)")}<span>{worker ? "Customers see your first name. Only the customer you're working for and the Mahi Man team can see your mobile number." : "Your worker sees your first name. They can use your mobile number to reach you on the day of the job."}</span></p>
       {worker && <>
-        <h4 className="pf-h">Where you're based</h4>
+        <h3 className="pf-h sh">Where you're based</h3>
         <button className="btn primary block" disabled={locating} onClick={here}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button>
         {locNote && <p className="qp-off">{locNote}</p>}
         <button className="field big sel qp-gap" onClick={() => setPick("suburb")}><span className={sub ? "v" : "v ph"}>{sub ? `${sub.name}, ${sub.state}` : "Suburb"}</span></button>
@@ -405,7 +405,7 @@ function SuburbPicker({ value, onClose, onPick }: { value: number | null; onClos
           </div>
         )}
         {note && <p className="sp-note">{note}</p>}
-        {far && <h4 className="sp-far">Further away</h4>}
+        {far && <h3 className="sp-far sh">Further away</h3>}
         <div className="sp-list">
           {(list ?? []).map((s) => (
             <button key={s.id} onClick={() => onPick(s)}>

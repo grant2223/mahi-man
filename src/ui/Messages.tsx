@@ -85,7 +85,7 @@ export function MessagesPage({ jobId }: { jobId?: string }) {
           sub={`${open.title}, ${STATUS[open.status] ?? open.status}`}
           onBack={() => { load(); go("/messages", true); }}
           onViewJob={async () => {
-            const { data } = await sb.from("jobs").select("customer_id").eq("id", open.job_id).single();
+            const { data } = await sb.from("jobs").select("customer_id").eq("id", open.job_id).maybeSingle();
             go(data?.customer_id === session.user.id ? `/job/${open.job_id}` : "/work");
           }} />
       )}

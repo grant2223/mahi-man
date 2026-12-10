@@ -58,7 +58,8 @@ export function VoiceScreen({ jobName, onDone, onBack, raw = false }: { jobName:
   async function finish() {
     const text = (finalText.current + live).trim();
     try { rec.current?.stop(); } catch { /* ignore */ }
-    if (!text) { setErr("We didn't catch anything. Tap the microphone and try again."); return; }
+    // Nothing heard: listen again, so tapping the microphone a second time works.
+    if (!text) { setErr("We didn't catch anything. Talk, then tap the microphone when you're done."); try { rec.current?.start(); } catch { /* already listening */ } return; }
     if (raw) { onDone(text); return; }
     setState("writing");
     try {

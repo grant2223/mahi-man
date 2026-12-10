@@ -3,7 +3,7 @@ import { mediaUrls, rpc, sb, type Category } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { jobPay } from "../lib/format";
-import { CatIcon, Icon, Loading, Logo, SearchPicker } from "../ui/kit";
+import { CatIcon, Icon, Loading, Logo, SearchPicker, useToast } from "../ui/kit";
 import { SetSide, SideSwitch } from "../ui/SideSwitch";
 import { TabBar } from "../ui/TabBar";
 import { AreaPin, ComingSoon, isSoon, useArea, useHere } from "../lib/area";
@@ -24,13 +24,15 @@ let lastCats: Category[] = [];
 // A worker still setting up sees the same jobs first, with their progress and one button to finish.
 export function Feed({ setup }: { setup?: { done: number; total: number; onFinish: () => void; need?: { photo: boolean; id: boolean; pay: boolean }; onChanged?: () => void } } = {}) {
   const { session, profile, reload } = useSession();
+  const toast = useToast();
   // Signed out: Sign in and Join now sit at the top, and tapping a job asks them to sign in first.
   const [auth, setAuth] = useState<null | "join" | "signin" | { job: string }>(null);
   const [open, setOpen] = useState<Offer | null>(null);
   // I'm available before photo, ID and pay are done: the three steps in one run, then straight back to that job.
   const [setupFor, setSetupFor] = useState<Offer | null>(null);
   // The list's distance (from where you are) fills in when you have no base suburb yet.
-  const openJob = (id: string, km?: number | null) => rpc<Offer | null>("job_preview", { p_job: id }).then((o) => o && setOpen({ ...o, distance_km: o.distance_km ?? km ?? null })).catch(() => {});
+  const openJob = (id: string, km?: number | null) => rpc<Offer | null>("job_preview", { p_job: id }).then((o) => { if (o) setOpen({ ...o, distance_km: o.distance_km ?? km ?? null }); else toast("That job is no longer open. Try another one."); })
+    .catch(() => toast("That job didn't open. Check your signal and try again.", "err"));
   const [jobs, setJobsState] = useState<FeedJob[] | null>(lastJobs);
   const [cats, setCats] = useState<Category[]>(lastCats);
   const setJobs = (j: FeedJob[]) => { lastJobs = j; setJobsState(j); };

@@ -178,7 +178,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         )}
         {!shown.length && (
           <div className="cp-sec">
-            <span className="cp-title">Waiting for quotes</span>
+            <h2 className="sh cp-title">Waiting for quotes</h2>
             <span className="t15 light muted" style={{ lineHeight: 1.45 }}>{best ? "We've told premium tradies near you about your job." : "We've told tradies near you about your job."} Their quotes will appear here, and you'll get an alert for each one.</span>
           </div>
         )}
@@ -202,7 +202,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                       {creds.map((c) => <span key={c} className="badge-ver">{Icon.shieldTick("var(--emerald)")}{c === "Driver licence" ? "Licensed driver" : c}</span>)}
                       <span className="badge-ver">{Icon.shieldTick("var(--emerald)")}Insured</span>
                     </span>
-                    <span className="m">{o.business_name ? `${o.full_name}, ` : ""}{rec || (o.is_new ? "New to Mahi Man" : `${o.jobs_done} jobs`)}{work[o.worker_id]?.established ? `, in business since ${work[o.worker_id]!.established}` : ""}</span>
+                    <span className="m">{o.business_name ? `${o.full_name}, ` : ""}{rec || (o.is_new ? "New to Mahi Man" : `${o.jobs_done} job${o.jobs_done === 1 ? "" : "s"} done`)}{work[o.worker_id]?.established ? `, in business since ${work[o.worker_id]!.established}` : ""}</span>
                     {o.included && <span className="m">{o.included}</span>}
                     {o.can_come_at && <span className="m em">Can come {dayTime(o.can_come_at)}</span>}
                   </span>
@@ -250,16 +250,19 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       <div className="app ps cx" style={{ background: "var(--card)" }}>
         <section className="hero ps-hero">
           <div className="hero-top"><button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button></div>
-          <h1 className="ps-h">No replies yet.</h1>
+          <h1 className="ps-h">{trade ? "No quotes yet." : "No replies yet."}</h1>
           <JobLine photo={look.photo} title={title} parts={[price, look.suburb, asap ? "As soon as possible" : startAt ? dayTime(startAt) : ""]} />
           <span className="cx-when">{postedAgo(searchingAt)}</span>
         </section>
         <div className="rs">
-          <h2>Get more replies</h2>
-          <p>{widenedAt ? "We've also asked workers further away. Raising your budget or choosing a later day gets the most replies." : "Workers near you are busy right now. Raising your budget or choosing a later day gets the most replies."}</p>
-          <div className="nq-btns">
-            <button className="btn primary" disabled={rescueBusy} onClick={() => setPickRaise(true)}>{Icon.plus("#fff")}Raise budget</button>
-            <button className="btn stone" disabled={rescueBusy} onClick={() => setPickWhen("day")}>{Icon.clock("currentColor", 20)}Repost for later</button>
+          <h2 className="sh">{trade ? "Get more quotes" : "Get more replies"}</h2>
+          {/* A quote job has no budget to raise: tradies set the price. Only a later day helps there. */}
+          <p>{trade
+            ? (widenedAt ? "We've also asked tradies further away. Choosing a later day gets the most quotes." : "Tradies near you are busy right now. Choosing a later day gets the most quotes.")
+            : (widenedAt ? "We've also asked workers further away. Raising your budget or choosing a later day gets the most replies." : "Workers near you are busy right now. Raising your budget or choosing a later day gets the most replies.")}</p>
+          <div className={trade ? "nq-btns one" : "nq-btns"}>
+            {!trade && <button className="btn primary" disabled={rescueBusy} onClick={() => setPickRaise(true)}>{Icon.plus("#fff")}Raise budget</button>}
+            <button className={trade ? "btn primary" : "btn stone"} disabled={rescueBusy} onClick={() => setPickWhen("day")}>{Icon.clock("currentColor", 20)}{trade ? "Choose a later day" : "Later day"}</button>
           </div>
           {unverified && (
             <div className="rs-opt">
@@ -310,7 +313,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       </section>
       {stuck && (
         <div className="rs">
-          <h2>Nobody's free yet</h2>
+          <h2 className="sh">Nobody's free yet</h2>
           <p>Workers near you are busy right now. Any of these options usually gets a quick reply.</p>
           <div className="rs-opt">
             <span className="t"><b>Pay {money(RAISE)} more</b><small>Your job would pay {money(priceCents + RAISE)} instead of {money(priceCents)}. Jobs that pay more get taken faster.</small></span>
@@ -344,7 +347,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         </div>
       )}
       {feeDue > 0 && shown.length > 0 && (
-        <div className="row" style={{ gap: 10, padding: "14px 16px", borderBottom: "1px solid var(--line)", alignItems: "center", background: "var(--card)" }}>
+        <div className="row" style={{ gap: 10, padding: "14px 16px", alignItems: "center", background: "var(--card)" }}>
           {me?.card_last4 && <CardMark brand={me.card_brand} />}
           <span className="t15 light" style={{ flex: 1 }}>
             {me?.card_last4 ? <>Choosing someone charges the <b className="w5">{money2(feeDue)}</b> booking fee to {cardLabel(me)}.</> : <>Choosing someone charges the <b className="w5">{money2(feeDue)}</b> booking fee. You'll be asked to add a card first.</>}
@@ -387,7 +390,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
           // Everyone side by side first: their work, face, record and when they can be there. Tap to see the full card.
           if (openCard !== o.worker_id) {
             const line = jobs > 0
-              ? `${jobs} ${kind} job${jobs === 1 ? "" : "s"}${w!.recommended ? `, ${w!.recommended} recommend` : ""}`
+              ? `${jobs} ${kind ? `${kind} ` : ""}job${jobs === 1 ? "" : "s"}${w!.recommended ? `, ${w!.recommended} recommend` : ""}`
               : `New to Mahi Man${est ? `, in business since ${est}` : yrs ? `, ${yrs} ${kind} experience` : ""}`;
             return (
               <section key={o.worker_id} className="cr">
@@ -428,7 +431,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                       {i === 0 && <span>{x.src === "work" ? `${w!.category}, before Mahi Man` : x.suburb}</span>}
                     </span>
                   ))}
-                  {jobs > 3 && <span className="more">{jobs} {kind} jobs</span>}
+                  {jobs > 3 && <span className="more">{jobs} {kind ? `${kind} ` : ""}jobs</span>}
                 </button>
               ) : (
                 <button className="ox-pic" onClick={() => setProfile(o.worker_id)} style={photo ? { backgroundImage: `url(${photo})` } : undefined} aria-label={`${first}'s work`}>
@@ -463,7 +466,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                 <button className="btn stone" onClick={() => ignore(o)} disabled={!!busy}>Ignore</button>
                 <button className="btn primary" onClick={() => choose(o)} disabled={!!busy}>{busy === o.worker_id ? "Booking…" : "Select"}</button>
               </div>
-              <button className="btn stone small ox-see" onClick={() => setProfile(o.worker_id)}>See all of {first}'s work{Icon.chevron("currentColor")}</button>
+              <button className="arrow-link ox-see" onClick={() => setProfile(o.worker_id)}>See all of {first}'s work {Icon.arrow("currentColor")}</button>
             </section>
           );
         })}
@@ -517,9 +520,9 @@ function FilterScreen(props: { sortBy: SortKey; gender: GenderKey; onClose: () =
   return (
     <Screen title="Filter" onBack={props.onClose} right={<button className="btn primary small" onClick={() => props.onSave(sb, g)}>Save</button>}>
       <div className="screen-body fl" style={{ background: "var(--card)" }}>
-        <h4 className="fl-h">Sort by</h4>
+        <h2 className="sh fl-h">Sort by</h2>
         {SORTS.map((x) => row(sb === x.id, x.label, () => setSb(x.id)))}
-        <h4 className="fl-h">Gender</h4>
+        <h2 className="sh fl-h">Gender</h2>
         {GENDER_OPTS.map((x) => row(g === x.id, x.label, () => setG(x.id)))}
       </div>
     </Screen>

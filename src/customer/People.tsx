@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { avatarUrl, rpc } from "../lib/supabase";
 import { go } from "../lib/router";
-import { Screen } from "../ui/kit";
+import { Loading, Screen } from "../ui/kit";
 import { GoldTick } from "./Offers";
 import { cardName } from "../lib/format";
 
@@ -34,7 +34,9 @@ export function usePeople() {
   // Every customer can save the people they like.
   const toggle = (p: Person) => {
     setList((l) => (l ?? []).map((x) => (x.worker_id === p.worker_id ? { ...x, saved: !x.saved } : x)));
-    rpc(p.saved ? "unsave_worker" : "save_worker", p.saved ? { p_worker: p.worker_id } : { p_worker: p.worker_id, p_heart: true }).catch(() => {});
+    // If it doesn't save, the heart goes back the way it was.
+    rpc(p.saved ? "unsave_worker" : "save_worker", p.saved ? { p_worker: p.worker_id } : { p_worker: p.worker_id, p_heart: true })
+      .catch(() => setList((l) => (l ?? []).map((x) => (x.worker_id === p.worker_id ? { ...x, saved: p.saved } : x))));
   };
   return { list, toggle };
 }
@@ -59,6 +61,8 @@ export function PeopleScreen({ onBack }: { onBack: () => void }) {
   return (
     <Screen title="Your people" onBack={onBack}>
       <div className="screen-body yp">
+        {!list && <Loading />}
+        {list && !list.length && <div className="feed-empty" style={{ padding: "28px 0" }}><b>Nobody here yet</b><span>People who do a job for you show here, so you can book them again.</span></div>}
         {saved.length > 0 && <><h2 className="sh">Saved</h2>{saved.map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}</>}
         {past.length > 0 && <><h2 className="sh">Worked for you before</h2>{past.map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}</>}
       </div>

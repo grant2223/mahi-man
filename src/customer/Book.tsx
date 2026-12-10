@@ -35,7 +35,7 @@ interface Draft {
   asap: boolean; startAt: string; invited: string[]; openAfter: number | null; reuse: Reused[];
   included: string[]; excluded: string[]; priceSet?: boolean; skills?: number[]; payMethod?: "cash" | "bank";
   budgetMin?: number | null; budgetMax?: number | null;
-  // Step 1: a tradie (licensed work, they quote) or a helping hand (odd jobs, they set the price).
+  // Step 1: a tradie (licensed work, they quote) or a helping hand (everyday jobs, they set the price).
   kind?: "trade" | "help";
   // The job's name ("Backyard clean-up") and its other kinds of work besides the main one.
   title?: string; extraCats?: number[];
@@ -403,7 +403,14 @@ export function Book() {
   const [upsell, setUpsell] = useState<UpsellStatus | null>(null);
   // Runs after the render that put the typed details in the draft, so book() reads them.
   useEffect(() => { if (postNow) { setPostNow(false); void book(); } }, [postNow]); // eslint-disable-line react-hooks/exhaustive-deps
+  // One post at a time: a second tap while the first is still checking (Plus, uploads) must never post the job twice.
+  const posting = useRef(false);
   async function book() {
+    if (posting.current) return;
+    posting.current = true;
+    try { await postJob(); } finally { posting.current = false; }
+  }
+  async function postJob() {
     setErr("");
     if (!jt) return go("/book/details");
     if (d.details.trim().length < 15) return go("/book/details");
@@ -488,7 +495,7 @@ export function Book() {
   if (path === "/book/start") {
     const urls = [...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)];
     return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList.filter((k) => !d.kind || (d.kind === "trade" ? k.trade : !k.trade))} suggest={(id) => { const t = types.find((x) => x.category_id === id); return t?.range_lo_cents ? t.price_cents ?? null : null; }} of={steps}
-      trade={isTrade} photoUrls={urls} videoUrl={video?.url ?? null} onPhotos={(l) => { void addPicked(l); }} onPost={() => setPostNow(true)} />;
+      trade={isTrade} photoUrls={urls} videoUrl={video?.url ?? null} onPhotos={(l) => addPicked(l)} onPost={() => setPostNow(true)} />;
   }
 
   // Step 2: a photo, shown big. One tap adds one (camera or library, the phone asks). Adding the first moves on by itself.
@@ -646,7 +653,7 @@ export function Book() {
         <div className="pr-amt">
           <button className="pr-step" onClick={() => set(d.priceCents - 500)} aria-label="Five dollars less">{Icon.minus("var(--ink)")}</button>
           <div className="pr-mid">
-            <label className="pr-num">$<input inputMode="numeric" style={{ width: `${Math.max(1, String(Math.round(d.priceCents / 100)).length) * 0.62}em` }} value={Math.round(d.priceCents / 100)} onChange={(e) => set(Number(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)) * 100)} aria-label="Your price" /></label>
+            <label className="pr-num">$<input inputMode="numeric" style={{ width: `${Math.max(1, String(Math.round(d.priceCents / 100)).length) * 0.72 + 0.1}em` }} value={Math.round(d.priceCents / 100)} onChange={(e) => set(Number(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)) * 100)} aria-label="Your price" /></label>
             <span className="pr-per">{per}</span>
           </div>
           <button className="pr-step" onClick={() => set(d.priceCents + 500)} aria-label="Five dollars more">{Icon.plus("var(--ink)")}</button>
@@ -1017,10 +1024,13 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   const [repPics, setRepPics] = useState<Record<string, string>>({});
   useEffect(() => { const ps = repeats.map((r) => r.photo).filter(Boolean) as string[]; if (ps.length) mediaUrls(ps).then(setRepPics); }, [repeats]);
   const toast = useToast();
+  const [skipping, setSkipping] = useState<string | null>(null);
   const skipNext = async (r: Repeat) => {
+    if (skipping) return;
     const day = localDay(r.next_at), skipped = r.skips.includes(day);
-    try { await rpc("repeat_skip", { p_id: r.id, p_date: day, p_skip: !skipped }); toast(skipped ? "The next job is back on." : `Skipped. The next one is ${nextLabel(new Date(r.dates[1]))}.`); loadRepeats(); }
-    catch (e) { toast(errText(e, "That didn't save. Try again.")); }
+    setSkipping(r.id);
+    try { await rpc("repeat_skip", { p_id: r.id, p_date: day, p_skip: !skipped }); toast(skipped ? "The next job is back on." : r.dates?.[1] ? `Skipped. The next one is ${nextLabel(new Date(r.dates[1]))}.` : "Skipped."); loadRepeats(); }
+    catch (e) { toast(errText(e, "That didn't save. Try again."), "err"); } finally { setSkipping(null); }
   };
 
   const { owed, reload: reloadOwed } = useOwed(!!uid);
@@ -1082,7 +1092,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
 
         {repeats.length > 0 && (
           <div className="stack" style={{ gap: 0, marginBottom: 4 }}>
-            <span className="post-h">Repeats</span>
+            <h2 className="sh" style={{ margin: "0 0 4px" }}>Repeats</h2>
             {repeats.map((r) => {
               const skipped = r.skips.includes(localDay(r.next_at));
               return (
@@ -1095,7 +1105,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
                       <span className="rp-next">{Icon.repeat("#c99a06", 18)}{r.held ? "Waiting on a payment" : skipped ? `Skipped: ${nextLabel(new Date(r.next_at))}` : `Next: ${nextLabel(new Date(r.next_at))}`}</span>
                     </span>
                   </button>
-                  <button className="btn stone small" onClick={() => skipNext(r)}>{skipped ? "Undo" : "Skip next"}</button>
+                  <button className="btn stone small" disabled={skipping === r.id} onClick={() => skipNext(r)}>{skipped ? "Undo" : "Skip next"}</button>
                 </div>
               );
             })}
@@ -1139,7 +1149,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
                     <span className="t">
                       <b>{r.title || r.details}</b>
                       {ENDED[r.status] && <span className="end-st">{ENDED[r.status]}</span>}
-                      <span>{priceWords(r)}, {r.suburbs?.name ?? ""}, {new Date(r.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</span>
+                      <span>{[priceWords(r), r.suburbs?.name, new Date(r.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })].filter(Boolean).join(", ")}</span>
                     </span>
                   </button>
                   <button className="btn primary small" onClick={() => again(r)}>Post again</button>
@@ -1149,13 +1159,14 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
           </div>
         ) : recent && !recent.length ? (
           <div className="stack" style={{ gap: 0 }}>
+            <h2 className="sh" style={{ margin: "0 0 4px" }}>How it works</h2>
             {[["1", "Show the job", "Describe it in a few words and add a photo."], ["2", "Set your price", "For trade jobs, tradies send you a quote instead."], ["3", "Select who does it", "You pay them directly when the job is done."]].map(([n, t, s]) => (
               <div key={n} className="how-row"><span className="n">{n}</span><span className="t"><b>{t}</b><span>{s}</span></span></div>
             ))}
           </div>
         ) : null}
 
-        {feedOffer && <FeedOfferCard o={feedOffer} side="help" style={{ margin: "0 -16px", width: "calc(100% + 32px)", borderTop: "1px solid var(--line)" }} />}
+        {feedOffer && <FeedOfferCard o={feedOffer} side="help" style={{ margin: "0 -16px", width: "calc(100% + 32px)" }} />}
       </div>
       {signIn && <AuthScreen title="Sign in" reason="Sign in, or create an account with your email. It only takes a minute." onBack={() => setSignIn(false)} onDone={() => setSignIn(false)} />}
       {signUp && <AuthScreen title="Post your first job" reason="Sign up or sign in first. It only takes a minute, and then you go straight to your job." quick="customer" nameTitle="About you"
@@ -1196,12 +1207,12 @@ function RepeatScreen({ r, pic, onClose, onSaved }: { r: Repeat; pic?: string; o
     try {
       await rpc("repeat_save", { p_id: r.id, p_weeks: weeks, p_next_at: next.toISOString(), p_worker: worker, p_price_cents: price, p_skips: skips });
       toast("Saved"); onSaved();
-    } catch (e) { toast(errText(e, "That didn't save. Try again.")); } finally { setBusy(false); }
+    } catch (e) { toast(errText(e, "That didn't save. Try again."), "err"); } finally { setBusy(false); }
   };
   const stopIt = async () => {
     setBusy(true);
     try { await rpc("repeat_stop", { p_id: r.id }); toast("Repeat stopped. This job won't post again."); onSaved(); }
-    catch (e) { toast(errText(e, "The repeat didn't stop. Please try again.")); } finally { setBusy(false); }
+    catch (e) { toast(errText(e, "The repeat didn't stop. Please try again."), "err"); } finally { setBusy(false); }
   };
   return (
     <Screen title={r.title} onBack={onClose}>
@@ -1398,13 +1409,16 @@ function TradeStep({ trades, workTypes, of, value, onPick, recap }: {
 // Step 1: what needs doing, typed or said. Claude writes up the job and suggests a price.
 function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, videoUrl, onPhotos, recap, onPost }: {
   of: number; d: Draft; setD: (d: Draft) => void; cats: Category[]; skillList: { id: number; category_id: number; name: string }[]; suggest: (catId: number) => number | null;
-  trade: boolean; photoUrls: string[]; videoUrl: string | null; onPhotos: (files: FileList | null) => void; recap?: ReactNode; onPost?: () => void;
+  trade: boolean; photoUrls: string[]; videoUrl: string | null; onPhotos: (files: FileList | null) => Promise<void>; recap?: ReactNode; onPost?: () => void;
 }) {
   const { fill, filling } = useFill(d, setD, cats, skillList, suggest);
   const [text, setText] = useState(d.details);
   const [size, setSize] = useState(d.size ?? "");
   const [voice, setVoice] = useState(false);
   const [err, setErr] = useState("");
+  // Picked photos take a few seconds to shrink and save: say so, so it never looks like nothing happened.
+  const [adding, setAdding] = useState(false);
+  const pick = (l: FileList | null) => { setErr(""); setAdding(true); onPhotos(l).catch(() => setErr("That photo couldn't be added. Try another one.")).finally(() => setAdding(false)); };
   const go2 = async (t: string) => {
     if (t.trim().length < 15) return setErr("Tell us a little more, such as what's wrong and where.");
     if (!photoUrls.length) return setErr(videoUrl ? "Add a photo too. People see the photo first, then the video." : `Add a photo or video so ${trade ? "tradies" : "workers"} can see the job.`);
@@ -1431,14 +1445,15 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, vid
       <>
         <h2 className="wk-h sh">Photos or video</h2>
         {photoUrls.length === 0 && !videoUrl ? (
-          <label className="jp-big">{Icon.camera("var(--emerald)")}<b>Add photos or video</b><small>A short video shows the job best</small>
-            <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setErr(""); onPhotos(e.target.files); e.target.value = ""; }} /></label>
+          <label className="jp-big" aria-busy={adding}>{Icon.camera("var(--emerald)")}<b>{adding ? "Adding your photos…" : "Add photos or video"}</b><small>{adding ? "This takes a few seconds" : "A short video shows the job best"}</small>
+            <input type="file" accept="image/*,video/*" multiple hidden disabled={adding} onChange={(e) => { pick(e.target.files); e.target.value = ""; }} /></label>
         ) : (
           <div className="jp-row">
             {photoUrls.map((u) => <span key={u} style={{ backgroundImage: `url("${u}")` }} />)}
             {videoUrl && <span className="jp-vid"><video src={videoUrl} muted playsInline preload="metadata" /><i>{Icon.play("#fff")}Video</i></span>}
             {photoUrls.length < MAX_PHOTOS && <label className="add" aria-label="Add another photo">{Icon.plus("var(--emerald)")}
-              <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setErr(""); onPhotos(e.target.files); e.target.value = ""; }} /></label>}
+              <input type="file" accept="image/*,video/*" multiple hidden disabled={adding} onChange={(e) => { pick(e.target.files); e.target.value = ""; }} /></label>}
+            {adding && <span className="t14 light muted" style={{ alignSelf: "center" }}>Adding…</span>}
           </div>
         )}
       </>
@@ -1478,7 +1493,7 @@ function PriceStep({ value, catName, onChange }: { value: number; catName: strin
             style={{ background: `linear-gradient(90deg, var(--emerald) ${pct}%, var(--stone-2) ${pct}%) center / 100% 10px no-repeat` }} />
           <div className="row between t13 light muted"><span>{money(LO)}</span><span>{money(SLIDER_MAX)}+</span></div>
         </div>
-        <span className="t17 w5" style={{ marginTop: 14 }}>Quick pick</span>
+        <h2 className="sh" style={{ margin: "14px 0 0" }}>Quick pick</h2>
         <div className="quick-grid">
           {QUICK.map((q) => (
             <button key={q} className={dollars * 100 === q ? "on" : ""} onClick={() => set(q)}>{money(q)}</button>

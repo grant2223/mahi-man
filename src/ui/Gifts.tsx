@@ -45,7 +45,7 @@ export function GiftCard({ amount, to, msg, from }: { amount: number; to: string
 function Page({ title, children, onBack }: { title: string; children: ReactNode; onBack: () => void }) {
   return (
     <div className="app" style={{ background: "var(--card)" }}>
-      <div className="screen-head brand"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button><h3>{title}</h3></div>
+      <div className="screen-head brand"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button><h3 className="sh">{title}</h3></div>
       {children}
     </div>
   );
@@ -134,7 +134,7 @@ export function GiveHelpPage() {
 
       <div className="gf2-body">
         <section>
-          <p className="gf2-h">Gift amount</p>
+          <h2 className="sh gf2-h">Gift amount</h2>
           <div className="gf2-rng">
             <i className="gf2-track" /><i className="gf2-fill" style={{ width: `${pct}%` }} /><i className="gf2-knob" style={{ left: `${pct}%` }} />
             <input type="range" min={0} max={AMOUNTS.length - 1} step={1} value={ai} aria-label="Gift amount" onChange={(e) => setAmount(AMOUNTS[Number(e.target.value)])} />
@@ -143,7 +143,7 @@ export function GiveHelpPage() {
         </section>
 
         <section>
-          <p className="gf2-h">Your message</p>
+          <h2 className="sh gf2-h">Your message</h2>
           <div className="gf2-note">
             <label className="gf2-tf"><span>To</span><input value={to} maxLength={40} placeholder="Their name" onChange={(e) => setTo(e.target.value)} /></label>
             <label className="gf2-tf"><span>From</span><input value={from} maxLength={40} placeholder="Your name" onChange={(e) => setFrom(e.target.value)} /></label>
@@ -152,14 +152,14 @@ export function GiveHelpPage() {
         </section>
 
         <section>
-          <p className="gf2-h">{sendBy === "text" ? "Their mobile" : "Their email"}</p>
+          <h2 className="sh gf2-h">{sendBy === "text" ? "Their mobile" : "Their email"}</h2>
           {sendBy === "text" ? (
             <label className="gf2-ph"><span className="cc">🇦🇺 +61</span>
               <input value={dest} inputMode="tel" type="tel" autoComplete="off" placeholder="Their mobile number" onChange={(e) => setDest(e.target.value)} /></label>
           ) : (
             <label className="gf2-ph"><input value={dest} inputMode="email" type="email" autoComplete="off" placeholder="Their email" onChange={(e) => setDest(e.target.value)} /></label>
           )}
-          <button className="gf2-alt" onClick={() => { setSendBy(sendBy === "text" ? "email" : "text"); setDest(""); }}>{sendBy === "text" ? "Email it instead" : "Text it instead"}</button>
+          <button className="arrow-link gf2-alt" onClick={() => { setSendBy(sendBy === "text" ? "email" : "text"); setDest(""); }}>{sendBy === "text" ? "Email it instead" : "Text it instead"}</button>
         </section>
 
         <section className="gf2-rows">
@@ -191,9 +191,12 @@ export function GiftPage({ id }: { id: number }) {
   const { profile } = useSession();
   const [thanks, setThanks] = useState(false);
   const [g, setG] = useState<GiftDetail | null>(null);
-  const load = useCallback(() => rpc<GiftDetail | null>("gift_detail", { p_id: id }).then(setG).catch(() => {}), [id]);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => rpc<GiftDetail | null>("gift_detail", { p_id: id }).then((x) => { setG(x); setFailed(!x); }).catch(() => setFailed(true)), [id]);
   useEffect(() => { load(); }, [load]);
-  if (!g) return <Page title="Gift card" onBack={back("/payments")}><Loading /></Page>;
+  if (!g) return <Page title="Gift card" onBack={back("/payments")}>{failed
+    ? <div className="cp-sec"><span className="cp-title">We couldn't open this gift card</span><span className="t15 light">Check your signal and try again. Your gift cards are under Profile, then Money.</span></div>
+    : <Loading />}</Page>;
   if (thanks) return (
     <div className="app pq">
       <button className="back pq-back" onClick={() => setThanks(false)} aria-label="Back">{Icon.back("#fff")}</button>
@@ -282,7 +285,7 @@ export function ClaimPage({ code }: { code: string }) {
       </section>
       {ready ? (
         <div className="cp-sec" style={{ gap: 0 }}>
-          <span className="cp-title">Use it in 3 steps</span>
+          <h2 className="sh cp-title">Use it in 3 steps</h2>
           {[["Get Mahi Man", "It's free on iPhone and Android."],
             [session ? "Add it to your wallet" : "Sign up, then tap this link again", `The ${money(g.amount)} goes straight into your wallet.`],
             ["Post a job", "It can be gutters, lawns, moving or anything else. Your gift pays the worker when the job is done."]].map(([b, t], i) => (

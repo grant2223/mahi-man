@@ -214,7 +214,7 @@ export function Support() {
       <p><b className="w5">When do I pay?</b> You pay your worker directly, by bank transfer or cash, when the job is finished. You never pay before.</p>
       <p><b className="w5">What if the job is bigger than I booked?</b> Your worker asks for the extra work in the app. You don't owe anything extra unless you approve it.</p>
       <p><b className="w5">How do I become a worker?</b> Go to <a href="/work" onClick={(e) => { e.preventDefault(); go("/work"); }}>Work with Mahi Man</a>. You'll need a photo and your passport or national ID. To be paid by bank transfer, you'll also need your PayID or bank account.</p>
-      <h2 id="delete">Delete your account</h2>
+      <h2 className="sh" id="delete">Delete your account</h2>
       <p>In the app, go to You, then Privacy policy, then tap Delete my account at the bottom. Your account is deleted straight away.</p>
       <p>Can't get into the app? Email <a href={`mailto:${SUPPORT_EMAIL}?subject=Delete%20my%20Mahi%20Man%20account`}>{SUPPORT_EMAIL}</a> from the email address you signed up with and we'll delete it within 7 days.</p>
       <p>Deleting removes your profile, photos, ID check, messages and reviews. Jobs you finished stay in the other person's history without your name, and records of fees and payments are kept as long as the law requires.</p>

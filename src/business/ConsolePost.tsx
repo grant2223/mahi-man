@@ -286,7 +286,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
         </dl>
         {invited && !trade && <p className="cp-inv">{Icon.person("var(--emerald)")}<span>{invited.name || "Your regular"} is asked first. If they don't take it within 15 minutes, the job opens to everyone.</span><button onClick={() => setInvited(null)}>Remove</button></p>}
         {err && <p className="err">{err}</p>}
-        <button className="btn primary block" disabled={busy} onClick={post}>{busy ? "Posting" : <>Post job {Icon.arrow("#fff")}</>}</button>
+        <button className="btn primary block" disabled={busy} onClick={post}>{busy ? "Posting…" : <>Post job {Icon.arrow("#fff")}</>}</button>
         {missing && !err && <p className="cp-left">{missing}</p>}
         <button className="cx-link" onClick={onCancel}>Cancel</button>
       </aside>

@@ -23,6 +23,7 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const photoIn = useRef<HTMLInputElement>(null);
 
@@ -63,9 +64,11 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
   async function send(photo?: string) {
     const body = text.trim() || (photo ? "Photo" : "");
     if (!body || !thread) return;
-    setText("");
+    setText(""); setErr("");
     const { data, error } = await sb.from("messages").insert({ job_id: jobId, sender_id: me, body, photo_path: photo ?? null, thread_worker: thread }).select("id,sender_id,body,created_at,photo_path,thread_worker").single();
     if (!error && data) setMsgs((m) => (m.some((x) => x.id === data.id) ? m : [...m, data as Msg]));
+    // Not sent: the words go back in the box, so nothing is lost.
+    else { if (!photo) setText((t) => t || body); setErr("Your message didn't send. Check your signal and try again."); }
   }
 
   async function sendPhoto(f: File | undefined) {
@@ -76,8 +79,9 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
       try { blob = await shrinkImage(f); } catch { /* keep */ }
       const p = `${me}/msg-${jobId}-${crypto.randomUUID()}.jpg`;
       const { error } = await sb.storage.from("job-media").upload(p, blob, { contentType: "image/jpeg" });
-      if (!error) await send(p);
-    } finally { setBusy(false); }
+      if (error) setErr("The photo didn't send. Check your signal and try again.");
+      else await send(p);
+    } catch { setErr("The photo didn't send. Check your signal and try again."); } finally { setBusy(false); }
   }
 
   const photo = avatarUrl(otherPhoto);
@@ -109,6 +113,7 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
         })}
         <div ref={end} />
       </div>
+      {err && <p className="err" style={{ margin: 0, padding: "8px 16px 0" }}>{err}</p>}
       <div className="chat-compose">
         <button className="sq" onClick={() => photoIn.current?.click()} disabled={busy} aria-label="Send a photo">{Icon.camera("var(--emerald)")}</button>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message ${otherName.split(" ")[0]}`} onKeyDown={(e) => e.key === "Enter" && send()} />

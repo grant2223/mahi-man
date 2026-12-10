@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, mediaUrls, rpc, sb, type Category, type JobType, myId, confirmWrite, errText, plain } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { blobBase64, photoForReading, shrinkImage } from "../lib/format";
-import { CatIcon, Icon, Screen, SearchPicker, useToast } from "../ui/kit";
+import { CatIcon, Icon, Loading, Screen, SearchPicker, useToast } from "../ui/kit";
 
 /* Worker skills, experience and gear for each type of job, plus licences and certificates. */
 
@@ -68,7 +68,7 @@ export function JobsAndSkills({ onBack }: { onBack: () => void }) {
   const [open, setOpen] = useState<number | null>(null);
   const [adding, setAdding] = useState(false);
   const jobNames = useJobNames();
-  if (!cat || !mine) return <Screen title="My skills" onBack={onBack}><div className="screen-body" /></Screen>;
+  if (!cat || !mine) return <Screen title="My skills" onBack={onBack}><Loading /></Screen>;
   const myTypes = cat.types.filter((t) => mine.types.some((m) => m.job_type_id === t.id));
   const names = (catId: number, kind: "skill" | "gear") => cat.skills.filter((k) => k.category_id === catId && k.kind === kind && mine.skills.includes(k.id)).map((k) => k.name);
   const openType = cat.types.find((t) => t.id === open);
@@ -214,7 +214,7 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
       </section>
       <div className="screen-body kw">
         <div className="kw-sec">
-          <span className="kw-h">Years doing {kind}</span>
+          <h3 className="kw-h sh">Years doing {kind}</h3>
           <div className="kw-step">
             <button className="btn stone" aria-label="Fewer years" disabled={!years} onClick={() => setYears(Math.max(0, (years ?? 0) - 1))}>&minus;</button>
             <b>{years == null ? "0" : years >= 10 ? "10+" : years === 0 ? "<1" : years}</b>
@@ -222,21 +222,21 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
           </div>
         </div>
         <div className="kw-sec">
-          <span className="kw-h row between">What you do<button className="btn stone small" onClick={() => setPick("skills")}>Edit</button></span>
+          <h3 className="kw-h sh row between">What you do<button className="btn stone small" onClick={() => setPick("skills")}>Edit</button></h3>
           <span className={skills.length ? "kw-v" : "kw-v muted"}>{skills.length ? nameOf(skills) : "Nothing added yet"}</span>
         </div>
         <div className="kw-sec">
-          <span className="kw-h row between">What you bring<button className="btn stone small" onClick={() => setPick("gear")}>Edit</button></span>
+          <h3 className="kw-h sh row between">What you bring<button className="btn stone small" onClick={() => setPick("gear")}>Edit</button></h3>
           <span className={gear.length ? "kw-v" : "kw-v muted"}>{gear.length ? nameOf(gear) : "Nothing added yet"}</span>
         </div>
         <div className="kw-sec">
-          <span className="kw-h">Photos of your past work</span>
+          <h3 className="kw-h sh">Photos of your past work</h3>
           <span className="kw-hint">Add photos of {kind} work you did before Mahi Man. We check each photo before customers see it. Photos can't show phone numbers, emails or websites.</span>
           <div className="kw-grid">
             {(work ?? []).map((w) => (
               <span key={w.id} className={`kw-pic ${w.status}`} style={{ backgroundImage: `url("${w.url}")` }}>
                 <button aria-label="Remove photo" onClick={() => removeWork(w)}>{Icon.cross("#fff")}</button>
-                {w.status !== "live" && <i className="kw-st">{w.status === "checking" ? "Checking" : `Not approved: ${w.reason ?? ""}`}</i>}
+                {w.status !== "live" && <i className="kw-st">{w.status === "checking" ? "Checking" : (w.reason ? `Not approved: ${w.reason}` : "Not approved")}</i>}
               </span>
             ))}
             {(work?.length ?? 0) < MAX_WORK && (
@@ -259,8 +259,8 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
           options={catSkills.filter((k) => k.kind === "skill").map((k) => {
             if (!k.credential_type_id) return { id: k.id, label: k.name };
             const c = creds.get(k.credential_type_id), t = credName(k.credential_type_id);
-            if (valid(c)) return { id: k.id, label: k.name, hint: `${t?.short} verified` };
-            if (c?.status === "pending") return { id: k.id, label: k.name, hint: `${t?.short} being checked`, disabled: true };
+            if (valid(c)) return { id: k.id, label: k.name, hint: `${t?.short ?? "Licence"} verified` };
+            if (c?.status === "pending") return { id: k.id, label: k.name, hint: `${t?.short ?? "Licence"} being checked`, disabled: true };
             return { id: k.id, label: k.name, hint: `Add your ${lc(t?.name ?? "licence")} to unlock it`, action: () => { setPick(null); setAddCred(k.credential_type_id); } };
           })}
           onClose={() => setPick(null)} onChange={(v) => setSkills(v.map(Number))} />
@@ -280,7 +280,7 @@ export function Credentials({ onBack }: { onBack: () => void }) {
   const cat = useCatalog();
   const { mine, load } = useMine();
   const [add, setAdd] = useState<number | "new" | null>(null);
-  if (!cat || !mine) return <Screen title="Licences and certificates" onBack={onBack}><div className="screen-body" /></Screen>;
+  if (!cat || !mine) return <Screen title="Licences and certificates" onBack={onBack}><Loading /></Screen>;
   const latest = [...latestCreds(mine.creds).values()];
   const status = (c: MyCred) => {
     if (c.status === "verified") return c.expiry && c.expiry < today() ? { t: `Expired on ${dmy(c.expiry)}. Tap to add your new one.`, ok: false } : { t: `Verified${c.expiry ? ` until ${dmy(c.expiry)}` : ""}`, ok: true };
@@ -295,7 +295,7 @@ export function Credentials({ onBack }: { onBack: () => void }) {
           const s = status(c);
           return (
             <button key={c.id} className="opt" onClick={() => c.status !== "pending" && setAdd(c.credential_type_id)}>
-              <span className="stack" style={{ gap: 2 }}><b>{cat.creds.find((t) => t.id === c.credential_type_id)?.name}</b><span className={s.ok ? "small em" : "small muted light"}>{s.t}</span></span>
+              <span className="stack" style={{ gap: 2 }}><b>{cat.creds.find((t) => t.id === c.credential_type_id)?.name ?? "Licence"}</b><span className={s.ok ? "small em" : "small muted light"}>{s.t}</span></span>
               {s.ok ? Icon.shieldTick("var(--emerald)", 20) : c.status === "pending" ? Icon.clockLine("var(--muted)") : Icon.chevron("var(--faint)")}
             </button>
           );
@@ -313,7 +313,7 @@ export function Credentials({ onBack }: { onBack: () => void }) {
 export function AddDriverLicence({ onBack, onSaved }: { onBack: () => void; onSaved: () => void }) {
   const cat = useCatalog();
   const id = cat?.creds.find((c) => c.name === DRIVER)?.id;
-  if (!cat || id == null) return <Screen title="Driver licence" onBack={onBack}><div className="screen-body" /></Screen>;
+  if (!cat || id == null) return <Screen title="Driver licence" onBack={onBack}><Loading /></Screen>;
   return <AddCredential types={cat.creds} initial={id} onBack={onBack} onSaved={onSaved} />;
 }
 

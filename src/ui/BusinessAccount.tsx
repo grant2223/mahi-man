@@ -25,7 +25,7 @@ const money = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { minimumFr
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", timeZone: TZ });
 const longDay = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: TZ });
 // The last 12 months, newest first, as the first day of each month.
-const months = () => Array.from({ length: 12 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return d.toISOString().slice(0, 8) + "01"; });
+const months = () => Array.from({ length: 12 }, (_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-01`; });
 const monthName = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-AU", { month: "long", year: "numeric" });
 
 const PERKS: [string, string][] = [
@@ -95,7 +95,7 @@ export function BusinessAccountPage() {
         {a?.active ? (
           <section className="ba-status on">
             {Icon.shieldTick("var(--emerald)", 34, 1.8)}
-            <span><b>{a.name} is on the Business plan</b><small>{a.until ? `Until ${longDay(a.until)}` : ""}</small></span>
+            <span><b>{a.name ?? "Your business"} is on the Business plan</b><small>{a.until ? `Until ${longDay(a.until)}` : ""}</small></span>
           </section>
         ) : (
           <section className="ba-hero">
@@ -174,6 +174,7 @@ export function StaffList({ a, seats, onChanged }: { a: Account; seats: number; 
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [gone, setGone] = useState(false);
   const left = seats - 1 - a.staff.length;
   const add = async () => {
     setBusy(true);
@@ -181,8 +182,9 @@ export function StaffList({ a, seats, onChanged }: { a: Account; seats: number; 
     catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   };
   const remove = async (em: string) => {
+    setGone(true);
     try { await rpc("business_remove_staff", { p_email: em }); setRemoving(null); await onChanged(); toast("Staff member removed"); }
-    catch (e) { toast(errText(e), "err"); }
+    catch (e) { toast(errText(e), "err"); } finally { setGone(false); }
   };
   return (
     <section className="ba-sec">
@@ -195,7 +197,7 @@ export function StaffList({ a, seats, onChanged }: { a: Account; seats: number; 
             <span className="ba-av">{(s.name ?? s.email).charAt(0).toUpperCase()}</span>
             <span><b>{s.name ?? s.email}</b><small>{s.joined ? s.email : "They're not on Mahi Man yet. They'll be added when they sign up with this email."}</small></span>
             {removing === s.email
-              ? <span className="ba-confirm"><button className="btn stone small" onClick={() => setRemoving(null)}>Keep</button><button className="btn danger small" onClick={() => remove(s.email)}>Remove</button></span>
+              ? <span className="ba-confirm"><button className="btn stone small" onClick={() => setRemoving(null)}>Keep</button><button className="btn danger small" disabled={gone} onClick={() => remove(s.email)}>{gone ? "Removing…" : "Remove"}</button></span>
               : <button className="ba-x" onClick={() => setRemoving(s.email)} aria-label={`Remove ${s.name ?? s.email}`}>{Icon.cross("var(--muted)")}</button>}
           </li>
         ))}
@@ -232,7 +234,7 @@ export function StatementView() {
     <section className="ba-sec">
       <h2 className="sh">Monthly statement</h2>
       <button className="field big sel" onClick={() => setPick(true)}><span className="k">Month</span><span className="v">{monthName(month)}</span></button>
-      {!s ? <Loading /> : s.jobs.length === 0 ? <p className="ba-note">No jobs in {s.month}.</p> : <>
+      {!s ? <Loading /> : s.jobs.length === 0 ? <p className="ba-note">No jobs in {monthName(month)}.</p> : <>
         <ul className="ba-jobs">
           {s.jobs.map((j, i) => (
             <li key={i}>
