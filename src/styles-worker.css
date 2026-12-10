@@ -1,1 +1,99 @@
 /* Worker screens: fixes and section blocks (11 Dec). Loaded after styles.css. */
+
+/* ---------- One white page ---------- */
+.app.wk-feed, .app.wk-job { background: var(--card); }
+.wk-feed .feed-filter { background: var(--card); }
+.wk-feed .feed-field { background: var(--seg); }
+.wk-feed .feed-empty { border-bottom: 0; }
+.screen-body.tf { background: var(--card); }
+
+/* Job rows sit on the white page: no lines between them, space instead. */
+.job-row { border-bottom: 0; background: transparent; }
+
+/* ---------- Jobs near you: each section its own block ---------- */
+.seg.wrap-list, .seg.ofj { margin: 14px 16px 0; padding: 18px 18px 8px; border-bottom: 0; }
+.seg.wrap-list > h2.sh, .seg.ofj > h2.sh { margin: 0 0 2px !important; }
+.seg .wrap-row { padding: 12px 0; border-bottom: 0; background: none; }
+.seg.ofj .ofj-sub { margin: 0 0 6px; font-size: 15px; font-weight: 400; color: var(--muted); }
+.seg.ofj .ofj-row { padding: 10px 0; }
+.seg.ofj .ofj-row .pic { border-radius: 12px; }
+
+/* Owing fees: a bold heading and a button, no pink band. */
+.wk-owe { margin: 14px 16px 0; padding: 18px 18px 18px; background: var(--seg); border-radius: 18px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.wk-owe h2.sh { margin: 0 !important; color: var(--danger, #b42318); }
+.wk-owe p { margin: 0 0 8px; font-size: 15px; color: var(--muted); }
+.wk-owe .btn { display: inline-flex; gap: 8px; align-items: center; }
+
+/* Licensed jobs: photos carry their own rounded shape on the white page, no white cards. */
+.tf .fa { margin: 18px 16px 0; background: transparent; border-radius: 0; overflow: visible; }
+.tf .fa:last-of-type { margin-bottom: 28px; }
+.tf .fa-pic { border-radius: 16px; overflow: hidden; }
+.tf .fa-body { padding: 12px 0 4px; }
+.tf .tj-sec { padding: 16px; }
+.tq { background: transparent; }
+
+/* Quote page facts: plain rows, no grey tiles. */
+.fq-facts { display: flex; flex-direction: column; gap: 10px; margin: 12px 0 4px; }
+.fq-facts span { padding: 0; border-radius: 0; background: none; }
+
+/* How you pay: the bank details are plain rows. */
+.tp-pay { padding: 6px 0 0; background: none; border-radius: 0; }
+
+/* Compare table: one tinted block, plain cells; Premium picked out by its colour, not a box. */
+.tj-table.cmp { background: var(--seg); border-radius: 18px; padding: 10px 14px; }
+.tj-col, .tj-v { background: none; margin: 0; border-radius: 0; border-bottom: 0; }
+.tj-col.on { background: none; color: #8a6400; }
+.tj-v.on { background: none; font-weight: 700; color: var(--ink); }
+
+/* Tax: no grey band. */
+.tx-nudge { background: none; padding: 12px 0; }
+
+/* Your level: the rows sit in one block, no grey tile around each. */
+.tt-sec.tt-seg { margin: 18px 16px 120px; padding: 18px 18px 8px; gap: 0; }
+.tt-seg .yl-row { padding: 12px 0; border-radius: 0; background: none; }
+.tt-seg .yl-row i { background: #fff; }
+.tt-seg .yl-row.ok i { background: var(--emerald); }
+
+/* ---------- Profiles: white page, each section a block ---------- */
+.screen-body.pf { background: var(--card); }
+.screen-body.pf .pf-all { background: transparent; }
+.screen-body.pf .pf-sec { margin: 0 16px 14px; padding: 18px 18px 20px; background: var(--seg); border-radius: 18px; }
+.screen-body.pf .pf-added { background: #fff; }
+.screen-body.pf .bz-novid, .screen-body.pf .bz-id, .screen-body.pf .bz-about, .screen-body.pf .wp-now { background: transparent; }
+.screen-body.pf .bz-about { padding-bottom: 18px; }
+.bp { background: var(--card); }
+.bp-sec { margin: 14px 16px 0; padding: 18px; background: var(--seg); border-radius: 18px; }
+.bp-sec:first-child { margin-top: 14px; }
+.bp-sec:last-child { margin-bottom: calc(var(--safe-bottom) + 24px); }
+.bp-sec .bp-about, .bp-sec .bp-nologo { background: #fff; }
+.bp-sec .btn.stone { background: #fff; }
+
+/* Avatars are round, with no ring. */
+.bz-n span img { border-radius: 50%; border: 0; }
+.trip-me { border-radius: 50%; border: 0; }
+.p5-me .pic { width: 78px; height: 78px; border-radius: 50%; }
+
+/* Standby radar: soft filled circles, no strokes. */
+.sb-radar::before, .sb-radar::after { border: 0; background: rgba(11,107,79,0.06); }
+/* Job photos: the open one is clear, the rest are dimmed. No outline. */
+.thumbs-row button.on { box-shadow: none; }
+.thumbs-row button:not(.on) { opacity: 0.55; }
+.stat3, .poster { border-bottom: 0; }
+
+/* ---------- The job ---------- */
+/* Still on? straight under the hero tucks up into it; anywhere else (under the location strip) it sits in the flow. Never lifted. */
+.confirm-bar { margin: 14px 16px 0; box-shadow: none; }
+.hero + .confirm-bar { margin-top: -58px; }
+.wj-addpay { align-self: flex-start; margin-top: 10px; }
+.cp-sec .wj-addpay { margin-top: 8px; }
+.wj-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wj-thumb { position: relative; padding: 0; border: 0; background: none; cursor: pointer; border-radius: var(--r-control); overflow: hidden; }
+.wj-thumb img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.wj-thumb .x { position: absolute; top: 4px; right: 4px; display: flex; padding: 3px; border-radius: 50%; background: rgba(20,24,28,0.7); }
+.wj-thumb:disabled { cursor: default; opacity: 1; }
+
+/* Job page buttons fit at 360px. */
+.of-btns .btn { font-size: 16px; }
+
+/* Before your first job: the country picker under the type of ID. */
+.ws-country { margin-top: 12px; }

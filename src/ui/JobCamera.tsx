@@ -22,12 +22,16 @@ export function JobCamera({ max, onBack, onDone }: { max: number; onBack: () => 
   const full = shots.length >= max;
   async function capture() {
     if (full) return;
-    if (!live || !video.current) { file.current?.click(); return; }
+    // No picture yet (the camera is still starting) or the phone can't make the photo: use the phone's camera app.
+    if (!live || !video.current || !video.current.videoWidth) { file.current?.click(); return; }
     const v = video.current;
     const c = document.createElement("canvas");
     c.width = v.videoWidth; c.height = v.videoHeight;
-    c.getContext("2d")!.drawImage(v, 0, 0);
-    const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), "image/jpeg", 0.88));
+    const g = c.getContext("2d");
+    if (!g) { file.current?.click(); return; }
+    g.drawImage(v, 0, 0);
+    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.88));
+    if (!blob) { file.current?.click(); return; }
     setFlash(true); window.setTimeout(() => setFlash(false), 120);
     setShots((s) => [...s, { blob, url: URL.createObjectURL(blob) }]);
   }

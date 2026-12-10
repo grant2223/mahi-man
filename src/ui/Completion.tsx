@@ -4,7 +4,7 @@ import { rpc, sb, type Dispute, type Job, type PersonCard, errText } from "../li
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { money, shrinkImage } from "../lib/format";
-import { Icon, Logo, SearchPicker, StepHero, useToast } from "./kit";
+import { Icon, Loading, Logo, SearchPicker, StepHero, useToast } from "./kit";
 import { inviteText, shareLink, SITE } from "../lib/share";
 
 /* The end of a job, for both sides: get paid, pay, confirm, review, and sort out problems. */
@@ -262,8 +262,30 @@ export function DisputeView({ job, jobName, otherName, isWorker, onChanged, onBa
   const [busy, setBusy] = useState(false);
 
   useEffect(() => { rpc<Dispute[]>("my_dispute", { p_job: job.id }).then((r) => setD(r[0] ?? null)).catch(() => setD(null)); }, [job.id, job.status]);
-  if (d === undefined) return null;
-  if (!d) return null;
+  const top = (
+    <div className="hero-top cp-top">
+      {onBack ? <span className="row" style={{ gap: 10, minWidth: 0 }}><button className="cx-back" onClick={onBack} aria-label="Back to jobs">{Icon.back("#fff")}</button><span className="t17 w5">{jobName}</span></span>
+        : <><button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button><span className="jn">{jobName}</span></>}
+    </div>
+  );
+  if (d === undefined) return <div className="app"><section className="hero cp-hero">{top}</section><Loading /></div>;
+  // No dispute on record (refunded or closed by Mahi Man): say where it ended, with a way to ask.
+  if (!d) {
+    return (
+      <div className="app">
+        <section className="hero cp-hero">
+          {top}
+          <span className="label" style={{ marginTop: 18 }}>This job</span>
+          <span className="big" style={{ fontSize: 48, letterSpacing: -1, lineHeight: 1 }}>{job.status === "refunded" ? "Refunded" : "Closed"}</span>
+          <span className="sub" style={{ marginTop: 6 }}>{job.status === "refunded" ? `The payment for this job was refunded${isWorker ? ` to ${otherName}` : ""}.` : "This job is closed."} Questions? We can help.</span>
+        </section>
+        <div style={{ flex: 1 }} />
+        <ActionBar>
+          <button className="btn primary" style={{ flex: 1 }} onClick={() => go("/support")}>Get help</button>
+        </ActionBar>
+      </div>
+    );
+  }
 
   const decideBy = d.decide_by ? new Date(d.decide_by) : null;
   const big = decideBy ? decideBy.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" }) : "Soon";
@@ -280,12 +302,10 @@ export function DisputeView({ job, jobName, otherName, isWorker, onChanged, onBa
   return (
     <div className="app">
       <section className="hero cp-hero">
-        <div className="hero-top cp-top">
-  {onBack ? <span className="row" style={{ gap: 10, minWidth: 0 }}><button className="cx-back" onClick={onBack} aria-label="Back to jobs">{Icon.back("#fff")}</button><span className="t17 w5">{jobName}</span></span>
-          : <><button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button><span className="jn">{jobName}</span></>}
-        </div>
+        {top}
         <span className="label" style={{ marginTop: 18 }}>{d.resolved ? "Decided" : "We're looking into it"}</span>
-        <span className="big" style={{ fontSize: 60, letterSpacing: -0.88, lineHeight: 1 }}>{d.resolved ? OUTCOME[d.outcome ?? ""] ?? "Done" : big}</span>
+        {/* An outcome is words ("Job finished, then paid in full"), so it wraps at a smaller size; a date fits on one line. */}
+        <span className="big" style={d.resolved ? { fontSize: 34, letterSpacing: -0.5, lineHeight: 1.1, whiteSpace: "normal" } : { fontSize: 48, letterSpacing: -1, lineHeight: 1, whiteSpace: "normal" }}>{d.resolved ? OUTCOME[d.outcome ?? ""] ?? "Done" : big}</span>
         <span className="sub" style={{ marginTop: 6 }}>{d.resolved ? (d.amount_cents != null ? `Amount owed: ${money(d.amount_cents)}` : "") : "We will decide by 5 pm on this day at the latest."}</span>
       </section>
 

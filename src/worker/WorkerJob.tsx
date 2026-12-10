@@ -10,6 +10,7 @@ import { ReportScreen } from "../ui/Report";
 import { useRules } from "../lib/rules";
 import { go } from "../lib/router";
 import { ActionBar, DisputeView, DoneHero, Note, PriceRows, ProblemScreen as JobProblem, ReviewView, showPayid } from "../ui/Completion";
+import { AbnStep } from "./Signup";
 
 interface Extra { id: string; amount_cents: number; reason: string; status: string }
 
@@ -37,6 +38,14 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   const [payid, setPayid] = useState<string | null>(null);
   const [bank, setBank] = useState<string | null>(null);
   const [report, setReport] = useState(false);
+  // Getting paid: opened from "Add your PayID or bank account" on a bank-transfer job.
+  const [payStep, setPayStep] = useState(false);
+  const [payKnown, setPayKnown] = useState(false);
+  const loadPay = useCallback(() => myId().then((uid) => sb.from("workers").select("payid,bsb,account_number").eq("id", uid).maybeSingle()).then(({ data }) => {
+    setPayid(data?.payid || null);
+    setBank(data?.bsb && data?.account_number ? `BSB ${data.bsb.slice(0, 3)}-${data.bsb.slice(3)}, Acc ${data.account_number}` : null);
+    setPayKnown(true);
+  }), []);
   // The trip: location shared with the customer from "I'm on my way" until the start code.
   const [onWay, setOnWay] = useState(tripJob() === job.id);
   const [askTrip, setAskTrip] = useState(false);
@@ -66,10 +75,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
     sb.from("suburbs").select("name").eq("id", job.suburb_id).single().then(({ data }) => setSuburb(data?.name ?? ""));
     rpc<PersonCard[]>("person_card", { p_person: job.customer_id }).then((c) => setCust(c?.[0] ?? null)).catch(() => {});
     rpc<string | null>("job_business_name", { p_job: job.id }).then((n) => setBiz(n ?? null)).catch(() => setBiz(null));
-    myId().then((uid) => sb.from("workers").select("payid,bsb,account_number").eq("id", uid).maybeSingle()).then(({ data }) => {
-      setPayid(data?.payid ?? null);
-      setBank(data?.bsb && data?.account_number ? `BSB ${data.bsb.slice(0, 3)}-${data.bsb.slice(3)}, Acc ${data.account_number}` : null);
-    });
+    loadPay();
     sb.from("job_media").select("path,kind,sort").eq("job_id", job.id).order("sort").then(async ({ data }) => {
       const rows = (data ?? []) as { path: string; kind: string }[];
       const urls = await mediaUrls(rows.map((r) => r.path));
@@ -81,7 +87,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
       .on("postgres_changes", { event: "*", schema: "public", table: "extra_requests", filter: `job_id=eq.${job.id}` }, () => load())
       .subscribe();
     return () => { sb.removeChannel(ch); };
-  }, [job.id, job.job_type_id, job.suburb_id, job.customer_id, load]);
+  }, [job.id, job.job_type_id, job.suburb_id, job.customer_id, load, loadPay]);
 
   if (!jt || !session) return <Loading />;
   // A business's job is the business ("Test Cafe"), not the staff member who posted it.
@@ -98,7 +104,12 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
 
   const approved = extras.filter((e) => e.status === "approved");
   const jobName = j.title || jt.name;
-  const problem = report && <JobProblem job={j} jobName={jobName} otherName={cName} isWorker onBack={() => setReport(false)} onDone={() => { setReport(false); load(); }} />;
+  const problem = <>
+    {report && <JobProblem job={j} jobName={jobName} otherName={cName} isWorker onBack={() => setReport(false)} onDone={() => { setReport(false); load(); }} />}
+    {payStep && <AbnStep onBack={() => setPayStep(false)} onSaved={() => { setPayStep(false); toast("Saved"); loadPay(); }} />}
+  </>;
+  const noPay = payKnown && !payid && !bank;
+  const addPay = <button className="btn primary small wj-addpay" onClick={() => setPayStep(true)}>Add your PayID or bank account</button>;
 
   if (j.status === "disputed" || j.status === "refunded") {
     return <><DisputeView job={j} jobName={jobName} otherName={cName} isWorker onChanged={load} onBack={onLeave} />{problem}</>;
@@ -117,11 +128,14 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           sub={`Mahi Man pays you on the Friday after ${cName} confirms the job.`} />
         <div className="cp-sec">
           <span className="cp-title" style={{ marginBottom: 2 }}>Nothing to collect</span>
-          <span className="t16 light muted" style={{ lineHeight: 1.45 }}>{`${cName} paid with a Mahi Man gift card. We pay ${money(earn)} to your ${payid ? "PayID" : "bank account"} on the Friday after the job is confirmed. If ${cName} doesn't respond within 48 hours, the job is confirmed automatically.`}</span>
+          <span className="t16 light muted" style={{ lineHeight: 1.45 }}>{noPay
+            ? `${cName} paid with a Mahi Man gift card. Add your PayID or bank account so we can pay you the ${money(earn)}. We pay on the Friday after the job is confirmed.`
+            : `${cName} paid with a Mahi Man gift card. We pay ${money(earn)} to your ${payid ? "PayID" : "bank account"} on the Friday after the job is confirmed. If ${cName} doesn't respond within 48 hours, the job is confirmed automatically.`}</span>
+          {noPay && addPay}
         </div>
         <ActionBar>
           <button className="btn stone" style={{ flex: 1 }} onClick={() => setReport(true)}>Something's wrong</button>
-          <button className="btn primary" style={{ flex: 1 }} onClick={onChanged}>Back to jobs</button>
+          <button className="btn primary" style={{ flex: 1 }} onClick={onLeave}>Back to jobs</button>
         </ActionBar>
         {problem}
       </>
@@ -149,15 +163,17 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
               <div className="cp-sec" style={{ paddingTop: 0 }}>
                 <div className="cp-row"><span>Paid by {cName}'s gift card</span><span>{money(gift)}</span></div>
                 <div className="cp-total"><span>{cName} pays you</span><span>{money(earn - gift)}</span></div>
-                <span className="t14 light muted">{`Mahi Man pays you the ${money(gift)} on the Friday after the job is confirmed.`}</span>
+                <span className="t14 light muted">{noPay ? `Add your PayID or bank account so we can pay you the ${money(gift)}. We pay on the Friday after the job is confirmed.` : `Mahi Man pays you the ${money(gift)} on the Friday after the job is confirmed.`}</span>
+                {noPay && j.pay_method === "cash" && addPay}
               </div>
             )}
             {/* A cash job needs no bank details: the customer pays them in person. */}
-            {j.pay_method !== "cash" && <div className="cp-payid">
+            {j.pay_method !== "cash" && payKnown && <div className="cp-payid">
               {Icon.card("var(--emerald)")}
               <span className="stack" style={{ flex: 1, gap: 2, minWidth: 0 }}>
-                <span style={{ fontSize: 17, fontWeight: 500 }}>{payid ? `${cName} can see your PayID` : bank ? `${cName} can see your bank account` : "Add how you want to be paid"}</span>
-                <span className="t15 light muted">{payid ? showPayid(payid) : bank ?? `You haven't saved any bank details. Ask ${cName} to pay in cash, or send your details in Messages.`}</span>
+                <span style={{ fontSize: 17, fontWeight: 500 }}>{payid ? `${cName} can see your PayID` : bank ? `${cName} can see your bank account` : "Add your PayID or bank account so we can pay you"}</span>
+                <span className="t15 light muted">{payid ? showPayid(payid) : bank ?? `${cName} sees it once it's saved. You can also ask ${cName} to pay in cash.`}</span>
+                {noPay && addPay}
               </span>
             </div>}
           </>
@@ -196,12 +212,12 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         {gotIt ? (<>
           <span className="label">{cName} chose you</span>
           <span className="wj-got">You've got the job!</span>
-          <span className="sub">{j.asap && j.eta_at ? `Be there by ${hm(j.eta_at)}` : `See you ${new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`}. You earn {money(earn)}. You're paid {payWay(j)}.</span>
+          <span className="sub">{j.asap && j.eta_at ? `Be there by ${hm(j.eta_at)}` : `See you ${new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`}. You earn {money(earn)}. {isDirectPay(j) ? `You're paid ${payWay(j)}.` : `You're paid to your bank once ${cName} confirms.`}</span>
         </>) : (<>
         <span className="label">{heroLabel}</span>
         <div className="row" style={{ alignItems: "baseline", gap: 10, marginTop: 4 }}>
-          <span className={j.status === "in_progress" ? "big" : "big lime"}>{heroBig}</span>
-          {j.status === "in_progress" && Number(jt.max_hours) > 0 && <span className="t15 light" style={{ color: "rgba(255,255,255,0.85)" }}>of up to {Number(jt.max_hours)} hrs</span>}
+          <span className={j.status === "in_progress" ? "big" : "big lime"} style={heroBig.length > 6 ? { fontSize: 56, letterSpacing: -1.5 } : undefined}>{heroBig}</span>
+          {j.status === "in_progress" && Number(jt.max_hours) > 0 && <span className="t15 light" style={{ color: "rgba(255,255,255,0.85)" }}>of up to {Number(jt.max_hours)} {Number(jt.max_hours) === 1 ? "hr" : "hrs"}</span>}
         </div>
         <span className="sub">
           {j.status === "in_progress" ? (isDirectPay(j) ? <>{cName} pays you <span style={{ color: "var(--lime)", fontWeight: 500 }}>{money(earn)}</span> {payWay(j)} when the job is done.</> : <>You earn <span style={{ color: "var(--lime)", fontWeight: 500 }}>{money(earn)}</span> when {cName} confirms the job is done.</>)
@@ -338,7 +354,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
               onClick={() => (pending ? toast(`${cName} needs to answer your request for extra pay first.`, "err") : !allTicked ? toast("Tick off everything that's included first.", "err") : finish())}>Finish job {Icon.arrow("var(--lime)")}</button>
           </>
         )}
-        {j.status === "finished" && <button className="btn stone" onClick={onChanged}>Back to jobs</button>}
+        {j.status === "finished" && <button className="btn stone" onClick={onLeave}>Back to jobs</button>}
       </div>
 
       {screen === "cant" && <WorkerCancelScreen job={j} name={cName} onBack={() => setScreen(null)} onEta={() => setScreen("eta")}
@@ -381,8 +397,10 @@ function WorkerCancelScreen({ job, name, onBack, onEta, onDone }: { job: Job; na
   const [emergency, setEmergency] = useState(false);
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { rpc<WorkerTerms>("worker_cancel_preview", { p_job: job.id }).then(setT).catch((e) => toast(errText(e), "err")); }, [job.id]);
-  if (!t) return <Screen title="Cancel this job" onBack={onBack}><Loading /></Screen>;
+  const [failed, setFailed] = useState(false);
+  const loadTerms = useCallback(() => { setFailed(false); rpc<WorkerTerms>("worker_cancel_preview", { p_job: job.id }).then(setT).catch((e) => { setFailed(true); toast(errText(e), "err"); }); }, [job.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { loadTerms(); }, [loadTerms]);
+  if (!t) return <Screen title="Cancel this job" onBack={onBack}><Loading failed={failed} onRetry={loadTerms} /></Screen>;
   const canEta = !t.eta_changed && t.eta_at && new Date(t.eta_at).getTime() > Date.now();
   return (
     <Screen title="Cancel this job" onBack={onBack}>
@@ -490,19 +508,33 @@ function CodeScreen({ jobId, name, onBack, onDone }: { jobId: string; name: stri
 }
 
 function PhotoScreen({ jobId, kind, onBack, onDone }: { jobId: string; kind: "before" | "after"; onBack: () => void; onDone: () => void }) {
-  const [files, setFiles] = useState<File[]>([]);
+  // Each photo keeps its preview (made once) and whether it's already saved, so Try again only sends the rest.
+  const [files, setFiles] = useState<{ file: File; url: string; saved: boolean }[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  useEffect(() => () => files.forEach((f) => URL.revokeObjectURL(f.url)), []); // eslint-disable-line react-hooks/exhaustive-deps
+  const remove = (i: number) => setFiles((fs) => { URL.revokeObjectURL(fs[i].url); return fs.filter((_, k) => k !== i); });
   return (
     <Screen title={kind === "before" ? "Before photos" : "After photos"} onBack={onBack}>
       <div className="screen-body" style={{ padding: "16px 16px calc(var(--safe-bottom) + 20px)", display: "flex", flexDirection: "column" }}>
         <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>
           {kind === "before" ? "Show how everything looks before you start. These photos protect you." : "Show the finished job from the same spots as your before photos. The customer sees these before confirming."}
         </p>
-        <label className="btn stone" style={{ cursor: "pointer", alignSelf: "flex-start" }}>{Icon.camera()} Take or add photos
-          <input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => { setFiles([...files, ...Array.from(e.target.files ?? [])]); setErr(""); }} />
+        <label className="btn stone" style={{ cursor: "pointer", alignSelf: "flex-start" }}>{Icon.camera()} {files.length ? "Take more photos" : "Take photos"}
+          <input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => {
+            const add = Array.from(e.target.files ?? []).map((file) => ({ file, url: URL.createObjectURL(file), saved: false }));
+            setFiles((fs) => [...fs, ...add]); setErr(""); e.target.value = "";
+          }} />
         </label>
-        {files.length > 0 && <div className="photos" style={{ marginTop: 14 }}>{files.map((f, i) => <img key={i} src={URL.createObjectURL(f)} alt="" />)}</div>}
+        {files.length > 0 && <>
+          <div className="photos wj-photos" style={{ marginTop: 14 }}>{files.map((f, i) => (
+            <button key={f.url} className="wj-thumb" disabled={busy || f.saved} onClick={() => remove(i)} aria-label={f.saved ? "Saved" : "Remove photo"}>
+              <img src={f.url} alt="" />
+              <span className="x">{f.saved ? Icon.tick("#fff", 14) : Icon.x("#fff", 14)}</span>
+            </button>
+          ))}</div>
+          <p className="small light muted" style={{ margin: "8px 0 0" }}>Tap a photo to remove it.</p>
+        </>}
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: "auto", paddingTop: 16 }}>
           <button className="btn primary" disabled={busy} style={files.length ? undefined : { opacity: 0.55 }} onClick={async () => {
@@ -510,16 +542,19 @@ function PhotoScreen({ jobId, kind, onBack, onDone }: { jobId: string; kind: "be
             setBusy(true); setErr("");
             try {
               for (const f of files) {
-                const blob = await shrinkImage(f);
+                if (f.saved) continue;
+                const blob = await shrinkImage(f.file);
                 const path = `${jobId}/${kind}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
                 const up = await sb.storage.from("job-photos").upload(path, blob, { contentType: "image/jpeg" });
                 if (up.error) throw up.error;
                 const ins = await sb.from("job_photos").insert({ job_id: jobId, kind, path });
                 if (ins.error) throw ins.error;
+                f.saved = true;
+                setFiles((fs) => fs.map((x) => (x.url === f.url ? { ...x, saved: true } : x)));
               }
               onDone();
             } catch (e) { setErr(errText(e)); setBusy(false); }
-          }}>{busy ? "Uploading…" : files.length ? `Save ${files.length} photo${files.length === 1 ? "" : "s"}` : "Save photos"}</button>
+          }}>{busy ? "Uploading…" : (() => { const n = files.filter((f) => !f.saved).length; return n ? `Save ${n} photo${n === 1 ? "" : "s"}` : files.length ? "Done" : "Save photos"; })()}</button>
         </div>
       </div>
     </Screen>
@@ -542,8 +577,10 @@ function ExtraScreen({ jobId, onBack, onDone }: { jobId: string; onBack: () => v
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
           <button className="btn primary" disabled={!amount || reason.trim().length < 4 || busy} onClick={async () => {
-            setBusy(true);
-            try { await rpc("request_extra", { p_job: jobId, p_amount_cents: Math.round(Number(amount) * 100), p_reason: reason }); onDone(); }
+            const cents = Math.round(Number(amount) * 100);
+            if (!Number.isFinite(cents) || cents <= 0) return setErr("Add the extra amount.");
+            setBusy(true); setErr("");
+            try { await rpc("request_extra", { p_job: jobId, p_amount_cents: cents, p_reason: reason.trim() }); onDone(); }
             catch (e) { setErr(errText(e)); setBusy(false); }
           }}>{busy ? "Sending…" : "Send request"}</button>
         </div>

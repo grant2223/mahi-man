@@ -144,7 +144,7 @@ export function VerifyFlow({ onClose, onSubmitted }: { onClose: () => void; onSu
   }
   if (stage === "sent") {
     return (
-      <div className="screen" role="dialog" aria-label="Sent for checking" style={{ background: "var(--ground)" }}>
+      <div className="screen" role="dialog" aria-label="Sent for checking" style={{ background: "var(--card)" }}>
         <section className="hero" style={{ padding: "calc(var(--safe-top) + 60px) 20px 40px" }}>
           {Icon.clock("var(--lime)")}
           <h1 style={{ margin: "18px 0 8px", fontSize: 44 }}>Sent for<br />checking</h1>
@@ -228,13 +228,16 @@ function Camera({ step, facing, face, title, sub, tip, next, busy, onBack, onSho
   }, [facing]);
 
   async function capture() {
-    if (live && video.current) {
+    // The camera can still be starting (no picture yet), or the phone can fail to make the photo: use the phone's camera app then.
+    if (live && video.current && video.current.videoWidth) {
       const v = video.current;
       const c = document.createElement("canvas");
       c.width = v.videoWidth; c.height = v.videoHeight;
-      c.getContext("2d")!.drawImage(v, 0, 0);
-      const blob: Blob = await new Promise((r) => c.toBlob((b) => r(b!), "image/jpeg", 0.9));
-      took(blob);
+      const g = c.getContext("2d");
+      if (!g) { file.current?.click(); return; }
+      g.drawImage(v, 0, 0);
+      const blob = await new Promise<Blob | null>((r) => c.toBlob(r, "image/jpeg", 0.9));
+      if (blob) took(blob); else file.current?.click();
     } else file.current?.click();
   }
 
@@ -324,6 +327,13 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
   const [face, setFace] = useState<Shot | null>(null);
   // ID
   const [docType, setDocType] = useState("");
+  // A driver licence here is Australian; a passport or national ID can be from anywhere, so they pick the country.
+  const [country, setCountry] = useState("");
+  const [pickCountry, setPickCountry] = useState(false);
+  const countries = useMemo(() => {
+    const dn = new Intl.DisplayNames(["en-AU"], { type: "region" });
+    return REGIONS.map((c) => ({ id: dn.of(c) ?? c, label: dn.of(c) ?? c })).sort((a, b) => a.label.localeCompare(b.label));
+  }, []);
   const [doc, setDoc] = useState<Shot | null>(null);
   const [selfie, setSelfie] = useState<Shot | null>(null);
   const [cam, setCam] = useState<null | "face" | "doc" | "selfie">(null);
@@ -334,6 +344,8 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
   const [acct, setAcct] = useState("");
   useEffect(() => { const p = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = p; }; }, []);
   const next = () => { setErr(""); if (i + 1 < steps.length) setI(i + 1); else onDone(); };
+  // Nothing left to do: straight back to the job rather than an empty screen.
+  useEffect(() => { if (!steps.length) onDone(); }, [steps.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const digits = (v: string) => v.replace(/\D/g, "");
 
   async function savePhoto() {
@@ -351,6 +363,8 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
   async function sendId() {
     if (!session) return;
     if (!docType) return setErr("Select your type of ID.");
+    const from = docType.startsWith("Australian") ? "Australia" : country;
+    if (!from) return setErr("Select the country that issued your ID.");
     if (!doc || !selfie) return setErr("Add both photos.");
     setBusy(true); setErr("");
     try {
@@ -359,7 +373,7 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
       if (a.error) throw new Error("The ID photo didn't upload. Check your signal and try again.");
       const b = await sb.storage.from("ids").upload(`${uid}/selfie-${t}.jpg`, selfie.blob, { contentType: "image/jpeg" });
       if (b.error) throw new Error("The photo of you didn't upload. Check your signal and try again.");
-      await rpc("submit_id_check", { p_doc_type: docType, p_country: "Australia", p_doc_path: `${uid}/doc-${t}.jpg`, p_selfie_path: `${uid}/selfie-${t}.jpg` });
+      await rpc("submit_id_check", { p_doc_type: docType, p_country: from, p_doc_path: `${uid}/doc-${t}.jpg`, p_selfie_path: `${uid}/selfie-${t}.jpg` });
       await reload(); next();
     } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
@@ -379,6 +393,7 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
   }
 
   const keep = (set: (s: Shot) => void) => (b: Blob) => { set({ blob: b, url: URL.createObjectURL(b) }); setCam(null); };
+  if (!steps.length) return null;
   if (cam === "face") return <Camera key="f" step={0} facing="user" face title="Your photo" sub="Look at the camera and face the light." tip="Don't wear a hat or sunglasses." next="Customers see this before you arrive." onBack={() => setCam(null)} onShot={keep(setFace)} />;
   if (cam === "doc") return <Camera key="d" step={0} facing="environment" title={docType === "Passport" ? "Photo page of your passport" : `Front of your ${docType.toLowerCase().replace("id card", "ID card").replace("australian", "Australian")}`} sub="Fill the frame with your ID." tip="Show all four corners, with no glare." next="Next, you take a photo of yourself holding it." onBack={() => setCam(null)} onShot={keep(setDoc)} />;
   if (cam === "selfie") return <Camera key="s" step={0} facing="user" face title="You, holding your ID" sub="Hold it beside your face." tip="Keep your face and ID clear, with nothing covered." next="A person checks your ID, usually within a few hours." onBack={() => setCam(null)} onShot={keep(setSelfie)} />;
@@ -418,6 +433,12 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
               <b>{selfie ? "Photo added" : "2. You, holding it"}</b>
             </button>
           </div>
+          {docType && !docType.startsWith("Australian") && (
+            <button className="field ws-country" onClick={() => setPickCountry(true)}>
+              <span className="stack" style={{ gap: 2 }}><span className="k">Country that issued your ID</span><span className={country ? "v" : "v ph"}>{country || "Select the country"}</span></span>
+              {Icon.search()}
+            </button>
+          )}
           {!docType && <p className="ws-hint">Select your type of ID first.</p>}
         </>)}
         {step === "pay" && (<>
@@ -433,8 +454,9 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
         </>)}
         {err && <p className="err">{err}</p>}
       </div>
+      {pickCountry && <SearchPicker title="Country that issued your ID" placeholder="Search countries" value={country ? [country] : []} options={countries} onChange={(v) => { setCountry(String(v[0])); setErr(""); }} onClose={() => setPickCountry(false)} />}
       <div className="bottombar ws-foot">
-        <button className="btn primary block" disabled={busy || (step === "photo" && !face) || (step === "id" && !(doc && selfie))}
+        <button className="btn primary block" disabled={busy || (step === "photo" && !face) || (step === "id" && !(doc && selfie && (docType.startsWith("Australian") || country)))}
           onClick={step === "photo" ? savePhoto : step === "id" ? sendId : savePay}>
           {busy ? "Saving…" : i + 1 < steps.length ? "Continue" : "Finish and go back to the job"}
         </button>

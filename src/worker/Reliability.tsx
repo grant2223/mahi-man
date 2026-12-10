@@ -35,8 +35,8 @@ export function Reliability({ onBack }: { onBack: () => void }) {
           <p>{r.turns_up != null ? "Customers see this every time you say you're available." : "Customers see this after your first 3 jobs."}</p>
         </section>
         {r.offline_until && (
-          <div className="cp-sec" style={{ background: "#fbf3e4" }}>
-            <span className="t17 w5" style={{ color: "#8a5a10" }}>Offline until {day(r.offline_until)}</span>
+          <div className="cp-sec">
+            <h2 className="sh cp-title" style={{ color: "#8a5a10" }}>Offline until {day(r.offline_until)}</h2>
             <span className="t15 light muted">You reached {r.limit_30} strikes in 30 days. You can go online again after this date.</span>
           </div>
         )}

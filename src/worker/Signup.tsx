@@ -142,7 +142,7 @@ function ApprovalStep({ onBack }: { onBack: () => void }) {
     <Screen title="ID verified" onBack={onBack}>
       <div className="screen-body" style={{ padding: 16 }}>
         <p className="t17" style={{ marginTop: 0, lineHeight: 1.45 }}>Your ID is verified.</p>
-        <p className="t15 light muted" style={{ lineHeight: 1.45 }}>Customers pay you directly by bank transfer or cash when each job is done. You keep 100% of the pay.</p>
+        <p className="t15 light muted" style={{ lineHeight: 1.45 }}>Customers pay you directly by bank transfer or cash when each job is done.</p>
       </div>
     </Screen>
   );
@@ -154,7 +154,7 @@ function PayoutStep({ done, onBack }: { done: boolean; onBack: () => void }) {
   return (
     <Screen title="ID check and bank" onBack={onBack}>
       <div className="screen-body" style={{ padding: 16 }}>
-        <p className="t17" style={{ marginTop: 0, lineHeight: 1.45 }}>{done ? "You're verified and your bank is set up." : "Check your ID and set up your pay. It takes about 3 minutes."}</p>
+        <p className="t17" style={{ marginTop: 0, lineHeight: 1.45 }}>{done ? "You're verified and your bank is set up." : "Check your ID and set up your pay."}</p>
         <ul className="t15 light" style={{ paddingLeft: 18, lineHeight: 1.7, marginTop: 0 }}>
           <li>Your passport or driver licence, and a quick selfie</li>
           <li>Any Australian bank account (BSB and account number)</li>
@@ -196,7 +196,7 @@ export function AbnStep({ onBack, onSaved }: { onBack: () => void; onSaved: () =
   return (
     <Screen title="Getting paid" onBack={onBack}>
       <div className="screen-body" style={{ padding: 16, background: "var(--card)" }}>
-        <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>Customers pay straight into your bank account when the job is done. They only see these details at that point.</p>
+        <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>For bank transfer jobs, customers pay straight into your account when the job is done. They only see these details at that point.</p>
         <label className="field"><span className="k">PayID (your mobile or email)</span><input value={payid} onChange={(e) => setPayid(e.target.value)} placeholder="Mobile or email" autoCapitalize="none" /></label>
         <div className="or-line"><span>or</span></div>
         <div className="row" style={{ gap: 10 }}>

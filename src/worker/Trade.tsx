@@ -84,7 +84,7 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
     try {
       if (joining) await rpc("trade_join", { p_plan: plan, p_billing: "year", p_business: null });
       else await rpc("premium_request", { p_billing: "year" });
-      toast(plan === "premium" ? "Your invoice is on its way. Premium starts once it's paid." : "You're in. Jobs near you will show on your jobs page.");
+      toast(plan === "premium" ? "Your invoice is on its way. Premium starts once it's paid." : "You're in. We'll alert you when a job near you comes in.");
       onJoined(plan);
     } catch (e) {
       setBusy(false);
@@ -247,12 +247,12 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
   const waitingN = quotes.filter((m) => m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).length;
   return (
     <div className="screen tj" role="dialog" aria-label="Jobs">
-      <div className="screen-body" style={{ background: "var(--ground)" }}>
+      <div className="screen-body tf" style={{ background: "var(--card)" }}>
         <section className="step-hero" style={{ paddingBottom: 22 }}>
           <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button></div>
           <h1>Jobs</h1>
         </section>
-        {missing(trade).length > 0 && <div className="tj-sec" style={{ background: "var(--card)" }}><TradeReady trade={trade} /></div>}
+        {missing(trade).length > 0 && <div className="tj-sec"><TradeReady trade={trade} /></div>}
         {quotes.length > 0 && (
           <div className="wk-tabs" role="tablist">
             <button role="tab" aria-selected={view === "jobs"} className={view === "jobs" ? "on" : ""} onClick={() => setView("jobs")}>{Icon.pin(view === "jobs" ? "var(--emerald)" : "var(--muted)")} Jobs</button>
@@ -491,7 +491,7 @@ export function QuoteClosed({ o, words, onClose }: { o: MyOffer; words: string; 
         <div className="hero-top cp-top"><button className="back" onClick={onClose} aria-label="Back">{Icon.back("#fff")}</button><span className="jn">{o.title}</span></div>
         <span className="label" style={{ marginTop: 18 }}>{words}</span>
         <span className="big lime">{money(o.pay_cents)}</span>
-        <span className="sub" style={{ marginTop: 6 }}>You haven't been charged anything. You're free to take other jobs.</span>
+        <span className="sub" style={{ marginTop: 6 }}>{o.trade ? "You're free to take other jobs." : "You haven't been charged anything. You're free to take other jobs."}</span>
       </section>
       <div style={{ flex: 1 }} />
       <div className="ps-foot"><button className="btn primary" style={{ width: "100%" }} onClick={onClose}>See other jobs</button></div>

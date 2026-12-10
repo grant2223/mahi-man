@@ -102,7 +102,7 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
           {worker && <div><small>Earned this month</small><b>{money(earnedMonth)}</b><span>From jobs you finished</span></div>}
         </section>
         <div className="p5-sqs">
-          <Sq icon={ln(P.card)} name="Card" line={profile?.card_last4 ? `Ends in ${profile.card_last4}` : "Add a card"} tone={profile?.card_last4 ? undefined : "red"} onClick={onCards} />
+          <Sq icon={ln(P.card)} name="Card" line={profile?.card_last4 ? `Ends in ${profile.card_last4}` : "Add a card"} onClick={onCards} />
           <Sq icon={ln(P.gift)} name="Gift cards" line="Buy or redeem" onClick={() => setGifts(true)} />
           <Sq icon={plusMark} name="Plus" line={plus ? "On Plus" : "Not on Plus"} tone={plus ? "ok" : undefined} onClick={() => go("/plus")} />
         </div>
@@ -174,7 +174,7 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
 
         <div className="p5-sqs">
           <Sq icon={ln(P.cert)} name="Licences" line={creds ? `${creds} verified` : checking ? "Being checked" : "None yet"} tone={creds ? "ok" : undefined} onClick={onCreds} />
-          <Sq icon={ln(P.car)} name="Driving" line={driveLine} tone={drive?.status === "verified" ? "ok" : drive?.status === "pending" ? undefined : "red"} onClick={onDrive} />
+          <Sq icon={ln(P.car)} name="Driving" line={driveLine} tone={drive?.status === "verified" ? "ok" : drive?.status === "expired" || drive?.status === "retake" || drive?.status === "rejected" ? "red" : undefined} onClick={onDrive} />
           <Sq icon={ln(P.chart)} name="Busy times" line="Where the work is" onClick={() => setBusy(true)} />
         </div>
         <WorkPastJobs />

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { mediaUrls, rpc, sb, errText } from "../lib/supabase";
-import { Icon, Screen, useToast } from "../ui/kit";
+import { Icon, Loading, Screen, useToast } from "../ui/kit";
 import { go } from "../lib/router";
 
 /* Your business page: what customers see on a business's profile. A 30-second video, the logo, one line about the business,
@@ -50,7 +50,9 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
     setD(r); setAbout(r.about?.text ?? "");
     setUrls(await mediaUrls([r.logo?.path, r.video?.path, r.video?.poster].filter((x): x is string => !!x)));
   };
-  useEffect(() => { load().catch((e) => toast(errText(e), "err")); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [failed, setFailed] = useState(false);
+  const first = () => { setFailed(false); load().catch((e) => { setFailed(true); toast(errText(e), "err"); }); };
+  useEffect(first, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function put(file: Blob, name: string) {
     const path = `${d!.worker_id}/biz/${Date.now()}-${name}`;
@@ -94,6 +96,7 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
     try { await rpc("business_media_remove", { p_id: i.id }); await load(); } catch (e) { toast(errText(e), "err"); }
   }
 
+  if (!d) return <Screen title="Your business page" onBack={onBack}><Loading failed={failed} onRetry={first} /></Screen>;
   const v = d?.video ?? null, lg = d?.logo ?? null;
   const ph = d?.photos ?? { live: 0, checking: 0, rejected: 0 };
   return (

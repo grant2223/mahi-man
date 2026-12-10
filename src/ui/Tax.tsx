@@ -13,21 +13,22 @@ export interface MyTax {
 }
 export function useTax() {
   const [t, setT] = useState<MyTax | null>(null);
-  const load = useCallback(() => { rpc<MyTax | null>("my_tax").then(setT).catch(() => {}); }, []);
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => { setFailed(false); rpc<MyTax | null>("my_tax").then(setT).catch(() => setFailed(true)); }, []);
   useEffect(load, [load]);
-  return { tax: t, reload: load };
+  return { tax: t, reload: load, failed };
 }
 const fmtAbn = (v: string) => { const d = v.replace(/\D/g, ""); return d.length === 11 ? `${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}` : v; };
 const dob = (d: string) => new Date(d + "T12:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 
 export function TaxDetails({ onBack, onBank }: { onBack: () => void; onBank: () => void }) {
   const toast = useToast();
-  const { tax: t, reload } = useTax();
+  const { tax: t, reload, failed } = useTax();
   const [abn, setAbn] = useState<string | null>(null);
   const [info, setInfo] = useState(false);
   const [addr, setAddr] = useState(false);
   const [busy, setBusy] = useState(false);
-  if (!t) return <Screen title="Tax details" onBack={onBack}><Loading /></Screen>;
+  if (!t) return <Screen title="Tax details" onBack={onBack}><Loading failed={failed} onRetry={reload} /></Screen>;
   const abnNow = abn ?? (t.abn ? fmtAbn(t.abn) : "");
   const name = [t.first_name, t.last_name].filter(Boolean).join(" ");
   const address = t.street && t.suburb ? `${t.street}, ${t.suburb}${t.postcode ? ` ${t.postcode}` : ""}` : null;
