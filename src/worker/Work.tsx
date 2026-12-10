@@ -14,7 +14,7 @@ import { Credentials } from "./Skills";
 import { TradeSetup, TradieAsk } from "./TradeSetup";
 import { BusinessPage } from "./BusinessPage";
 import { WorkerJob } from "./WorkerJob";
-import { ActionBar, reviewSkipped } from "../ui/Completion";
+import { reviewSkipped } from "../ui/Completion";
 import { AlertsAsk } from "../ui/AlertsAsk";
 import { alertsState, askedFor } from "../lib/push";
 import { SetSide } from "../ui/SideSwitch";
@@ -24,7 +24,7 @@ import { Offline } from "./Offline";
 import { Feed } from "../customer/Feed";
 import { FeedOfferCard, useFeedOffer } from "../ui/LocalOffers";
 import { TopApply } from "./TopTradie";
-import { feesBlocked, joined, PayFees, premium, winFee, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, useTrade } from "./Trade";
+import { feesBlocked, joined, PayFees, premium, winFee, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, useTrade, WithdrawBar } from "./Trade";
 import { UpsellScreen, upsellStatus, wantsPremiumUpsell, type UpsellStatus } from "../ui/Upsell";
 
 
@@ -398,7 +398,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
     if (beforeFirst) { beforeFirst(); return; }
     if (!mins) { setEta(true); return; }
     setBusy(true);
-    try { await rpc("offer_job", { p_job: o.id, p_eta_minutes: mins }); toast(`${o.customer_name.split(" ")[0]} can see you're available`); onOffered(); }
+    try { await rpc("offer_job", { p_job: o.id, p_eta_minutes: mins }); toast(`${(o.customer_name ?? "").trim().split(" ")[0] || "The customer"} can see you're available`); onOffered(); }
     catch (e) {
       const m = errText(e);
       // Owing past the limit: straight to paying it.
@@ -502,7 +502,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
               <button className="btn stone small" onClick={() => setEta(true)}>Change</button>
             </div>
           )}
-          {!o.trade && <p className="small light muted" style={{ margin: 0, lineHeight: 1.45 }}>{o.customer_name.split(" ")[0]} sees your profile, scores and this time, and chooses who they want. You stay available for 15 minutes. The street address shows once you're chosen.</p>}
+          {!o.trade && <p className="small light muted" style={{ margin: 0, lineHeight: 1.45 }}>{(o.customer_name ?? "").trim().split(" ")[0] || "The customer"} sees your profile, scores and this time, and chooses who they want. You stay available for 15 minutes. The street address shows once you're chosen.</p>}
           <button className="btn stone small" style={{ alignSelf: "flex-start" }} onClick={() => setReport(true)}>{Icon.flag()} Report this job</button>
         </div>
       </div>
@@ -547,10 +547,9 @@ function WaitingScreen({ o, onWithdraw, onClose }: { o: MyOffer; onWithdraw: () 
         <span className="t15 light muted">Can be there in {o.eta_minutes} minutes, {money(o.pay_cents)}</span>
       </div>
       <div style={{ flex: 1 }} />
-      <ActionBar>
-        <button className="btn stone" style={{ flex: 1 }} onClick={onWithdraw}>Withdraw</button>
+      <WithdrawBar name={o.customer_name} label="Withdraw" onWithdraw={onWithdraw}>
         <button className="btn primary" style={{ flex: 1 }} onClick={onClose}>See other jobs</button>
-      </ActionBar>
+      </WithdrawBar>
     </div>
   );
 }

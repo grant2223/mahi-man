@@ -768,7 +768,7 @@ function QuoteForm({ o, ts, onSent, onGone }: { o: Offer; ts: TradeStatus | null
     try {
       await rpc("offer_job", { p_job: o.id, p_price_cents: cents, p_included: note.trim() || null, p_can_come_at: at });
       rpc("quote_template_save", { p_job: o.id, p_price_cents: cents, p_included: note }).catch(() => {});
-      toast(`Quote sent to ${o.customer_name.split(" ")[0]}`); onSent();
+      const who = (o.customer_name ?? "").trim().split(" ")[0]; toast(who ? `Quote sent to ${who}` : "Quote sent"); onSent();
     } catch (e) { const m = errText(e); setErr(m.replace(/^PAY_FEES: /, "")); if (/taken|not available|all the quotes|closed/i.test(m)) onGone(); }
     setBusy(false);
   };
@@ -786,7 +786,7 @@ function QuoteForm({ o, ts, onSent, onGone }: { o: Offer; ts: TradeStatus | null
         <button type="submit" className="btn primary" disabled={busy}>{busy ? "Sending" : <>Send quote{cents ? `, ${$(cents)}` : ""} {Icon.arrow("#fff")}</>}</button>
         <span>{cents ? (fee ? `Fee ${$(fee)} only if they pick you.` : "No fee on Premium.") : "Sending a quote is free."} Saved as your usual for this job.</span>
       </div>
-      {pick && <SearchPicker title="When you can come" value={at ? [at] : []} options={times} onClose={() => setPick(false)} onChange={(v) => { setAt(String(v[0])); setPick(false); }} />}
+      {pick && <SearchPicker title="When you can come" search={false} value={at ? [at] : []} options={times} onClose={() => setPick(false)} onChange={(v) => { setAt(String(v[0])); setPick(false); }} />}
     </form>
   );
 }

@@ -268,7 +268,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
         onClose={() => setPick(null)} onChange={(v) => setHelpSkills(v.map(Number))} />}
       {pick === "trade" && <SearchPicker title="Which trade?" value={skillId ? [skillId] : []} options={tradeSkills.map((k) => ({ id: k.id, label: k.name.replace(/ work$/, "") }))} onClose={() => setPick(null)} onChange={(v) => { setSkillId(Number(v[0])); setKindId(null); setPick(null); }} />}
       {pick === "kind" && <SearchPicker title="What kind of job?" value={kindId ? [kindId] : []} options={kindList.map((k) => ({ id: k.id, label: k.name }))} onClose={() => setPick(null)} onChange={(v) => { setKindId(Number(v[0])); setPick(null); }} />}
-      {pick === "time" && <SearchPicker title="Start time" value={[time]} options={times} onClose={() => setPick(null)} onChange={(v) => { setTime(String(v[0])); setPick(null); }} />}
+      {pick === "time" && <SearchPicker title="Start time" search={false} value={[time]} options={times} onClose={() => setPick(null)} onChange={(v) => { setTime(String(v[0])); setPick(null); }} />}
     </div>
   );
 }

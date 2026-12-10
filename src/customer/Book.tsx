@@ -1236,7 +1236,7 @@ function RepeatScreen({ r, pic, onClose, onSaved }: { r: Repeat; pic?: string; o
       {pick === "weeks" && <SearchPicker title="Repeat" value={[weeks]} options={REPEATS.filter((x) => x.v).map((x) => ({ id: x.v, label: x.label }))} onClose={() => setPick(null)} onChange={(v) => setWeeks(Number(v[0]))} />}
       {pick === "day" && <SearchPicker title="Next one" placeholder="Search days" value={[]} options={days.map((t, i) => ({ id: i, label: t.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "short" }) }))}
         onClose={() => setPick(null)} onChange={(v) => { setNext(days[Number(v[0])]); window.setTimeout(() => setPick("time"), 0); }} />}
-      {pick === "time" && <SearchPicker title="Start time" placeholder="Search times" value={[]} options={times.map((t, i) => ({ id: i, label: fmtTime(t) }))}
+      {pick === "time" && <SearchPicker title="Start time" search={false} value={[]} options={times.map((t, i) => ({ id: i, label: fmtTime(t) }))}
         onClose={() => setPick(null)} onChange={(v) => setNext(times[Number(v[0])])} />}
       {pick === "who" && <SearchPicker title="Ask first" placeholder="Search by name" value={[worker ?? "any"]}
         options={[{ id: "any", label: "Anyone nearby" }, ...past.map((p) => ({ id: p.worker_id, label: p.full_name, hint: p.jobs_for_me ? `Did ${p.jobs_for_me} job${p.jobs_for_me === 1 ? "" : "s"} for you` : undefined }))]}
@@ -1900,7 +1900,7 @@ function WhereStep({ d, setD, suburbs, suburb, past, bar, trade }: {
         options={[...(changeArea.option ? [changeArea.option] : []), ...suburbs.map((s) => ({ id: s.id, label: s.name }))]} onChange={(v) => { setD({ ...d, suburbId: Number(v[0]) }); setErr(""); }} onClose={() => setPick(null)} />}
       {pick === "day" && <SearchPicker title="Day" placeholder="Search days" value={selDay ? [selDay] : []} options={days}
         onChange={(v) => { const t = selTime && new Date(`${v[0]}T${selTime}`) >= earliest ? selTime : ""; setD({ ...d, startAt: `${v[0]}T${t}` }); setErr(""); if (!t) setTimeout(() => setPick("time"), 0); }} onClose={() => setPick(null)} />}
-      {pick === "time" && <SearchPicker title="Start time" placeholder="Search times" value={selTime ? [selTime] : []} options={times}
+      {pick === "time" && <SearchPicker title="Start time" search={false} value={selTime ? [selTime] : []} options={times}
         onChange={(v) => { setD({ ...d, startAt: `${selDay}T${v[0]}` }); setErr(""); }} onClose={() => setPick(null)} />}
       {pick === "people" && (
         <SearchPicker title="People you've used" multi placeholder="Search by name" value={d.invited}

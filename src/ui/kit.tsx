@@ -196,10 +196,12 @@ export interface Option { id: number | string; label: string; hint?: string; dis
 export function SearchPicker(props: {
   title: string; options: Option[]; value: (number | string)[]; multi?: boolean;
   onClose: () => void; onChange: (v: (number | string)[]) => void; placeholder?: string;
+  /** false for lists nobody types into, like times: the box only opened the keyboard over the list. */
+  search?: boolean;
 }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(props.value);
-  const searchable = props.options.filter((o) => !o.action).length > 8;
+  const searchable = props.search !== false && props.options.filter((o) => !o.action).length > 8;
   // Action rows (like "Not in Cairns?") stay visible while searching, so there's always a way out.
   // Search matches the label, or any of the option's keywords (everyday job names like "move a piano"), every word typed.
   const shown = useMemo(() => {

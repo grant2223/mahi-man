@@ -278,7 +278,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         </div>
         {pickWhen === "day" && <SearchPicker title="Which day?" placeholder="Search" value={[]} options={days} onClose={() => setPickWhen(null)}
           onChange={(v) => { setDay(String(v[0])); setPickWhen("time"); }} />}
-        {pickWhen === "time" && <SearchPicker title="What time?" placeholder="Search" value={[]} options={times(day)} onClose={() => setPickWhen(null)}
+        {pickWhen === "time" && <SearchPicker title="What time?" search={false} value={[]} options={times(day)} onClose={() => setPickWhen(null)}
           onChange={(v) => { setPickWhen(null); rescue(() => rpc("set_job_time", { p_job: jobId, p_start_at: new Date(`${day}T${v[0]}`).toISOString() }), "Reposted for the new time."); }} />}
         {pickRaise && <SearchPicker title="Raise your budget" value={[]} options={[RAISE, 2 * RAISE, 3 * RAISE, 5 * RAISE].map((c) => ({ id: c, label: `${money(priceCents + c)}`, hint: `${money(c)} more` }))}
           onClose={() => setPickRaise(false)} onChange={(v) => { setPickRaise(false); const c = Number(v[0]); rescue(() => rpc("raise_job_price", { p_job: jobId, p_add_cents: c }), `Now ${money(priceCents + c)}. Workers have been told.`); }} />}
@@ -332,7 +332,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       )}
       {pickWhen === "day" && <SearchPicker title="Which day?" placeholder="Search" value={[]} options={days} onClose={() => setPickWhen(null)}
         onChange={(v) => { setDay(String(v[0])); setPickWhen("time"); }} />}
-      {pickWhen === "time" && <SearchPicker title="What time?" placeholder="Search" value={[]} options={times(day)} onClose={() => setPickWhen(null)}
+      {pickWhen === "time" && <SearchPicker title="What time?" search={false} value={[]} options={times(day)} onClose={() => setPickWhen(null)}
         onChange={(v) => { setPickWhen(null); rescue(() => rpc("set_job_time", { p_job: jobId, p_start_at: new Date(`${day}T${v[0]}`).toISOString() }), "Time set."); }} />}
       {unverified && !shown.length && (
         <div className="boost-row">

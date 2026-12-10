@@ -327,6 +327,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
   // A missing price or time is said where it can be seen: on small phones the message sat below the fold.
   const priceRef = useRef<HTMLInputElement>(null);
   const shout = (m: string) => { setErr(m); setTimeout(() => document.querySelector(".fq-body .err")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); };
+  const showTypes = !!o.types?.length && o.types.join(", ").toLowerCase() !== (o.job_name ?? "").trim().toLowerCase();
   async function send(sure = false) {
     const c = Number(price) * 100;
     if (!c) { priceRef.current?.focus(); return shout("Add your price."); }
@@ -335,7 +336,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
     setConfirmLead(false); setErr(""); setBusy(true);
     try {
       await rpc("offer_job", { p_job: o.id, p_price_cents: c, p_included: note.trim() || null, p_can_come_at: at });
-      toast(`Quote sent to ${o.customer_name.split(" ")[0]}`); onSent();
+      const who = (o.customer_name ?? "").trim().split(" ")[0]; toast(who ? `Quote sent to ${who}` : "Quote sent"); onSent();
     } catch (e) {
       const m = errText(e);
       if (m.startsWith("PAY_FEES") && onOwing) onOwing();
@@ -350,12 +351,13 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
           {pics.length > 1 && <span className="fq-n">{idx + 1} of {pics.length} photos</span>}
         </div>
         <div className="fq-body">
+          {/* The job type is left out when it only repeats the title, as in "Leaking tap" twice. */}
           {o.priority && <span className={`fa-lv fq-lv lv-${o.priority}`}>{LEVEL_NAME[o.priority]}</span>}
           <h1 className="fq-t">{o.job_name}</h1>
           <span className="fa-meta">{o.suburb}, {o.distance_km} km, {when(o)}</span>
-          {(o.types?.length || o.band) && (
+          {(showTypes || o.band) && (
             <div className="fq-facts">
-              {o.types?.length ? <span><small>Job</small><b>{o.types.join(", ")}</b></span> : null}
+              {showTypes ? <span><small>Job</small><b>{o.types?.join(", ")}</b></span> : null}
               {o.band ? <span><small>Customer's range</small><b>{cents2(o.band[0])} to {cents2(o.band[1])}</b></span> : null}
             </div>
           )}
@@ -393,7 +395,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
           </div>
         </div>
       )}
-      {pick && <SearchPicker title="When can you come?" value={at ? [at] : []} options={times} onClose={() => setPick(false)} onChange={(v) => setAt(String(v[0]))} />}
+      {pick && <SearchPicker title="When can you come?" search={false} value={at ? [at] : []} options={times} onClose={() => setPick(false)} onChange={(v) => setAt(String(v[0]))} />}
     </div>
   );
 }
@@ -426,6 +428,24 @@ export function TradeQuotes({ quotes, covers, onOpen }: { quotes: MyOffer[]; cov
   );
 }
 
+// Withdrawing can't be undone and sat right where Send was, so a double tap withdrew a quote just sent. It asks first.
+export function WithdrawBar({ name, label = "Withdraw quote", onWithdraw, children }: { name: string; label?: string; onWithdraw: () => void; children?: React.ReactNode }) {
+  const [sure, setSure] = useState(false);
+  const [busy, setBusy] = useState(false);
+  if (!sure) return <ActionBar><button className="btn stone" style={{ flex: 1 }} onClick={() => setSure(true)}>{label}</button>{children}</ActionBar>;
+  return (
+    <ActionBar>
+      <div style={{ display: "flex", flexDirection: "column", gap: 10, flex: 1 }}>
+        <span className="t15 light" style={{ lineHeight: 1.4 }}>{name ? `${name} won't see it any more.` : "The customer won't see it any more."} You can't send another for this job.</span>
+        <div className="two-btn" style={{ display: "flex", gap: 10 }}>
+          <button className="btn stone" onClick={() => setSure(false)}>Keep it</button>
+          <button className="btn danger" disabled={busy} onClick={async () => { setBusy(true); try { await onWithdraw(); } finally { setBusy(false); } }}>Withdraw</button>
+        </div>
+      </div>
+    </ActionBar>
+  );
+}
+
 // After sending a quote: waiting for the customer.
 export function TradeWaiting({ o, onWithdraw, onClose }: { o: MyOffer; onWithdraw: () => void; onClose: () => void }) {
   const now = useNow(30000);
@@ -447,9 +467,7 @@ export function TradeWaiting({ o, onWithdraw, onClose }: { o: MyOffer; onWithdra
         <span className="t15 light muted" style={{ lineHeight: 1.5 }}>If {o.customer_name} picks you, the job opens straight away.</span>
       </div>
       <div style={{ flex: 1 }} />
-      <ActionBar>
-        <button className="btn stone" style={{ flex: 1 }} onClick={onWithdraw}>Withdraw quote</button>
-      </ActionBar>
+      <WithdrawBar name={o.customer_name} onWithdraw={onWithdraw} />
     </div>
   );
 }
