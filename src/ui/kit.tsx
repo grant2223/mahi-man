@@ -1,6 +1,51 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { avatarUrl } from "../lib/supabase";
 import { initials } from "../lib/format";
+import sym_pin from "@material-symbols/svg-500/rounded/location_on-fill.svg?raw";
+import sym_mail from "@material-symbols/svg-500/rounded/mail-fill.svg?raw";
+import sym_search from "@material-symbols/svg-500/rounded/search-fill.svg?raw";
+import sym_arrow from "@material-symbols/svg-500/rounded/arrow_forward-fill.svg?raw";
+import sym_back from "@material-symbols/svg-500/rounded/arrow_back-fill.svg?raw";
+import sym_tick from "@material-symbols/svg-500/rounded/check-fill.svg?raw";
+import sym_chevron from "@material-symbols/svg-500/rounded/chevron_right-fill.svg?raw";
+import sym_msg from "@material-symbols/svg-500/rounded/chat-fill.svg?raw";
+import sym_repeat from "@material-symbols/svg-500/rounded/repeat-fill.svg?raw";
+import sym_camera from "@material-symbols/svg-500/rounded/photo_camera-fill.svg?raw";
+import sym_lock from "@material-symbols/svg-500/rounded/lock-fill.svg?raw";
+import sym_shield from "@material-symbols/svg-500/rounded/shield-fill.svg?raw";
+import sym_mic from "@material-symbols/svg-500/rounded/mic-fill.svg?raw";
+import sym_video from "@material-symbols/svg-500/rounded/videocam-fill.svg?raw";
+import sym_play from "@material-symbols/svg-500/rounded/play_arrow-fill.svg?raw";
+import sym_card from "@material-symbols/svg-500/rounded/credit_card-fill.svg?raw";
+import sym_clockLine from "@material-symbols/svg-500/rounded/schedule-fill.svg?raw";
+import sym_lockLine from "@material-symbols/svg-500/rounded/lock-fill.svg?raw";
+import sym_filter from "@material-symbols/svg-500/rounded/tune-fill.svg?raw";
+import sym_down from "@material-symbols/svg-500/rounded/keyboard_arrow_down-fill.svg?raw";
+import sym_plus from "@material-symbols/svg-500/rounded/add-fill.svg?raw";
+import sym_x from "@material-symbols/svg-500/rounded/close-fill.svg?raw";
+import sym_cross from "@material-symbols/svg-500/rounded/close-fill.svg?raw";
+import sym_spark from "@material-symbols/svg-500/rounded/stars-fill.svg?raw";
+import sym_doc from "@material-symbols/svg-500/rounded/description-fill.svg?raw";
+import sym_frame from "@material-symbols/svg-500/rounded/crop_free-fill.svg?raw";
+import sym_sun from "@material-symbols/svg-500/rounded/light_mode-fill.svg?raw";
+import sym_layers from "@material-symbols/svg-500/rounded/layers-fill.svg?raw";
+import sym_shieldTick from "@material-symbols/svg-500/rounded/verified_user-fill.svg?raw";
+import sym_idcard from "@material-symbols/svg-500/rounded/badge-fill.svg?raw";
+import sym_face from "@material-symbols/svg-500/rounded/face-fill.svg?raw";
+import sym_minus from "@material-symbols/svg-500/rounded/remove-fill.svg?raw";
+import sym_cal from "@material-symbols/svg-500/rounded/calendar_month-fill.svg?raw";
+import sym_clock from "@material-symbols/svg-500/rounded/schedule-fill.svg?raw";
+import sym_flag from "@material-symbols/svg-500/rounded/flag-fill.svg?raw";
+import sym_star from "@material-symbols/svg-500/rounded/star-fill.svg?raw";
+import sym_share from "@material-symbols/svg-500/rounded/ios_share-fill.svg?raw";
+import sym_info from "@material-symbols/svg-500/rounded/info-fill.svg?raw";
+import sym_help from "@material-symbols/svg-500/rounded/help-fill.svg?raw";
+import sym_person from "@material-symbols/svg-500/rounded/person-fill.svg?raw";
+import sym_cancel from "@material-symbols/svg-500/rounded/cancel-fill.svg?raw";
+import sym_bell from "@material-symbols/svg-500/rounded/notifications-fill.svg?raw";
+import sym_warn from "@material-symbols/svg-500/rounded/warning-fill.svg?raw";
+import sym_home from "@material-symbols/svg-500/rounded/home-fill.svg?raw";
+import sym_star_line from "@material-symbols/svg-500/rounded/star.svg?raw";
 
 /* ---------- Icons (stroke only, never boxed) ---------- */
 const P = { fill: "none", strokeLinecap: "round" as const, strokeLinejoin: "round" as const };
@@ -44,51 +89,57 @@ const CAT: Record<string, ReactNode> = {
 export function CatIcon({ name, size = 32, color = "#fff" }: { name: string | null | undefined; size?: number; color?: string }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" {...P} stroke={color} strokeWidth="1.8" aria-hidden="true">{CAT[name ?? "other"] ?? CAT.other}</svg>;
 }
+const SYM = { pin: sym_pin, mail: sym_mail, search: sym_search, arrow: sym_arrow, back: sym_back, tick: sym_tick, chevron: sym_chevron, msg: sym_msg, repeat: sym_repeat, camera: sym_camera, lock: sym_lock, shield: sym_shield, mic: sym_mic, video: sym_video, play: sym_play, card: sym_card, clockLine: sym_clockLine, lockLine: sym_lockLine, filter: sym_filter, down: sym_down, plus: sym_plus, x: sym_x, cross: sym_cross, spark: sym_spark, doc: sym_doc, frame: sym_frame, sun: sym_sun, layers: sym_layers, shieldTick: sym_shieldTick, idcard: sym_idcard, face: sym_face, minus: sym_minus, cal: sym_cal, clock: sym_clock, flag: sym_flag, star: sym_star, share: sym_share, info: sym_info, help: sym_help, person: sym_person, cancel: sym_cancel, bell: sym_bell, warn: sym_warn, home: sym_home, star_line: sym_star_line };
+const symInner = (svg: string) => svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
+function MSym({ svg, c, s }: { svg: string; c: string; s: number }) {
+  return <svg width={s} height={s} viewBox="0 -960 960 960" fill={c} aria-hidden="true" style={{ flexShrink: 0 }} dangerouslySetInnerHTML={{ __html: symInner(svg) }} />;
+}
+/* Every icon in the app: solid rounded (Google Material Symbols, filled, weight 500). Same calls as before. */
 export const Icon = {
-  pin: (c = "currentColor") => <svg width="15" height="15" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2.2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg>,
-  mail: (c = "currentColor") => <svg width="20" height="20" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2.2" aria-hidden="true"><path d="M3 6h18v12H3z" /><path d="M3 7l9 6 9-6" /></svg>,
-  search: (c = "currentColor") => <svg width="20" height="20" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2.2" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>,
-  arrow: (c = "currentColor") => <svg width="20" height="20" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>,
-  back: (c = "currentColor") => <svg width="24" height="24" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>,
-  tick: (c = "currentColor", s = 22) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2.2" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg>,
-  chevron: (c = "currentColor") => <svg width="20" height="20" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2.2" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>,
-  msg: (c = "currentColor") => <svg width="18" height="18" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z" /></svg>,
-  repeat: (c = "currentColor", s = 20) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2.2" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M4 12a8 8 0 0 1 14-5.3L20 9" /><path d="M20 4v5h-5" /><path d="M20 12a8 8 0 0 1-14 5.3L4 15" /><path d="M4 20v-5h5" /></svg>,
-  camera: (c = "currentColor") => <svg width="20" height="20" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2.2" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>,
-  lock: (c = "currentColor") => <svg width="22" height="22" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="1" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>,
-  shield: (c = "currentColor") => <svg width="24" height="24" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" /></svg>,
-  mic: (c = "currentColor", s = 26) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>,
-  video: (c = "currentColor") => <svg width="26" height="26" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><rect x="3" y="6" width="13" height="12" rx="1" /><path d="M16 10.5l5-3v9l-5-3z" /></svg>,
-  play: (c = "#fff") => <svg width="10" height="10" viewBox="0 0 24 24" fill={c} aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>,
-  card: (c = "currentColor") => <svg width="26" height="26" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="1.8" aria-hidden="true" style={{ flexShrink: 0 }}><rect x="3" y="6" width="18" height="13" rx="2" /><path d="M3 10h18M7 15h4" /></svg>,
-  clockLine: (c = "currentColor") => <svg width="22" height="22" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="1.8" aria-hidden="true" style={{ flexShrink: 0 }}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>,
-  lockLine: (c = "currentColor") => <svg width="22" height="22" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="1.8" aria-hidden="true" style={{ flexShrink: 0 }}><rect x="5" y="11" width="14" height="10" rx="1.5" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></svg>,
-  filter: (c = "currentColor") => <svg width="20" height="20" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2.2" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></svg>,
-  down: (c = "currentColor") => <svg width="20" height="20" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2.2" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M6 9l6 6 6-6" /></svg>,
-  plus: (c = "currentColor") => <svg width="26" height="26" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>,
-  x: (c = "currentColor", s = 18) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>,
-  cross: (c = "currentColor") => <svg width="20" height="20" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2.2" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M7 7l10 10M17 7L7 17" /></svg>,
-  spark: (c = "currentColor", s = 20) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6" /></svg>,
-  doc: (c = "currentColor", s = 22) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5" /></svg>,
-  frame: (c = "currentColor", s = 30) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4" /></svg>,
-  sun: (c = "currentColor", s = 30) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5" /></svg>,
-  layers: (c = "currentColor", s = 30) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><path d="M3 15l9 4 9-4" /><path d="M3 11l9 4 9-4-9-4z" /></svg>,
-  shieldTick: (c = "currentColor", s = 16, w = 2.4) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth={w} aria-hidden="true" style={{ flexShrink: 0 }}><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z" /><path d="M8.5 12l2.5 2.5 4.5-5" /></svg>,
-  idcard: (c = "currentColor") => <svg width="34" height="34" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.5" /><circle cx="9" cy="11" r="2.3" /><path d="M5.8 16c.7-1.6 1.8-2.4 3.2-2.4s2.5.8 3.2 2.4M14.5 10h4M14.5 13h3" /></svg>,
-  face: (c = "currentColor") => <svg width="34" height="34" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="1.8" aria-hidden="true"><circle cx="12" cy="10" r="4" /><path d="M5 20c1.4-3.2 4-4.8 7-4.8s5.6 1.6 7 4.8M3 7V4h3M21 7V4h-3M3 17v3h3M21 17v3h-3" /></svg>,
-  minus: (c = "currentColor", s = 22) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><path d="M5 12h14" /></svg>,
-  cal: (c = "currentColor", s = 22) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></svg>,
-  clock: (c = "currentColor", s = 72) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>,
-  flag: (c = "currentColor") => <svg width="18" height="18" viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><path d="M5 21V4h12l-2 4 2 4H5" /></svg>,
-  star: (c = "currentColor", filled = false) => <svg width="34" height="34" viewBox="0 0 24 24" fill={filled ? c : "none"} stroke={c} strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" /></svg>,
-  share: (c = "currentColor", s = 22) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M5 11v8.5a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5V11" /></svg>,
-  info: (c = "currentColor", s = 20) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v6M12 7.5h.01" /></svg>,
-  help: (c = "currentColor", s = 20) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01" /></svg>,
-  person: (c = "currentColor", s = 22) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></svg>,
-  cancel: (c = "currentColor", s = 22) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9 9l6 6M15 9l-6 6" /></svg>,
-  bell: (c = "currentColor", s = 22) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4" /></svg>,
-  warn: (c = "currentColor", s = 22) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><path d="M12 3l9.5 17h-19z" /><path d="M12 10v4M12 17.5v.01" /></svg>,
-  home: (c = "currentColor", s = 22) => <svg width={s} height={s} viewBox="0 0 24 24" {...P} stroke={c} strokeWidth="2" aria-hidden="true"><path d="M3.5 10.5L12 3.5l8.5 7M5.5 9v11h13V9M10 20v-6h4v6" /></svg>,
+  pin: (c = "currentColor") => <MSym svg={SYM.pin} c={c} s={15} />,
+  mail: (c = "currentColor") => <MSym svg={SYM.mail} c={c} s={20} />,
+  search: (c = "currentColor") => <MSym svg={SYM.search} c={c} s={20} />,
+  arrow: (c = "currentColor") => <MSym svg={SYM.arrow} c={c} s={20} />,
+  back: (c = "currentColor") => <MSym svg={SYM.back} c={c} s={24} />,
+  tick: (c = "currentColor", s = 22) => <MSym svg={SYM.tick} c={c} s={s} />,
+  chevron: (c = "currentColor") => <MSym svg={SYM.chevron} c={c} s={20} />,
+  msg: (c = "currentColor") => <MSym svg={SYM.msg} c={c} s={18} />,
+  repeat: (c = "currentColor", s = 20) => <MSym svg={SYM.repeat} c={c} s={s} />,
+  camera: (c = "currentColor") => <MSym svg={SYM.camera} c={c} s={20} />,
+  lock: (c = "currentColor") => <MSym svg={SYM.lock} c={c} s={22} />,
+  shield: (c = "currentColor") => <MSym svg={SYM.shield} c={c} s={24} />,
+  mic: (c = "currentColor", s = 26) => <MSym svg={SYM.mic} c={c} s={s} />,
+  video: (c = "currentColor") => <MSym svg={SYM.video} c={c} s={26} />,
+  play: (c = "#fff") => <MSym svg={SYM.play} c={c} s={10} />,
+  card: (c = "currentColor") => <MSym svg={SYM.card} c={c} s={26} />,
+  clockLine: (c = "currentColor") => <MSym svg={SYM.clockLine} c={c} s={22} />,
+  lockLine: (c = "currentColor") => <MSym svg={SYM.lockLine} c={c} s={22} />,
+  filter: (c = "currentColor") => <MSym svg={SYM.filter} c={c} s={20} />,
+  down: (c = "currentColor") => <MSym svg={SYM.down} c={c} s={20} />,
+  plus: (c = "currentColor") => <MSym svg={SYM.plus} c={c} s={26} />,
+  x: (c = "currentColor", s = 18) => <MSym svg={SYM.x} c={c} s={s} />,
+  cross: (c = "currentColor") => <MSym svg={SYM.cross} c={c} s={20} />,
+  spark: (c = "currentColor", s = 20) => <MSym svg={SYM.spark} c={c} s={s} />,
+  doc: (c = "currentColor", s = 22) => <MSym svg={SYM.doc} c={c} s={s} />,
+  frame: (c = "currentColor", s = 30) => <MSym svg={SYM.frame} c={c} s={s} />,
+  sun: (c = "currentColor", s = 30) => <MSym svg={SYM.sun} c={c} s={s} />,
+  layers: (c = "currentColor", s = 30) => <MSym svg={SYM.layers} c={c} s={s} />,
+  shieldTick: (c = "currentColor", s = 16, _w?: number) => <MSym svg={SYM.shieldTick} c={c} s={s} />,
+  idcard: (c = "currentColor") => <MSym svg={SYM.idcard} c={c} s={34} />,
+  face: (c = "currentColor") => <MSym svg={SYM.face} c={c} s={34} />,
+  minus: (c = "currentColor", s = 22) => <MSym svg={SYM.minus} c={c} s={s} />,
+  cal: (c = "currentColor", s = 22) => <MSym svg={SYM.cal} c={c} s={s} />,
+  clock: (c = "currentColor", s = 72) => <MSym svg={SYM.clock} c={c} s={s} />,
+  flag: (c = "currentColor") => <MSym svg={SYM.flag} c={c} s={18} />,
+  star: (c = "currentColor", filled = false) => <MSym svg={filled ? SYM.star : SYM.star_line} c={c} s={34} />,
+  share: (c = "currentColor", s = 22) => <MSym svg={SYM.share} c={c} s={s} />,
+  info: (c = "currentColor", s = 20) => <MSym svg={SYM.info} c={c} s={s} />,
+  help: (c = "currentColor", s = 20) => <MSym svg={SYM.help} c={c} s={s} />,
+  person: (c = "currentColor", s = 22) => <MSym svg={SYM.person} c={c} s={s} />,
+  cancel: (c = "currentColor", s = 22) => <MSym svg={SYM.cancel} c={c} s={s} />,
+  bell: (c = "currentColor", s = 22) => <MSym svg={SYM.bell} c={c} s={s} />,
+  warn: (c = "currentColor", s = 22) => <MSym svg={SYM.warn} c={c} s={s} />,
+  home: (c = "currentColor", s = 22) => <MSym svg={SYM.home} c={c} s={s} />,
 };
 
 /* ---------- Loading: a spinning ring, shown wherever a page is still fetching ---------- */

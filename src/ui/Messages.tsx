@@ -61,7 +61,7 @@ export function MessagesPage({ jobId }: { jobId?: string }) {
         {!threads && <Loading />}
         {threads?.map((t) => (
           <button key={t.job_id} className={`thread${Number(t.unread) > 0 ? " unread" : ""}`} onClick={() => go(`/messages/${t.job_id}`)}>
-            <span className="ph">{avatarUrl(t.other_photo) ? <img src={avatarUrl(t.other_photo)!} alt="" /> : null}</span>
+            <span className="ph">{avatarUrl(t.other_photo) ? <img src={avatarUrl(t.other_photo)!} alt="" /> : (t.other_name ?? "").trim().charAt(0).toUpperCase()}</span>
             <span className="t">
               <span className="row between" style={{ gap: 10 }}><b>{t.other_name}</b><span className="w">{when(t.last_at)}</span></span>
               <span className="j">{t.title}, {STATUS[t.status] ?? t.status}</span>

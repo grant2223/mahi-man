@@ -9,7 +9,7 @@ import { QuickProfileForm } from "../ui/Profile";
 import { Icon, Loading, SearchPicker, useToast } from "../ui/kit";
 import { loadMapKit } from "../ui/LiveMap";
 import { AddCredential, latestCreds, useCatalog, useMine } from "../worker/Skills";
-import type { MyOffer, Offer } from "../worker/Work";
+import { availableJobs, type MyOffer, type Offer } from "../worker/Work";
 import { comeTimes, type TradeStatus } from "../worker/Trade";
 import { BankPay, claimArgs, type PayDetails } from "../ui/Payments";
 import { Details, StaffList, StatementView, type Mine } from "../ui/BusinessAccount";
@@ -98,7 +98,7 @@ export function Console() {
   const live0 = !!(biz?.kind && biz?.abn && biz?.name && biz?.address) && (trades ?? 0) > 0 && hasBase && !!insured && profile?.id_status === "verified";
   useEffect(() => {
     if (!live0) return;
-    const f = () => rpc<Offer[]>("available_jobs_v2").then((x) => setNewCount((x ?? []).filter((o) => (o as Offer & { trade?: boolean }).trade !== false && o.can_reply !== false).length)).catch(() => {});
+    const f = () => availableJobs().then((x) => setNewCount((x ?? []).filter((o) => (o as Offer & { trade?: boolean }).trade !== false && o.can_reply !== false).length)).catch(() => {});
     f(); const t = setInterval(f, 60000); return () => clearInterval(t);
   }, [live0]);
   if (!ready) return null;
@@ -290,7 +290,7 @@ function LeadsPage({ leadsOn, ts, onCount, onSettings }: { leadsOn: boolean; ts:
   const [sel, setSel] = useState<string | null>(null);
   const [covers, setCovers] = useState<Record<string, string>>({});
   const load = () => {
-    rpc<Offer[]>("available_jobs_v2").then((x) => {
+    availableJobs().then((x) => {
       const list = (x ?? []).filter((o) => (o as Offer & { trade?: boolean }).trade !== false && o.can_reply !== false);
       setFresh(list); onCount(list.length);
       const paths = list.map((o) => (o as Offer & { cover_path?: string | null }).cover_path).filter((p): p is string => !!p);
@@ -429,7 +429,7 @@ function NewLead({ o, ts, onGot, onGone }: { o: Offer; ts: TradeStatus | null; o
         <div className="bz-ticks">
           {o.customer_verified && <span>{Icon.tick("var(--emerald)", 16)}ID checked</span>}
           {x.customer_card && <span>{Icon.tick("var(--emerald)", 16)}Card on file</span>}
-          {!!x.customer_paid_jobs && <span>{Icon.tick("var(--emerald)", 16)}{x.customer_paid_jobs} jobs done on Mahi Man</span>}
+          {!!x.customer_paid_jobs && <span>{Icon.tick("var(--emerald)", 16)}{x.customer_paid_jobs} job{x.customer_paid_jobs === 1 ? "" : "s"} done on Mahi Man</span>}
         </div>
         <span className="bz-lock">{Icon.lock("var(--muted)")}Name, phone and street address open {o.lead_cents != null ? "when you pay to quote" : "when they select your quote"}</span>
       </div>
@@ -827,7 +827,7 @@ function QuoteForm({ o, ts, onSent, onGone }: { o: Offer; ts: TradeStatus | null
     try {
       await rpc("offer_job", { p_job: o.id, p_price_cents: cents, p_included: note.trim() || null, p_can_come_at: at });
       rpc("quote_template_save", { p_job: o.id, p_price_cents: cents, p_included: note }).catch(() => {});
-      const who = (o.customer_name ?? "").trim().split(" ")[0]; toast(who ? `Quote sent to ${who}` : "Quote sent"); onSent();
+      const who = o.business_name || (o.customer_name ?? "").trim().split(" ")[0]; toast(who ? `Quote sent to ${who}` : "Quote sent"); onSent();
     } catch (e) { const m = errText(e); setErr(m.replace(/^PAY_FEES: /, "")); if (/taken|not available|all the quotes|closed/i.test(m)) onGone(); }
     setBusy(false);
   };
@@ -870,6 +870,24 @@ function WinBar({ ins, cents }: { ins: Insight; cents: number }) {
   );
 }
 
+// The tradie's won trade jobs, shaped like a quote (status "accepted") so the Won tab and the Fees page count use them.
+async function wonJobs(): Promise<(MyOffer & { won_at: string })[]> {
+  const uid = (await sb.auth.getUser()).data.user?.id;
+  if (!uid) return [];
+  const { data, error } = await sb.from("job_offers")
+    .select("job_id, price_cents, can_come_at, included, created_at, jobs!inner(id, title, trade, status, customer_id, accepted_at, expires_at:decide_by, suburbs(name), job_types(name))")
+    .eq("worker_id", uid).eq("status", "chosen").eq("jobs.trade", true).neq("jobs.status", "cancelled")
+    .order("created_at", { ascending: false }).limit(100);
+  if (error) throw error;
+  type Row = { job_id: string; price_cents: number | null; can_come_at: string | null; included: string | null; created_at: string;
+    jobs: { title: string | null; customer_id: string; accepted_at: string | null; suburbs: { name: string } | null; job_types: { name: string } | null } };
+  const rows = (data ?? []) as unknown as Row[];
+  const names = await Promise.all(rows.map((r) => rpc<{ full_name: string }[]>("person_card", { p_person: r.jobs.customer_id }).then((c) => c?.[0]?.full_name ?? "").catch(() => "")));
+  return rows.map((r, i) => ({ job_id: r.job_id, title: r.jobs.title || r.jobs.job_types?.name || "Job", category: null, icon: "other", suburb: r.jobs.suburbs?.name ?? "",
+    pay_cents: r.price_cents ?? 0, eta_minutes: 0, expires_at: r.created_at, status: "accepted", customer_name: names[i] || "Your customer", trade: true,
+    can_come_at: r.can_come_at, included: r.included, cover_path: null, won_at: r.jobs.accepted_at ?? r.created_at }));
+}
+
 function YourQuote({ q, ts }: { q: MyOffer & { id: string }; ts: TradeStatus | null }) {
   const won = q.status === "accepted";
   return (
@@ -886,7 +904,8 @@ function YourQuote({ q, ts }: { q: MyOffer & { id: string }; ts: TradeStatus | n
 }
 
 // Billing while quoting: the fee on each job won (or none on Premium), what's owing, and paying it by bank transfer.
-function FeesBilling({ ts, onChanged }: { ts: TradeStatus | null; onChanged: () => void }) {
+const monthStart = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); };
+function FeesBilling({ ts, onChanged, wonThisMonth }: { ts: TradeStatus | null; onChanged: () => void; wonThisMonth?: number | null }) {
   const toast = useToast();
   const [paying, setPaying] = useState(false);
   if (!ts) return <Loading />;
@@ -903,7 +922,7 @@ function FeesBilling({ ts, onChanged }: { ts: TradeStatus | null; onChanged: () 
   return (<>
     <section className="cx-kfig">
       <div><small>Fees to pay</small><b className={dueCents ? "hot" : ""}>{$(ts.owing_cents ?? 0)}</b><span>{ts.owed.length ? `${ts.owed.length} job${ts.owed.length === 1 ? "" : "s"} won` : "Nothing owing"}</span></div>
-      <div><small>Jobs won this month</small><b>{ts.won_this_month}</b><span>Customers who selected you</span></div>
+      <div><small>Jobs won this month</small><b>{wonThisMonth ?? ts.won_this_month}</b><span>Customers who selected you</span></div>
       <div><small>Your plan</small><b>{ts.plan?.premium ? "Premium" : "Pay per job"}</b><span>{ts.plan?.premium ? "No fees on any job" : `${pct}% of a job won, up to ${$(ts.prices.win_max_cents)}`}</span></div>
       <div><small>Premium</small><b>{$(ts.prices.year_cents)}</b><span>A year. Keep 100% of every job</span></div>
     </section>
@@ -1283,7 +1302,7 @@ type CxNav<K extends string> = [K, string, (c: string) => React.ReactNode, numbe
 // The side menu is built exactly like the admin menu (same classes, same look): the first item on its own, then sections,
 // each opening with a full-width green band and a bold heading, an icon on every item, the page you're on as a white bar.
 function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, onNav, title, action, children }: {
-  who: string; sub: string; status: { text: string; ok: boolean }; nav: CxNav<K>; groups?: [string, K[]][]; side?: { on: "help" | "work"; go: (s: "help" | "work") => void }; page: K; onNav: (k: K) => void; title: string; action?: React.ReactNode; children: React.ReactNode;
+  who: string; sub?: string; status?: { text: string; ok: boolean } | null; nav: CxNav<K>; groups?: [string, K[]][]; side?: { on: "help" | "work"; go: (s: "help" | "work") => void }; page: K; onNav: (k: K) => void; title: string; action?: React.ReactNode; children: React.ReactNode;
 }) {
   const item = (k: K) => { const e = nav.find((x) => x[0] === k); if (!e) return null; const [, l, ic, n] = e;
     return <button key={k} className={page === k ? "adm-link on" : "adm-link"} onClick={() => onNav(k)}><i className="adm-ic" aria-hidden="true">{ic("currentColor")}</i><span>{l}</span>{!!n && <span className="adm-count">{n}</span>}</button>; };
@@ -1293,7 +1312,8 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
     <div className={`bzc${side ? ` mode-${side.on}` : ""}`}>
       <aside className="cx-side">
         <span className="cx-brand"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
-        <div className="cx-org"><b>{who}</b><small>{sub}</small><span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span></div>
+        {/* The menu names the business. A line under it only when something needs doing (setting up, plan not active). */}
+        <div className="cx-org"><b>{who}</b>{sub && <small>{sub}</small>}{status && <span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span>}</div>
         {side && <div className="cx-mode"><small>You're in</small><b>{side.on === "help" ? "Get help" : "Get work"}</b><span>{side.on === "help" ? "Hiring workers" : "Quoting on jobs"}</span></div>}
         <div className="cx-nav">
           {loose.length > 0 && <div className="adm-group">{loose.map(item)}</div>}
@@ -1358,7 +1378,7 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, onRe
   const seen = useRef<Set<string> | null>(null);
   const load = () => {
     if (!live) { setFresh([]); setQuotes([]); return; }
-    rpc<Offer[]>("available_jobs_v2").then((x) => {
+    availableJobs().then((x) => {
       const list = (x ?? []).filter((o) => (o as Offer & { trade?: boolean }).trade !== false && o.can_reply !== false);
       // A new job in their trades: a short chime, so the office hears it without watching the screen.
       const ids = new Set(list.map((o) => o.id));
@@ -1366,14 +1386,18 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, onRe
       seen.current = ids;
       setFresh(list);
     }).catch(() => setFresh([]));
-    rpc<MyOffer[]>("my_offers").then((x) => setQuotes((x ?? []).filter((o) => o.trade !== false))).catch(() => setQuotes([]));
+    // Open quotes come from my_offers; jobs won come from the jobs themselves (my_offers never lists a won quote, so the
+    // Won tab always said 0). Won = selected on a trade job that wasn't cancelled, the same rule as Your results.
+    Promise.all([rpc<MyOffer[]>("my_offers"), wonJobs()])
+      .then(([x, won]) => setQuotes([...(x ?? []).filter((o) => o.trade !== false), ...won]))
+      .catch(() => setQuotes([]));
   };
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
   const go2 = (p: TPage, id?: string) => { setPage(p); if (id !== undefined) setFocus(id); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
   const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs to quote", (c) => Icon.msg(c), fresh?.length], ["customers", "Your customers", (c) => Icon.person(c)], ["results", "Your results", (c) => chartIc(c)], ["level", "Best quality jobs", (c) => starIc(c)], ["billing", "Fees and billing", (c) => Icon.card(c)], ["business", "Business details", (c) => bizIcon(c)]];
-  const titles: Record<TPage, string> = { overview: "Overview", jobs: "Jobs to quote", customers: "Your customers", results: "Your results", level: "Premium and Best quality", help: "Post a job", billing: "Fees and billing", business: "Business details" };
+  const titles: Record<TPage, string> = { overview: "Overview", jobs: "Jobs to quote", customers: "Your customers", results: "Your results", level: "Best quality jobs", help: "Post a job", billing: "Fees and billing", business: "Business details" };
   return (
-    <CxShell who={biz?.name || profileName || "Your business"} sub={biz?.address?.split(",").slice(-1)[0]?.trim() || "Tradie business"} status={live ? { text: "Getting jobs", ok: true } : { text: `Setting up, ${done} of ${SETUP_TOTAL}`, ok: false }}
+    <CxShell who={biz?.name || profileName || "Your business"} status={live ? null : { text: `Setting up, ${done} of ${SETUP_TOTAL}`, ok: false }}
       nav={nav} groups={[["Jobs", ["jobs", "customers", "results"]], ["Grow", ["level"]], ["Money", ["billing"]], ["Account", ["business"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
       action={page === "jobs" || page === "business" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
       {page === "overview" && <>
@@ -1384,7 +1408,7 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, onRe
       {page === "customers" && <Customers />}
       {page === "results" && <TradeResults onOpen={(p) => { if (p === "business") setBizTab("leads"); go2(p); }} />}
       {page === "level" && <BestQuality ts={ts} onChanged={onReload} onOpen={(p, tab) => { if (tab) setBizTab(tab); go2(p); }} />}
-      {page === "billing" && <FeesBilling ts={ts} onChanged={onReload} />}
+      {page === "billing" && <FeesBilling ts={ts} onChanged={onReload} wonThisMonth={quotes ? quotes.filter((x) => x.status === "accepted" && new Date((x as MyOffer & { won_at?: string }).won_at ?? 0) >= monthStart()).length : null} />}
       {page === "business" && <div className="cx-panel cx-pad"><Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={(b) => { setBiz(b); onReload(); }} onStatus={onReload} /></div>}
     </CxShell>
   );
@@ -1451,18 +1475,24 @@ function TradieJobs({ fresh, quotes, ts, focus, onChanged }: { fresh: Offer[] | 
 }
 
 // ---------- Businesses that book work (Mahi Man for Business) ----------
-interface BJob { repeat?: boolean; cover_path?: string | null; worker_photo?: string | null; on_way?: boolean; arrived?: boolean; id: string; job: string; suburb: string | null; status: string; trade: boolean; posted_by: string; mine: boolean; worker: string | null; when: string; asap: boolean; posted_at: string; cents: number; replies: number; fee_saved_cents: number }
+interface BJob { closed?: boolean; repeat?: boolean; cover_path?: string | null; worker_photo?: string | null; on_way?: boolean; arrived?: boolean; id: string; job: string; suburb: string | null; status: string; trade: boolean; posted_by: string; mine: boolean; worker: string | null; when: string; asap: boolean; posted_at: string; cents: number; replies: number; fee_saved_cents: number }
 const BSTATE = (j: BJob): [string, string] =>
-  j.status === "searching" ? (j.replies ? [`${j.replies} to choose from`, "act"] : [j.trade ? "Waiting for quotes" : "Finding someone", "wait"])
+  j.status === "searching" ? (j.replies ? [`${j.replies} to choose from`, "act"] : j.closed ? ["No replies yet", "act"] : [j.trade ? "Waiting for quotes" : "Finding someone", "wait"])
   : j.status === "accepted" ? ["Booked", "ok"] : j.status === "in_progress" ? ["Working now", "ok"]
   : j.status === "finished" ? ["Check and confirm", "act"] : j.status === "confirmed" ? ["Done", "done"]
   : j.status === "cancelled" ? ["Cancelled", "off"] : j.status === "disputed" ? ["Being looked at", "wait"] : [j.status, "off"];
 
-type BPage = "overview" | "post" | "jobs" | "people" | "work" | "statement" | "staff" | "business";
+const B_PAGES = ["overview", "post", "jobs", "people", "work", "statement", "staff", "business"] as const;
+type BPage = typeof B_PAGES[number];
 export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name: string; onChanged: () => void; onSwitch: () => void }) {
   const a = m.account!;
   const toast = useToast();
-  const [page, setPage] = useState<BPage>("overview");
+  // Opens the page in the address (/console?p=post), and keeps the address in step, so a link or a reload lands on the same page.
+  const [page, setPage0] = useState<BPage>(() => {
+    const p = new URLSearchParams(location.search).get("p") as BPage | null;
+    return p && B_PAGES.includes(p) ? p : "overview";
+  });
+  const setPage = (p: BPage) => { setPage0(p); history.replaceState(null, "", `/console?p=${p}`); };
   const [jobs, setJobs] = useState<BJob[] | null>(null);
   const [paying, setPaying] = useState<{ id: number; reference: string; amount: number; pay: PayDetails } | null>(null);
   // Posting happens right here on the computer. Book again and the regulars fill the job in.
@@ -1485,7 +1515,7 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
   const find = (r: BJob[]) => { const t = q.trim().toLowerCase(); return !t ? r : r.filter((j) => [j.job, j.suburb, j.worker, j.posted_by].some((v) => (v ?? "").toLowerCase().includes(t))); };
   const post = <><label className="cx-search">{Icon.search("#667085")}<input value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value && page !== "jobs") setPage("jobs"); }} placeholder="Search jobs, people, suburbs" /></label><button className="btn primary" onClick={() => postJob()}>{Icon.plus("#fff")}Post a job</button></>;
   return (
-    <CxShell who={a.name || name || "Your business"} sub={a.owner ? "Business plan, owner" : `Staff, ${a.owner_name ?? "business account"}`} status={a.active ? { text: a.until ? `Business plan until ${new Date(a.until).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : "Business plan", ok: true } : { text: "Plan not active", ok: false }}
+    <CxShell who={a.name || name || "Your business"} sub={a.owner ? undefined : `Staff, ${a.owner_name ?? "business account"}`} status={a.active ? null : { text: "Plan not active", ok: false }}
       nav={nav} groups={[["Jobs", ["post", "jobs", "people"]], ["Money", ["statement"]], ["Account", ["staff", "business"]]]} side={{ on: "help", go: () => onSwitch() }} page={page} onNav={(k) => (k === "post" ? postJob(null) : setPage(k))} title={titles[page]} action={post}>
       {page === "overview" && <>
         {!a.active && !paying && <Panel title={m.order?.status === "claimed" ? "We're checking your payment" : "Your Business plan isn't on yet"} sub={m.order?.status === "claimed" ? "It's on while we check, usually within 24 hours." : "Jobs still post, but with a booking fee until it's on."} className="cx-warn"
@@ -1502,7 +1532,7 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
       </>}
       {page === "post" && <ConsolePost key={JSON.stringify(prefill)} prefill={prefill} business={a.active} onCancel={() => setPage("overview")}
         onPosted={() => { rpc<BJob[]>("business_jobs").then((x) => setJobs(x ?? [])).catch(() => {}); setPage("jobs"); window.scrollTo(0, 0); }} />}
-      {page === "jobs" && <JobsBoard jobs={jobs ? find(all) : null} onAgain={(j) => postJob({ jobId: j.id })} onRepeat={repeat} />}
+      {page === "jobs" && <JobsBoard jobs={jobs ? find(all) : null} onAgain={(j) => postJob({ jobId: j.id, workerName: j.worker ?? undefined })} onRepeat={repeat} />}
       {page === "people" && <Regulars onBook={(r) => postJob({ jobId: r.my_last_job_id ?? undefined, workerId: r.worker_id, workerName: r.name })} />}
       {page === "statement" && <div className="cx-panel cx-pad cx-narrow"><StatementView /></div>}
       {page === "staff" && <div className="cx-panel cx-pad cx-narrow"><StaffList a={a} seats={m.seats} onChanged={onChanged} /></div>}
@@ -1591,7 +1621,7 @@ function BusinessHome({ jobs, a, onJobs, onBudget }: { jobs: BJob[] | null; a: N
           {coming.map((j) => { const [st] = BSTATE(j); return (
             <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
               <span><b>{j.job}</b><small>{j.asap ? "As soon as possible" : shortWhen(j.when, false)}{j.worker ? `, ${j.worker}` : ""}</small></span>
-              <em className={`cx-stat ${j.arrived ? "ok" : j.on_way ? "go" : j.worker ? "set" : "wait"}`}>{j.arrived ? "Arrived" : j.on_way ? "On the way" : st}</em></div>); })}
+              <em className={`cx-stat ${j.status === "accepted" && j.arrived ? "ok" : j.status === "accepted" && j.on_way ? "go" : j.worker ? "set" : "wait"}`}>{j.status === "accepted" && j.arrived ? "Arrived" : j.status === "accepted" && j.on_way ? "On the way" : st}</em></div>); })}
         </div>}
         <button className="btn stone small" onClick={onJobs}>All jobs</button>
       </section>
@@ -1624,8 +1654,9 @@ function JobsBoard({ jobs, onAgain, onRepeat }: { jobs: BJob[] | null; onAgain: 
             <div key={j.id} className="cx-li" onClick={() => open(j.id)} role="button">
               <i style={covers[j.cover_path ?? ""] ? { backgroundImage: `url("${covers[j.cover_path ?? ""]}")` } : undefined} />
               <span><b>{j.job}</b><small>{l.tone === "gold" ? `${j.replies} replied` : j.worker ? `${j.worker}, ${shortWhen(j.when, j.asap)}` : shortWhen(j.when, j.asap)}</small>
-                {(j.on_way || j.arrived) && <em className={j.arrived ? "ok" : "go"}>{j.arrived ? "Arrived" : "On the way"}</em>}</span>
-              {l.act && <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>{l.act}</button>}
+                {j.status === "accepted" && (j.on_way || j.arrived) && <em className={j.arrived ? "ok" : "go"}>{j.arrived ? "Arrived" : "On the way"}</em>}
+                {j.closed && !j.replies && <em className="go">No replies yet</em>}</span>
+              {(l.act || (j.closed && !j.replies)) && <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>{l.act ?? "Get it taken"}</button>}
               {l.tone === "slate" && j.mine && <span className="cx-li-acts" onClick={(e) => e.stopPropagation()}>
                 <button className="btn stone small" onClick={() => onAgain(j)}>Book again</button>
                 {j.repeat ? <em className="ok">Weekly</em> : !j.trade && <button className="btn stone small" onClick={() => onRepeat(j)}>Repeat weekly</button>}

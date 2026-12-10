@@ -138,12 +138,20 @@ const hide = (id: string) => { try { sessionStorage.setItem(`mm-hide-${id}`, "1"
 const unhide = (id: string) => { try { sessionStorage.removeItem(`mm-hide-${id}`); } catch { /* fine */ } };
 const WRAP_LABEL: Record<string, string> = { finished: "Get paid", disputed: "Being looked at", confirmed: "Leave a review" };
 
+// Jobs this worker can reply to. A business's job carries the business name in place of the person who posted it.
+export const availableJobs = () => rpc<Offer[]>("available_jobs_v2").then((x) => (x ?? []).map((o) => o.business_name ? { ...o, customer_name: o.business_name } : o));
+// What to call the customer in a sentence: the business, or the person's first name.
+export const callName = (o: { customer_name?: string | null; business_name?: string | null }) =>
+  o.business_name || (o.customer_name ?? "").trim().split(" ")[0] || "The customer";
+
 export interface Offer {
   id: string; job_name: string; category: string | null; suburb: string; distance_km: number | null; earn_cents: number; max_hours: number;
   asap: boolean; start_at: string; details: string; included: string[]; excluded: string[]; cover_path: string | null; photo_count: number;
   video_path: string | null; customer_id: string; customer_name: string; customer_photo: string | null; customer_verified: boolean;
   customer_rating: number | null; customer_jobs: number; customer_since: string; others_keen: number; invited_me: boolean; customer_scores?: Scores | null;
   trade?: boolean;
+  // Set when a business posted it: workers see the business ("Test Cafe"), not the staff member.
+  business_name?: string | null;
   // What the price is for: fixed, or a rate an hour, a day or a visit, and about how many.
   price_unit?: string | null; unit_price_cents?: number | null; unit_qty?: number | null;
   urgent?: boolean; pay_method?: "cash" | "bank" | null;
@@ -209,7 +217,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
 
   const poll = useCallback(async () => {
     try {
-      const [list, my, lk] = await Promise.all([rpc<Offer[]>("available_jobs_v2"), rpc<MyOffer[]>("my_offers"), rpc<Offer[]>("locked_best_jobs").catch(() => [] as Offer[])]);
+      const [list, my, lk] = await Promise.all([availableJobs(), rpc<MyOffer[]>("my_offers"), rpc<Offer[]>("locked_best_jobs").catch(() => [] as Offer[])]);
       setLocked((lk ?? []).map((o) => ({ ...o, trade: true, locked: true })));
       setOffers(list);
       setMine(my);
@@ -398,7 +406,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
     if (beforeFirst) { beforeFirst(); return; }
     if (!mins) { setEta(true); return; }
     setBusy(true);
-    try { await rpc("offer_job", { p_job: o.id, p_eta_minutes: mins }); toast(`${(o.customer_name ?? "").trim().split(" ")[0] || "The customer"} can see you're available`); onOffered(); }
+    try { await rpc("offer_job", { p_job: o.id, p_eta_minutes: mins }); toast(`${callName(o)} can see you're available`); onOffered(); }
     catch (e) {
       const m = errText(e);
       // Owing past the limit: straight to paying it.
@@ -472,7 +480,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
         {o.customer_scores?.reviewed ? <div style={{ background: "var(--card)", padding: "0 20px 4px" }}><ScoreStrip scores={o.customer_scores} worker={false} /></div> : null}
         <div className="stack" style={{ background: "var(--card)", padding: "20px 20px 24px", gap: 22 }}>
           <div className="stack" style={{ gap: 8 }}>
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>What they want done</h2>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>What they want done</h2>
             <p className="light" style={{ margin: 0, fontSize: 16, lineHeight: 1.5 }}>{o.details}</p>
             {(o.size || o.access || o.gear) && <div className="cp2-facts">
               {o.size && <span>{Icon.layers("var(--emerald)")}{o.size}</span>}
@@ -482,13 +490,13 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
           </div>
           {skills.length > 0 && (
             <div className="stack" style={{ gap: 6 }}>
-              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Skills needed</h2>
+              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>Skills needed</h2>
               <p className="light" style={{ margin: 0, fontSize: 16, lineHeight: 1.5 }}>{skills.map((k) => k.name).join(", ")}</p>
             </div>
           )}
           {(o.included.length > 0 || o.excluded.length > 0) && (
             <div className="stack" style={{ gap: 8 }}>
-              <h2 style={{ margin: "0 0 2px", fontSize: 17, fontWeight: 600 }}>Included</h2>
+              <h2 style={{ margin: "0 0 2px", fontSize: 17, fontWeight: 700 }}>Included</h2>
               <div className="ticks">{o.included.map((x) => <span key={x} style={{ fontSize: 15 }}>{Icon.tick("var(--emerald)", 20)}{x}</span>)}</div>
               {o.excluded.length > 0 && <div className="ticks no"><h3 className="sh">Not included</h3>{o.excluded.map((x) => <span key={x}>{Icon.cross("var(--faint)")}{x}</span>)}</div>}
             </div>
@@ -502,7 +510,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
               <button className="btn stone small" onClick={() => setEta(true)}>Change</button>
             </div>
           )}
-          {!o.trade && <p className="small light muted" style={{ margin: 0, lineHeight: 1.45 }}>{(o.customer_name ?? "").trim().split(" ")[0] || "The customer"} sees your profile, scores and this time, and chooses who they want. You stay available for 15 minutes. The street address shows once you're chosen.</p>}
+          {!o.trade && <p className="small light muted" style={{ margin: 0, lineHeight: 1.45 }}>{callName(o)} sees your profile, scores and this time, and chooses who they want. You stay available for 15 minutes. The street address shows once you're chosen.</p>}
           <button className="btn stone small" style={{ alignSelf: "flex-start" }} onClick={() => setReport(true)}>{Icon.flag()} Report this job</button>
         </div>
       </div>

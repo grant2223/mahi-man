@@ -78,7 +78,7 @@ export function Admin() {
   type Group = { label: string; items: [Tab, string, number?][] };
   const GROUPS: Group[] = ([
     { label: "", items: [["overview", "Overview"]] },
-    { label: "To check", items: [["ids", "ID checks", counts.ids], ["licences", "Licence checks", counts.licences], ["top", "Top tradies", counts.top], ["media", "Business pages", counts.media], ["reports", "Reports", counts.reports], ["problems", "Disputes", counts.problems]] },
+    { label: "To check", items: [["ids", "ID checks", counts.ids], ["licences", "Licence checks", counts.licences], ["top", "Best quality", counts.top], ["media", "Business pages", counts.media], ["reports", "Reports", counts.reports], ["problems", "Disputes", counts.problems]] },
     { label: "Marketplace", items: [["jobs", "Jobs"], ["people", "Users"], ["broadcast", "Broadcast"], ["launch", "Launch list"]] },
     { label: "Trust", items: [["cancels", "Cancellations", counts.fees], ["strikes", "Strikes", counts.strikes], ["reviews", "Reviews"]] },
     { label: "Money", items: [["money", "Invoices", counts.money], ["gifts", "Gift cards", counts.gifts], ["ato", "ATO report", 0]] },
@@ -222,13 +222,13 @@ function Overview({ open, allowed }: { open: (t: Tab, day?: string) => void; all
       <div className="ov-top"><h1>Overview</h1>
         <div className="ov-period">{([[1, "Today"], [7, "7 days"], [30, "30 days"]] as [number, string][]).map(([k, l]) => <button key={k} className={days === k ? "on" : ""} onClick={() => setDays(k)}>{l}</button>)}</div>
       </div>
-      <section className="ov-now dark">
+      <section className="ov-now">
         <div className="ov-h"><h2><i className="ov-live" />Right now</h2><span>Live</span></div>
-        <div className="ov-now-grid">
-          <div><b>{n.waiting}</b><span>Waiting for a worker</span><small>{n.longest_min != null ? `Longest ${minsText(n.longest_min)}` : "No one waiting"}</small></div>
-          <div><b>{n.underway}</b><span>Underway</span><small>{n.on_way} on the way</small></div>
-          <div><b>{n.online}</b><span>Workers online</span><small>of {n.approved} approved</small></div>
-          <div><b>{dollars(n.today_gmv)}</b><span>Today through Mahi Man</span><small>{n.today_jobs} {n.today_jobs === 1 ? "job" : "jobs"} done</small></div>
+        <div className="cx-kfig">
+          <div><small>Waiting for a worker</small><b className={n.waiting ? "hot" : ""}>{n.waiting}</b><span>{n.longest_min != null ? `Longest ${minsText(n.longest_min)}` : "No one waiting"}</span></div>
+          <div><small>Underway</small><b>{n.underway}</b><span>{n.on_way} on the way</span></div>
+          <div><small>Workers online</small><b>{n.online}</b><span>of {n.approved} approved</span></div>
+          <div><small>Today through Mahi Man</small><b>{dollars(n.today_gmv)}</b><span>{n.today_jobs} {n.today_jobs === 1 ? "job" : "jobs"} done</span></div>
         </div>
       </section>
       <section className="ov-sec ov-first">
@@ -315,7 +315,8 @@ function DailyChart({ days, open }: { days: (Period & { day: string })[]; open?:
 }
 // Nothing to do: said once, on the page itself, no card.
 const AdmEmpty = ({ text }: { text: string }) => <div className="adm-empty">{Icon.tick("var(--emerald)", 28)}<span className="stack" style={{ gap: 4 }}><b>All clear</b><span>{text}</span></span></div>;
-const Stat = ({ n, l }: { n: number | string; l: string }) => <div className="stat"><b>{n}</b><span>{l}</span></div>;
+// A figure on the console's light strip (cx-kfig): the label above, the number under it. No card.
+const Stat = ({ n, l }: { n: number | string; l: string }) => <div><small>{l}</small><b>{n}</b></div>;
 
 // Every job, newest first. From the Overview chart it opens on one day: jobs finished or cancelled that day.
 function Jobs({ day, onAll }: { day: string | null; onAll: () => void }) {
@@ -685,7 +686,7 @@ function IdChecks({ onChanged }: { onChanged: () => void }) {
 }
 
 
-// ---------- Top tradies: applications to quote on $$$$ The best jobs ----------
+// ---------- Best quality: applications to quote on Best quality jobs (same name as the console) ----------
 // Earned, never bought. At launch they show the record they already have (Google rating, their own job photos, years in business).
 type TopApp = { worker_id: string; full_name: string; photo_path: string | null; business: string | null; trade: string | null; created_at: string;
   abn: string; abn_since: string; licence: string | null; licence_no: string | null; insurance_to: string | null; insurance_path: string | null;
@@ -695,6 +696,9 @@ function TopChecks({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
   const [rows, setRows] = useState<TopApp[]>([]);
   const [sel, setSel] = useState<string | null>(null);
+  // Who is on Premium, from admin's own business list (Best quality jobs need Premium).
+  const [premium, setPremium] = useState<Set<string> | null>(null);
+  useEffect(() => { rpc<{ worker_id: string; premium: boolean }[]>("admin_tradies").then((t) => setPremium(new Set((t ?? []).filter((x) => x.premium).map((x) => x.worker_id)))).catch(() => setPremium(null)); }, [rows]);
   const [pics, setPics] = useState<string[]>([]);
   const [pick, setPick] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -709,11 +713,11 @@ function TopChecks({ onChanged }: { onChanged: () => void }) {
     setBusy(true);
     try {
       await rpc("admin_top_decide", { p_worker: cur.worker_id, p_approve: ok, p_reason: reason || null });
-      toast(ok ? `${cur.business ?? cur.full_name} is a Top tradie` : "Sent. They'll see why.");
+      toast(ok ? `${cur.business ?? cur.full_name} is approved for Best quality` : "Sent. They'll see why.");
       load(); onChanged();
     } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
   }
-  if (!rows.length) return <AdmEmpty text="Top tradie applications show up here, oldest first." />;
+  if (!rows.length) return <AdmEmpty text="Best quality applications show up here, oldest first." />;
   return (
     <div className="row" style={{ alignItems: "stretch", gap: 20, flexWrap: "wrap" }}>
       <div style={{ width: 330, flexShrink: 0, background: "var(--card)", borderRadius: 6, overflow: "hidden", alignSelf: "flex-start" }}>
@@ -732,6 +736,7 @@ function TopChecks({ onChanged }: { onChanged: () => void }) {
             <span className="t15 light muted">{cur.full_name}, {cur.trade}, {cur.photos.length} job photos, {cur.mm_jobs} Mahi Man jobs</span>
           </span>
           <div className="adm-top-rows">
+            <div><b>Premium</b><span>{!premium ? "Checking" : premium.has(cur.worker_id) ? "On Premium" : "Not on Premium. Best quality jobs need Premium, so they won't see them yet."}</span></div>
             <div><b>ABN</b><span>{cur.abn}</span><a className="btn stone small" href={`https://abr.business.gov.au/ABN/View?abn=${cur.abn.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">ABN Lookup</a></div>
             <div><b>Licence</b><span>{cur.licence ? `${cur.licence} ${cur.licence_no}` : "Not needed for this trade"}</span>{cur.licence && <a className="btn stone small" href="https://www.onlineservices.qbcc.qld.gov.au/OnlineLicenceSearch/VisualElements/SearchBSALicenseeContent.aspx" target="_blank" rel="noreferrer">QBCC register</a>}</div>
             <div><b>Insurance</b><span>Public liability, to {cur.insurance_to}</span><button className="btn stone small">Certificate</button></div>
@@ -1476,7 +1481,7 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "price_inflation_pct", unit: "%", label: "Price guide rise each 1 July", hint: "Prices not checked in the last 6 months go up by this.", t: "num" },
   ] },
   { title: "Quality levels", text: "What the customer picks at step 4: Save money, Good value or Top quality. Worked out live from each tradie's numbers, nobody approves it. Top quality also needs Premium, and only Plus customers can pick it.", fields: [
-    { k: "levels_auto", label: "Levels run on the numbers", hint: "Turn on when the new app ships. Off keeps the old Top tradie approvals.", t: "toggle", on: "on", off: "off" },
+    { k: "levels_auto", label: "Levels run on the numbers", hint: "Turn on when the new app ships. Off keeps the old Best quality approvals.", t: "toggle", on: "on", off: "off" },
     { k: "top_rating", unit: "stars", label: "Top quality: rating, at least", hint: "Mahi Man and Google reviews together.", t: "num" },
     { k: "top_reviews", unit: "reviews", label: "Top quality: reviews, at least", t: "num" },
     { k: "top_jobs_12m", unit: "jobs", label: "Top quality: Mahi Man jobs in the last 12 months", t: "num" },
@@ -1926,12 +1931,12 @@ function Tradies({ onChanged }: { onChanged: () => void }) {
   return (
     <>
       {sum && (
-        <div className="stats">
+        <section className="cx-kfig auto">
           <Stat n={money2(sum.waiting_cents)} l={`${sum.orders_waiting} to be paid`} />
           <Stat n={sum.premium} l="On Premium" />
           <Stat n={money2(sum.paid_30_cents)} l="Paid, 30 days" />
           <Stat n={sum.trade_jobs_30} l="Licensed jobs posted, 30 days" />
-        </div>
+        </section>
       )}
       <div className="row between" style={{ marginBottom: 12, alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
         <button className="cp-select" style={{ height: 44, minWidth: 280, background: "var(--card)" }} onClick={() => setPick(true)}>
@@ -1960,13 +1965,13 @@ function Tradies({ onChanged }: { onChanged: () => void }) {
           <thead><tr><th>Date</th><th>Reference</th><th>Worker</th><th>For</th><th>Amount</th><th>Status</th><th /></tr></thead>
           <tbody>{orders.map((o) => (
             <tr key={o.id}>
-              <td className="light" style={{ whiteSpace: "nowrap" }}>{dayTime(o.created_at)}</td>
+              <td className="light" style={{ whiteSpace: "nowrap" }}>{day(o.created_at)}<span className="small muted" style={{ display: "block" }}>{new Date(o.created_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</span></td>
               <td className="w5">TR-{o.id}</td>
-              <td><span className="w5">{o.business_name ?? o.worker_name}</span><span className="small muted light" style={{ display: "block" }}>{o.email ?? ""}</span></td>
-              <td>{what(o)}</td>
+              <td className="who"><span className="w5">{o.business_name ?? o.worker_name}</span><span className="small muted light" style={{ display: "block" }}>{o.email ?? ""}</span></td>
+              <td className="for">{what(o)}</td>
               <td className="w5">{money2(o.amount_cents)}</td>
               <td>{o.status === "paid" ? <span className="badge g">Paid {o.paid_at ? day(o.paid_at) : ""}</span> : o.status === "cancelled" ? <span className="badge">Cancelled</span> : o.status === "claimed" ? <span className="badge y">They say paid</span> : <span className="badge y">To be paid</span>}</td>
-              <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
+              <td className="acts">
                 {(o.status === "requested" || o.status === "claimed") && <>
                   <button className="btn stone small" onClick={() => act(() => rpc("admin_trade_order_cancel", { p_id: o.id }), "Cancelled")}>Cancel</button>{" "}
                   <button className="btn primary small" onClick={() => { if (confirm(`Mark ${money2(o.amount_cents)} as paid?${o.kind === "plan" ? " This switches Premium on." : ""}`)) act(() => rpc("admin_trade_order_paid", { p_id: o.id }), o.kind === "plan" ? "Paid. Premium is on." : "Paid"); }}>Mark paid</button>
@@ -2107,10 +2112,10 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
         </div>
       </div>
       {p.status !== "applied" && (
-        <div className="stats" style={{ marginBottom: 0 }}>
+        <section className="cx-kfig auto" style={{ marginBottom: 0 }}>
           <Stat n={p.showing ? "Showing" : "Not showing"} l={p.paid_until ? `Paid to ${day(p.paid_until)}` : "Not paid yet"} />
           <Stat n={p.views_30} l="Seen, 30 days" /><Stat n={p.taps_30} l="Opened, 30 days" /><Stat n={p.uses_30} l="Used, 30 days" />
-        </div>
+        </section>
       )}
       <section className="set-group" style={{ borderBottom: 0 }}>
         <div className="set-about"><h3 className="sh">The offer</h3><p>What people see in the app. The code is only shown once someone opens the offer.</p></div>
@@ -2494,12 +2499,12 @@ function AtoReport() {
       <button className="btn primary" disabled={!rows.length} onClick={csv}>{Icon.doc("currentColor", 20)}Download CSV</button>
     </div>
     {!d ? <Loading /> : <>
-      <div className="stats">
+      <section className="cx-kfig auto">
         <Stat n={rows.length} l="Workers and tradies" />
         <Stat n={rows.reduce((a, r) => a + r.jobs, 0)} l="Jobs" />
         <Stat n={dollars(rows.reduce((a, r) => a + r.earned, 0))} l="Earned" />
         <Stat n={dollars(rows.reduce((a, r) => a + r.fees, 0))} l="Mahi Man fees" />
-      </div>
+      </section>
       {!rows.length && <AdmEmpty text="No completed jobs in this half-year yet." />}
       {miss.length > 0 && <>
         <h2 className="adm-sub" style={{ margin: "18px 0 10px" }}>Missing details, {miss.length}</h2>

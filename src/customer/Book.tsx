@@ -552,7 +552,8 @@ export function Book() {
   if (path === "/book/tier") {
     const r = isTrade ? (pickedType?.price_lo_cents && pickedType.price_mid_cents && pickedType.price_hi_cents ? [pickedType.price_lo_cents, pickedType.price_mid_cents, pickedType.price_hi_cents] : null) : jt?.range_lo_cents && jt.range_mid_cents && jt.range_hi_cents ? [jt.range_lo_cents, jt.range_mid_cents, jt.range_hi_cents] : null;
     const bands: [number, number][] | null = r ? [[r[0], r[1]], [r[1], Math.round((r[1] + r[2]) / 2)], [Math.round((r[1] + r[2]) / 2), r[2]]] : null;
-    const bestLocked = isTrade && !plusNow;
+    // Best quality comes with Plus and with Business.
+    const bestLocked = isTrade && !plusNow && invoiceFee?.from !== "business";
     // A level nobody can take yet can't be picked, so the job never goes out to no one. While there are no tradies at all, nothing is held back.
     const none = (v: Level) => isTrade && !!levelN && levelN.better > 0 && levelN[v] === 0;
     const pick = (v: Level) => {

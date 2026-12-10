@@ -40,6 +40,7 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
   const p = profile as P | null;
   const [f, setF] = useState<Form | null>(null);
   const [subName, setSubName] = useState("");
+  const contactWas = useRef<string | null>(null);
   const [pick, setPick] = useState<"gender" | "nationality" | "suburb" | "heard" | "dial" | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -49,7 +50,10 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
     Promise.all([
       sb.from("profiles").select("first_name,middle_names,last_name,birth_date,gender,nationality,home_suburb_id,heard_from,suburbs:home_suburb_id(name)").eq("id", session.user.id).single(),
       sb.from("profile_contact").select("country,dial,phone,whatsapp").eq("id", session.user.id).maybeSingle(),
-    ]).then(([{ data }, { data: c }]) => {
+    ]).then(([{ data }, { data: c, error: ce }]) => {
+      // What was saved, so Save only touches the phone when it was read and then changed. A failed read showed an
+      // empty number, and saving that deleted the phone (save_contact deletes on an empty number).
+      contactWas.current = ce ? null : c ? `${c.country}|${String(c.phone)}|${!!c.whatsapp}` : "";
       const d = (data ?? {}) as Record<string, unknown>;
       const [y, m, dd] = String(d.birth_date ?? "").split("-");
       setSubName((d.suburbs as { name: string } | null)?.name ?? "");
@@ -81,7 +85,8 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
     try {
       await rpc("save_profile", { p_first: f.name.first, p_middle: f.name.middle, p_last: f.name.last, p_birth: `${f.year}-${pad(f.month)}-${pad(f.day)}`,
         p_gender: f.gender, p_nationality: f.nationality, p_suburb: f.suburb, p_heard: f.heard });
-      await rpc("save_contact", { p_country: f.country, p_dial: dial, p_number: digits, p_whatsapp: !!digits && f.whatsapp });
+      const now = digits ? `${f.country}|+${dial}${digits}|${!!f.whatsapp}` : "";
+      if (contactWas.current !== null && now !== contactWas.current) await rpc("save_contact", { p_country: f.country, p_dial: dial, p_number: digits, p_whatsapp: !!digits && f.whatsapp });
       await reload();
       onSaved();
     } catch (e) { setErr(errText(e)); }
@@ -201,14 +206,18 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
 export function ContactEdit({ onBack, onDone }: { onBack: () => void; onDone: (msg: string) => void }) {
   const { session } = useSession();
   const [f, setF] = useState<{ country: string; number: string; whatsapp: boolean; email: string } | null>(null);
+  const contactWas = useRef<string | null>(null);
   const [pick, setPick] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   useEffect(() => {
     if (!session) return;
-    sb.from("profile_contact").select("country,dial,phone,whatsapp").eq("id", session.user.id).maybeSingle().then(({ data: c }) =>
+    sb.from("profile_contact").select("country,dial,phone,whatsapp").eq("id", session.user.id).maybeSingle().then(({ data: c, error: ce }) => {
+      if (ce) { setErr("Your number didn't load. Go back and open this again."); return; }
+      contactWas.current = c ? `${c.country}|${String(c.phone)}|${!!c.whatsapp}` : "";
       setF({ country: c?.country || "AU", number: c ? String(c.phone).replace(`+${c.dial}`, "").replace(/(\d{3})(?=\d{3,})/g, "$1 ") : "",
-        whatsapp: !!c?.whatsapp, email: session.user.email ?? "" }));
+        whatsapp: !!c?.whatsapp, email: session.user.email ?? "" });
+    });
   }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (x: Partial<NonNullable<typeof f>>) => { setErr(""); setF((v) => (v ? { ...v, ...x } : v)); };
   const save = async () => {
@@ -220,7 +229,8 @@ export function ContactEdit({ onBack, onDone }: { onBack: () => void; onDone: (m
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setErr("Check your email");
     setBusy(true);
     try {
-      await rpc("save_contact", { p_country: f.country, p_dial: dial, p_number: digits, p_whatsapp: !!digits && f.whatsapp });
+      const now = digits ? `${f.country}|+${dial}${digits}|${!!f.whatsapp}` : "";
+      if (contactWas.current !== null && now !== contactWas.current) await rpc("save_contact", { p_country: f.country, p_dial: dial, p_number: digits, p_whatsapp: !!digits && f.whatsapp });
       const newEmail = email !== (session.user.email ?? "").toLowerCase();
       if (newEmail) { const { error } = await sb.auth.updateUser({ email }); if (error) throw error; }
       onDone(newEmail ? `Saved. Open the link we sent to ${email} to switch your email.` : "Saved");

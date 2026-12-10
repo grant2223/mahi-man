@@ -70,7 +70,8 @@ export function ReviewView({ jobId, jobName, done, other, isWorker, onDone }: {
   const [showPhotos, setShowPhotos] = useState(true);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
-  const first = other.split(" ")[0];
+  // Customers already get the right name (a business name on trade jobs, else a first name), so it stays whole.
+  const first = isWorker ? other.split(" ")[0] : other;
   const ready = rec !== null && keys.every((x) => scores[x.k]);
   if (saved) {
     return (
@@ -284,7 +285,7 @@ export function DisputeView({ job, jobName, otherName, isWorker, onChanged, onBa
           : <><button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button><span className="jn">{jobName}</span></>}
         </div>
         <span className="label" style={{ marginTop: 18 }}>{d.resolved ? "Decided" : "We're looking into it"}</span>
-        <span className="big" style={{ fontSize: 60, letterSpacing: -2.5, lineHeight: 1 }}>{d.resolved ? OUTCOME[d.outcome ?? ""] ?? "Done" : big}</span>
+        <span className="big" style={{ fontSize: 60, letterSpacing: -0.88, lineHeight: 1 }}>{d.resolved ? OUTCOME[d.outcome ?? ""] ?? "Done" : big}</span>
         <span className="sub" style={{ marginTop: 6 }}>{d.resolved ? (d.amount_cents != null ? `Amount owed: ${money(d.amount_cents)}` : "") : "Our decision, by 5 pm at the latest"}</span>
       </section>
 

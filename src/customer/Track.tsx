@@ -1,4 +1,5 @@
 import { cardName, priceWords, rateLine } from "../lib/format";
+import { Sym } from "../ui/Sym";
 import { AfterJobOffer } from "../ui/LocalOffers";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, isDirectPay, payWay, rpc, sb, type Job, type JobType, type PersonCard, errText } from "../lib/supabase";
@@ -45,6 +46,7 @@ export function Track({ id }: { id: string }) {
     alertsState().then((s) => { if (s === "prompt") setAskAlerts(true); }).catch(() => {});
   }, [searching]);
   const [worker, setWorker] = useState<PersonCard | null>(null);
+  const [biz, setBiz] = useState("");
   const [code, setCode] = useState("");
   const [photos, setPhotos] = useState<{ kind: string; url: string }[]>([]);
   const [extras, setExtras] = useState<Extra[]>([]);
@@ -92,6 +94,8 @@ export function Track({ id }: { id: string }) {
     if (j.worker_id) {
       const card = await rpc<PersonCard[]>("person_card", { p_person: j.worker_id });
       setWorker(card[0] ?? null);
+      // Trade jobs show the business the customer chose from the quotes, not only the person.
+      if (j.trade) rpc<string | null>("trade_business_name", { p_job: id }).then((b) => setBiz(b || "")).catch(() => {});
       const { data: sec } = await sb.from("job_secrets").select("start_code").eq("job_id", id).maybeSingle();
       setCode(sec?.start_code ?? "");
     }
@@ -125,7 +129,7 @@ export function Track({ id }: { id: string }) {
   const eta = job.eta_at;
   const jobName = job.title || jt.name;
   const direct = isDirectPay(job);
-  const wName = worker ? firstName(worker.full_name) : "Your worker";
+  const wName = biz || (worker ? firstName(worker.full_name) : "Your worker");
   const stepIdx = { awaiting_payment: 0, searching: 0, accepted: trip ? 1 : 0, in_progress: 2, finished: 3, confirmed: 4, disputed: 3, cancelled: 0, refunded: 3 }[job.status];
   const pendingExtra = extras.find((e) => e.status === "pending");
   // What the job costs. On direct-pay jobs the booking fee was charged separately when the worker was chosen.
@@ -141,7 +145,7 @@ export function Track({ id }: { id: string }) {
   const overlays = (
     <>
       {screen === "report" && <ProblemScreen job={job} jobName={jobName} otherName={wName} isWorker={false} onBack={() => setScreen(null)} onDone={() => { setScreen(null); load(); }} />}
-      {screen === "chat" && <ChatScreen jobId={id} me={session.user.id} otherName={worker?.full_name ?? wName} otherPhoto={worker?.photo_path} sub={jobName} onBack={() => setScreen(null)} />}
+      {screen === "chat" && <ChatScreen jobId={id} me={session.user.id} otherName={biz || (worker?.full_name ?? wName)} otherPhoto={worker?.photo_path} sub={jobName} onBack={() => setScreen(null)} />}
       {screen === "help" && <JobHelp job={job} wName={job.worker_id ? wName : null} onBack={() => setScreen(null)}
         onPick={(k) => { if (k === "support") { setScreen(null); go("/support"); } else setScreen(k); }} />}
     </>
@@ -343,11 +347,12 @@ export function Track({ id }: { id: string }) {
         {worker ? (
           <>
             <div className="pad row">
-              <Tile name={worker.full_name} photo={worker.photo_path} />
+              <Tile name={biz || worker.full_name} photo={worker.photo_path} />
               <span className="stack" style={{ gap: 3, flex: 1 }}>
-                <span style={{ fontSize: 19, fontWeight: 500 }}>{cardName(worker.full_name)}</span>
+                <span style={{ fontSize: 19, fontWeight: 500 }}>{biz || cardName(worker.full_name)}</span>
+                {biz && <span className="small light muted">{cardName(worker.full_name)}</span>}
                 {worker.id_verified ? <span className="badge-ver">{Icon.shieldTick("var(--emerald)")}ID verified</span> : <span className="badge-unver">Not verified</span>}
-                <span className="small light muted">{[worker.turns_up != null ? `Turns up ${worker.turns_up}%` : "", worker.reviewed ? `recommended by ${worker.recommended} of ${worker.reviewed}` : "", `${worker.jobs_done} jobs done`].filter(Boolean).join(", ").replace(/^r/, "R")}</span>
+                <span className="small light muted">{[worker.turns_up != null ? `Turns up ${worker.turns_up}%` : "", worker.reviewed ? `recommended by ${worker.recommended} of ${worker.reviewed}` : "", `${worker.jobs_done} job${worker.jobs_done === 1 ? "" : "s"} done`].filter(Boolean).join(", ").replace(/^r/, "R")}</span>
               </span>
             </div>
             {["accepted", "in_progress", "finished", "disputed"].includes(job.status) && (
@@ -412,19 +417,6 @@ export function Track({ id }: { id: string }) {
             </div>
           </>
         )}
-        {job.status === "accepted" && code && (
-          <>
-            <Perf />
-            <div className="row between" style={{ padding: "8px 16px 20px" }}>
-              <span className="stack" style={{ gap: 4 }}>
-                <span className="t17 w5">Your start code</span>
-                <span className="small light muted" style={{ maxWidth: 160, lineHeight: 1.4 }}>Give it to {wName} at the door. The job can't start without it.</span>
-              </span>
-              <span className="em" style={{ fontSize: 44, fontWeight: 600, letterSpacing: 6, fontVariantNumeric: "tabular-nums" }}>{code}</span>
-            </div>
-          </>
-        )}
-
         {pendingExtra && (
           <>
             <Perf />
@@ -480,29 +472,42 @@ export function Track({ id }: { id: string }) {
         )}
       </div>
 
-      {["searching", "accepted", "in_progress"].includes(job.status) && (
-        <section className="row" style={{ margin: "22px 20px 0", alignItems: "flex-start", gap: 14 }}>
-          {Icon.lock("var(--ink)")}
-          <span className="stack" style={{ gap: 3 }}>
-            <span className="t17 w5">{direct ? `Pay ${money(total)} when it's done` : `${money2(total)} held, not paid`}</span>
-            <span className="small light muted" style={{ lineHeight: 1.45 }}>{direct ? `Pay ${worker ? wName : "your worker"} ${payWay(job)} once the job is finished.` : `${worker ? wName : "Your worker"} is paid only after you confirm the job is done.`}</span>
-          </span>
-        </section>
-      )}
+      {/* What to do next, as one list: the same icon, size and weight on every row, a line between them. */}
+      <section className="tk-list">
+        <h2 className="sh">What's next</h2>
+        {job.status === "accepted" && code && (
+          <div className="tk-row">
+            <Sym name="key" />
+            <span className="t">
+              <b>Start code</b>
+              <span>Give it to {wName} at the door</span>
+            </span>
+            <em className="tk-code">{code}</em>
+          </div>
+        )}
+        {["searching", "accepted", "in_progress"].includes(job.status) && (
+          <div className="tk-row">
+            <Sym name="payments" />
+            <span className="t">
+              <b>{direct ? "Pay when it's done" : "Held, not paid yet"}</b>
+              <span>{direct ? `${job.pay_method === "cash" ? "Cash" : job.pay_method === "bank" ? "Bank transfer" : "Cash or bank transfer"}, after the job` : "Paid once you confirm it's done"}</span>
+            </span>
+            <em className="tk-code">{money(total)}</em>
+          </div>
+        )}
+        {profile && profile.id_status !== "verified" && !["cancelled", "refunded"].includes(job.status) && (
+          <button className="tk-row" onClick={() => go("/verify")}>
+            <Sym name="verified_user" />
+            <span className="t">
+              <b>{profile.id_status === "pending" ? "Your ID is being checked" : profile.id_status === "retake" ? "Retake your ID photo" : "Verify your ID"}</b>
+              <span>{profile.id_status === "pending" ? "Usually within a few hours." : verifyBy ? `By ${verifyBy}, about 2 minutes` : "About 2 minutes"}</span>
+            </span>
+            <em className="tk-go">{profile.id_status === "pending" ? "" : "Verify"}</em>
+          </button>
+        )}
+      </section>
 
-      {profile && profile.id_status !== "verified" && !["cancelled", "refunded"].includes(job.status) && (
-        <button className="poster" style={{ margin: "22px 0 0", borderTop: "1px solid var(--line)" }} onClick={() => go("/verify")}>
-          {Icon.shieldTick("var(--emerald)", 34, 1.8)}
-          <span className="t">
-            <span className="t17 w5">{profile.id_status === "pending" ? "Your ID is being checked" : profile.id_status === "retake" ? "Retake your ID photo" : "Verify your ID"}</span>
-            <span className="small light muted">{profile.id_status === "pending" ? "Usually within a few hours." : verifyBy ? `Verify by ${verifyBy} to keep posting jobs. About 2 minutes.` : "Verify to keep posting jobs. About 2 minutes."}</span>
-          </span>
-          {Icon.chevron("var(--faint)")}
-        </button>
-      )}
-
-
-      {screen === "chat" && <ChatScreen jobId={id} me={session.user.id} otherName={worker?.full_name ?? wName} otherPhoto={worker?.photo_path} sub={jobName} onBack={() => setScreen(null)} />}
+      {screen === "chat" && <ChatScreen jobId={id} me={session.user.id} otherName={biz || (worker?.full_name ?? wName)} otherPhoto={worker?.photo_path} sub={jobName} onBack={() => setScreen(null)} />}
       {screen === "pay" && <PayScreen jobId={id} amountLabel={money2(total)} onBack={() => setScreen(null)} onPaid={() => { setScreen(null); load(); }} />}
       {screen && typeof screen === "object" && (
         <PayScreen requestId={screen.extra.id} title="Approve extra" amountLabel={money2(screen.extra.amount_cents)} onBack={() => setScreen(null)}

@@ -66,8 +66,10 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
   useEffect(() => {
     if (!uid) return;
     const fromJob = async (id: string, all: boolean) => {
-      const { data: j } = await sb.from("jobs").select("id,title,details,address,suburb_id,job_type_id,trade,price_cents,price_unit,unit_price_cents,unit_qty,pay_method,skill_ids,skill_type_ids,priority").eq("id", id).maybeSingle();
+      const { data: j } = await sb.from("jobs").select("id,title,details,address,suburb_id,job_type_id,trade,price_cents,price_unit,unit_price_cents,unit_qty,pay_method,skill_ids,skill_type_ids,priority,worker_id,status").eq("id", id).maybeSingle();
       if (!j) return;
+      // Book again: the same person is asked first (that's what the button promises).
+      if (all && !prefill?.workerId && j.worker_id && ["confirmed", "finished", "refunded"].includes(j.status)) setInvited({ id: j.worker_id, name: prefill?.workerName ?? "" });
       setAddress(j.address ?? "");
       if (j.suburb_id) sb.from("suburbs").select("id,name,postcode").eq("id", j.suburb_id).maybeSingle().then(({ data: s }) => {
         if (s) setSub({ id: s.id, name: s.name, state: "", area: "" });
@@ -132,6 +134,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
   }, [subQ]);
 
   const fileIn = useRef<HTMLInputElement>(null);
+  const [flag, setFlag] = useState("");
   const addFiles = (files: FileList | File[] | null) => {
     const list = Array.from(files ?? []).filter((f) => f.type.startsWith("image/")).slice(0, 6 - photos.length);
     setPhotos((p) => [...p, ...list.map((f) => ({ id: crypto.randomUUID(), url: URL.createObjectURL(f), blob: f }))]);
@@ -140,8 +143,18 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
   const missing = !(trade ? skill : catId) ? "Select what you need" : details.trim().length < 15 ? "Say a little more about the job" : !photos.length ? "Add a photo"
     : !sub || address.trim().length < 3 ? "Add the address" : !asap && !day ? "Select a day" : !trade && (jobCents < LO || jobCents > HI) ? `Set a price from ${$(LO)} to ${$(HI)}` : "";
 
+  // A missing step is named plainly and scrolled into view (Post used to look like it did nothing).
+  // Fixing what was missing clears its message straight away (it used to stay after the photo was added).
+  useEffect(() => { setErr(""); setFlag(""); }, [missing]);
+  const stepOf = (m: string) => m === "Add a photo" ? "photo" : m.startsWith("Select what") || m.startsWith("Say a little") ? "what" : m.startsWith("Set a price") ? "price" : "when";
   const post = async () => {
-    if (missing) { setErr(missing); return; }
+    if (missing) {
+      const step = stepOf(missing);
+      setErr(step === "photo" ? (trade ? "Add a photo of the job first. Tradies quote from what they see." : "Add a photo of the job first. Workers see it before they reply.") : missing);
+      setFlag(step);
+      document.querySelector(step === "photo" ? ".cp-drop" : `[data-step="${step}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (!jt) { setErr("That kind of job can't be posted yet."); return; }
     setBusy(true); setErr("");
     try {
@@ -151,6 +164,9 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
         const path = `${uid}/${p.id}.jpg`;
         const { error } = await sb.storage.from("job-media").upload(path, p.blob!, { upsert: true, contentType: p.blob!.type || "image/jpeg" });
         if (error) throw new Error("A photo didn't upload. Try again.");
+        // Remember it's uploaded, so trying again after a refused post doesn't upload it twice (storage won't overwrite).
+        p.path = path;
+        setPhotos((ps) => ps.map((x) => (x.id === p.id ? { ...x, path } : x)));
         media.push({ path, kind: "photo" });
       }
       const start = asap ? new Date() : new Date(`${day}T${time}:00`);
@@ -158,7 +174,8 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
         p_job_type: jt.id, p_suburb: sub!.id, p_address: address.trim(), p_notes: null,
         p_asap: asap, p_start_at: start.toISOString(), p_details: details.trim(), p_media: media,
         p_price_cents: trade ? 0 : jobCents, p_price_unit: trade ? "fixed" : unit, p_unit_price_cents: !trade && unit === "hour" ? cents : null, p_unit_qty: !trade && unit === "hour" ? hours : null,
-        p_invited: invited ? [invited.id] : [], p_open_after_minutes: invited ? 15 : null,
+        // Trade jobs always go out for quotes to every matching tradie, so no one is asked first.
+        p_invited: invited && !trade ? [invited.id] : [], p_open_after_minutes: invited && !trade ? 15 : null,
         p_included: [(title.trim() || kind?.name || cat?.name || "The job as described").slice(0, 80)], p_excluded: [],
         p_skills: trade ? (skill ? [skill.id] : []) : chosenSkills.map((k) => k.id), p_title: title.trim() || (trade ? kind?.name ?? null : null), p_extra_categories: [],
         p_budget_min_cents: null, p_budget_max_cents: null, p_pay_method: trade ? null : pay,
@@ -183,7 +200,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
           </div>
         </section>
 
-        <section className="cx-panel cp-sec">
+        <section className="cx-panel cp-sec" data-step="what">
           <h2 className="sh">What needs doing?</h2>
           <div className="cp-row">
             {trade ? <>
@@ -197,16 +214,19 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
           {!trade && <label className="field big"><span className="k">Job title</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Like: Kitchen hand, lunch shift" /></label>}
           {!trade && needs.length > 0 && <p className="cp-note">Only workers with a verified {needs.map(lc).join(" and ")} can take this job.</p>}
           <label className="field big"><span className="k">Details</span><textarea rows={4} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="What needs doing, how big it is and anything they should bring" /></label>
-          <div className={`cp-drop${photos.length ? " has" : ""}`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
+          <h3 className="cp-ph-h">Photos{photos.length ? "" : <span>{trade ? "Needed to post. Tradies quote from what they see." : "Needed to post. Workers see it before they reply."}</span>}</h3>
+          <div className={`cp-drop${photos.length ? " has" : ""}${flag === "photo" && !photos.length ? " need" : ""}`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
             {photos.map((p) => (
               <span key={p.id} className="cp-ph" style={{ backgroundImage: `url("${p.url}")` }}><button onClick={() => setPhotos((x) => x.filter((y) => y.id !== p.id))} aria-label="Remove photo">{Icon.cross("#fff")}</button></span>
             ))}
-            {photos.length < 6 && <button className="cp-add" onClick={() => fileIn.current?.click()}>{Icon.camera("var(--emerald)")}<b>{photos.length ? "Add more" : "Add photos"}</b><small>{photos.length ? "" : "Drag them here, or click"}</small></button>}
+            {photos.length < 6 && (photos.length
+              ? <button className="cp-add" onClick={() => fileIn.current?.click()}>{Icon.camera("var(--emerald)")}<b>Add more</b></button>
+              : <div className="cp-add0"><button className="btn primary" onClick={() => fileIn.current?.click()}>{Icon.camera("#fff")}Add photos</button><small>or drag them here</small></div>)}
             <input ref={fileIn} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
           </div>
         </section>
 
-        <section className="cx-panel cp-sec">
+        <section className="cx-panel cp-sec" data-step="when">
           <h2 className="sh">When and where?</h2>
           <div className="cp-row">
             <div className="cp-seg small">
@@ -227,7 +247,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
           </div>
         </section>
 
-        <section className="cx-panel cp-sec">
+        <section className="cx-panel cp-sec" data-step="price">
           {trade ? <>
             <h2 className="sh">Do you prefer a lower price or better quality?</h2>
             <div className="cp-levels">
@@ -264,7 +284,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
             : <div><dt>Price</dt><dd>{jobCents ? `${$(jobCents)}${unit === "hour" ? `, ${hours} hours at ${$(cents)}` : ""}` : "Not set"}</dd></div>}
           {!trade && <div><dt>Booking fee</dt><dd>{business ? "Free on Business" : "Only when you select someone"}</dd></div>}
         </dl>
-        {invited && <p className="cp-inv">{Icon.person("var(--emerald)")}<span>{invited.name || "Your regular"} is asked first. If they can't, it opens to everyone after 15 minutes.</span><button onClick={() => setInvited(null)}>Remove</button></p>}
+        {invited && !trade && <p className="cp-inv">{Icon.person("var(--emerald)")}<span>{invited.name || "Your regular"} is asked first. If they can't, it opens to everyone after 15 minutes.</span><button onClick={() => setInvited(null)}>Remove</button></p>}
         {err && <p className="err">{err}</p>}
         <button className="btn primary block" disabled={busy} onClick={post}>{busy ? "Posting" : <>Post job {Icon.arrow("#fff")}</>}</button>
         {missing && !err && <p className="cp-left">{missing}</p>}

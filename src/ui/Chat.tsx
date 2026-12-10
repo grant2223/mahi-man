@@ -86,7 +86,7 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
     <div className="screen chat" role="dialog" aria-label={`Messages with ${otherName}`}>
       <div className="chat-top">
         <button className="back" onClick={onBack} aria-label="Back">{Icon.back("var(--ink)")}</button>
-        <span className="ph">{photo ? <img src={photo} alt="" /> : null}</span>
+        <span className="ph">{photo ? <img src={photo} alt="" /> : otherName.trim().charAt(0).toUpperCase()}</span>
         <span className="t"><b>{otherName}</b>{sub && <span>{sub}</span>}</span>
         {onViewJob && <button className="btn stone small" onClick={onViewJob}>View job</button>}
       </div>

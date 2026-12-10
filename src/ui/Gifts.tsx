@@ -275,7 +275,7 @@ export function ClaimPage({ code }: { code: string }) {
     <div className="app" style={{ background: "var(--card)" }}>
       <section className="hero gf-hero">
         <span className="gf-hero-k">{g.from} sent you</span>
-        <span className="big lime" style={{ fontSize: 64, fontWeight: 600, letterSpacing: -2, lineHeight: 1 }}>{money(g.amount)}</span>
+        <span className="big lime" style={{ fontSize: 64, fontWeight: 800, letterSpacing: -0.7, lineHeight: 1 }}>{money(g.amount)}</span>
         <span className="gf-hero-t">of help, for any job around the house.</span>
         {g.message && <span className="gf-quote">"{g.message}"</span>}
         <img className="gf-hero-mascot" src="/mascot.png" alt="" />

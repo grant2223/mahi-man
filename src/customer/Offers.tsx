@@ -155,7 +155,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       } else {
         await rpc("choose_offer", { p_job: jobId, p_worker: o.worker_id });
       }
-      toast(`${o.full_name.split(" ")[0]} is booked`); onChosen();
+      toast(`${o.business_name ?? o.full_name.split(" ")[0]} is booked`); onChosen();
     } catch (e) {
       const msg = errText(e);
       if (/card|declined|bank/i.test(msg)) { setNeedCard(o); toast(msg); }
@@ -190,11 +190,11 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
               <div key={o.worker_id} className="offer">
                 {o.rank === 1 && sortBy === "best" && <span className="qx-rec">{Icon.tick("currentColor", 16)}Recommended</span>}
                 <div className="row" style={{ gap: 14, alignItems: "flex-start" }}>
-                  <span className="ph">{avatarUrl(o.photo_path) ? <img src={avatarUrl(o.photo_path)!} alt="" /> : null}</span>
+                  <span className="ph">{avatarUrl(o.photo_path) ? <img src={avatarUrl(o.photo_path)!} alt="" /> : (o.business_name ?? o.full_name ?? "").trim().charAt(0).toUpperCase()}</span>
                   <span className="t">
                     <span className="row between" style={{ alignItems: "baseline", gap: 8 }}>
                       <button className="name-link" onClick={() => setProfile(o.worker_id)}>{o.business_name ?? o.full_name}{Icon.chevron("var(--muted)")}</button>
-                      {o.price_cents != null ? <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.8 }}>{money(o.price_cents)}</span>
+                      {o.price_cents != null ? <span style={{ fontSize: 26, fontWeight: 800, letterSpacing: -0.28 }}>{money(o.price_cents)}</span>
                         : <span className="t15 w5" style={{ color: "var(--emerald)" }}>Price coming</span>}
                     </span>
                     {o.top_worker && <TopBadge cat={o.top_worker} trade />}
@@ -392,12 +392,14 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
             return (
               <section key={o.worker_id} className="cr">
                 {o.rank === 1 && sortBy === "best" && <span className="qx-rec">{Icon.tick("currentColor", 16)}Recommended</span>}
-                <button className={`cr-ph n${Math.min(pics.length, 3)}`} onClick={() => setOpenCard(o.worker_id)} aria-label={`${first}'s work`}>
-                  {pics.slice(0, 3).map((x) => (
-                    <i key={x.path} style={{ backgroundImage: `url("${workUrls[x.path]}")` }}><em>{x.src === "work" ? "Before Mahi Man" : x.suburb}</em></i>
-                  ))}
-                  {!pics.length && <i className="ini">{o.full_name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</i>}
-                </button>
+                {/* Their work first, when they have some. No photos: their face and record below say it. */}
+                {pics.length > 0 && (
+                  <button className={`cr-ph n${Math.min(pics.length, 3)}`} onClick={() => setOpenCard(o.worker_id)} aria-label={`${first}'s work`}>
+                    {pics.slice(0, 3).map((x) => (
+                      <i key={x.path} style={{ backgroundImage: `url("${workUrls[x.path]}")` }}><em>{x.src === "work" ? "Before Mahi Man" : x.suburb}</em></i>
+                    ))}
+                  </button>
+                )}
                 <div className="cr-b">
                   <button className="cr-main" onClick={() => setOpenCard(o.worker_id)}>
                     <span className="cr-f" style={photo ? { backgroundImage: `url(${photo})` } : undefined}>{!photo && o.full_name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</span>

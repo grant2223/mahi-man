@@ -59,7 +59,7 @@ export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { 
         <h1 className="mid">Before your<br />first job</h1>
         <p className="lede" style={{ marginBottom: 14 }}>So customers know who's coming and how to pay you.</p>
         <div className="row" style={{ alignItems: "baseline", gap: 8 }}>
-          <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: -1.5, color: "var(--lime)" }}>{done} of {required.length}</span>
+          <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: -0.52, color: "var(--lime)" }}>{done} of {required.length}</span>
           <span className="t15 light" style={{ color: "rgba(255,255,255,0.88)" }}>done</span>
         </div>
         <div className="progress" style={{ gridTemplateColumns: `repeat(${required.length}, minmax(0,1fr))` }}>

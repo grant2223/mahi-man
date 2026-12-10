@@ -256,7 +256,7 @@ function Camera({ step, facing, face, title, sub, tip, next, busy, onBack, onSho
         <span style={{ height: 6, borderRadius: 2, background: step === 2 ? "var(--lime)" : "rgba(255,255,255,0.22)" }} />
       </div>}
       <div style={{ padding: "24px 20px 0" }}>
-        <h1 style={{ margin: "0 0 8px", fontSize: 30, lineHeight: 1, fontWeight: 600, letterSpacing: -1.2 }}>{title}</h1>
+        <h1 style={{ margin: "0 0 8px", fontSize: 30, lineHeight: 1, fontWeight: 800, letterSpacing: -0.42 }}>{title}</h1>
         <p className="t15 light" style={{ margin: 0, color: "rgba(255,255,255,0.85)" }}>{sub}</p>
       </div>
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 20px" }}>
