@@ -63,7 +63,7 @@ export function OffersPage() {
         <p className="t17 light" style={{ padding: "24px 16px", margin: 0, lineHeight: 1.45 }}>No offers near you yet.</p>
       ) : (
         <>
-          <div style={{ paddingTop: 16 }}><label className="search"><span>{Icon.search("var(--muted)")}</span><input placeholder="Search offers" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>
+          <div style={{ paddingTop: 16 }}><label className="search"><span>{Icon.search("var(--muted)")}</span><input autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Search offers" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>
           {featured && (
             <div style={{ padding: "4px 16px 16px" }}>
               <span className="small muted">Featured</span>

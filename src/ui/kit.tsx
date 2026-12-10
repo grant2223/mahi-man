@@ -220,7 +220,7 @@ export function SearchPicker(props: {
       {searchable && <div style={{ background: "var(--card)" }}>
         <label className="search">
           {Icon.search("var(--muted)")}
-          <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={props.placeholder ?? "Search"} />
+          <input autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={props.placeholder ?? "Search"} />
         </label>
       </div>}
       <div className="screen-body" style={{ background: "var(--card)" }}>

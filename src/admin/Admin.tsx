@@ -2540,7 +2540,7 @@ function PriceGuide() {
     <div className="pg">
       <div className="pg-top">
         <button className="pg-area" onClick={() => setPickArea(true)}><small>Area</small><b>{here ? here.name : "Select"}</b>{Icon.chevron("var(--muted)")}</button>
-        <label className="search">{Icon.search("var(--muted)")}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search trades and jobs" /></label>
+        <label className="search">{Icon.search("var(--muted)")}<input autoCapitalize="none" autoCorrect="off" spellCheck={false} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search trades and jobs" /></label>
         <span className="small muted">{nShown} of {rows.length} shown to customers{rows.filter(old).length ? `, ${rows.filter(old).length} due a re-check` : ""}</span>
         <button className="btn primary small" onClick={() => setEdit("new")}>{Icon.plus("#fff")}Add a job type</button>
       </div>

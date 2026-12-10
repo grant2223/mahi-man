@@ -385,7 +385,7 @@ function SuburbPicker({ value, onClose, onPick }: { value: number | null; onClos
   return (
     <Screen title="Your suburb" onBack={onClose} why="So you see jobs and help near you. Nobody sees your street.">
       <div style={{ background: "var(--card)" }}>
-        <label className="search">{Icon.search("var(--muted)")}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search suburbs" /></label>
+        <label className="search">{Icon.search("var(--muted)")}<input autoCapitalize="none" autoCorrect="off" spellCheck={false} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search suburbs" /></label>
       </div>
       <div className="screen-body" style={{ background: "var(--card)" }}>
         {!q.trim() && (

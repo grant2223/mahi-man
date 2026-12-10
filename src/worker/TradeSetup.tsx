@@ -164,7 +164,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     return (
       <div className="screen" style={{ background: "var(--card)" }}>
         <StepHero title="Your services" sub="Select every service you offer, then tick the jobs you do. You only get those jobs." onBack={back} />
-        <div className="ts-search"><label className="search">{Icon.search("var(--muted)")}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search services" /></label></div>
+        <div className="ts-search"><label className="search">{Icon.search("var(--muted)")}<input autoCapitalize="none" autoCorrect="off" spellCheck={false} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search services" /></label></div>
         <div className="screen-body" style={{ background: "var(--card)" }}>
           {shown.map((k) => {
             const on = sel.includes(k.id);
@@ -191,6 +191,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
               </div>
             );
           })}
+          {shown.length === 0 && <p className="muted" style={{ padding: 20 }}>Nothing matches "{q.trim()}". Try another word, like plumbing or roofing.</p>}
         </div>
         <div className="bottombar">
           <span className="small muted">{err ? <span className="err">{err}</span> : sel.length ? `${sel.length} selected` : ""}</span>
@@ -311,7 +312,7 @@ export function AreasStep({ areas, onBack, onSaved, title = "Where you work" }: 
   return (
     <div className="screen" style={{ background: "var(--card)" }}>
       <StepHero title={title} sub={areas?.base ? `Everything within ${areas.radius_km} km of ${areas.base.name}, plus what you add` : "Add the suburbs or postcodes you cover"} onBack={onBack} />
-      <div className="ts-search"><label className="search">{Icon.search("var(--muted)")}<input value={q} inputMode="search" onChange={(e) => setQ(e.target.value)} placeholder="Suburb or postcode" /></label></div>
+      <div className="ts-search"><label className="search">{Icon.search("var(--muted)")}<input autoCapitalize="none" autoCorrect="off" spellCheck={false} value={q} inputMode="search" onChange={(e) => setQ(e.target.value)} placeholder="Suburb or postcode" /></label></div>
       <div className="screen-body" style={{ background: "var(--card)" }}>
         {pc.length > 0 && (
           <button className="opt" onClick={() => add(pc)}>
