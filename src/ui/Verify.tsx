@@ -124,7 +124,7 @@ export function VerifyFlow({ onClose, onSubmitted }: { onClose: () => void; onSu
 
   const keep = (set: (s: Shot) => void) => (b: Blob) => { set({ blob: b, url: URL.createObjectURL(b) }); setStage("intro"); };
   if (stage === "doc") {
-    return <Camera key="doc" step={1} facing="environment" title={docType === "Passport" ? "Photo page of your passport" : (docType ? `Front of your ${docType.toLowerCase().replace("id card", "ID card")}` : "Front of your ID")}
+    return <Camera key="doc" step={1} facing="environment" title={docType === "Passport" ? "Photo page of your passport" : (docType ? `Front of your ${docType.toLowerCase().replace("id card", "ID card").replace("australian", "Australian")}` : "Front of your ID")}
       sub="Fill the frame with it and tap the button." tip="All four corners showing, no glare" next="Next: you, holding it."
       onBack={() => setStage("intro")} onShot={keep(setDoc)} />;
   }
@@ -250,7 +250,9 @@ function Camera({ step, facing, face, title, sub, tip, next, busy, onBack, onSho
       </div>
       <div style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", padding: "0 20px" }}>
         <div className={face ? "frame face" : "frame"}>
-          {shot ? <img src={shot.url} alt="" /> : <video ref={video} playsInline muted style={{ transform: facing === "user" ? "scaleX(-1)" : undefined, display: live ? "block" : "none" }} />}
+          {/* The camera view stays on the page while the photo shows: a new one after Retake would have no camera feed. */}
+          {shot && <img src={shot.url} alt="" />}
+          <video ref={video} playsInline muted style={{ transform: facing === "user" ? "scaleX(-1)" : undefined, display: live && !shot ? "block" : "none" }} />
           {!live && !shot && <span className="t15 light" style={{ position: "absolute", inset: 0, display: "flex", alignItems: "center", justifyContent: "center", textAlign: "center", padding: 24, color: "rgba(255,255,255,0.7)" }}>Tap the button to open your camera</span>}
           {corners.map((st, i) => <span key={i} className="corner" style={st} />)}
         </div>
@@ -367,7 +369,7 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
 
   const keep = (set: (s: Shot) => void) => (b: Blob) => { set({ blob: b, url: URL.createObjectURL(b) }); setCam(null); };
   if (cam === "face") return <Camera key="f" step={0} facing="user" face title="Your photo" sub="Look at the camera, face the light." tip="No hat or sunglasses" next="Customers see this before you arrive." onBack={() => setCam(null)} onShot={keep(setFace)} />;
-  if (cam === "doc") return <Camera key="d" step={0} facing="environment" title={docType === "Passport" ? "Photo page of your passport" : `Front of your ${docType.toLowerCase().replace("id card", "ID card")}`} sub="Fill the frame with it." tip="All four corners, no glare" next="Next: you, holding it." onBack={() => setCam(null)} onShot={keep(setDoc)} />;
+  if (cam === "doc") return <Camera key="d" step={0} facing="environment" title={docType === "Passport" ? "Photo page of your passport" : `Front of your ${docType.toLowerCase().replace("id card", "ID card").replace("australian", "Australian")}`} sub="Fill the frame with it." tip="All four corners, no glare" next="Next: you, holding it." onBack={() => setCam(null)} onShot={keep(setDoc)} />;
   if (cam === "selfie") return <Camera key="s" step={0} facing="user" face title="You, holding your ID" sub="Hold it beside your face." tip="Both clear, nothing covered" next="A person checks it, usually within a few hours." onBack={() => setCam(null)} onShot={keep(setSelfie)} />;
 
   const title = step === "photo" ? "Add your photo" : step === "id" ? "Verify your ID" : "How do you get paid?";
