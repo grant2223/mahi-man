@@ -4751,12 +4751,12 @@ button.p5-panel { cursor: pointer; }
 .cx-tj > span { display:flex; flex-direction:column; min-width:0; }
 .cx-money { display:flex; flex-direction:column; gap:2px; padding:0 22px; }
 .cx-money b { font-size:32px; font-weight:700; letter-spacing:-.02em; } .cx-money span { font-size:13px; color:#667085; }
-.cx-bars { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; align-items:end; height:170px; padding:18px 22px 6px; }
+.cx-bars { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px; align-items:end; height:170px; padding:18px 22px 6px; }
 .cx-bar { height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:stretch; gap:6px; }
 .cx-bar > span { position:relative; display:block; border-radius:6px 6px 3px 3px; background:#cfe9dc; min-height:3px; }
 .cx-bar > span.now { background:#0d8a5f; }
 .cx-bar > span em { position:absolute; left:50%; bottom:100%; transform:translate(-50%,-4px); font-style:normal; font-size:10.5px; font-weight:600; color:#475467; white-space:nowrap; }
-.cx-bar small { font-size:10.5px; color:#98a2b3; text-align:center; white-space:nowrap; }
+.cx-bar small { font-size:10.5px; line-height:1.15; color:#98a2b3; text-align:center; white-space:normal; overflow-wrap:anywhere; } /* "19 Oct" goes onto two lines in a narrow card, never past its edge */
 .cx-save { display:flex; gap:12px; align-items:center; margin:8px 16px 16px; padding:12px 14px; border-radius:10px; background:#f0f9f4; }
 .cx-save span { display:flex; flex-direction:column; gap:1px; } .cx-save b { font-size:13.5px; font-weight:650; } .cx-save small { font-size:12px; color:#667085; }
 .cx-save svg { width:22px; height:22px; flex:none; }
@@ -4898,6 +4898,12 @@ button.p5-panel { cursor: pointer; }
 .cp-left { margin:-4px 0 0; font-size:12.5px; color:#b54708; text-align:center; }
 .cp-sum .cx-link { align-self:center; }
 .cp-sum .btn.block { height:46px; font-size:15px; }
+/* Fields in a two-up row never spill out of their box: long values end in an ellipsis. */
+.cp .cp-row > * { min-width:0; }
+.cp .field.sel .v { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* Smaller laptops and iPads: the form takes the full width and the summary with Post job follows it,
+   so no field or button gets squeezed into a sliver. */
+@media (max-width:1180px) { .cp { grid-template-columns:minmax(0,1fr); } .cp-sum { position:static; } }
 /* Business hero: the photo is the message. Full width, changes every 2.5 seconds, big words on it. */
 .bz-hero3 { position:relative; height:min(78vh,680px); min-height:460px; overflow:hidden; background:#0e2a21; }
 .bz-hero3 > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transform:scale(1.04); transition:opacity .8s ease, transform 3.2s ease; }
@@ -5146,3 +5152,24 @@ button.p5-panel { cursor: pointer; }
 
 /* Sign in: "We sent a new code" after Send a new code. */
 .ok-note { color: var(--emerald); margin: 8px 0 0; }
+
+/* ===== Admin side menu, segmented (10 Dec): each group is its own soft panel with a clear white heading,
+   every item has a plain icon, and the page you are on is a solid white bar. Phone keeps its scrolling tab row. */
+@media (min-width: 861px) {
+  .adm-side { gap: 18px; padding: 22px 12px 18px; }
+  .adm-side nav { gap: 10px; }
+  .adm-group { gap: 2px; padding: 8px 6px; border-radius: 10px; background: rgba(255,255,255,0.07); }
+  .adm-group:first-child { padding: 0; background: none; }
+  .adm-label { padding: 4px 10px 8px; font-size: 12.5px; font-weight: 800; letter-spacing: .09em; color: #fff; }
+  .adm-link { justify-content: flex-start; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.92); }
+  .adm-link > span:not(.adm-count) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .adm-link:hover { background: rgba(255,255,255,0.12); }
+  .adm-link.on { background: #fff; color: var(--emerald); font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,0.14); }
+  .adm-group:first-child .adm-link { height: 44px; background: rgba(255,255,255,0.07); }
+  .adm-group:first-child .adm-link.on { background: #fff; }
+  .adm-ic { width: 20px; height: 20px; flex: none; display: inline-flex; align-items: center; justify-content: center; opacity: .9; }
+  .adm-ic svg { width: 19px; height: 19px; }
+  .adm-link.on .adm-ic { opacity: 1; }
+  .adm-count { margin-left: auto; }
+}
+@media (max-width: 860px) { .adm-ic { display: inline-flex; } .adm-ic svg { width: 17px; height: 17px; } }

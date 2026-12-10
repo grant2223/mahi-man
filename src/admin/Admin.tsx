@@ -85,6 +85,13 @@ export function Admin() {
     { label: "Partners", items: [["partners", "Partners", counts.partners], ["tradies", "Worker fees", counts.invoices]] },
     { label: "Setup", items: [["areas", "Areas"], ["types", "Job types"], ["skills", "Skills"], ["prices", "Price guide"], ["settings", "Settings"], ["staff", "Staff"]] },
   ] as Group[]).map((g) => ({ ...g, items: g.items.filter(([k]) => allowed(k)) })).filter((g) => g.items.length);
+  // Every menu item has its own plain icon, so the menu can be scanned by shape as well as by word.
+  const TAB_ICON: Partial<Record<Tab, (c: string) => React.ReactElement>> = {
+    overview: Icon.home, ids: Icon.idcard, licences: Icon.shieldTick, top: Icon.star, media: Icon.frame, reports: Icon.flag, problems: Icon.warn,
+    jobs: Icon.doc, people: Icon.person, broadcast: Icon.bell, launch: Icon.spark, cancels: Icon.cancel, strikes: Icon.x, reviews: Icon.msg,
+    money: Icon.card, gifts: Icon.spark, ato: Icon.doc, partners: Icon.share, tradies: Icon.card, areas: Icon.pin, types: Icon.layers,
+    skills: Icon.tick, prices: Icon.filter, settings: Icon.filter, staff: Icon.lock,
+  };
   const TITLE = Object.fromEntries(GROUPS.flatMap((g) => g.items.map(([k, l]) => [k, l]))) as Record<Tab, string>;
   if (!ready) return null;
   if (!session) return <div className="admin"><AuthScreen title="Admin sign in" reason="Sign in with your admin account." askProfile={false} onBack={() => go("/")} onDone={() => {}} /></div>;
@@ -104,7 +111,7 @@ export function Admin() {
               {g.label && <span className="adm-label">{g.label}</span>}
               {g.items.map(([k, l, n]) => (
                 <button key={k} className={show === k ? "adm-link on" : "adm-link"} onClick={() => { setJobsDay(null); setTab(k); }}>
-                  <span>{l}</span>{!!n && <span className="adm-count">{n}</span>}
+                  <i className="adm-ic" aria-hidden="true">{(TAB_ICON[k] ?? Icon.doc)("currentColor")}</i><span>{l}</span>{!!n && <span className="adm-count">{n}</span>}
                 </button>
               ))}
             </div>
@@ -1693,7 +1700,7 @@ function Cancellations({ onChanged }: { onChanged: () => void }) {
                   : <span className="badge g">{f.payment_ref === "direct" ? "Paid direct" : f.payment_ref === "admin" ? "Marked paid" : f.paid_out_at || !f.payee_id ? "Paid by card" : "Card, not paid out"}</span>}</td>
                 <td><span className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
                   {f.status === "open" && <>
-                    <button className="btn stone small" onClick={() => act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "paid" }), "Marked paid")}>Mark paid</button>
+                    <button className="btn stone small" onClick={() => { if (confirm(`Mark this ${money2(f.amount_cents)} fee as paid?`)) act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "paid" }), "Marked paid"); }}>Mark paid</button>
                     <button className="btn stone small" onClick={() => act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "waived" }), "Waived")}>Waive</button>
                   </>}
                   {f.status === "paid" && f.payee_id && !f.paid_out_at && f.payment_ref !== "direct" && f.payment_ref !== "admin" &&
@@ -1938,7 +1945,7 @@ function Tradies({ onChanged }: { onChanged: () => void }) {
               <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                 {(o.status === "requested" || o.status === "claimed") && <>
                   <button className="btn stone small" onClick={() => act(() => rpc("admin_trade_order_cancel", { p_id: o.id }), "Cancelled")}>Cancel</button>{" "}
-                  <button className="btn primary small" onClick={() => act(() => rpc("admin_trade_order_paid", { p_id: o.id }), o.kind === "plan" ? "Paid. Premium is on." : "Paid")}>Mark paid</button>
+                  <button className="btn primary small" onClick={() => { if (confirm(`Mark ${money2(o.amount_cents)} as paid?${o.kind === "plan" ? " This switches Premium on." : ""}`)) act(() => rpc("admin_trade_order_paid", { p_id: o.id }), o.kind === "plan" ? "Paid. Premium is on." : "Paid"); }}>Mark paid</button>
                 </>}
               </td>
             </tr>))}</tbody>
@@ -2114,7 +2121,7 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
               <tr key={i.id}>
                 <td className="light">{dayTime(i.created_at)}</td><td>{day(i.period_start)}</td><td className="w5">{money2(i.amount_cents)}</td>
                 <td>{i.status === "paid" ? <span className="badge g">Paid {i.paid_at ? day(i.paid_at) : ""}</span> : i.status === "cancelled" ? <span className="badge">Cancelled</span> : <span className="badge y">To be paid</span>}</td>
-                <td style={{ textAlign: "right" }}>{i.status === "requested" && <button className="btn primary small" disabled={busy} onClick={() => act(() => rpc("admin_partner_paid", { p_invoice: i.id }), "Paid. The offer is live.")}>Mark paid</button>}</td>
+                <td style={{ textAlign: "right" }}>{i.status === "requested" && <button className="btn primary small" disabled={busy} onClick={() => { if (confirm(`Mark ${money2(i.amount_cents)} as paid? This puts their offer live.`)) act(() => rpc("admin_partner_paid", { p_invoice: i.id }), "Paid. The offer is live."); }}>Mark paid</button>}</td>
               </tr>
             ))}
             {inv.length === 0 && <tr><td colSpan={5} className="muted">No invoices yet. Approving raises the first one.</td></tr>}
@@ -2145,6 +2152,8 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
   const load = useCallback(() => rpc<MoneyData>("admin_money", { p_view: view }).then(setD).catch((e) => toast(plain(e.message), "err")), [view, toast]);
   useEffect(() => { load(); }, [load]);
   const paid = async (r: MoneyRow) => {
+    // Marking money paid switches things on and sends a receipt, so it is confirmed first, with the amount and who it's from.
+    if (!confirm(`Mark ${r.ref} paid? ${money2(r.amount)} from ${r.who}. This switches on what they paid for and emails their receipt.`)) return;
     setBusy(`${r.kind}${r.id}`);
     try {
       if (r.kind === "invoice") await rpc("admin_invoice_set", { p_id: r.id, p_status: "paid" });
@@ -2263,6 +2272,7 @@ function GiftCardsAdmin({ onChanged }: { onChanged: () => void }) {
   const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T02:00:00Z` : iso).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "short", timeZone: "Australia/Brisbane" }).replace(",", "");
   const n = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
   const paid = async (r: PayoutRow) => {
+    if (!confirm(`Mark ${r.worker}'s payout as paid? Only do this once the money has left your account.`)) return;
     setBusy(r.id);
     try { await rpc("admin_payout_paid", { p_id: r.id }); toast(`${r.worker} marked paid`); load(); onChanged(); }
     catch (e) { toast(errText(e), "err"); } finally { setBusy(null); }
