@@ -66,8 +66,10 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
   useEffect(() => {
     if (!uid) return;
     const fromJob = async (id: string, all: boolean) => {
-      const { data: j } = await sb.from("jobs").select("id,title,details,address,suburb_id,job_type_id,trade,price_cents,price_unit,unit_price_cents,unit_qty,pay_method,skill_ids,skill_type_ids,priority").eq("id", id).maybeSingle();
+      const { data: j } = await sb.from("jobs").select("id,title,details,address,suburb_id,job_type_id,trade,price_cents,price_unit,unit_price_cents,unit_qty,pay_method,skill_ids,skill_type_ids,priority,worker_id,status").eq("id", id).maybeSingle();
       if (!j) return;
+      // Book again: the same person is asked first (that's what the button promises).
+      if (all && !prefill?.workerId && j.worker_id && ["confirmed", "finished", "refunded"].includes(j.status)) setInvited({ id: j.worker_id, name: prefill?.workerName ?? "" });
       setAddress(j.address ?? "");
       if (j.suburb_id) sb.from("suburbs").select("id,name,postcode").eq("id", j.suburb_id).maybeSingle().then(({ data: s }) => {
         if (s) setSub({ id: s.id, name: s.name, state: "", area: "" });
@@ -172,7 +174,8 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
         p_job_type: jt.id, p_suburb: sub!.id, p_address: address.trim(), p_notes: null,
         p_asap: asap, p_start_at: start.toISOString(), p_details: details.trim(), p_media: media,
         p_price_cents: trade ? 0 : jobCents, p_price_unit: trade ? "fixed" : unit, p_unit_price_cents: !trade && unit === "hour" ? cents : null, p_unit_qty: !trade && unit === "hour" ? hours : null,
-        p_invited: invited ? [invited.id] : [], p_open_after_minutes: invited ? 15 : null,
+        // Trade jobs always go out for quotes to every matching tradie, so no one is asked first.
+        p_invited: invited && !trade ? [invited.id] : [], p_open_after_minutes: invited && !trade ? 15 : null,
         p_included: [(title.trim() || kind?.name || cat?.name || "The job as described").slice(0, 80)], p_excluded: [],
         p_skills: trade ? (skill ? [skill.id] : []) : chosenSkills.map((k) => k.id), p_title: title.trim() || (trade ? kind?.name ?? null : null), p_extra_categories: [],
         p_budget_min_cents: null, p_budget_max_cents: null, p_pay_method: trade ? null : pay,
@@ -281,7 +284,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
             : <div><dt>Price</dt><dd>{jobCents ? `${$(jobCents)}${unit === "hour" ? `, ${hours} hours at ${$(cents)}` : ""}` : "Not set"}</dd></div>}
           {!trade && <div><dt>Booking fee</dt><dd>{business ? "Free on Business" : "Only when you select someone"}</dd></div>}
         </dl>
-        {invited && <p className="cp-inv">{Icon.person("var(--emerald)")}<span>{invited.name || "Your regular"} is asked first. If they can't, it opens to everyone after 15 minutes.</span><button onClick={() => setInvited(null)}>Remove</button></p>}
+        {invited && !trade && <p className="cp-inv">{Icon.person("var(--emerald)")}<span>{invited.name || "Your regular"} is asked first. If they can't, it opens to everyone after 15 minutes.</span><button onClick={() => setInvited(null)}>Remove</button></p>}
         {err && <p className="err">{err}</p>}
         <button className="btn primary block" disabled={busy} onClick={post}>{busy ? "Posting" : <>Post job {Icon.arrow("#fff")}</>}</button>
         {missing && !err && <p className="cp-left">{missing}</p>}

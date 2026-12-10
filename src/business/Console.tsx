@@ -1532,7 +1532,7 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
       </>}
       {page === "post" && <ConsolePost key={JSON.stringify(prefill)} prefill={prefill} business={a.active} onCancel={() => setPage("overview")}
         onPosted={() => { rpc<BJob[]>("business_jobs").then((x) => setJobs(x ?? [])).catch(() => {}); setPage("jobs"); window.scrollTo(0, 0); }} />}
-      {page === "jobs" && <JobsBoard jobs={jobs ? find(all) : null} onAgain={(j) => postJob({ jobId: j.id })} onRepeat={repeat} />}
+      {page === "jobs" && <JobsBoard jobs={jobs ? find(all) : null} onAgain={(j) => postJob({ jobId: j.id, workerName: j.worker ?? undefined })} onRepeat={repeat} />}
       {page === "people" && <Regulars onBook={(r) => postJob({ jobId: r.my_last_job_id ?? undefined, workerId: r.worker_id, workerName: r.name })} />}
       {page === "statement" && <div className="cx-panel cx-pad cx-narrow"><StatementView /></div>}
       {page === "staff" && <div className="cx-panel cx-pad cx-narrow"><StaffList a={a} seats={m.seats} onChanged={onChanged} /></div>}
@@ -1621,7 +1621,7 @@ function BusinessHome({ jobs, a, onJobs, onBudget }: { jobs: BJob[] | null; a: N
           {coming.map((j) => { const [st] = BSTATE(j); return (
             <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
               <span><b>{j.job}</b><small>{j.asap ? "As soon as possible" : shortWhen(j.when, false)}{j.worker ? `, ${j.worker}` : ""}</small></span>
-              <em className={`cx-stat ${j.arrived ? "ok" : j.on_way ? "go" : j.worker ? "set" : "wait"}`}>{j.arrived ? "Arrived" : j.on_way ? "On the way" : st}</em></div>); })}
+              <em className={`cx-stat ${j.status === "accepted" && j.arrived ? "ok" : j.status === "accepted" && j.on_way ? "go" : j.worker ? "set" : "wait"}`}>{j.status === "accepted" && j.arrived ? "Arrived" : j.status === "accepted" && j.on_way ? "On the way" : st}</em></div>); })}
         </div>}
         <button className="btn stone small" onClick={onJobs}>All jobs</button>
       </section>
@@ -1654,7 +1654,7 @@ function JobsBoard({ jobs, onAgain, onRepeat }: { jobs: BJob[] | null; onAgain: 
             <div key={j.id} className="cx-li" onClick={() => open(j.id)} role="button">
               <i style={covers[j.cover_path ?? ""] ? { backgroundImage: `url("${covers[j.cover_path ?? ""]}")` } : undefined} />
               <span><b>{j.job}</b><small>{l.tone === "gold" ? `${j.replies} replied` : j.worker ? `${j.worker}, ${shortWhen(j.when, j.asap)}` : shortWhen(j.when, j.asap)}</small>
-                {(j.on_way || j.arrived) && <em className={j.arrived ? "ok" : "go"}>{j.arrived ? "Arrived" : "On the way"}</em>}</span>
+                {j.status === "accepted" && (j.on_way || j.arrived) && <em className={j.arrived ? "ok" : "go"}>{j.arrived ? "Arrived" : "On the way"}</em>}</span>
               {l.act && <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>{l.act}</button>}
               {l.tone === "slate" && j.mine && <span className="cx-li-acts" onClick={(e) => e.stopPropagation()}>
                 <button className="btn stone small" onClick={() => onAgain(j)}>Book again</button>

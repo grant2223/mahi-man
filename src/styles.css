@@ -373,7 +373,7 @@ td input, td select { height: 40px; border: 0; border-radius: var(--r-control); 
 .cp-plain { display: flex; flex-direction: column; gap: 6px; padding: 18px 16px 0; }
 .cp-payid { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--card); }
 .cp-payid .k { font-size: 14px; font-weight: 400; color: var(--muted); }
-.cp-payid .v { font-size: 18px; font-weight: 700; word-break: break-all; }
+.cp-payid .v { font-size: 17px; font-weight: 700; overflow-wrap: anywhere; }
 .cp-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .cp-photos img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--r-control); display: block; }
 .cp-photo { width: 64px; height: 64px; flex-shrink: 0; border-radius: var(--r-control); background: var(--ground); overflow: hidden; }
