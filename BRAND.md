@@ -29,12 +29,14 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
 - No payment notes, BETA labels, upsells or explainers on a screen whose purpose is something else.
 - Each section carries one message.
 
-## 4. Layout: segmented, never boxed
+## 4. Layout: full-width sections, never boxed
 - Pages are **white**. Never grey under white, never a white top and grey bottom.
-- Every section sits in its own **soft-tinted rounded block** (`.seg`: `--seg` #f1f5f3, radius 18px, 18px padding) with its
-  bold capital heading inside. Blocks are inset 16px from the screen edge and 14px apart.
-- **Never a block inside a block.** Rows inside a block have no dividers and no tiles; spacing separates them.
-- No outlines, no 1px strokes, no divider lines, no lifted white cards with shadows, no full-width grey or coloured bands.
+- Every section runs the **full width** of the page with its bold capital heading, 24px of space around it, and **one thin
+  line** (#e6e9ed, 1px) between it and the next section. That line is the only line allowed.
+- **No boxes**: no rounded tinted blocks around sections, no box inside a box, no cards, no tiles around rows, no lifted
+  shadows, no outlines.
+- Rows inside a section have no dividers; spacing separates them.
+- **A label never looks like its value**: labels small, grey, capitals ("POSTED"); values dark and heavier ("10:43 pm, Thu 10 Dec").
 - Generous spacing. No crammed text. If a section needs a caption to be understood, redesign it.
 - Heroes: the green gradient (`--hero`), white title, at most one key action.
 - Everything clears the status bar and the home indicator (safe areas, top and bottom).
@@ -46,7 +48,7 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
 | Main call to action on the hero | Lime `#d2e34a` (`--lime`) |
 | Plus only | Gold `#f5c518` (`--gold`), the gold card |
 | Text | Ink `#2a2d32`, muted `#6b6960` |
-| Section blocks | `--seg` #f1f5f3 |
+| Line between sections | #e6e9ed, 1px |
 | Filled fields and secondary buttons on white | `--ground` #eef2f6 |
 | Danger | `#c0392b`: only for cancel, delete, overdue and real problems. Never for an optional step. |
 

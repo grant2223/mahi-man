@@ -140,3 +140,26 @@
 .p5-panel.p5-tradie > h2.p5-h { padding: 16px 16px 12px; }
 /* An optional step (a customer's ID check) is never shown in danger red. */
 .p5-need.soft { background: #fff; color: var(--muted); }
+
+/* ===== Sections, 11 Dec (replaces the tinted rounded blocks): sections run the full width of the white page and are separated
+   by one thin line, never boxed. Labels are small and grey; values are dark and heavier, so a title never looks like its
+   information. ===== */
+.seg, .seg.seg-pad, .rs.seg, .of-sec, .p5-panel, .p5-step, .pq-perks.seg {
+  background: transparent !important; border-radius: 0 !important; box-shadow: none !important;
+  margin: 0 !important; width: 100% !important; box-sizing: border-box;
+  padding: 24px 20px !important; border-top: 1px solid #e6e9ed;
+}
+.hero + .seg, .hero + .of-sec, section.hero + div > .seg:first-child { border-top: 0; }
+.p5-step { padding: 18px 20px !important; }
+.pq-perks.seg { padding: 4px 0 8px !important; border-top: 0; }
+.post-body > .seg, .post-body > .seg-link { margin: 0 -16px !important; width: calc(100% + 32px) !important; }
+.post-body { gap: 0 !important; }
+.seg-link { padding: 22px 20px !important; }
+/* Controls on the white page are filled grey again (they were white inside the tinted blocks). */
+.seg .btn.stone, .seg .cp-select, .seg .cx-sel, .seg .ck-method:not(.rp-on), .seg .field, .seg .gf2-ph, .seg .gf2-note,
+.of-sec .btn.stone, .of-sec .of-when, .p5-panel .ax-kinds button:not(.on), .seg .ax-kinds button:not(.on) { background: var(--ground) !important; }
+.p5-step .p5-soft, .p5-panel .p5-soft, .seg .p5-soft { background: #e3f3ec !important; }
+/* Label and value read differently everywhere. */
+dl.cx-sum dt { font-size: 13px !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: .04em; color: #8a8f98 !important; }
+dl.cx-sum dd { font-size: 16px !important; font-weight: 600 !important; color: var(--ink) !important; }
+dl.cx-sum { align-items: baseline; }

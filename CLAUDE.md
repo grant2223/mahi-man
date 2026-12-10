@@ -17,8 +17,9 @@ Read this first, every time. Then read BRAND.md: the brand guidelines every scre
 
 ## Designs
 - New looks are mocked and shown first. Once Grant approves, they are locked: build exactly what was approved.
-- NO BOXES. No white cards on a grey page, no box inside a box, no outlines or thin strokes, no grey tiles around list items.
-  Content sits on one ground; sections are set apart by space and a bold capital heading. Fields and buttons are solid
+- NO BOXES. No white cards on a grey page, no box inside a box, no rounded tinted blocks around sections, no outlines,
+  no grey tiles around list items. Content sits on one white ground; each section runs full width with a bold capital
+  heading, and one thin line (#e6e9ed) separates sections (11 Dec). Labels are small grey capitals; values are dark and heavier. Fields and buttons are solid
   filled shapes. Photos carry their own rounded shape. Avatars are round. This applies to the app, console, admin and website.
 - One system everywhere: if a pattern works in one place (like the admin side menu), use the same one in the others
   (the business console uses the admin menu's exact classes). Never invent a second style for the same thing.
