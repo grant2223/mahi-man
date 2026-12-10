@@ -123,10 +123,12 @@ export function Work() {
   // Still setting up: jobs first, so they can see what's on offer, and the checklist one tap away.
   if (!status.approved) {
     const done = Object.values(status.steps).filter(Boolean).length;
-    return setupOpen
-      ? <div className="app"><Signup steps={status.steps} pilot={status.pilot} idStatus={status.id_status} idNote={status.id_note} onChanged={refresh} onBack={() => setSetupOpen(false)} /></div>
+    // Back from the tradie steps (or Trade jobs on Profile): trade jobs need an approved worker, so carry on with their photo and ID, not a list they can't quote from.
+    const tradeStart = location.search.includes("trade=start");
+    return setupOpen || tradeStart
+      ? <div className="app"><Signup steps={status.steps} pilot={status.pilot} idStatus={status.id_status} idNote={status.id_note} onChanged={refresh} onBack={() => { setSetupOpen(false); if (tradeStart) go("/work", true); }} /></div>
       : <Feed setup={{ done, total: 3, onFinish: () => setSetupOpen(true), onChanged: refresh,
-          need: { photo: !status.steps.photo, id: status.id_status !== "verified" && status.id_status !== "pending", pay: !status.steps.abn } }} />;
+          need: { photo: !status.steps.photo, id: status.id_status !== "verified" && status.id_status !== "pending", pay: false } }} />;
   }
   return <div className="app"><Home pilot={status.pilot} onTaken={refresh} wrapups={wrapups} onOpen={(j) => { unhide(j.id); setCurrent(j); }} /></div>;
 }

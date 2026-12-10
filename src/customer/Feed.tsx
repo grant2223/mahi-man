@@ -35,7 +35,7 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
   const [cats, setCats] = useState<Category[]>(lastCats);
   const setJobs = (j: FeedJob[]) => { lastJobs = j; setJobsState(j); };
   const [cat, setCat] = useState<number | "all">("all");
-  const setupNeed = setup?.need ?? (session && !profile?.is_worker ? { photo: !profile?.photo_path, id: profile?.id_status !== "verified" && profile?.id_status !== "pending", pay: true } : undefined);
+  const setupNeed = setup?.need ?? (session && !profile?.is_worker ? { photo: !profile?.photo_path, id: profile?.id_status !== "verified" && profile?.id_status !== "pending", pay: false } : undefined);
   const [pick, setPick] = useState(false);
   const [urls, setUrls] = useState<Record<string, string>>({});
 

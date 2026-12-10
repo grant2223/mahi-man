@@ -20,7 +20,7 @@ export const VEHICLES = ["Ute", "Van", "Trailer", "Car"];
 const STEP_INFO: { key: keyof Steps; title: string; hint: string }[] = [
   { key: "photo", title: "Your photo", hint: "Customers see it before you arrive" },
   { key: "id_and_bank", title: "Verify your ID", hint: "Passport, driver licence or national ID, plus a selfie" },
-  { key: "abn", title: "Getting paid", hint: "Your PayID or bank account" },
+  { key: "abn", title: "Getting paid", hint: "Optional. Your PayID or bank, for bank transfer jobs. Cash works too" },
   { key: "area", title: "Where you work", hint: "Your suburb and how far you'll travel" },
   { key: "jobs", title: "My skills", hint: "The kinds of work you're happy to do" },
 ];
@@ -34,9 +34,17 @@ export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { 
     : "Passport, driver licence or national ID, plus a selfie";
   // Three steps before the first job. Where you work comes from the phone's location and skills are suggested from the jobs they open; both stay in Settings.
   const info = STEP_INFO.filter((s) => s.key === "photo" || s.key === "id_and_bank" || s.key === "abn").map((s) => (s.key === "id_and_bank" ? { ...s, hint: idHint } : s));
-  const done = info.filter((s) => steps[s.key]).length;
+  // Getting paid is optional: workers can be paid cash. It's ticked once a PayID or bank account is saved, and never holds up the count.
+  const [hasPay, setHasPay] = useState(false);
+  useEffect(() => {
+    const uid = myId(); if (!uid) return;
+    sb.from("workers").select("payid,account_number").eq("id", uid).maybeSingle().then(({ data }) => setHasPay(!!(data?.payid || data?.account_number)));
+  }, [open]);
+  const isDone = (k: keyof Steps) => (k === "abn" ? hasPay : steps[k]);
+  const required = info.filter((s) => s.key !== "abn");
+  const done = required.filter((s) => isDone(s.key)).length;
   const waiting = (k: keyof Steps) => k === "id_and_bank" && idStatus === "pending";
-  const next = info.find((s) => !steps[s.key] && !waiting(s.key))?.key;
+  const next = required.find((s) => !isDone(s.key) && !waiting(s.key))?.key;
 
   return (
     <>
@@ -51,20 +59,20 @@ export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { 
         <h1 className="mid">Before your<br />first job</h1>
         <p className="lede" style={{ marginBottom: 14 }}>So customers know who's coming and how to pay you.</p>
         <div className="row" style={{ alignItems: "baseline", gap: 8 }}>
-          <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: -1.5, color: "var(--lime)" }}>{done} of {info.length}</span>
+          <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: -1.5, color: "var(--lime)" }}>{done} of {required.length}</span>
           <span className="t15 light" style={{ color: "rgba(255,255,255,0.88)" }}>done</span>
         </div>
-        <div className="progress" style={{ gridTemplateColumns: `repeat(${info.length}, minmax(0,1fr))` }}>
-          {info.map((s) => <span key={s.key} className={steps[s.key] ? "on" : ""} />)}
+        <div className="progress" style={{ gridTemplateColumns: `repeat(${required.length}, minmax(0,1fr))` }}>
+          {required.map((s) => <span key={s.key} className={isDone(s.key) ? "on" : ""} />)}
         </div>
       </section>
 
       <div className="ticket">
         {info.map((s, i) => (
           <button key={s.key} className={s.key === next ? "li current" : "li"} onClick={() => setOpen(s.key)}>
-            {steps[s.key] ? <span style={{ width: 24, display: "flex", justifyContent: "center" }}>{Icon.tick("var(--emerald)", 24)}</span> : <span className="n">{i + 1}</span>}
+            {isDone(s.key) ? <span style={{ width: 24, display: "flex", justifyContent: "center" }}>{Icon.tick("var(--emerald)", 24)}</span> : <span className="n">{i + 1}</span>}
             <span className="t"><b>{s.title}</b><span>{s.hint}</span></span>
-            {waiting(s.key) ? <span className="small muted">Checking</span> : s.key === next ? <span className="btn primary small">{s.key === "id_and_bank" && (idStatus === "retake" || idStatus === "rejected") ? "Retry" : "Add"}</span> : steps[s.key] ? <span className="small muted">Edit</span> : null}
+            {waiting(s.key) ? <span className="small muted">Checking</span> : s.key === next ? <span className="btn primary small">{s.key === "id_and_bank" && (idStatus === "retake" || idStatus === "rejected") ? "Retry" : "Add"}</span> : isDone(s.key) ? <span className="small muted">Edit</span> : null}
           </button>
         ))}
       </div>
