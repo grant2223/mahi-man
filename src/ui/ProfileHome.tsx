@@ -128,7 +128,7 @@ function green(ctx: CanvasRenderingContext2D, w: number, h: number) {
   g.addColorStop(0, "#1a9a70"); g.addColorStop(0.45, "#0d6f52"); g.addColorStop(1, "#073f2f");
   ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
 }
-const FONT = '"Bricolage Grotesque", system-ui, sans-serif';
+const FONT = '"Montserrat Variable", system-ui, sans-serif';
 
 // A category's line icon as an image, in gold, for drawing on the card.
 async function iconImg(name: string, color: string) {
