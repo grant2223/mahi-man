@@ -150,7 +150,7 @@ export function Details({ a, onSaved, paid }: { a: Account | null; onSaved: (fir
   };
   return (
     <section className="ba-sec">
-      <h2>Your business</h2>
+      <h2 className="sh">Your business</h2>
       <p className="ba-why">Shown on your statement, and to workers on your jobs.</p>
       <label className="field big"><span className="k">Business name</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="organization" /></label>
       <label className="field big"><span className="k">ABN</span><input value={abn} inputMode="numeric" maxLength={14} onChange={(e) => setAbn(e.target.value)} placeholder="11 digits" /></label>
@@ -184,7 +184,7 @@ export function StaffList({ a, seats, onChanged }: { a: Account; seats: number; 
   };
   return (
     <section className="ba-sec">
-      <h2>Your staff</h2>
+      <h2 className="sh">Your staff</h2>
       <p className="ba-why">They post and select jobs with no booking fees. {seats} people on the plan, you included.</p>
       <ul className="ba-staff">
         <li><span className="ba-av">{(a.owner_name ?? "Y").charAt(0)}</span><span><b>{a.owner_name ?? "You"}</b><small>Owner</small></span></li>
@@ -228,7 +228,7 @@ export function StatementView() {
   };
   return (
     <section className="ba-sec">
-      <h2>Statement</h2>
+      <h2 className="sh">Statement</h2>
       <button className="field big sel" onClick={() => setPick(true)}><span className="k">Month</span><span className="v">{monthName(month)}</span></button>
       {!s ? <Loading /> : s.jobs.length === 0 ? <p className="ba-note">No jobs in {s.month}.</p> : <>
         <ul className="ba-jobs">

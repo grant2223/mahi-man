@@ -46,7 +46,7 @@ export function YourPeople({ onAll }: { onAll: () => void }) {
   const sorted = [...list].sort((a, b) => Number(b.saved) - Number(a.saved) || b.jobs_for_me - a.jobs_for_me);
   return (
     <section className="pr-sec">
-      <h2>Your people{list.length > 3 && <button onClick={onAll}>All {list.length}</button>}</h2>
+      <h2 className="sh">Your people{list.length > 3 && <button onClick={onAll}>All {list.length}</button>}</h2>
       {sorted.slice(0, 3).map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}
     </section>
   );
@@ -59,8 +59,8 @@ export function PeopleScreen({ onBack }: { onBack: () => void }) {
   return (
     <Screen title="Your people" onBack={onBack}>
       <div className="screen-body yp">
-        {saved.length > 0 && <><h2>Saved</h2>{saved.map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}</>}
-        {past.length > 0 && <><h2>Used before</h2>{past.map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}</>}
+        {saved.length > 0 && <><h2 className="sh">Saved</h2>{saved.map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}</>}
+        {past.length > 0 && <><h2 className="sh">Used before</h2>{past.map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}</>}
       </div>
     </Screen>
   );

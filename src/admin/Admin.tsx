@@ -225,13 +225,13 @@ function Overview({ open, allowed }: { open: (t: Tab, day?: string) => void; all
         </div>
       </section>
       <section className="ov-sec ov-first">
-        <div className="ov-h"><h2>Needs you</h2><span>{todo.length ? `${todo.reduce((a, r) => a + r[1], 0)} things` : ""}</span></div>
+        <div className="ov-h"><h2 className="sh">Needs you</h2><span>{todo.length ? `${todo.reduce((a, r) => a + r[1], 0)} things` : ""}</span></div>
         {todo.length ? <div className="ov-todo">
           {todo.map(([k, num, l, s]) => <button key={l} onClick={() => open(k)}><b>{num}</b><span><span className="t">{l}</span>{s && <small>{s}</small>}</span><i>›</i></button>)}
         </div> : <AdmEmpty text="Nothing is waiting on you." />}
       </section>
       <section className="ov-sec">
-        <div className="ov-h"><h2>Health</h2><span>{span}</span></div>
+        <div className="ov-h"><h2 className="sh">Health</h2><span>{span}</span></div>
         <div className="ov-kpis">
           {K.map(([title, sub, v, pv, unit, key, good, target, met]) => (
             <div key={title} className="ov-kpi">
@@ -242,7 +242,7 @@ function Overview({ open, allowed }: { open: (t: Tab, day?: string) => void; all
         </div>
       </section>
       <section className="ov-sec">
-        <div className="ov-h"><h2>Sign-ups</h2><span>{span}</span></div>
+        <div className="ov-h"><h2 className="sh">Sign-ups</h2><span>{span}</span></div>
         <button className="ov-row4 three ov-su" onClick={allowed("people") ? () => open("people") : undefined}>
           <div><b>{c.signups ?? 0}</b><span>New users</span><Delta n={change(c.signups ?? 0, p.signups ?? 0)} /></div>
           <div><b>{c.signup_customers ?? 0}</b><span>Customers</span><Delta n={change(c.signup_customers ?? 0, p.signup_customers ?? 0)} /></div>
@@ -251,7 +251,7 @@ function Overview({ open, allowed }: { open: (t: Tab, day?: string) => void; all
         <span className="ov-total">{n.users ?? 0} users in total, {n.workers ?? 0} of them workers</span>
       </section>
       <section className="ov-sec">
-        <div className="ov-h"><h2>Jobs and money</h2><span>{span}</span></div>
+        <div className="ov-h"><h2 className="sh">Jobs and money</h2><span>{span}</span></div>
         <div className="ov-row4 three">
           <div><b>{c.done}</b><span>Jobs done</span><Delta n={change(c.done, p.done)} /></div>
           <div><b>{dollars(c.gmv)}</b><span>Through Mahi Man</span><Delta n={change(c.gmv, p.gmv)} /></div>
@@ -1098,7 +1098,7 @@ function UserDetail({ p, isAdmin, isOwner, openStaff, review, test, onBack, onCh
       </div>
       <div className="u-grid">
         <section className="u-card">
-          <h3>Account</h3>
+          <h3 className="sh">Account</h3>
           <Row k="Name" v={[prof?.first_name, prof?.middle_names, prof?.last_name].filter(Boolean).join(" ") || "—"} />
           <Row k="Email" v={p.email} />
           <Row k="Mobile" v={contact?.phone ? <a href={`tel:${contact.phone}`}>{showPhone(contact.phone, contact.dial)}{contact.whatsapp ? ", WhatsApp" : ""}</a> : "—"} />
@@ -1108,7 +1108,7 @@ function UserDetail({ p, isAdmin, isOwner, openStaff, review, test, onBack, onCh
         </section>
         {p.is_worker && (
           <section className="u-card">
-            <h3>Work</h3>
+            <h3 className="sh">Work</h3>
             <Row k="Status" v={p.approved ? (w?.online ? "Ready, online now" : "Ready, offline") : "Setting up"} />
             <Row k="Area" v={w ? `${(w.suburbs as { name: string } | null)?.name ?? "Not set"}${w.radius_km ? `, up to ${w.radius_km} km` : ""}` : "—"} />
             <Row k="My skills" v={cats.length ? cats.join(", ") : "None yet"} />
@@ -1118,7 +1118,7 @@ function UserDetail({ p, isAdmin, isOwner, openStaff, review, test, onBack, onCh
           </section>
         )}
         <section className="u-card wide">
-          <h3>Jobs</h3>
+          <h3 className="sh">Jobs</h3>
           {jobs.length ? jobs.map((j) => (
             <div key={j.id} className="u-row">
               <span className="k">{dmy(j.created_at)}</span>
@@ -1260,7 +1260,7 @@ function AreaDetail({ area, onBack, onChanged }: { area: AreaRow; onBack: () => 
       </div>
       <div className="u-grid">
         <section className="u-card">
-          <h3>Suburbs ({subs.length})</h3>
+          <h3 className="sh">Suburbs ({subs.length})</h3>
           <div className="area-subs">
             {subs.map((s) => <span key={s.id} className="area-sub">{s.name}<button aria-label={`Remove ${s.name}`} onClick={() => remove(s.id, s.name)}>{Icon.x("var(--muted)")}</button></span>)}
             {!subs.length && <p className="light muted" style={{ margin: 0 }}>None yet.</p>}
@@ -1689,7 +1689,7 @@ function Cancellations({ onChanged }: { onChanged: () => void }) {
   return (
     <>
       <div className="row between" style={{ marginBottom: 12, alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
-        <h2 className="adm-sub" style={{ margin: 0 }}>Fees</h2>
+        <h2 className="adm-sub sh" style={{ margin: 0 }}>Fees</h2>
         <button className="cp-select" style={{ height: 44, minWidth: 280, background: "var(--card)" }} onClick={() => setPick(true)}>
           <span>{FEE_FILTERS.find(([k]) => k === filter)?.[1]}</span>{Icon.down("var(--muted)")}
         </button>
@@ -1724,7 +1724,7 @@ function Cancellations({ onChanged }: { onChanged: () => void }) {
         </table>
       </div>
 
-      <h2 className="adm-sub" style={{ margin: "32px 0 12px" }}>Cancellations, last 90 days</h2>
+      <h2 className="adm-sub sh" style={{ margin: "32px 0 12px" }}>Cancellations, last 90 days</h2>
       <div className="table-wrap">
         <table className="rows">
           <thead><tr><th>Date</th><th>Cancelled by</th><th>Other side</th><th>Job</th><th>What happened</th><th>Reason</th><th>Fee</th><th>Worker strike</th></tr></thead>
@@ -2099,7 +2099,7 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
         </div>
       )}
       <section className="set-group" style={{ borderBottom: 0 }}>
-        <div className="set-about"><h3>The offer</h3><p>What people see in the app. The code is only shown once someone opens the offer.</p></div>
+        <div className="set-about"><h3 className="sh">The offer</h3><p>What people see in the app. The code is only shown once someone opens the offer.</p></div>
         <div className="set-card" style={{ padding: 18, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 12 }}>
           {In({ k: "offer_title", label: "Offer", wide: true })}
           {In({ k: "offer_code", label: "Code", ph: "MAHI10" })}
@@ -2122,7 +2122,7 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
           <span className="row" style={{ gap: 10 }}><button className="btn stone" onClick={() => setF({ ...p, terms: p.offer_terms.join("\n") })}>Discard</button><button className="btn primary" disabled={busy} onClick={save}>Save</button></span>
         </div>
       )}
-      <h2 className="adm-sub" style={{ margin: "8px 0 0" }}>Invoices</h2>
+      <h2 className="adm-sub sh" style={{ margin: "8px 0 0" }}>Invoices</h2>
       <div className="table-wrap">
         <table className="rows">
           <thead><tr><th>Raised</th><th>For the month from</th><th>Amount</th><th>Status</th><th /></tr></thead>
@@ -2377,7 +2377,7 @@ function Staff() {
         ))}
       </section>
       <section className="sf-sec">
-        <h2>What each role can do</h2>
+        <h2 className="sh">What each role can do</h2>
         <div className="sf-matrix">
           <div className="sf-mh"><span />{ROLES.map((r) => <b key={r}>{ROLE_INFO[r].name}</b>)}</div>
           {ROLE_PAGES.map(([p, a]) => <div key={p} className="sf-mr"><span>{p}</span>{ROLES.map((r) => <i key={r}><RoleTick on={roleCan(r, a)} /></i>)}</div>)}
@@ -2631,7 +2631,7 @@ function PriceEdit({ row, area, skills, onClose, onSaved }: { row: PriceRow | nu
       <div className="screen-body" style={{ padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
         {!row && <button className="field" onClick={() => setPickSkill(true)}><span className="k">Trade</span><b>{skills.find((k) => k.id === skill)?.name ?? "Select"}</b></button>}
         <label className="field"><span className="k">Job</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="New metal roof" /></label>
-        <h3 className="pg-h">Price in {area?.name ?? "this area"}</h3>
+        <h3 className="pg-h sh">Price in {area?.name ?? "this area"}</h3>
         <label className="field"><span className="k">What the price covers</span><input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Full re-roof, single storey" /></label>
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 10 }}>{([["Low", lo, setLo], ["Typical", mid, setMid], ["High", hi, setHi]] as [string, string, (x: string) => void][]).map(money3)}</div>
         <label className="field"><span className="k">Source</span><input value={source} onChange={(e) => setSource(e.target.value)} placeholder={`Where the ${area?.name ?? ""} prices came from`} /></label>

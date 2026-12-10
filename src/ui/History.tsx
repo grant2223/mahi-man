@@ -99,7 +99,7 @@ export function HistoryPage() {
   const rows = useHistory(kind, period, 500);
   return (
     <div className="app" style={{ background: "var(--card)" }}>
-      <div className="screen-head brand"><button className="back" onClick={() => (history.length > 1 ? history.back() : go("/payments"))} aria-label="Back">{Icon.back("#fff")}</button><h3>History</h3></div>
+      <div className="screen-head brand"><button className="back" onClick={() => (history.length > 1 ? history.back() : go("/payments"))} aria-label="Back">{Icon.back("#fff")}</button><h3 className="sh">History</h3></div>
       <div className="ph-filters">
         <button className="cp-select" onClick={() => setPick("kind")}><span>{KINDS.find((k) => k.id === kind)?.label}</span>{Icon.down("var(--muted)")}</button>
         <button className="cp-select" onClick={() => setPick("period")}><span>{PERIODS.find((k) => k.id === period)?.label}</span>{Icon.down("var(--muted)")}</button>
@@ -131,7 +131,7 @@ export function ReceiptPage({ kind, id }: { kind: string; id: string }) {
   useEffect(() => { rpc<Receipt>("payment_receipt", { p_kind: kind, p_id: id }).then(setR).catch(() => setFailed(true)); }, [kind, id]);
   return (
     <div className="app" style={{ background: "var(--card)" }}>
-      <div className="screen-head brand"><button className="back" onClick={() => (history.length > 1 ? history.back() : go("/payments"))} aria-label="Back">{Icon.back("#fff")}</button><h3>Receipt</h3></div>
+      <div className="screen-head brand"><button className="back" onClick={() => (history.length > 1 ? history.back() : go("/payments"))} aria-label="Back">{Icon.back("#fff")}</button><h3 className="sh">Receipt</h3></div>
       {!r ? (failed ? <p className="ph-none" style={{ padding: "20px 16px" }}>We couldn't find that receipt.</p> : <Loading />) : <>
         <div className="ph-rc">
           <span className="ph-rc-t">{r.title}</span>

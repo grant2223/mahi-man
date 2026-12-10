@@ -117,7 +117,7 @@ export function WorkerProfile({ workerId, category = null, onBack, onBook }: { w
             );
           })}
           <section className="pf-sec small">
-            <h2>{Icon.shieldTick("var(--emerald)")}Checked by Mahi Man</h2>
+            <h2 className="sh">{Icon.shieldTick("var(--emerald)")}Checked by Mahi Man</h2>
             <div className="pf-line">
               {[p.verified ? "ID verified" : "ID not checked yet",
                 ...p.creds.map((c) => c.expiry ? `${c.name}, valid to ${monthYear(c.expiry)}` : c.name)].join(". ")}

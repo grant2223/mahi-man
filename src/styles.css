@@ -4329,13 +4329,16 @@ button.p5-panel { cursor: pointer; }
 .wk-bar1 { display: block; padding: 12px 20px calc(var(--safe-bottom) + 14px); background: var(--card); box-shadow: 0 -1px 0 rgba(20,24,28,.04); }
 .wk-bar1 .btn { height: 56px; font-size: 18px; font-weight: 600; }
 .wk .btn.primary, .ws .btn.primary, .wk-auth .btn.primary { background: var(--emerald); box-shadow: none; }
-.wk-head h1, .wk-auth .wk-head h1 { font-size: 30px; line-height: 1.12; letter-spacing: -0.8px; font-weight: 600; margin-top: 24px; }
+.wk-head h1, .wk-auth .wk-head h1 { font-size: 30px; line-height: 1.12; letter-spacing: -0.6px; font-weight: 800; margin-top: 24px; }
 .wk-body, .wk-auth .screen-body { font-size: 16px; }
 .wk-body p, .ws-sub, .qp-why, .wk-sub, .pr-guide, .pr-fee, .pr-per, .pr-hl, .wk-auth .t17, .wk-auth p { font-size: 16px !important; color: #4d5257 !important; font-weight: 400 !important; line-height: 1.45; }
 .wk-body p.err { color: var(--danger) !important; font-weight: 500 !important; } /* an error must look like one, not like the grey help text */
 .qp-why svg { display: none; }
 .qp-why { gap: 0; }
-.wk-h { font-size: 18px; margin: 32px 0 12px; }
+/* Section titles: capitals, heavy, with room above and below, so they never read as body text or blur into the page title. */
+.wk-h { text-transform: uppercase; font-size: 19px; font-weight: 800; letter-spacing: .04em; color: var(--ink); margin: 48px 0 16px; }
+.wk-h.first, .wk-h:first-child { margin-top: 30px; }
+.qg .wk-h { margin-top: 0; }
 .field { min-height: 58px; border-radius: 16px; padding: 10px 16px; }
 .field .k { font-size: 14px; color: #5d6268; }
 .field .v, .field input { font-size: 17px; }
@@ -5152,3 +5155,10 @@ button.p5-panel { cursor: pointer; }
 
 /* Sign in: "We sent a new code" after Send a new code. */
 .ok-note { color: var(--emerald); margin: 8px 0 0; }
+
+/* ===== One section-title style across the app, console and admin (Option B, approved 10 Dec).
+   Capitals, heavy, a touch of letter spacing, and room underneath so the title never runs into what it heads.
+   Colour stays with each screen (dark screens keep their light titles). The public website keeps its own .ld titles. */
+h2.sh.sh, h3.sh.sh { text-transform: uppercase; font-weight: 800; letter-spacing: .04em; font-size: 19px; line-height: 1.2; }
+h3.sh.sh { font-size: 16px; }
+h2.sh.sh:not(.wk-h) { margin-bottom: 14px; }

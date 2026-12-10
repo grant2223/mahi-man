@@ -30,7 +30,7 @@ function DeleteHere() {
   if (!session || !Capacitor.isNativePlatform()) return null;
   return (
     <>
-      <h2>Delete your account</h2>
+      <h2 className="sh">Delete your account</h2>
       <p>This removes your account, photos and messages for good.</p>
       <button className="btn stone" onClick={() => setOpen(true)}>Delete my account</button>
       {open && <DeleteAccount onBack={() => setOpen(false)} />}
@@ -42,7 +42,7 @@ export function Privacy() {
   return (
     <Page title="Privacy">
       <p>This policy explains how Mahi Man ("we") handles your information: what we collect, why, and what you can do about it. We follow the Australian Privacy Principles.</p>
-      <h2>What we collect</h2>
+      <h2 className="sh">What we collect</h2>
       <ul>
         <li>Account details: your name, email address and profile photo. Your date of birth, gender, nationality, suburb, how you heard about us and, if you add it, your mobile number and whether it's on WhatsApp. Only the Mahi Man team sees these, never other users.</li>
         <li>ID check: a photo of your passport, national ID card or driver licence and a selfie. These are seen only by the Mahi Man team, used only to confirm who you are, and deleted as soon as the check is decided. We keep the result (verified or not) and the ID type and country. The selfie shows your face: a person on the Mahi Man team compares it by eye with your ID photo and your profile photo. We never use face recognition and never make a face scan, face template or any other biometric data from it. The photos are kept in private storage with our hosting provider, Supabase, are never shared with anyone else, and are also deleted if you delete your account before the check is decided.</li>
@@ -62,10 +62,10 @@ export function Privacy() {
         <li>Broadcasts: which news and offers from Mahi Man we sent you, and whether you opened them.</li>
       </ul>
       <p>We do not track you across other apps or websites and we do not sell your information.</p>
-      <h2>Why we use it</h2>
+      <h2 className="sh">Why we use it</h2>
       <p>To match jobs with nearby workers, show each side who they are dealing with, keep people safe, handle reports and disputes, and meet our legal obligations.</p>
       <p>Tax reporting: the law requires Mahi Man to report what workers and businesses earn on jobs through the app to the Australian Taxation Office twice a year. For each worker and business we send their name, date of birth, home address, email, phone, ABN if they have one, bank details, and their jobs and total earned in that half-year. We never ask for or keep a tax file number.</p>
-      <h2>Who sees what</h2>
+      <h2 className="sh">Who sees what</h2>
       <ul>
         <li>Workers who can take a job see its photos, video, description, suburb and the customer's first name, last initial, photo, whether they are ID verified, and their average ratings and how many workers recommend them. The street address is only shown to the worker who takes the job.</li>
         <li>Customers see their worker's first name, last initial, photo, average ratings, how many customers recommend them, their "Turns up" score, skills, experience, gear, verified licences and whether they are ID verified. While the worker is on the way to their job, the customer also sees the worker's location on a map.</li>
@@ -75,14 +75,14 @@ export function Privacy() {
         <li>A worker's strikes are only shown to that worker and the Mahi Man team.</li>
         <li>Phone numbers and email addresses are never shown to the other person.</li>
       </ul>
-      <h2>Voice, photos and licence reading</h2>
+      <h2 className="sh">Voice, photos and licence reading</h2>
       <p>If you use "Just say it", your phone's speech service turns your voice into text. If you use "Snap it", the photos of your job are read too. Either way, what you said or showed is sent to an AI service (Anthropic) to fill in the job for you to check. You can always edit it, or type instead.</p>
       <p>When you add a licence or certificate, its photo or PDF is read by the same AI service to fill in its type, number, expiry and name for you to check. We still check every one by hand. The AI service doesn't keep what it reads to train its models.</p>
-      <h2>Where it is stored</h2>
+      <h2 className="sh">Where it is stored</h2>
       <p>Your information is stored with our hosting provider, Supabase, in its Sydney, Australia region. Cards and payments are handled by Stripe. Maps are shown with Apple Maps, and directions open in your phone's maps app. Some service providers we use may process information outside Australia.</p>
-      <h2>Keeping and deleting</h2>
+      <h2 className="sh">Keeping and deleting</h2>
       <p>You can delete your account at any time, here at the bottom of this page in the app. This deletes your profile, photos, ID check, messages and reviews straight away. Jobs you finished stay in the other person's history without your name.</p>
-      <h2>Your rights</h2>
+      <h2 className="sh">Your rights</h2>
       <p>You can ask to see or correct the information we hold about you, or complain about how we have handled it, by emailing <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>. If you're not happy with our answer you can contact the Office of the Australian Information Commissioner at oaic.gov.au.</p>
       <DeleteHere />
     </Page>
@@ -94,15 +94,15 @@ export function Terms() {
   return (
     <Page title="Terms of use">
       <p>These terms apply when you use Mahi Man ("we"). By creating an account you agree to them.</p>
-      <h2>What Mahi Man is</h2>
+      <h2 className="sh">What Mahi Man is</h2>
       <p>Mahi Man is a marketplace. We connect people who need a job done with independent workers and businesses. We are not their employer and we do not do the work ourselves. Workers and businesses are responsible for their own tax, insurance and the quality of their work. An ABN is optional for workers and required for businesses.</p>
-      <h2>Bookings and prices</h2>
+      <h2 className="sh">Bookings and prices</h2>
       <ul>
         <li>Every job has an agreed price, for the job or by the hour, that covers what is listed as included. Anything not included needs the customer's agreement in the app before it is done.</li>
         <li>During the pilot, the customer pays the worker directly by bank transfer or cash when the job is finished, never before.</li>
         <li>Price guides in the app, such as "Usually $X to $Y" or "Most people pay", are general estimates from public market data and past jobs. They are a guide only, not a quote, a valuation or a promise of what any job will cost. The price that counts is the one agreed in the app, or the quote the customer selects. We don't guarantee that any price guide is accurate, complete or current for a particular job or area.</li>
       </ul>
-      <h2>Cancelling</h2>
+      <h2 className="sh">Cancelling</h2>
       <ul>
         <li>Customers can cancel free of charge until their worker is on the way. Once the worker is on the way, a cancellation fee applies (shown in the app before you cancel, currently {money(f.cancel)}), and all of it goes to the worker for their time.</li>
         <li>A worker is on the way from when they tap "I'm on my way". For a job booked for later, this only counts from 60 minutes before the start time.</li>
@@ -117,7 +117,7 @@ export function Terms() {
         <li>Storms, emergencies and safety problems are handled through Get help, with no cancellation fee for either side.</li>
         <li>The amounts and times above can change. The app always shows what applies before you cancel.</li>
       </ul>
-      <h2>Fees for customers</h2>
+      <h2 className="sh">Fees for customers</h2>
       <ul>
         <li>Customers pay Mahi Man a booking fee on each job that goes ahead: {f.pct}% of the job price, minimum {money(f.min)} and never more than {money(f.max)}. There's no booking fee on tradie jobs. The fee is shown before you post.</li>
         <li>The fee is charged when you select someone. If you cancel once your worker is on the way, the fee stays. If your worker cancels, or you cancel before they're on the way, it comes off your invoice, or back as credit if you've already paid it.</li>
@@ -129,7 +129,7 @@ export function Terms() {
         <li>Credit: you may get credit, for example when a worker cancels late. Gift cards work differently, see below. Booking fees are taken from your credit while it covers them. Credit only pays Mahi Man booking fees. It can't be used to pay workers, transferred, exchanged for cash or refunded, except where Australian Consumer Law requires it.</li>
         <li>By saving a card you allow us to charge the booking fees and purchases you agree to. You can remove a saved card at any time in the app, under Profile, Money, Card.</li>
       </ul>
-      <h2>Fees for workers and businesses</h2>
+      <h2 className="sh">Fees for workers and businesses</h2>
       <ul>
         <li>One rule for everyone who works on Mahi Man: when a customer selects you, Mahi Man takes {f.wpct}% of the agreed job price, never more than {money(f.wmax)} a job. It's invoiced when you're selected and payable by bank transfer within 7 days, with a reminder before it's due. If the job then doesn't go ahead through no fault of yours, the fee is cancelled.</li>
         <li>Owing {money(f.block)} or more in Mahi Man fees stops you saying you're available and sending quotes until it's paid. The app shows what you owe and how to pay it.</li>
@@ -137,7 +137,7 @@ export function Terms() {
         <li>Customers pay you the job price directly, by bank transfer or cash. Mahi Man never holds your money, except for jobs paid by gift card (see below).</li>
       </ul>
       <p>Mahi Man is owned and operated by Find Fit People Pty Ltd, which is not registered for GST, so no GST is charged on our fees or memberships. Rates, minimums, caps and prices are shown in the app and can change with notice; the fee shown when a job is posted or a quote is selected is the one that applies to it.</p>
-      <h2>Gift cards</h2>
+      <h2 className="sh">Gift cards</h2>
       <ul>
         <li>A Mahi Man gift card pays for jobs booked on Mahi Man: the price agreed with the worker, any approved extras, and the booking fee. It can't be swapped for cash.</li>
         <li>Each gift card lasts 3 years from the day it's paid for. The expiry date is shown with the gift code. There are no fees once it's bought.</li>
@@ -146,13 +146,13 @@ export function Terms() {
         <li>If a gift card covers only part of a job, the customer pays the worker the rest directly.</li>
         <li>A gift card paid by bank transfer is sent once the money arrives. You can cancel it until then. After that, refunds are as required by Australian Consumer Law.</li>
       </ul>
-      <h2>Driving jobs</h2>
+      <h2 className="sh">Driving jobs</h2>
       <ul>
         <li>Pick-up and delivery, moving and tip runs only go to workers whose driver licence we have checked and is in date. A worker sends a photo of the front and back of their licence and its class (C, LR, MR or HR), and we check it. It's separate from the ID check, and the same licence can be used for both.</li>
         <li>We remind the worker 30 days before their licence runs out. If it lapses, they stop getting driving jobs until the new one is checked.</li>
         <li>Driving jobs are for goods only. Mahi Man doesn't offer passenger transport: no job on Mahi Man is for driving people anywhere.</li>
       </ul>
-      <h2>Tradie jobs</h2>
+      <h2 className="sh">Tradie jobs</h2>
       <ul>
         <li>A tradie job is work done by a business at the customer's place, such as landscaping, carpentry, concreting, roofing, painting, tiling, fencing, decking, electrical, plumbing and gas work, air conditioning, bond cleaning, carpet cleaning, pressure washing, window cleaning, a mobile mechanic, appliance repair and locksmithing. The business comes to the customer, unless the work is done from their own office, like a tax return. Mahi Man decides which kinds of work are tradie jobs. Lawn mowing, yard tidy-ups, regular house cleaning, moving help, rubbish and tip runs, flat-pack assembly and small handyman jobs are helping hand jobs: the customer sets the price and workers take them.</li>
         <li>When posting a tradie job, the customer picks Lowest price, Good value or Best quality. Every tradie quoting is licensed where the work needs it, insured and ID checked. Lowest price jobs go to tradies whose quotes on Mahi Man usually sit at or under the middle of the other quotes for the same jobs. Good value jobs go to every checked tradie for that work. Best quality jobs go only to tradies on Premium whose rating (Mahi Man and Google reviews together), number of reviews, Mahi Man jobs in the last 12 months and share of job alerts answered within 24 hours meet the levels Mahi Man sets, and only Plus members can post them. These are worked out automatically from each tradie's record and change as it changes; they can't be bought on their own and nobody at Mahi Man picks them.</li>
@@ -160,34 +160,34 @@ export function Terms() {
         <li>The customer describes the job and adds photos. Every business available nearby is alerted at once and can send a fixed quote and when they can come. The quote the customer selects becomes the job's fixed price, and the customer pays the business directly. The customer pays no booking fee on a tradie job.</li>
         <li>Once a customer selects a business, the job follows the same rules as every other job, including Cancelling.</li>
       </ul>
-      <h2>Local offers</h2>
+      <h2 className="sh">Local offers</h2>
       <ul>
         <li>Offers in the app come from local partner businesses, which pay Mahi Man to show them. Each offer is the partner's own, on its own terms; the partner, not Mahi Man, is responsible for honouring it.</li>
         <li>Partners pay monthly, by invoice until card payments start, with no contract. An offer goes live once the first month is paid and is taken down if a month isn't paid. Prices are shown on the Partner with us page, plus GST.</li>
         <li>We can decline or remove any offer, for example if it is misleading or not honoured.</li>
       </ul>
-      <h2>Licences and live location</h2>
+      <h2 className="sh">Licences and live location</h2>
       <ul>
         <li>Some skills need a licence or certificate, such as an electrical licence or an RSA. Only workers whose licence we have checked and is in date can take those jobs. Workers must keep their licences current and tell us if one is suspended or cancelled.</li>
         <li>A worker's location is shared with the customer only between tapping "I'm on my way" and entering the start code.</li>
       </ul>
-      <h2>Workers, businesses and tax</h2>
+      <h2 className="sh">Workers, businesses and tax</h2>
       <ul>
         <li>Workers and businesses are independent contractors, not employees of Mahi Man or of the customer. You are responsible for your own tax, including declaring what you earn, and for GST if you are registered for it.</li>
         <li>Mahi Man reports what you earn on jobs through the app to the Australian Taxation Office twice a year, as required by law (the Sharing Economy Reporting Regime). Keep your tax details in Settings up to date: your home address, your ABN if you have one (businesses must have one) and your bank details.</li>
         <li>We never ask for your tax file number. If your tax details are missing we'll remind you; your account keeps working.</li>
       </ul>
-      <h2>Your account</h2>
+      <h2 className="sh">Your account</h2>
       <ul>
         <li>You must be 18 or over and give your real name and a real photo of yourself.</li>
         <li>Workers must verify their ID before taking jobs. Customers may be asked to verify too.</li>
         <li>Keep access to your email and Apple ID secure, and never share a sign-in code. You are responsible for what happens on your account.</li>
       </ul>
-      <h2>Behaviour</h2>
+      <h2 className="sh">Behaviour</h2>
       <p>No abuse, harassment, threats, discrimination, sexual content, scams or illegal work. Don't ask for or share phone numbers to take jobs off the app. Report anything unsafe using Report in the app, or call 000 in an emergency. We review every report within 24 hours and can pause or remove accounts.</p>
-      <h2>Liability</h2>
+      <h2 className="sh">Liability</h2>
       <p>To the extent the law allows, we are not responsible for the work a worker does, for loss or damage that happens during a job, or for a price guide being different from what a job really costs. Nothing in these terms limits your rights under the Australian Consumer Law.</p>
-      <h2>Changes and contact</h2>
+      <h2 className="sh">Changes and contact</h2>
       <p>We may update these terms and will tell you in the app when we do. These terms are governed by the laws of Queensland. Questions: <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>.</p>
     </Page>
   );
@@ -206,11 +206,11 @@ export function PayoutsDone() {
 export function Support() {
   return (
     <Page title="Help" dated={false}>
-      <h2>Something urgent or unsafe?</h2>
+      <h2 className="sh">Something urgent or unsafe?</h2>
       <p>Call 000 in an emergency. Then use Report on the job or the person's profile in the app so we can act.</p>
-      <h2>Contact us</h2>
+      <h2 className="sh">Contact us</h2>
       <p>Email <a href={`mailto:${SUPPORT_EMAIL}?subject=More%20Mahi%20help`}>{SUPPORT_EMAIL}</a>. We reply within one business day, and review reports within 24 hours.</p>
-      <h2>Common questions</h2>
+      <h2 className="sh">Common questions</h2>
       <p><b className="w5">When do I pay?</b> When the job is finished, directly to your worker by bank transfer or cash. Never before.</p>
       <p><b className="w5">What if the job is bigger than booked?</b> Your worker asks for the extra in the app. Nothing extra is owed unless you approve it.</p>
       <p><b className="w5">How do I become a worker?</b> Go to <a href="/work" onClick={(e) => { e.preventDefault(); go("/work"); }}>Work with Mahi Man</a>. You'll need a photo, your passport or national ID, and your PayID or bank account.</p>

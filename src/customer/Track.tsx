@@ -640,11 +640,11 @@ function CancelScreen({ job, title, onBack, onDone }: { job: Job; title: string;
           {t.posted_at && <span className="cx-when">{postedAgo(t.posted_at)}</span>}
         </section>
         <div className="cx-sec">
-          <h2>What happens</h2>
+          <h2 className="sh">What happens</h2>
           {items.map((i) => <div key={i.head} className={i.warn ? "cx-li warn" : "cx-li"}>{i.icon}<span><b>{i.head}</b>{i.body}</span></div>)}
         </div>
         <div className="cx-sec">
-          <h2>Why are you cancelling?</h2>
+          <h2 className="sh">Why are you cancelling?</h2>
           <button className={reason ? "cx-sel" : "cx-sel ph"} onClick={() => setPicking(true)}><span>{reason ?? "Select a reason"}</span>{Icon.down("var(--muted)")}</button>
           {reason === OTHER && <textarea className="cx-other" value={other} maxLength={300} onChange={(e) => setOther(e.target.value)} placeholder="Tell us in a few words" autoFocus />}
         </div>

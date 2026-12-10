@@ -636,7 +636,7 @@ export function Book() {
     return (
       <WalkShell n={4} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} onNext={() => { setErr(""); void book(); }} next="Post my job">
         {/* One question at a time: how they pay, how much, then the guide. Upwork asks hourly or fixed first; Airtasker shows one big budget. */}
-        <h2 className="wk-h first">How do you want to pay?</h2>
+        <h2 className="wk-h first sh">How do you want to pay?</h2>
         <div className="seg-s seg-full">
           <button className={unit === "fixed" ? "on" : ""} onClick={() => setD({ ...d, priceUnit: "fixed", unitQty: 1, priceCents: startAt("fixed"), priceSet: true })}>For the job</button>
           <button className={unit === "hour" ? "on" : ""} onClick={() => setD({ ...d, priceUnit: "hour", unitQty: 2, priceCents: startAt("hour"), priceSet: true })}>By the hour</button>
@@ -673,7 +673,7 @@ export function Book() {
           <input className="mm-range" type="range" min={0} max={100} step={0.5} value={pct(d.priceCents)} aria-label="Price"
             onChange={(e) => set(fromPct(Number(e.target.value)))} />
         </div>
-        <h2 className="wk-h">How will you pay your worker?</h2>
+        <h2 className="wk-h sh">How will you pay your worker?</h2>
         <div className="seg-s seg-full">{PAY_METHODS.map((m) => <button key={m.id} className={(d.payMethod ?? "cash") === m.id ? "on" : ""} onClick={() => setD({ ...d, payMethod: m.id })}>{m.short}</button>)}</div>
         {/* The booking fee, the same figure Check and post showed: only charged when they select someone. */}
         <div className="pr-fee"><span>Booking fee <b>{invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow ? "Free" : (invoiceFee ? true : bookingFee > 0) ? money2(invoiceFee ? invoiceFee.cents : bookingFee) : "Free"}</b>, only when you select someone</span>
@@ -697,14 +697,14 @@ export function Book() {
     };
     return (
       <WalkShell n={2} of={steps} title="When and where?" onBack={() => history.back()} err={err} onNext={next}>
-        <h2 className="wk-h first">When</h2>
+        <h2 className="wk-h first sh">When</h2>
         <div className="ww-seg" role="tablist">
           <button role="tab" aria-selected={!later} className={later ? "" : "on"} onClick={() => setD({ ...d, asap: true })}>{Icon.clock("currentColor", 20)}Now</button>
           <button role="tab" aria-selected={later} className={later ? "on" : ""} onClick={() => setPickDay(true)}>{Icon.cal("currentColor", 20)}Pick a date</button>
         </div>
         {/* What's locked in reads as a value, not as another button. */}
         <div className="ww-val">{Icon.tick("var(--emerald)", 20)}<span><small>Starts</small><b>{later && /T\d/.test(d.startAt) ? whenLabel : "As soon as possible"}</b></span></div>
-        <h2 className="wk-h">Where</h2>
+        <h2 className="wk-h sh">Where</h2>
         <div className="wk-where ww-map2"><div className="wk-map"><PlaceMap lat={(suburb as (Suburb & { lat?: number }) | null)?.lat ?? null} lng={(suburb as (Suburb & { lng?: number }) | null)?.lng ?? null} /></div>
           <button className="btn primary ww-loc2" onClick={useMyLocation} disabled={locating}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button></div>
         {locOff && <p className="qp-off">Location is off for Mahi Man. Type the address below, or turn it on in your phone's Settings.</p>}
@@ -1215,7 +1215,7 @@ function RepeatScreen({ r, pic, onClose, onSaved }: { r: Repeat; pic?: string; o
             {Icon.down("var(--muted)")}
           </button>
           <button className="ck-method" onClick={() => setPick("price")}><span className="k">Price</span><span className="v">{money(price)}</span>{Icon.down("var(--muted)")}</button>
-          <h2 className="rp-sec">Coming up</h2>
+          <h2 className="rp-sec sh">Coming up</h2>
           {dates.map((t) => {
             const day = t.toLocaleDateString("en-CA", { timeZone: "Australia/Brisbane" }), off = skips.includes(day);
             return (
@@ -1423,12 +1423,12 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, vid
         </div>
       )}
       {trade ? (<>
-        <h2 className="wk-h">Size or measurements</h2>
+        <h2 className="wk-h sh">Size or measurements</h2>
         <label className="wk-say wk-size">
           <textarea value={size} rows={3} placeholder="Like: about 4 m of pipe from the sink to the outside drain, one storey, easy access under the house" onChange={(e) => { setSize(e.target.value); setErr(""); }} /></label>
       </>) : null}
       <>
-        <h2 className="wk-h">Photos or video</h2>
+        <h2 className="wk-h sh">Photos or video</h2>
         {photoUrls.length === 0 && !videoUrl ? (
           <label className="jp-big">{Icon.camera("var(--emerald)")}<b>Add photos or video</b><small>A short video shows the job best</small>
             <input type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { setErr(""); onPhotos(e.target.files); e.target.value = ""; }} /></label>
@@ -1630,7 +1630,7 @@ function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photo
         </div>
 
         <div className="sec">
-          <h2>Job type</h2>
+          <h2 className="sh">Job type</h2>
           <div className="type-tags">
             {types.map((c) => (
               <span key={c.id} className="type-tag">
@@ -1648,7 +1648,7 @@ function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photo
 
         {catSkills.length > 0 && (
           <div className="sec">
-            <h2>Skills needed <span className="h-opt">Optional</span></h2>
+            <h2 className="sh">Skills needed <span className="h-opt">Optional</span></h2>
             <button className="cp-select" onClick={() => setPickSkills(true)}>
               <span className={chosen.length ? "" : "ph"}>{chosen.length ? chosen.map((k) => k.name).join(", ") : "Select any that apply"}</span>
               {Icon.down("var(--ink)")}
@@ -1661,12 +1661,12 @@ function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photo
         )}
 
         <div className="sec">
-          <h2>What needs doing</h2>
+          <h2 className="sh">What needs doing</h2>
           <TaskList items={d.included ?? []} onChange={(v) => { setD({ ...d, included: v }); setErr(""); }} addLabel="Add a task" placeholder="Like: Sweep the back porch" gold />
         </div>
 
         <div className="sec">
-          <h2>Not included <span className="h-opt">Optional</span></h2>
+          <h2 className="sh">Not included <span className="h-opt">Optional</span></h2>
           <TaskList items={d.excluded ?? []} onChange={(v) => setD({ ...d, excluded: v })} addLabel="Add" placeholder="Like: Inside the oven" />
         </div>
         {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
@@ -1733,7 +1733,7 @@ function PhotosStep({ photos, video, reused, reuseUrls, photoCount, addFiles, re
       <div className="step-body">
         <div className="sec">
           <div className="row between" style={{ alignItems: "baseline" }}>
-            <h2>Photos</h2>
+            <h2 className="sh">Photos</h2>
             <span className="small muted">At least 1 photo</span>
           </div>
           <div className="media-grid">
@@ -1840,7 +1840,7 @@ function WhereStep({ d, setD, suburbs, suburb, past, bar, trade }: {
       <StepHero title="Where and when?" onBack={() => history.back()} />
       <div className="step-body">
         <div className="sec">
-          <h2>Where</h2>
+          <h2 className="sh">Where</h2>
           <label className="field"><span className="k">Street address</span>
             <input value={d.address} onChange={(e) => { setD({ ...d, address: e.target.value }); setErr(""); }} placeholder="Number and street" autoComplete="street-address" /></label>
           <button className="field sel" onClick={() => setPick("suburb")}>
@@ -1852,7 +1852,7 @@ function WhereStep({ d, setD, suburbs, suburb, past, bar, trade }: {
         </div>
 
         <div className="sec">
-          <h2>When</h2>
+          <h2 className="sh">When</h2>
           <button className={`who-opt${d.asap ? " on" : ""}`} onClick={() => { setD({ ...d, asap: true }); setErr(""); }}>
             <span className="t"><b>As soon as possible</b><span>People who are free now tell you, and you choose</span></span>
             <span className="box">{d.asap && Icon.tick("var(--emerald)", 16)}</span>
@@ -1875,7 +1875,7 @@ function WhereStep({ d, setD, suburbs, suburb, past, bar, trade }: {
 
         {past.length > 0 && !trade && (
           <div className="sec">
-            <h2>Who can take it?</h2>
+            <h2 className="sh">Who can take it?</h2>
             <button className="field sel" onClick={() => setPick("people")}>
               <span className="stack" style={{ gap: 2 }}>
                 <span className="k">Send it to</span>

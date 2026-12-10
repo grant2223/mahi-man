@@ -155,7 +155,7 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
           <div className="bar"><span>Jobs done</span><i><u style={{ width: `${next ? Math.min(100, (d.done / next[0]) * 100) : 100}%` }} /></i><em>{d.done}</em></div>
         </section>
 
-        <h2 className="p5-h">Your skills</h2>
+        <h2 className="p5-h sh">Your skills</h2>
         <div className="p5-skills">
           {d.does.map((c) => <button key={c.name} onClick={onSkills}><CatIcon name={c.icon} size={40} color="var(--emerald)" /><b>{c.name.replace(" removal", "")}</b></button>)}
           <button className="add" onClick={onSkills}>{ln(P.plus, 30)}<b>Add skill</b></button>
@@ -186,13 +186,13 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
               </section>
             ) : <section className="p5-panel p5-empty"><b>Not enough jobs yet</b><small>Busy times show once jobs come in near you.</small></section>}
             {d.popular.length > 0 && <>
-              <h2 className="p5-h">Popular this week</h2>
+              <h2 className="p5-h sh">Popular this week</h2>
               <section className="p5-panel">{d.popular.map((p) => (
                 <div key={p.name} className="p5-li"><CatIcon name={p.icon} size={26} color="var(--emerald)" /><span>{p.name}</span>{p.mine ? <b>{p.n}</b> : <button className="btn small primary" onClick={onSkills}>Add</button>}</div>
               ))}</section>
             </>}
             {d.suburbs.length > 0 && <>
-              <h2 className="p5-h">Where the work is</h2>
+              <h2 className="p5-h sh">Where the work is</h2>
               <section className="p5-panel">{d.suburbs.map((p) => <div key={p.name} className="p5-li">{ln(P.pin, 24)}<span>{p.name}</span><b>{p.n}</b></div>)}</section>
             </>}
           </div>

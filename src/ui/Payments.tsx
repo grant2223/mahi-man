@@ -105,17 +105,17 @@ export function HowYouPay() {
       {/* Who gets paid, how and when. The plans below only change the Mahi Man part. */}
       <div className="hp-who">
         <section>
-          <h2>Your worker</h2><p className="amt">The job price</p>
+          <h2 className="sh">Your worker</h2><p className="amt">The job price</p>
           <div className="hp-row"><i>How</i><span>Cash or bank transfer, whichever you picked when you posted</span></div>
           <div className="hp-row"><i>When</i><span>When the job's done, straight to them. It never goes through us.</span></div>
         </section>
         <section>
-          <h2>Mahi Man</h2><p className="amt">The booking fee</p>
+          <h2 className="sh">Mahi Man</h2><p className="amt">The booking fee</p>
           <div className="hp-row"><i>How</i><span>An invoice, paid by bank transfer. If you have credit, it comes off your credit instead.</span></div>
           <div className="hp-row"><i>When</i><span>When you select a worker. Pay within 3 days, or weekly or every 2 weeks on your payday. If the job doesn't go ahead, you get it back.</span></div>
         </section>
       </div>
-      <h2 className="hp-plans">Use it a lot? Get Plus</h2>
+      <h2 className="hp-plans sh">Use it a lot? Get Plus</h2>
       <div className="pl-table pl-two">
         <div className="pl-row pl-head"><span /><b>Pay as you go</b><b><span className="pl-badge">Plus</span></b></div>
         <div className="pl-row"><span>Booking fee</span><b>{dollars(r.min)} to {dollars(r.max)}</b><b className="pl-plus">None</b></div>
@@ -386,7 +386,7 @@ export function BankPay({ title, sub, amount, pay, reference, note, onConfirm, o
       <span><b>{title}</b><small>{sub}</small></span>
       <strong>{money2(amount)}</strong>
     </div>
-    <h2 className="pq-sh">Pay by bank transfer</h2>
+    <h2 className="pq-sh sh">Pay by bank transfer</h2>
     <div className="pq-tbl">
       {rows.filter(([, v]) => v).map(([k, v]) => (
         <div key={k} className={k === "Reference" ? "ref" : ""}>
@@ -408,7 +408,7 @@ export function BankPay({ title, sub, amount, pay, reference, note, onConfirm, o
         <span><b>{uploading ? "Adding…" : proof ? "Transfer receipt added" : "Add your transfer receipt"}</b><small>{proof ? "Tap to change it" : "A screenshot from your banking app"}</small></span>
         {proof && Icon.tick("#f5c518", 20)}
       </label>
-      <h2 className="pq-sh">When you sent it</h2>
+      <h2 className="pq-sh sh">When you sent it</h2>
       <div className="pq-when">
         <button className="pq-sel" onClick={() => setPick("day")}><span><small>Day</small><b>{days.find((d) => d.id === paidOn)?.label}</b></span>{Icon.chevron("rgba(255,255,255,0.6)")}</button>
         <button className="pq-sel" onClick={() => setPick("part")}><span><small>Time</small><b>{PARTS.find((x) => x.id === part)?.label}</b></span>{Icon.chevron("rgba(255,255,255,0.6)")}</button>

@@ -160,7 +160,7 @@ export function Settings() {
       {worker && wh && wh.done === 0 && <Step n={stepsDone} of={4} title="Get your first job" line={nextLine} onClick={nextAct} img="/tradies/crew.webp" />}
 
       {worker && tw && !tw.tradie && (<>
-        <h2 className="p5-h">Are you a tradie?</h2>
+        <h2 className="p5-h sh">Are you a tradie?</h2>
         <section className="p5-panel p5-tradie">
           <div className="ph" style={{ backgroundImage: "url(/tradies/electrical.jpg)" }} />
           <div className="p5-tx"><b>Register as a tradie</b><small>Quote your own price on trade jobs. You'll need your ABN, insurance, and the licence or card for each trade.</small>
@@ -168,7 +168,7 @@ export function Settings() {
         </section>
       </>)}
       {worker && tw?.tradie && (<>
-        <h2 className="p5-h">{tw.business ?? "Your trade business"}</h2>
+        <h2 className="p5-h sh">{tw.business ?? "Your trade business"}</h2>
         <div className="p5-sqs four">
           <Sq icon={ln(P.quote)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : "Finish setting up"} tone={tw.plan ? undefined : "red"} onClick={() => (tw.plan || approved ? go("/work?trade=start") : setSub("tradie"))} />
           <Sq icon={ln(P.star)} name="Your level" line={tw.top === "approved" ? "Best quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
@@ -388,7 +388,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
           </section>
         )}
 
-        <h2 className="p5-h">Your details</h2>
+        <h2 className="p5-h sh">Your details</h2>
         <section className="p5-panel p5-facts">
           <button onClick={() => setEditing("contact")}><small>Mobile</small><b>{contact ? showPhone(contact.phone, contact.dial) : contact === null ? "Add" : ""}</b>{contact?.whatsapp && <span className="ax-wa">{waMark(16)}</span>}</button>
           <div><small>Email</small><b>{session.user.email ?? ""}</b></div>
@@ -398,14 +398,14 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
           <button onClick={() => setEditing("about")}><small>Nationality</small><b>{me.nationality || "Add"}</b></button>
         </section>
 
-        <h2 className="p5-h">Settings</h2>
+        <h2 className="p5-h sh">Settings</h2>
         <section className="p5-panel">
           {pushSupported() && <button className="p5-li" onClick={() => setAlerts(true)}>{A.bell}<span>Alerts</span><small>{[saved.jobs && worker && "Jobs", saved.messages && "Messages", saved.offers && "Offers"].filter(Boolean).join(", ") || "Off"}</small>{chev}</button>}
           <button className="p5-li" onClick={() => go("/terms")}>{A.doc}<span>Terms of use</span>{chev}</button>
           <button className="p5-li" onClick={() => go("/privacy")}>{A.doc}<span>Privacy policy</span>{chev}</button>
         </section>
 
-        <h2 className="p5-h">Safety</h2>
+        <h2 className="p5-h sh">Safety</h2>
         <section className="p5-panel">
           <button className="p5-li" onClick={() => setShowBlocked(true)}>{A.block}<span>Blocked people</span><small>{blocked == null ? "" : blocked.length || "None"}</small>{chev}</button>
           <button className="p5-li" onClick={() => onOpen("delete")}>{A.bin}<span className="red">Delete account</span>{chev}</button>
