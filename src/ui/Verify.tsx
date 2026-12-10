@@ -186,10 +186,12 @@ export function VerifyFlow({ onClose, onSubmitted }: { onClose: () => void; onSu
             <PhotoCard title="Your ID" art={<IdArt />} shot={doc} open={() => setStage("doc")} tip="The whole card filling the frame, all four corners. No glare on the name or photo." />
             <PhotoCard title="You, holding it" art={<SelfieArt />} shot={selfie} open={() => setStage("selfie")} tip="The ID beside your face, both clear. Nothing covered." />
           </div>
-          {err ? <p className="err" style={{ margin: 0 }}>{err}</p> : <p className="vf-note">We check it by hand, usually within a few hours.</p>}
+          <p className="vf-note">We check it by hand, usually within a few hours.</p>
         </div>
       </div>
-      <div className="bottombar" style={{ justifyContent: "flex-end" }}>
+      {/* What's missing shows beside the button: under the photos it was off screen on small phones. */}
+      <div className="bottombar" style={{ justifyContent: "flex-end", gap: 12 }}>
+        {err && <p className="err" style={{ margin: 0, flex: 1 }}>{err}</p>}
         <button className="btn primary" disabled={stage === "sending"} style={ready ? undefined : { opacity: 0.45 }} onClick={send}>{stage === "sending" ? "Sending…" : "Send for checking"} {Icon.arrow("#fff")}</button>
       </div>
       {pick === "country" && <SearchPicker title="Country that issued it" placeholder="Search countries" value={country ? [country] : []} options={names} onChange={(v) => setCountry(String(v[0]))} onClose={() => setPick(null)} />}
