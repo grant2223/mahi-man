@@ -5625,15 +5625,17 @@ h2.sh.sh:not(.wk-h) { margin-bottom: 14px; }
 .offer .ph { border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 800; color: var(--muted); }
 /* Track: what to do next, one list. Same icon, size and weight on every row; a thin line between rows. */
 .tk-list { margin: 18px 20px 0; }
-.tk-list:empty { display: none; }
+.tk-list:not(:has(.tk-row)) { display: none; }
+.tk-list .sh { margin: 0 0 4px; }
 .tk-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 0; border: 0; border-top: 1px solid #dfe3e8; background: none; text-align: left; font: inherit; color: var(--ink); }
-.tk-row:first-child { border-top: 0; }
+.tk-list .sh + .tk-row { border-top: 0; }
 button.tk-row { cursor: pointer; }
-.tk-row > svg:first-child { width: 24px; height: 24px; flex: none; stroke-width: 1.8; }
+.tk-row > .sym { flex: none; }
 .tk-row .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .tk-row .t b { font-size: 17px; font-weight: 700; }
 .tk-row .t span { font-size: 14px; line-height: 1.45; color: var(--muted); }
-.tk-code { flex: none; font-style: normal; font-size: 32px; font-weight: 800; letter-spacing: 4px; color: var(--emerald); font-variant-numeric: tabular-nums; }
+.tk-go { flex: none; font-style: normal; font-size: 15px; font-weight: 700; color: var(--emerald); }
+.tk-code { flex: none; font-style: normal; font-size: 22px; font-weight: 800; letter-spacing: 1px; color: var(--emerald); font-variant-numeric: tabular-nums; }
 
 /* Job pages opened from the console use the console's type: Montserrat at firm weights, one size per role,
    no squeezed letter spacing. (Phone app styles are untouched.) */

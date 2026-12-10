@@ -1,4 +1,5 @@
 import { cardName, priceWords, rateLine } from "../lib/format";
+import { Sym } from "../ui/Sym";
 import { AfterJobOffer } from "../ui/LocalOffers";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, isDirectPay, payWay, rpc, sb, type Job, type JobType, type PersonCard, errText } from "../lib/supabase";
@@ -473,33 +474,35 @@ export function Track({ id }: { id: string }) {
 
       {/* What to do next, as one list: the same icon, size and weight on every row, a line between them. */}
       <section className="tk-list">
+        <h2 className="sh">What's next</h2>
         {job.status === "accepted" && code && (
           <div className="tk-row">
-            {Icon.lockLine("var(--ink)")}
+            <Sym name="key" />
             <span className="t">
-              <b>Your start code</b>
-              <span>Give it to {wName} at the door. The job can't start without it.</span>
+              <b>Start code</b>
+              <span>Give it to {wName} at the door</span>
             </span>
             <em className="tk-code">{code}</em>
           </div>
         )}
         {["searching", "accepted", "in_progress"].includes(job.status) && (
           <div className="tk-row">
-            {Icon.card("var(--ink)")}
+            <Sym name="payments" />
             <span className="t">
-              <b>{direct ? `Pay ${money(total)} when it's done` : `${money2(total)} held, not paid`}</b>
-              <span>{direct ? `Pay ${worker ? wName : "your worker"} ${payWay(job)} once the job is finished.` : `${worker ? wName : "Your worker"} is paid only after you confirm the job is done.`}</span>
+              <b>{direct ? "Pay when it's done" : "Held, not paid yet"}</b>
+              <span>{direct ? `${job.pay_method === "cash" ? "Cash" : job.pay_method === "bank" ? "Bank transfer" : "Cash or bank transfer"}, after the job` : "Paid once you confirm it's done"}</span>
             </span>
+            <em className="tk-code">{money(total)}</em>
           </div>
         )}
         {profile && profile.id_status !== "verified" && !["cancelled", "refunded"].includes(job.status) && (
           <button className="tk-row" onClick={() => go("/verify")}>
-            {Icon.shieldTick("var(--ink)", 24, 1.8)}
+            <Sym name="verified_user" />
             <span className="t">
               <b>{profile.id_status === "pending" ? "Your ID is being checked" : profile.id_status === "retake" ? "Retake your ID photo" : "Verify your ID"}</b>
-              <span>{profile.id_status === "pending" ? "Usually within a few hours." : verifyBy ? `Verify by ${verifyBy} to keep posting jobs. About 2 minutes.` : "Verify to keep posting jobs. About 2 minutes."}</span>
+              <span>{profile.id_status === "pending" ? "Usually within a few hours." : verifyBy ? `By ${verifyBy}, about 2 minutes` : "About 2 minutes"}</span>
             </span>
-            {Icon.chevron("var(--faint)")}
+            <em className="tk-go">{profile.id_status === "pending" ? "" : "Verify"}</em>
           </button>
         )}
       </section>

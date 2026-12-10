@@ -60,10 +60,12 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
     if (data && data.status === "cancelled") onChanged();
   }, [job.id, onChanged]);
 
+  const [biz, setBiz] = useState<string | null>(null);
   useEffect(() => {
     sb.from("job_types").select("*").eq("id", job.job_type_id).single().then(({ data }) => setJt(data as JobType));
     sb.from("suburbs").select("name").eq("id", job.suburb_id).single().then(({ data }) => setSuburb(data?.name ?? ""));
     rpc<PersonCard[]>("person_card", { p_person: job.customer_id }).then((c) => setCust(c[0] ?? null));
+    rpc<string | null>("job_business_name", { p_job: job.id }).then((n) => setBiz(n ?? null)).catch(() => setBiz(null));
     myId().then((uid) => sb.from("workers").select("payid,bsb,account_number").eq("id", uid).maybeSingle()).then(({ data }) => {
       setPayid(data?.payid ?? null);
       setBank(data?.bsb && data?.account_number ? `BSB ${data.bsb.slice(0, 3)}-${data.bsb.slice(3)}, Acc ${data.account_number}` : null);
@@ -82,7 +84,8 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   }, [job.id, job.job_type_id, job.suburb_id, job.customer_id, load]);
 
   if (!jt || !session) return <Loading />;
-  const cName = cust ? firstName(cust.full_name) : "The customer";
+  // A business's job is the business ("Test Cafe"), not the staff member who posted it.
+  const cName = biz || (cust ? firstName(cust.full_name) : "The customer");
   const earn = j.price_cents + j.extra_cents;
   const pending = extras.find((e) => e.status === "pending");
   const maps = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${j.address}, ${suburb} QLD`)}`;
@@ -275,9 +278,9 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
 
       <div className="ticket">
         <div className="pad row">
-          <Tile name={cust?.full_name ?? "?"} photo={cust?.photo_path} size={48} />
+          <Tile name={biz || cust?.full_name || "?"} photo={biz ? null : cust?.photo_path} size={48} />
           <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
-            <span style={{ fontSize: 18, fontWeight: 500 }}>{cust?.full_name ?? ""}</span>
+            <span style={{ fontSize: 18, fontWeight: 500 }}>{biz || cust?.full_name || ""}</span>
             <span className="t15 light muted">{j.address}, {suburb}</span>
           </span>
         </div>
