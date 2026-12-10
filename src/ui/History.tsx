@@ -73,20 +73,24 @@ export function HistRowView({ r }: { r: HistRow }) {
 }
 
 // Rows grouped by month, like a bank statement.
-export function HistList({ rows }: { rows: HistRow[] }) {
+// blocks: each month is its own section block (the full History page). Inside another block, months are plain headings.
+export function HistList({ rows, blocks = false }: { rows: HistRow[]; blocks?: boolean }) {
   const groups = useMemo(() => {
     const g: { m: string; rows: HistRow[] }[] = [];
     for (const r of rows) { const m = month(r.at); if (g[g.length - 1]?.m !== m) g.push({ m, rows: [] }); g[g.length - 1].rows.push(r); }
     return g;
   }, [rows]);
+  if (blocks) return <>{groups.map((g) => <div key={g.m} className="ph-month seg seg-pad"><h2 className="sh">{g.m}</h2>{g.rows.map((r) => <HistRowView key={`${r.kind}-${r.id}`} r={r} />)}</div>)}</>;
   return <>{groups.map((g) => <div key={g.m} className="ph-month"><h3 className="sh ph-m">{g.m}</h3>{g.rows.map((r) => <HistRowView key={`${r.kind}-${r.id}`} r={r} />)}</div>)}</>;
 }
 
 export function useHistory(kind: string, period: string, limit: number) {
   const [rows, setRows] = useState<HistRow[] | null>(null);
-  const load = useCallback(() => rpc<HistRow[]>("payment_history", { p_kind: kind, p_period: period, p_limit: limit }).then((r) => setRows(r ?? [])).catch(() => setRows([])), [kind, period, limit]);
+  // Couldn't load: the page says so with Try again, never "no payments".
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => { setFailed(false); setRows(null); return rpc<HistRow[]>("payment_history", { p_kind: kind, p_period: period, p_limit: limit }).then((r) => setRows(r ?? [])).catch(() => setFailed(true)); }, [kind, period, limit]);
   useEffect(() => { load(); }, [load]);
-  return rows;
+  return { rows, failed, reload: load };
 }
 
 /* ---------- All of it, with a filter and a statement ---------- */
@@ -96,16 +100,16 @@ export function HistoryPage() {
   const [kind, setKind] = useState<string>("all");
   const [period, setPeriod] = useState("90");
   const [pick, setPick] = useState<"kind" | "period" | null>(null);
-  const rows = useHistory(kind, period, 500);
+  const { rows, failed, reload } = useHistory(kind, period, 500);
   return (
     <div className="app" style={{ background: "var(--card)" }}>
-      <div className="screen-head brand"><button className="back" onClick={() => (history.length > 1 ? history.back() : go("/payments"))} aria-label="Back">{Icon.back("#fff")}</button><h3 className="sh">History</h3></div>
+      <div className="screen-head brand"><button className="back" onClick={() => (history.length > 1 ? history.back() : go("/payments"))} aria-label="Back">{Icon.back("#fff")}</button><h3>History</h3></div>
       <div className="ph-filters">
         <button className="cp-select" onClick={() => setPick("kind")}><span>{KINDS.find((k) => k.id === kind)?.label}</span>{Icon.down("var(--muted)")}</button>
         <button className="cp-select" onClick={() => setPick("period")}><span>{PERIODS.find((k) => k.id === period)?.label}</span>{Icon.down("var(--muted)")}</button>
       </div>
-      <div className="ph-list">
-        {!rows ? <Loading /> : rows.length ? <HistList rows={rows} /> : <p className="ph-none">You have no payments here yet.</p>}
+      <div className="ph-list ph-blocks">
+        {!rows ? <Loading failed={failed} onRetry={reload} /> : rows.length ? <HistList rows={rows} blocks /> : <div className="seg seg-pad"><h2 className="sh">Payments</h2><p className="ph-none">You have no payments here yet.</p></div>}
       </div>
       <div style={{ flex: 1 }} />
       <ActionBar><button className="btn stone" style={{ flex: 1 }} disabled={!rows || saving} onClick={async () => {
@@ -128,19 +132,21 @@ export function ReceiptPage({ kind, id }: { kind: string; id: string }) {
   const [saving, setSaving] = useState(false);
   const [r, setR] = useState<Receipt | null>(null);
   const [failed, setFailed] = useState(false);
-  useEffect(() => { rpc<Receipt>("payment_receipt", { p_kind: kind, p_id: id }).then(setR).catch(() => setFailed(true)); }, [kind, id]);
+  const [tries, setTries] = useState(0);
+  useEffect(() => { setFailed(false); rpc<Receipt>("payment_receipt", { p_kind: kind, p_id: id }).then((x) => (x ? setR(x) : setFailed(true))).catch(() => setFailed(true)); }, [kind, id, tries]);
   return (
     <div className="app" style={{ background: "var(--card)" }}>
-      <div className="screen-head brand"><button className="back" onClick={() => (history.length > 1 ? history.back() : go("/payments"))} aria-label="Back">{Icon.back("#fff")}</button><h3 className="sh">Receipt</h3></div>
-      {!r ? (failed ? <p className="ph-none" style={{ padding: "20px 16px" }}>We couldn't find that receipt.</p> : <Loading />) : <>
+      <div className="screen-head brand"><button className="back" onClick={() => (history.length > 1 ? history.back() : go("/payments"))} aria-label="Back">{Icon.back("#fff")}</button><h3>Receipt</h3></div>
+      {!r ? <Loading failed={failed} onRetry={() => setTries((n) => n + 1)} /> : <>
         <div className="ph-rc">
           <span className="ph-rc-t">{r.title}</span>
           <span className="iv-big">{money2(r.amount)}</span>
           <span className="ph-rc-s">{r.status === "done" ? `Confirmed ${day(r.confirmed_at ?? r.at)}` : r.status === "checking" ? "We're checking it with our bank" : "Not paid yet"}</span>
         </div>
-        <div className="ph-rc-rows">
+        <div className="ph-rc-rows seg seg-pad">
+          <h2 className="sh">Details</h2>
           {r.lines.map((l) => <div key={l.k} className="ph-rc-row"><span>{l.k}</span><span>{l.v}</span></div>)}
-          {r.status !== "done" && <div className="ph-rc-row"><span>Sent</span><span>{day(r.at)}</span></div>}
+          {r.status !== "done" && <div className="ph-rc-row"><span>{r.status === "checking" ? "Sent" : "Requested"}</span><span>{day(r.at)}</span></div>}
           <div className="ph-rc-row"><span>Paid by</span><span>{viaText[r.via]}</span></div>
           {r.ref && <div className="ph-rc-row"><span>Reference</span><span>{r.ref}</span></div>}
         </div>

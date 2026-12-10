@@ -3,7 +3,7 @@ import { recLine, type Scores } from "../ui/Ratings";
 import { useEffect, useState } from "react";
 import { avatarUrl, rpc, sb, type Work, workPhotoUrls, errText } from "../lib/supabase";
 import { elapsed } from "../lib/format";
-import { CatIcon, Icon, Logo, Screen, SearchPicker, StepHero, useNow, useToast } from "../ui/kit";
+import { CatIcon, Icon, Loading, Logo, Screen, SearchPicker, StepHero, useNow, useToast } from "../ui/kit";
 import { Note } from "../ui/Completion";
 import { ChatScreen } from "../ui/Chat";
 import { dayTime, money } from "../lib/format";
@@ -55,18 +55,22 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
   const now = useNow(1000);
   const [offers, setOffers] = useState<Offer[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  // The list couldn't load: say so with Try again, never "nobody yet". A later refresh that works clears it.
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
 
   useEffect(() => {
     let live = true;
-    const load = () => rpc<Offer[]>("offers_for_job_v2", { p_job: jobId }).then((r) => live && setOffers(r)).catch(() => live && setOffers([]));
+    const load = () => rpc<Offer[]>("offers_for_job_v2", { p_job: jobId })
+      .then((r) => { if (live) { setOffers(r ?? []); setFailed(false); } })
+      .catch(() => { if (live) setFailed(true); });
     load();
     const t = window.setInterval(load, 8000);
     return () => { live = false; window.clearInterval(t); };
-  }, [jobId]);
+  }, [jobId, tries]);
 
   const shown = (offers ?? []).filter((o) => new Date(o.expires_at).getTime() > now);
   const [widenMin, setWidenMin] = useState(30);
-  const onPlus = !!me?.plus_until && new Date(me.plus_until) > new Date();
   const look = useJobLook(jobId);
   const shareThis = async () => {
     const r = await shareLink(`Paid job on Mahi Man: ${title}, ${price}.`, `${SITE}/work`);
@@ -110,7 +114,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
   const word = trade ? "quotes" : "replies";
   // Where the replies are at: "3 quotes in" (never the limit) and the countdown, or once closed, how long they have to select.
   const status = shown.length >= cap || closed
-    ? (decideLeft ? <span className="qx-st">{shown.length >= cap ? "The list is full" : "Replies have closed"}. Select one by {fmtAt(decideBy!)}.</span> : null)
+    ? (decideLeft ? <span className="qx-st">{shown.length >= cap ? "The list is full" : `${trade ? "Quotes" : "Replies"} have closed`}. Select one by {fmtAt(decideBy!)}.</span> : null)
     : <span className="qx-st">{inLine(shown.length, word)}{left && <span className="qx-c">{Icon.clock("currentColor", 16)}{pausedOvernight(closesAt, now) ? `${left} left, paused overnight` : `${left} left`}</span>}</span>;
   const [rescueBusy, setRescueBusy] = useState(false);
   const [pickWhen, setPickWhen] = useState<null | "day" | "time">(null);
@@ -158,14 +162,25 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       toast(`${o.business_name ?? o.full_name.split(" ")[0]} is booked`); onChosen();
     } catch (e) {
       const msg = errText(e);
-      if (/card|declined|bank/i.test(msg)) { setNeedCard(o); toast(msg); }
-      else { toast(msg); setOffers((x) => (x ?? []).filter((y) => y.worker_id !== o.worker_id)); }
+      if (/card|declined|bank/i.test(msg)) { setNeedCard(o); toast(msg, "err"); }
+      else {
+        toast(msg, "err");
+        // Only a reply that has run out or been taken leaves the list. Any other error keeps it, so they can try again.
+        if (/expired|no longer|taken|not available|isn't available|withdrawn|gone/i.test(msg)) setOffers((x) => (x ?? []).filter((y) => y.worker_id !== o.worker_id));
+      }
     } finally { setBusy(null); }
   }
   async function ignore(o: Offer) {
     setOffers((x) => (x ?? []).filter((y) => y.worker_id !== o.worker_id));
-    rpc("ignore_offer", { p_job: jobId, p_worker: o.worker_id }).catch(() => {});
+    rpc("ignore_offer", { p_job: jobId, p_worker: o.worker_id }).catch(() => {
+      // It didn't save: put them back and say so.
+      setOffers((x) => (x ?? []).some((y) => y.worker_id === o.worker_id) ? x : [...(x ?? []), o]);
+      toast(`That didn't save. ${o.business_name ?? o.full_name.split(" ")[0]} is still on your list.`, "err");
+    });
   }
+
+  if (failed && !offers) return <div className="app" style={{ background: "var(--card)" }}><StepHero title={trade ? "Quotes" : "Replies"} sub={title} onBack={() => go("/")} /><Loading failed onRetry={() => { setFailed(false); setTries((n) => n + 1); }} /></div>;
+  if (!offers) return <div className="app" style={{ background: "var(--card)" }}><StepHero title={trade ? "Quotes" : "Replies"} sub={title} onBack={() => go("/")} /><Loading /></div>;
 
   if (trade && !stuck) {
     return (
@@ -177,12 +192,13 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
             <button className="btn stone small" onClick={() => setPickSort(true)}>{Icon.filter("var(--ink)")}{SORTS.find((x) => x.id === sortBy)!.label}</button></div>
         )}
         {!shown.length && (
-          <div className="cp-sec">
-            <h2 className="sh cp-title">Waiting for quotes</h2>
-            <span className="t15 light muted" style={{ lineHeight: 1.45 }}>{best ? "We've told premium tradies near you about your job." : "We've told tradies near you about your job."} Their quotes will appear here, and you'll get an alert for each one.</span>
+          <div className="seg seg-pad" style={{ marginTop: 16 }}>
+            <h2 className="sh">Waiting for quotes</h2>
+            <span className="t15 light muted" style={{ lineHeight: 1.45, paddingBottom: 10 }}>{best ? "We've told premium tradies near you about your job." : "We've told tradies near you about your job."} Their quotes will appear here, and you'll get an alert for each one.</span>
           </div>
         )}
-        <div className="offers">
+        {shown.length > 0 && <div className="offers seg seg-pad of-list">
+          <h2 className="sh">{shown.length === 1 ? "Your quote" : "Your quotes"}</h2>
           {sortOffers(shown, sortBy, work).map((o) => {
             const creds = (extras[o.worker_id]?.creds ?? []).filter((c) => c !== "Insured");
             const rec = recLine(o.scores, "customers");
@@ -214,7 +230,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
               </div>
             );
           })}
-        </div>
+        </div>}
         <Note icon="lock">You pay the business directly when the job is done. When you select one, we tell the others straight away.</Note>
         <div style={{ flex: 1 }} />
         <div className="ps-foot" style={{ paddingTop: 16 }}>
@@ -314,41 +330,10 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
           </>
         )}
       </section>
-      {stuck && (
-        <div className="rs">
-          <h2 className="sh">Nobody's free yet</h2>
-          <p>Workers near you are busy right now. Any of these options usually gets a quick reply.</p>
-          <div className="rs-opt">
-            <span className="t"><b>Pay {money(RAISE)} more</b><small>Your job would pay {money(priceCents + RAISE)} instead of {money(priceCents)}. Jobs that pay more get taken faster.</small></span>
-            <button className="btn rs-gold" disabled={rescueBusy} onClick={() => rescue(() => rpc("raise_job_price", { p_job: jobId, p_add_cents: RAISE }), `Your budget is now ${money(priceCents + RAISE)}.`)}>Add {money(RAISE)}</button>
-          </div>
-          {!onPlus && (
-            <div className="rs-opt">
-              <span className="t"><b>Get the best. Go Plus.</b><small>Plus is made for people who use Mahi Man often.</small></span>
-              <button className="btn rs-gold" onClick={() => go("/plus")}>See Plus</button>
-            </div>
-          )}
-          {asap && (
-            <div className="rs-opt">
-              <span className="t"><b>Pick a time instead</b><small>More people are free later today or tomorrow.</small></span>
-              <button className="btn stone" disabled={rescueBusy} onClick={() => setPickWhen("day")}>Pick a time</button>
-            </div>
-          )}
-        </div>
-      )}
       {pickWhen === "day" && <SearchPicker title="Which day?" placeholder="Search" value={[]} options={days} onClose={() => setPickWhen(null)}
         onChange={(v) => { setDay(String(v[0])); setPickWhen("time"); }} />}
       {pickWhen === "time" && <SearchPicker title="What time?" search={false} value={[]} options={times(day)} onClose={() => setPickWhen(null)}
         onChange={(v) => { setPickWhen(null); rescue(() => rpc("set_job_time", { p_job: jobId, p_start_at: new Date(`${day}T${v[0]}`).toISOString() }), "Your new time is set."); }} />}
-      {unverified && !shown.length && (
-        <div className="boost-row">
-          <span className="stack" style={{ gap: 2, flex: 1 }}>
-            <b>Get help faster</b>
-            <span>Workers choose verified customers first.</span>
-          </span>
-          <button className="btn primary small" onClick={() => setVerifying(true)}>Verify</button>
-        </div>
-      )}
       {feeDue > 0 && shown.length > 0 && (
         <div className="row" style={{ gap: 10, padding: "14px 16px", alignItems: "center", background: "var(--card)" }}>
           {me?.card_last4 && <CardMark brand={me.card_brand} />}
@@ -359,10 +344,11 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       )}
       {feeInvoice > 0 && feeDue === 0 && shown.length > 0 && (
         <div className="row" style={{ gap: 10, padding: "14px 16px", alignItems: "center", background: "var(--card)" }}>
-          <span className="t15 light" style={{ flex: 1 }}>Selecting someone adds your <b className="w5">{money2(feeInvoice)}</b> booking fee. You get the fee back if the job doesn't go ahead.</span>
+          <span className="t15 light" style={{ flex: 1 }}>Selecting someone adds your <b className="w5">{money2(feeInvoice)}</b> booking fee. We take it from your credit first, and the rest goes on your next invoice. You get it back if the job doesn't go ahead.</span>
         </div>
       )}
-      <div className="offers">
+      <div className="offers seg seg-pad of-list">
+        <h2 className="sh">Who can come</h2>
         {shown.length > 0 && !picked.length && (
           <div className="av-none"><span>Nobody available matches your filter.</span><button className="btn stone small" onClick={() => setGender("any")}>Show everyone</button></div>
         )}
@@ -475,12 +461,10 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         })}
       </div>
 
-      {!stuck && (
-        <div className="cp-note">
-          {Icon.msg("var(--muted)")}
-          <span>You can message the person you choose. We tell everyone else that the job is taken.</span>
-        </div>
-      )}
+      <div className="cp-note">
+        {Icon.msg("var(--muted)")}
+        <span>You can message the person you choose. We tell everyone else that the job is taken.</span>
+      </div>
       <div style={{ flex: 1 }} />
       <div className="ps-foot" style={{ paddingTop: 16 }}>
         <div className="ps-btns">

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { avatarUrl, mediaUrls, rpc, sb } from "../lib/supabase";
 import { shrinkImage } from "../lib/format";
-import { Icon } from "./kit";
+import { Icon, Loading } from "./kit";
 
 interface Msg { id: string; sender_id: string; body: string; created_at: string; photo_path: string | null; thread_worker: string | null }
 
@@ -24,6 +24,9 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // The messages couldn't load: Try again, never an empty chat.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   const end = useRef<HTMLDivElement>(null);
   const photoIn = useRef<HTMLInputElement>(null);
 
@@ -42,7 +45,7 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
   useEffect(() => {
     if (!thread) return;
     sb.from("messages").select("id,sender_id,body,created_at,photo_path,thread_worker").eq("job_id", jobId).eq("thread_worker", thread).order("created_at")
-      .then(({ data }) => setMsgs((data ?? []) as Msg[]));
+      .then(({ data, error }) => { if (error) { setLoadFailed(true); return; } setLoadFailed(false); setMsgs((data ?? []) as Msg[]); }, () => setLoadFailed(true));
     rpc("mark_read", { p_job: jobId }).catch(() => {});
     const ch = sb.channel(`msgs-${jobId}-${thread}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `job_id=eq.${jobId}` }, (p) => {
@@ -53,7 +56,7 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
       })
       .subscribe();
     return () => { sb.removeChannel(ch); };
-  }, [jobId, thread]);
+  }, [jobId, thread, tries]);
 
   useEffect(() => {
     const need = msgs.map((m) => m.photo_path).filter((p): p is string => !!p && !urls[p]);
@@ -95,7 +98,8 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
         {onViewJob && <button className="btn stone small" onClick={onViewJob}>View job</button>}
       </div>
       <div className="chat-body">
-        {msgs.length === 0 && <p className="muted small" style={{ textAlign: "center", margin: "24px 0" }}>Messages stay in the app. Your number is never shared.</p>}
+        {loadFailed && msgs.length === 0 && <Loading failed onRetry={() => setTries((n) => n + 1)} />}
+        {!loadFailed && msgs.length === 0 && <p className="muted small" style={{ textAlign: "center", margin: "24px 0" }}>Messages stay in the app. Your number is never shared.</p>}
         {msgs.map((m) => {
           const dd = day(m.created_at);
           const showDay = dd !== lastDay;
