@@ -870,6 +870,24 @@ function WinBar({ ins, cents }: { ins: Insight; cents: number }) {
   );
 }
 
+// The tradie's won trade jobs, shaped like a quote (status "accepted") so the Won tab and the Fees page count use them.
+async function wonJobs(): Promise<(MyOffer & { won_at: string })[]> {
+  const uid = (await sb.auth.getUser()).data.user?.id;
+  if (!uid) return [];
+  const { data, error } = await sb.from("job_offers")
+    .select("job_id, price_cents, can_come_at, included, created_at, jobs!inner(id, title, trade, status, customer_id, accepted_at, expires_at:decide_by, suburbs(name), job_types(name))")
+    .eq("worker_id", uid).eq("status", "chosen").eq("jobs.trade", true).neq("jobs.status", "cancelled")
+    .order("created_at", { ascending: false }).limit(100);
+  if (error) throw error;
+  type Row = { job_id: string; price_cents: number | null; can_come_at: string | null; included: string | null; created_at: string;
+    jobs: { title: string | null; customer_id: string; accepted_at: string | null; suburbs: { name: string } | null; job_types: { name: string } | null } };
+  const rows = (data ?? []) as unknown as Row[];
+  const names = await Promise.all(rows.map((r) => rpc<{ full_name: string }[]>("person_card", { p_person: r.jobs.customer_id }).then((c) => c?.[0]?.full_name ?? "").catch(() => "")));
+  return rows.map((r, i) => ({ job_id: r.job_id, title: r.jobs.title || r.jobs.job_types?.name || "Job", category: null, icon: "other", suburb: r.jobs.suburbs?.name ?? "",
+    pay_cents: r.price_cents ?? 0, eta_minutes: 0, expires_at: r.created_at, status: "accepted", customer_name: names[i] || "Your customer", trade: true,
+    can_come_at: r.can_come_at, included: r.included, cover_path: null, won_at: r.jobs.accepted_at ?? r.created_at }));
+}
+
 function YourQuote({ q, ts }: { q: MyOffer & { id: string }; ts: TradeStatus | null }) {
   const won = q.status === "accepted";
   return (
@@ -886,7 +904,8 @@ function YourQuote({ q, ts }: { q: MyOffer & { id: string }; ts: TradeStatus | n
 }
 
 // Billing while quoting: the fee on each job won (or none on Premium), what's owing, and paying it by bank transfer.
-function FeesBilling({ ts, onChanged }: { ts: TradeStatus | null; onChanged: () => void }) {
+const monthStart = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), 1); };
+function FeesBilling({ ts, onChanged, wonThisMonth }: { ts: TradeStatus | null; onChanged: () => void; wonThisMonth?: number | null }) {
   const toast = useToast();
   const [paying, setPaying] = useState(false);
   if (!ts) return <Loading />;
@@ -903,7 +922,7 @@ function FeesBilling({ ts, onChanged }: { ts: TradeStatus | null; onChanged: () 
   return (<>
     <section className="cx-kfig">
       <div><small>Fees to pay</small><b className={dueCents ? "hot" : ""}>{$(ts.owing_cents ?? 0)}</b><span>{ts.owed.length ? `${ts.owed.length} job${ts.owed.length === 1 ? "" : "s"} won` : "Nothing owing"}</span></div>
-      <div><small>Jobs won this month</small><b>{ts.won_this_month}</b><span>Customers who selected you</span></div>
+      <div><small>Jobs won this month</small><b>{wonThisMonth ?? ts.won_this_month}</b><span>Customers who selected you</span></div>
       <div><small>Your plan</small><b>{ts.plan?.premium ? "Premium" : "Pay per job"}</b><span>{ts.plan?.premium ? "No fees on any job" : `${pct}% of a job won, up to ${$(ts.prices.win_max_cents)}`}</span></div>
       <div><small>Premium</small><b>{$(ts.prices.year_cents)}</b><span>A year. Keep 100% of every job</span></div>
     </section>
@@ -1367,12 +1386,16 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, onRe
       seen.current = ids;
       setFresh(list);
     }).catch(() => setFresh([]));
-    rpc<MyOffer[]>("my_offers").then((x) => setQuotes((x ?? []).filter((o) => o.trade !== false))).catch(() => setQuotes([]));
+    // Open quotes come from my_offers; jobs won come from the jobs themselves (my_offers never lists a won quote, so the
+    // Won tab always said 0). Won = selected on a trade job that wasn't cancelled, the same rule as Your results.
+    Promise.all([rpc<MyOffer[]>("my_offers"), wonJobs()])
+      .then(([x, won]) => setQuotes([...(x ?? []).filter((o) => o.trade !== false), ...won]))
+      .catch(() => setQuotes([]));
   };
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
   const go2 = (p: TPage, id?: string) => { setPage(p); if (id !== undefined) setFocus(id); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
   const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs to quote", (c) => Icon.msg(c), fresh?.length], ["customers", "Your customers", (c) => Icon.person(c)], ["results", "Your results", (c) => chartIc(c)], ["level", "Best quality jobs", (c) => starIc(c)], ["billing", "Fees and billing", (c) => Icon.card(c)], ["business", "Business details", (c) => bizIcon(c)]];
-  const titles: Record<TPage, string> = { overview: "Overview", jobs: "Jobs to quote", customers: "Your customers", results: "Your results", level: "Premium and Best quality", help: "Post a job", billing: "Fees and billing", business: "Business details" };
+  const titles: Record<TPage, string> = { overview: "Overview", jobs: "Jobs to quote", customers: "Your customers", results: "Your results", level: "Best quality jobs", help: "Post a job", billing: "Fees and billing", business: "Business details" };
   return (
     <CxShell who={biz?.name || profileName || "Your business"} status={live ? null : { text: `Setting up, ${done} of ${SETUP_TOTAL}`, ok: false }}
       nav={nav} groups={[["Jobs", ["jobs", "customers", "results"]], ["Grow", ["level"]], ["Money", ["billing"]], ["Account", ["business"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
@@ -1385,7 +1408,7 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, onRe
       {page === "customers" && <Customers />}
       {page === "results" && <TradeResults onOpen={(p) => { if (p === "business") setBizTab("leads"); go2(p); }} />}
       {page === "level" && <BestQuality ts={ts} onChanged={onReload} onOpen={(p, tab) => { if (tab) setBizTab(tab); go2(p); }} />}
-      {page === "billing" && <FeesBilling ts={ts} onChanged={onReload} />}
+      {page === "billing" && <FeesBilling ts={ts} onChanged={onReload} wonThisMonth={quotes ? quotes.filter((x) => x.status === "accepted" && new Date((x as MyOffer & { won_at?: string }).won_at ?? 0) >= monthStart()).length : null} />}
       {page === "business" && <div className="cx-panel cx-pad"><Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={(b) => { setBiz(b); onReload(); }} onStatus={onReload} /></div>}
     </CxShell>
   );
