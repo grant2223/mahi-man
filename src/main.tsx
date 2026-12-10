@@ -10,7 +10,11 @@ import { go } from "./lib/router";
 if (Capacitor.getPlatform() === "android") {
   SystemBars.setStyle({ style: SystemBarsStyle.Dark }).catch(() => {});
   // Android back button: back a screen, or tuck the app away from the first screen (never quits mid-task).
+  // A screen opened on top (a job, cancel, a picker) isn't a page of its own: back closes it with its own Back or Close button first.
   import("@capacitor/app").then(({ App: Native }) => Native.addListener("backButton", ({ canGoBack }) => {
+    const top = [...document.querySelectorAll<HTMLElement>('[role="dialog"]')].pop();
+    const shut = top?.querySelector<HTMLButtonElement>('button[aria-label="Back"], button[aria-label="Close"]');
+    if (shut) { shut.click(); return; }
     if (canGoBack) history.back(); else Native.minimizeApp();
   }));
 }
