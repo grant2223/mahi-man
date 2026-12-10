@@ -114,7 +114,8 @@ export function Settings() {
     catch (e) { const m = errText(e); if (m.startsWith("Add your PayID")) setSub("payid"); else if (m.startsWith("Finish your sign-up")) { toast("Finish your profile to go online"); finishProfile(); } else toast(m); }
     setOnlineBusy(false);
   };
-  const finishProfile = () => setSub(profile.id_status !== "verified" ? "verify" : !profile.photo_path ? "account" : "payid");
+  // Approval needs ID, a photo and a skill. Bank details are optional: workers can be paid in cash.
+  const finishProfile = () => setSub(profile.id_status !== "verified" ? "verify" : !profile.photo_path ? "account" : "skills");
   const recPct = card?.reviewed ? Math.round(((card.recommended ?? 0) / card.reviewed) * 100) : null;
 
   // Work door: what still stops jobs reaching them (no skills, tax details, PayID).

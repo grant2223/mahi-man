@@ -101,7 +101,7 @@ export function Work() {
     return (
       <div className="app">
         <AuthScreen title="Earn with Mahi Man" reason="Here's what you need to start:"
-          need={["A clear photo of yourself", "Your passport or national ID. We verify you, usually within a few hours", "Your PayID or bank account, so customers can pay you"]}
+          need={["A clear photo of yourself", "Your passport or national ID. We verify you, usually within a few hours", "Your PayID or bank account if you want bank transfers. Cash works too"]}
           onBack={() => (history.length > 1 ? history.back() : go("/"))}
           onDone={async () => { await rpc("become_worker"); setAskTradie(true); await reload(); }} />
       </div>

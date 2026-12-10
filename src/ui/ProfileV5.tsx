@@ -106,7 +106,7 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
           <Sq icon={plusMark} name="Plus" line={plus ? "On Plus" : "Not on Plus"} tone={plus ? "ok" : undefined} onClick={() => go("/plus")} />
         </div>
         {worker && <>
-          <Step n={paid ? 1 : 0} of={1} warn={!paid} title="Getting paid" line={pay == null ? "" : paid ? (pay.payid ? "PayID set" : "Bank account set") : "Add where customers pay you"} tone={paid ? "ok" : "red"}
+          <Step n={paid ? 1 : 0} of={1} warn={false} title="Getting paid" line={pay == null ? "" : paid ? (pay.payid ? "PayID set" : "Bank account set") : "Cash for now. Add a PayID for bank transfers"} tone={paid ? "ok" : undefined}
             btn={paid ? "View" : "Add"} soft={paid} onClick={onPayid} />
           <Step n={3 - Math.min(3, taxLeft)} of={3} warn={taxLeft > 0} title="Tax details" line={taxLeft ? `${tax!.missing[0].replace(/^./, (c) => c.toUpperCase())} needed` : "All done"} tone={taxLeft ? "red" : "ok"}
             btn={taxLeft ? "Add" : "View"} soft={!taxLeft} onClick={onTax} />
