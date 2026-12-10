@@ -218,7 +218,7 @@ function Overview({ open, allowed }: { open: (t: Tab, day?: string) => void; all
       <section className="ov-now dark">
         <div className="ov-h"><h2><i className="ov-live" />Right now</h2><span>Live</span></div>
         <div className="ov-now-grid">
-          <div><b>{n.waiting}</b><span>Waiting for a worker</span><small>{n.longest_min != null ? `Longest ${n.longest_min} min` : "No one waiting"}</small></div>
+          <div><b>{n.waiting}</b><span>Waiting for a worker</span><small>{n.longest_min != null ? `Longest ${minsText(n.longest_min)}` : "No one waiting"}</small></div>
           <div><b>{n.underway}</b><span>Underway</span><small>{n.on_way} on the way</small></div>
           <div><b>{n.online}</b><span>Workers online</span><small>of {n.approved} approved</small></div>
           <div><b>{dollars(n.today_gmv)}</b><span>Today through Mahi Man</span><small>{n.today_jobs} {n.today_jobs === 1 ? "job" : "jobs"} done</small></div>
@@ -236,7 +236,7 @@ function Overview({ open, allowed }: { open: (t: Tab, day?: string) => void; all
           {K.map(([title, sub, v, pv, unit, key, good, target, met]) => (
             <div key={title} className="ov-kpi">
               <span className="t">{title}</span><small>{sub}</small>
-              <div className="row between" style={{ alignItems: "flex-end" }}><b>{v == null ? "—" : `${v}${unit}`}</b><Spark a={series(key)} good={good} /></div>
+              <div className="row between" style={{ alignItems: "flex-end" }}><b>{v == null ? "—" : unit === " min" ? minsText(v) : `${v}${unit}`}</b><Spark a={series(key)} good={good} /></div>
               <span className="row between"><small className={`tg ${v == null ? "" : met ? "met" : "miss"}`}>{good === "up" ? `Target ${target}${unit}` : `Target under ${target}${unit}`}</small>{v != null && <Delta n={change(v, pv)} good={good} />}</span>
             </div>))}
         </div>
@@ -563,6 +563,23 @@ function DisputeDecide({ inc, onBack }: { inc: Incident; onBack: () => void }) {
   );
 }
 
+// How long ago, as people say it: "just now", "5 min ago", "1 hour ago", "3 days ago".
+function agoText(iso: string) {
+  const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m} min ago`;
+  const h = Math.round(m / 60);
+  if (m < 2880) return h === 1 ? "1 hour ago" : `${h} hours ago`;
+  return `${Math.round(m / 1440)} days ago`;
+}
+
+// Minutes as people say them: "8 min", "2.5 hours", "12 hours", not "722.3 min".
+function minsText(m: number) {
+  if (m < 60) return `${Math.round(m)} min`;
+  const h = m / 60;
+  return h < 10 ? `${Math.round(h * 10) / 10} hours` : `${Math.round(h)} hours`;
+}
+
 // ---------- ID checks: compare the ID, the selfie and the profile photo, then decide ----------
 const RETAKE_REASONS = ["The ID photo is blurry", "Glare covers the ID", "Part of the ID is cut off", "The selfie is blurry", "The ID isn't visible in the selfie", "The face doesn't match the profile photo"];
 const REJECT_REASONS = ["The ID has expired", "The name doesn't match the account", "The date of birth doesn't match the account", "The face doesn't match the ID", "This document isn't accepted", "Looks altered or fake"];
@@ -607,7 +624,7 @@ function IdChecks({ onChanged }: { onChanged: () => void }) {
       load(); onChanged();
     } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
   }
-  const ago = (iso: string) => { const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 60 ? `${m} min ago` : `${Math.round(m / 60)} hrs ago`; };
+  const ago = agoText;
 
   if (!rows.length) return <AdmEmpty text="New ID checks show up here, oldest first." />;
   return (
@@ -816,11 +833,11 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
     setBusy(true);
     try {
       await rpc("admin_credential_decide", { p_id: cur.id, p_decision: decision, p_reason: reason });
-      toast(decision === "verified" ? `${cur.credential_types.short} verified for ${cur.profiles.full_name}` : "Sent. They'll see what to fix.");
+      toast(decision === "verified" ? `${cur.credential_types.name} verified for ${cur.profiles.full_name}` : "Sent. They'll see what to fix.");
       load(); onChanged();
     } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
   }
-  const ago = (iso: string) => { const m = Math.round((Date.now() - new Date(iso).getTime()) / 60000); return m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} hrs ago` : `${Math.round(m / 1440)} days ago`; };
+  const ago = agoText;
   const isPdf = cur?.photo_path.toLowerCase().endsWith(".pdf");
 
   if (!rows.length) return <AdmEmpty text="Licences and certificates from workers show up here, oldest first." />;
