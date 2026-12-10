@@ -248,7 +248,7 @@ export function ShareCard({ onBack }: { onBack: () => void }) {
     if (!w) return;
     setBusy(k);
     try { await saveImage(await cardImage(w, slug, k), `Mahi-Man-${slug}-${k === "phone" ? "card" : "print"}.png`); }
-    catch (e) { toast(errText(e, "Couldn't make the image")); }
+    catch (e) { toast(errText(e, "We couldn't make the image. Try again.")); }
     setBusy("");
   };
   const pic = avatarUrl(w?.photo);

@@ -36,7 +36,7 @@ export function OwedBanner({ owed, onPay }: { owed: OwedFee[]; onPay: (f: OwedFe
           {Icon.card("#8a5a10")}
           <span className="t">
             <span className="t17 w5">Pay {f.to} {money(f.amount_cents)}</span>
-            <span className="small light muted">{f.kind === "customer_no_show" ? `${f.to} couldn't get in` : "Late cancellation"}, {f.job}. Needed before your next job.</span>
+            <span className="small light muted">{f.kind === "customer_no_show" ? `${f.to} couldn't get in for ${f.job}.` : `You cancelled ${f.job} late.`} Pay this before you post your next job.</span>
           </span>
           {Icon.chevron("var(--faint)")}
         </button>
@@ -56,23 +56,23 @@ export function FeePayScreen({ fee, onBack, onPaid }: { fee: OwedFee; onBack: ()
         <div className="cp-sec">
           <span className="cp-title">{money(fee.amount_cents)} cancellation fee</span>
           <span className="t16 light" style={{ lineHeight: 1.5 }}>
-            {fee.kind === "customer_no_show" ? `${fee.to} waited at the door and couldn't get in.` : `You cancelled after ${fee.to} had set off.`} It goes to {fee.to} for their time.
+            {fee.kind === "customer_no_show" ? `${fee.to} waited at the door and couldn't get in.` : `You cancelled after ${fee.to} had set off.`} The fee goes to {fee.to} for their time.
           </span>
         </div>
         <div className="cp-payid">
           {Icon.card("var(--emerald)")}
           <span className="stack" style={{ flex: 1, gap: 2, minWidth: 0 }}>
             <span className="k">{fee.payid ? "PayID" : bank ? "Bank account" : "How to pay"}{fee.account_name ? `, ${fee.account_name}` : ""}</span>
-            <span className="v">{fee.payid ? showPayid(fee.payid) : bank ?? `Message ${fee.to} for their details, or pay cash.`}</span>
+            <span className="v">{fee.payid ? showPayid(fee.payid) : bank ?? `Message ${fee.to} for their bank details, or pay them in cash.`}</span>
           </span>
         </div>
-        <Note icon="lock">{fee.to} is told when you mark it paid. If it doesn't arrive, they can ask us to step in.</Note>
+        <Note icon="lock">We tell {fee.to} when you mark the fee as paid. If the money doesn't arrive, they can ask us to step in.</Note>
         <div style={{ flex: 1 }} />
         <ActionBar>
           <button className="btn stone" style={{ flex: 1 }} onClick={onBack}>Later</button>
           <button className="btn primary" style={{ flex: 2 }} disabled={busy} onClick={async () => {
             setBusy(true);
-            try { await rpc("mark_fee_paid", { p_id: fee.id }); toast(`Done. ${fee.to} has been told.`); onPaid(); }
+            try { await rpc("mark_fee_paid", { p_id: fee.id }); toast(`Marked as paid. We've told ${fee.to}.`); onPaid(); }
             catch (e) { toast(errText(e), "err"); setBusy(false); }
           }}>{busy ? "Saving…" : "I've paid it"}</button>
         </ActionBar>

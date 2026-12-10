@@ -35,7 +35,7 @@ export function AddCardScreen({ onBack, onSaved }: { onBack: () => void; onSaved
       .catch((e) => setErr(plain(e.message)));
   }, []);
   return (
-    <Screen title="Add a card" onBack={onBack} why="It pays the Mahi Man booking fee when you select someone. Stripe keeps your card; we never see the full number.">
+    <Screen title="Add a card" onBack={onBack} why="This card pays the Mahi Man booking fee when you select someone. Stripe stores your card, and we never see the full number.">
       <div className="screen-body" style={{ padding: 16 }}>
         {err && <p className="err">{err}</p>}
         {pk && secret && (
@@ -63,7 +63,7 @@ function CardForm({ onSaved }: { onSaved: () => void }) {
     if (!stripe || !elements) return;
     setBusy(true); setErr("");
     const { error, setupIntent } = await stripe.confirmSetup({ elements, redirect: "if_required", confirmParams: { return_url: location.href } });
-    if (error || !setupIntent) { setErr(error?.message ?? "That card didn't work. Try another."); setBusy(false); return; }
+    if (error || !setupIntent) { setErr(error?.message ?? "That card didn't work. Please try another card."); setBusy(false); return; }
     try { await api("card_saved", { setup_intent_id: setupIntent.id, keep }); await reload(); onSaved(); }
     catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
@@ -73,7 +73,7 @@ function CardForm({ onSaved }: { onSaved: () => void }) {
       <button className="row" onClick={() => setKeep(!keep)} aria-pressed={keep}
         style={{ gap: 12, width: "100%", padding: "18px 2px", border: 0, background: "none", textAlign: "left", alignItems: "flex-start", cursor: "pointer" }}>
         <span style={{ width: 24, height: 24, borderRadius: 4, background: keep ? "var(--emerald)" : "var(--stone-2)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>{keep && Icon.tick("#fff", 18)}</span>
-        <span className="stack" style={{ gap: 2 }}><span className="t17">Save this card for next time</span><span className="small light muted">Remove it any time in Profile, Money, Card.</span></span>
+        <span className="stack" style={{ gap: 2 }}><span className="t17">Save this card for next time</span><span className="small light muted">You can remove it at any time in Profile, under Money.</span></span>
       </button>
       <p className="small light muted" style={{ lineHeight: 1.5, margin: "0 0 16px" }}>
         By adding this card you allow Mahi Man to charge the booking fees and purchases you agree to. Cards are handled by Stripe. Mahi Man never sees your full card number.
@@ -99,7 +99,7 @@ export function PaymentMethods({ onBack }: { onBack: () => void }) {
         {p?.card_last4 ? (
           <div className="opt">
             <span className="row" style={{ gap: 12 }}><CardMark brand={p.card_brand} />
-              <span className="stack" style={{ gap: 2 }}><b>{cardLabel(p)}</b><span className="small muted light">Expires {p.card_exp}. Used for booking fees</span></span></span>
+              <span className="stack" style={{ gap: 2 }}><b>{cardLabel(p)}</b><span className="small muted light">Expires {p.card_exp}. It pays your booking fees.</span></span></span>
             <button className="btn stone small" disabled={busy} onClick={async () => {
               setBusy(true);
               try { await api("card_remove"); await reload(); toast("Card removed"); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
@@ -107,7 +107,7 @@ export function PaymentMethods({ onBack }: { onBack: () => void }) {
           </div>
         ) : <p className="t17 light" style={{ padding: "20px 16px 0", margin: 0 }}>No card saved.</p>}
         <div style={{ padding: 16 }}><button className="btn stone" onClick={() => setAdd(true)}>{Icon.plus("var(--ink)")} {p?.card_last4 ? "Use a different card" : "Add a card"}</button></div>
-        <p className="t15 light muted" style={{ padding: "0 16px", margin: 0, lineHeight: 1.45 }}>Cards are stored by Stripe, not on Mahi Man.</p>
+        <p className="t15 light muted" style={{ padding: "0 16px", margin: 0, lineHeight: 1.45 }}>Stripe stores your card. Mahi Man never sees your full card number.</p>
       </div>
       {add && <AddCardScreen onBack={() => setAdd(false)} onSaved={() => { setAdd(false); toast("Card saved"); }} />}
     </Screen>

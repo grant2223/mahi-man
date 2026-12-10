@@ -106,7 +106,7 @@ export function GiveHelpPage() {
         if (c.action === "authenticate" && c.client_secret && c.publishable_key) {
           const stripe = await stripeFor(c.publishable_key);
           const res = await stripe?.confirmCardPayment(c.client_secret);
-          if (!res || res.error || !res.paymentIntent) throw new Error(res?.error?.message ?? "Your bank didn't approve it. Try again.");
+          if (!res || res.error || !res.paymentIntent) throw new Error(res?.error?.message ?? "Your bank didn't approve the payment. Please try again.");
           await api("gift_card_done", { gift_id: r.id, payment_intent_id: res.paymentIntent.id });
         }
         toast("Paid. Thank you!");
@@ -134,16 +134,16 @@ export function GiveHelpPage() {
 
       <div className="gf2-body">
         <section>
-          <p className="gf2-h">How much</p>
+          <p className="gf2-h">Gift amount</p>
           <div className="gf2-rng">
             <i className="gf2-track" /><i className="gf2-fill" style={{ width: `${pct}%` }} /><i className="gf2-knob" style={{ left: `${pct}%` }} />
-            <input type="range" min={0} max={AMOUNTS.length - 1} step={1} value={ai} aria-label="How much" onChange={(e) => setAmount(AMOUNTS[Number(e.target.value)])} />
+            <input type="range" min={0} max={AMOUNTS.length - 1} step={1} value={ai} aria-label="Gift amount" onChange={(e) => setAmount(AMOUNTS[Number(e.target.value)])} />
           </div>
           <div className="gf2-stops">{AMOUNTS.map((a) => <button key={a} className={a === amount ? "on" : ""} onClick={() => setAmount(a)}>{money(a)}</button>)}</div>
         </section>
 
         <section>
-          <p className="gf2-h">The note</p>
+          <p className="gf2-h">Your message</p>
           <div className="gf2-note">
             <label className="gf2-tf"><span>To</span><input value={to} maxLength={40} placeholder="Their name" onChange={(e) => setTo(e.target.value)} /></label>
             <label className="gf2-tf"><span>From</span><input value={from} maxLength={40} placeholder="Your name" onChange={(e) => setFrom(e.target.value)} /></label>
@@ -167,16 +167,16 @@ export function GiveHelpPage() {
           <button onClick={() => setPick("on")}>{ROW_IC.day}<span className="k">Send on</span><span className="v">{onLabel}</span>{chev}</button>
           <button onClick={() => setPick("via")}>{ROW_IC.card}<span className="k">Pay with</span><span className="v">{how === "card" ? p?.card : "Bank transfer"}</span>{chev}</button>
         </section>
-        <p className="gf2-fine">Pays for any job on Mahi Man. Lasts 3 years.</p>
+        <p className="gf2-fine">The gift card pays for any job on Mahi Man. It lasts for 3 years.</p>
         {err && <p className="err" style={{ margin: "-18px 0 0" }}>{err}</p>}
       </div>
 
-      <div className="gf2-bar"><button className="gf2-pay" disabled={busy} onClick={buy}>{busy ? "Working…" : `Pay ${money(amount)}`}</button></div>
+      <div className="gf2-bar"><button className="gf2-pay" disabled={busy} onClick={buy}>{busy ? "Paying…" : `Pay ${money(amount)}`}</button></div>
       {pick === "amount" && <SearchPicker title="Amount" options={AMOUNTS.map((a) => ({ id: a, label: money(a) }))} value={[amount]} onClose={() => setPick(null)} onChange={(v) => setAmount(Number(v[0]))} />}
       {pick === "occasion" && <SearchPicker title="Occasion" options={OCCASIONS.map((o) => ({ id: o, label: o }))} value={[occasion]} onClose={() => setPick(null)} onChange={(v) => setOccasion(String(v[0]))} />}
       {pick === "on" && <SearchPicker title="Send on" options={dates} value={[sendOn]} onClose={() => setPick(null)} onChange={(v) => setSendOn(String(v[0]))} />}
       {pick === "via" && <SearchPicker title="Pay with" options={[...(p?.card_live ? [{ id: "card", label: p.card ?? "Add a card first", disabled: !p.card }] : []),
-        { id: "bank", label: "Bank transfer", hint: "It sends once your payment is confirmed" }]} value={[how]} onClose={() => setPick(null)} onChange={(v) => setVia(v[0] as "card" | "bank")} />}
+        { id: "bank", label: "Bank transfer", hint: "We send the gift card once your payment is confirmed." }]} value={[how]} onClose={() => setPick(null)} onChange={(v) => setVia(v[0] as "card" | "bank")} />}
     </div>
   );
 }
@@ -197,7 +197,7 @@ export function GiftPage({ id }: { id: number }) {
   if (thanks) return (
     <div className="app pq">
       <button className="back pq-back" onClick={() => setThanks(false)} aria-label="Back">{Icon.back("#fff")}</button>
-      <PaidThanks first={profile?.full_name?.split(" ")[0]} amount={g.amount} reference={g.reference} what={`Gift card for ${g.to}`} last={g.send_by === "text" ? `Ready for you to text to ${g.to}` : `Emailed to ${g.to} ${g.send_on <= todayIso() ? "straight away" : `on ${dayLong(g.send_on + "T12:00:00")}`}`} />
+      <PaidThanks first={profile?.full_name?.split(" ")[0]} amount={g.amount} reference={g.reference} what={`Gift card for ${g.to}`} last={g.send_by === "text" ? `You text it to ${g.to}` : `We email it to ${g.to} ${g.send_on <= todayIso() ? "straight away" : `on ${dayLong(g.send_on + "T12:00:00")}`}`} />
       <div className="pq-foot"><button className="pq-gold" onClick={() => setThanks(false)}><span>Done</span></button></div>
     </div>
   );
@@ -206,28 +206,28 @@ export function GiftPage({ id }: { id: number }) {
     <div className="app pq">
       <button className="back pq-back" onClick={back("/payments")} aria-label="Back">{Icon.back("#fff")}</button>
       <BankPay title="Mahi Man gift card" sub={`For ${g.to}, ${g.reference}`} amount={g.amount} pay={g.pay} reference={g.reference}
-        note="It sends once your payment is confirmed, within 24 hours and usually faster."
+        note="We send the gift card once your payment is confirmed. This takes up to 24 hours, and is usually faster."
         onConfirm={async (c) => { await rpc("gift_claim_paid", { p_id: g.id, ...claimArgs(c) }); setThanks(true); await load(); }}
         onCancel={async () => { try { await rpc("gift_cancel", { p_id: g.id }); toast("Gift card cancelled"); go("/payments", true); } catch (e) { toast(errText(e), "err"); } }} />
     </div>
   );
   const due = g.send_on <= todayIso();
-  const text = `${g.message ? `${g.message} ` : ""}I've sent you ${money(g.amount)} of help on Mahi Man for any job around the house. Open this to add it to your wallet:`;
+  const text = `${g.message ? `${g.message} ` : ""}I've sent you a ${money(g.amount)} Mahi Man gift card for any job around the house. Open this link to add it to your wallet:`;
   const sendText = async () => {
     if (Capacitor.isNativePlatform() || /iPhone|Android/i.test(navigator.userAgent)) {
       // Opens Messages with their number, the message and the link filled in.
       location.href = `sms:${g.send_to}${/iPhone|iPad/i.test(navigator.userAgent) || Capacitor.getPlatform() === "ios" ? "&" : "?"}body=${encodeURIComponent(`${text} ${g.link}`)}`;
     } else {
-      const r = await shareLink(text, g.link); if (r === "copied") toast("Copied. Paste it into a text to them.");
+      const r = await shareLink(text, g.link); if (r === "copied") toast("Copied. Paste it into a text message to them.");
     }
     rpc("gift_mark_sent", { p_id: g.id }).then(load).catch(() => {});
   };
 
   let status: ReactNode;
-  if (g.status === "claimed") status = <><span className="cp-title" style={{ margin: 0 }}>We're checking for your transfer</span><span className="t15 light">{`It sends once the money arrives, usually within a day. Reference ${g.reference}.`}</span></>;
-  else if (g.redeemed) status = <><span className="cp-title" style={{ margin: 0 }}>{`${g.to} has it`}</span><span className="t15 light">{`Added to their Mahi Man wallet${g.redeemed_at ? ` on ${dayLong(g.redeemed_at)}` : ""}.`}</span></>;
-  else if (g.send_by === "email") status = <><span className="cp-title" style={{ margin: 0 }}>{g.sent_at ? "Emailed" : `Sends ${dayLong(noon(g.send_on))}`}</span>
-    <span className="t15 light">{g.sent_at ? `We emailed it to ${g.send_to} on ${dayLong(g.sent_at)}. It goes into their wallet when they sign up with that email.` : `We email it to ${g.send_to} that morning.`}</span></>;
+  if (g.status === "claimed") status = <><span className="cp-title" style={{ margin: 0 }}>We're checking for your transfer</span><span className="t15 light">{`We send the gift card once the money arrives, usually within a day. Your reference is ${g.reference}.`}</span></>;
+  else if (g.redeemed) status = <><span className="cp-title" style={{ margin: 0 }}>{`${g.to} has the gift card`}</span><span className="t15 light">{`It was added to their Mahi Man wallet${g.redeemed_at ? ` on ${dayLong(g.redeemed_at)}` : ""}.`}</span></>;
+  else if (g.send_by === "email") status = <><span className="cp-title" style={{ margin: 0 }}>{g.sent_at ? "Emailed" : `We'll email it on ${dayLong(noon(g.send_on))}`}</span>
+    <span className="t15 light">{g.sent_at ? `We emailed it to ${g.send_to} on ${dayLong(g.sent_at)}. It goes into their wallet when they sign up with that email.` : `We'll email it to ${g.send_to} that morning.`}</span></>;
   else status = <><span className="cp-title" style={{ margin: 0 }}>{due ? `Text it to ${g.to}` : `Text it on ${dayLong(noon(g.send_on))}`}</span>
     <span className="t15 light">{due ? `Send it from your phone to ${showMobile(g.send_to)}. They tap the link to add it to their wallet.` : `We'll remind you that morning. You can send it early too.`}</span></>;
 
@@ -235,7 +235,7 @@ export function GiftPage({ id }: { id: number }) {
     <Page title="Gift card" onBack={back("/payments")}>
       <div style={{ padding: "16px 16px 4px" }}><GiftCard amount={g.amount} to={g.to} msg={g.message} from={g.from} /></div>
       <div className="iv-pay">{status}</div>
-      {g.status === "paid" && <div className="cp-sec"><span className="t14 light muted">{`Gift code ${g.code}${g.expires_at ? ` – lasts until ${new Date(g.expires_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: TZ })}` : ""}`}</span></div>}
+      {g.status === "paid" && <div className="cp-sec"><span className="t14 light muted">{`Gift code: ${g.code}.${g.expires_at ? ` It lasts until ${new Date(g.expires_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: TZ })}.` : ""}`}</span></div>}
       <div style={{ flex: 1 }} />
       {g.status === "paid" && !g.redeemed && g.send_by === "text" && (
         <ActionBar>
@@ -266,7 +266,7 @@ export function ClaimPage({ code }: { code: string }) {
   if (g === undefined) return <div className="app"><Loading /></div>;
   if (g === null) return (
     <Page title="Gift card" onBack={() => go("/", true)}>
-      <div className="cp-sec"><span className="cp-title">We can't find that gift card</span><span className="t15 light">Check the link, or add the code in Profile, Money, Gift cards.</span></div>
+      <div className="cp-sec"><span className="cp-title">We can't find that gift card</span><span className="t15 light">Check the link, or enter the code under Profile, then Money, then Gift cards.</span></div>
       <div style={{ flex: 1 }} /><ActionBar><button className="btn primary" style={{ flex: 1 }} onClick={() => go("/gift-code", true)}>Enter a gift code</button></ActionBar>
     </Page>
   );
@@ -276,24 +276,24 @@ export function ClaimPage({ code }: { code: string }) {
       <section className="hero gf-hero">
         <span className="gf-hero-k">{g.from} sent you</span>
         <span className="big lime" style={{ fontSize: 64, fontWeight: 800, letterSpacing: -0.7, lineHeight: 1 }}>{money(g.amount)}</span>
-        <span className="gf-hero-t">of help, for any job around the house.</span>
+        <span className="gf-hero-t">to spend on any job around the house.</span>
         {g.message && <span className="gf-quote">"{g.message}"</span>}
         <img className="gf-hero-mascot" src="/mascot.png" alt="" />
       </section>
       {ready ? (
         <div className="cp-sec" style={{ gap: 0 }}>
           <span className="cp-title">Use it in 3 steps</span>
-          {[["Get Mahi Man", "Free on iPhone and Android."],
+          {[["Get Mahi Man", "It's free on iPhone and Android."],
             [session ? "Add it to your wallet" : "Sign up, then tap this link again", `The ${money(g.amount)} goes straight into your wallet.`],
-            ["Post a job", "Gutters, lawns, moving, anything. Your gift pays the worker when it's done."]].map(([b, t], i) => (
+            ["Post a job", "It can be gutters, lawns, moving or anything else. Your gift pays the worker when the job is done."]].map(([b, t], i) => (
             <div key={b} className="gf-step"><span className="gf-n">{i + 1}</span><span className="stack" style={{ gap: 2 }}><span className="w5 t17">{b}</span><span className="t15 light muted">{t}</span></span></div>
           ))}
         </div>
       ) : (
-        <div className="cp-sec"><span className="cp-title">{g.state === "added" ? "This gift is in a Mahi Man wallet" : g.state === "expired" ? "This gift card has expired" : "This gift card isn't paid for yet"}</span>
-          <span className="t15 light">{g.state === "added" ? "If that's you, it's in Profile, Money." : g.state === "expired" ? "Gift cards last 3 years." : `Once ${g.from} has paid, this link will work.`}</span></div>
+        <div className="cp-sec"><span className="cp-title">{g.state === "added" ? "This gift card is already in a Mahi Man wallet" : g.state === "expired" ? "This gift card has expired" : "This gift card isn't paid for yet"}</span>
+          <span className="t15 light">{g.state === "added" ? "If that was you, you'll find it under Profile, then Money." : g.state === "expired" ? "Gift cards last 3 years." : `Once ${g.from} has paid, this link will work.`}</span></div>
       )}
-      <div className="cp-sec"><span className="t14 light muted">{`Gift code ${code.toUpperCase()}${g.expires_at ? ` – lasts until ${new Date(g.expires_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: TZ })}` : ""}`}</span></div>
+      <div className="cp-sec"><span className="t14 light muted">{`Gift code: ${code.toUpperCase()}.${g.expires_at ? ` It lasts until ${new Date(g.expires_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: TZ })}.` : ""}`}</span></div>
       <div style={{ flex: 1 }} />
       {ready && (
         <ActionBar>
@@ -315,7 +315,7 @@ export function AddCodePage() {
   const [err, setErr] = useState("");
   const add = async () => {
     setBusy(true); setErr("");
-    try { const r = await rpc<{ amount: number; from: string }>("gift_redeem", { p_code: code }); toast(`${money(r.amount)} from ${r.from} added`); go("/payments", true); }
+    try { const r = await rpc<{ amount: number; from: string }>("gift_redeem", { p_code: code }); toast(`${money(r.amount)} from ${r.from} was added to your wallet.`); go("/payments", true); }
     catch (e) { setErr(errText(e)); setBusy(false); }
   };
   return (
@@ -323,7 +323,7 @@ export function AddCodePage() {
       <div className="cp-sec" style={{ gap: 10 }}>
         <label className="field"><span className="k">Gift code</span>
           <input value={code} autoCapitalize="characters" autoComplete="off" placeholder="Gift code" onChange={(e) => setCode(e.target.value.toUpperCase())} /></label>
-        <span className="t14 light muted">It's in the text or email the gift came in.</span>
+        <span className="t14 light muted">You'll find the code in the text or email that came with the gift.</span>
         {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
       </div>
       <div style={{ flex: 1 }} />

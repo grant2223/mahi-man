@@ -60,7 +60,7 @@ export function OffersPage() {
         <button className="btn primary small" onClick={async () => { const r = await shareLink(inviteText, SITE); if (r === "copied") toast("Link copied. Paste it in a message."); }}>Invite</button>
       </div>
       {!list ? <Loading /> : !list.length ? (
-        <p className="t17 light" style={{ padding: "24px 16px", margin: 0, lineHeight: 1.45 }}>No offers near you yet.</p>
+        <p className="t17 light" style={{ padding: "24px 16px", margin: 0, lineHeight: 1.45 }}>There are no offers near you yet.</p>
       ) : (
         <>
           <div style={{ paddingTop: 16 }}><label className="search"><span>{Icon.search("var(--muted)")}</span><input autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Search offers" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>
@@ -71,7 +71,7 @@ export function OffersPage() {
                 <Pic o={featured} w="100%" h={150} />
                 <span className="row between" style={{ padding: "12px 14px", alignItems: "flex-end", gap: 12 }}>
                   <span className="stack" style={{ gap: 2 }}><span style={{ fontSize: 21, fontWeight: 800, letterSpacing: -0.14, color: "var(--ink)" }}>{featured.title}</span><span className="t15 light muted">{where(featured)}</span></span>
-                  <span className="btn primary small">Get it</span>
+                  <span className="btn primary small">See offer</span>
                 </span>
               </button>
             </div>
@@ -86,7 +86,7 @@ export function OffersPage() {
               {Icon.chevron("var(--faint)")}
             </button>
           ))}
-          {!shown.length && <p className="t15 light muted" style={{ padding: "8px 16px" }}>No offers match that.</p>}
+          {!shown.length && <p className="t15 light muted" style={{ padding: "8px 16px" }}>No offers match your search.</p>}
         </>
       )}
       <TabBar on="offers" />
@@ -119,16 +119,16 @@ export function OfferDetail({ id }: { id: number }) {
           style={{ alignItems: "center", background: "var(--ground)", margin: "0 16px", borderRadius: 4, border: 0, cursor: "pointer", width: "calc(100% - 32px)" }}>
           <span className="small muted">Your code</span>
           <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: 6, color: "var(--ink)" }}>{o.code}</span>
-          <span className="small light muted">Show it at the counter, or quote it when you book</span>
+          <span className="small light muted">Show this code at the counter, or quote it when you book.</span>
         </button>
       )}
       <div className="cp-sec" style={{ paddingBottom: 110 }}>
         {o.terms.map((t) => <div key={t} className="price-li">{Icon.tick("var(--emerald)", 20)}<span>{t}</span></div>)}
-        {until && <div className="price-li">{Icon.tick("var(--emerald)", 20)}<span><b>Until {until}.</b></span></div>}
+        {until && <div className="price-li">{Icon.tick("var(--emerald)", 20)}<span><b>Valid until {until}.</b></span></div>}
       </div>
       <ActionBar>
         <a className="btn stone" style={{ flex: 1 }} href={Capacitor.getPlatform() === "android" ? `https://www.google.com/maps/search/?api=1&query=${mapQ}` : `https://maps.apple.com/?q=${mapQ}`} target="_blank" rel="noreferrer" onClick={used}>{Icon.pin("var(--ink)")} Directions</a>
-        <a className="btn primary" style={{ flex: 1 }} href={`tel:${o.phone.replace(/[^\d+]/g, "")}`} onClick={used}>Call them</a>
+        <a className="btn primary" style={{ flex: 1 }} href={`tel:${o.phone.replace(/[^\d+]/g, "")}`} onClick={used}>Call the business</a>
       </ActionBar>
     </div>
   );

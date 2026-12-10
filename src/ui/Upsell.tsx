@@ -39,11 +39,11 @@ export function UpsellScreen({ kind, s, onSelect, onLater }: { kind: "plus" | "p
       <p className="up-line">
         {plus
           ? <>Get the best. Go Plus.</>
-          : <>Your Mahi Man fees this month come to {money(paid)}. Premium is {money(s.premium_cents)} a year and you keep 100%.</>}
+          : <>Your Mahi Man fees this month come to {money(paid)}. Premium costs {money(s.premium_cents)} a year, and you keep 100% of every job.</>}
       </p>
       <div className="up-btns">
         <button className="btn stone" onClick={() => { markSeen(kind, s.month); onLater(); }}>{Icon.x("currentColor", 18)}Not now</button>
-        <button className="pq-gold" onClick={() => { markSeen(kind, s.month); onSelect(); }}><span>{Icon.tick("#1c1400", 20)}Select</span></button>
+        <button className="pq-gold" onClick={() => { markSeen(kind, s.month); onSelect(); }}><span>{Icon.tick("#1c1400", 20)}{plus ? "Get Plus" : "Get Premium"}</span></button>
       </div>
     </div>
   );

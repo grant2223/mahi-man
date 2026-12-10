@@ -115,7 +115,7 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
             <span className="t">
               <span className="cat-label">{j.category ?? "Job"}</span>
               <b>{j.job_name}</b>
-              <span>{j.suburb}{j.distance_km != null ? `, ${j.distance_km} km` : ""}, {j.asap ? "Now" : dayTime(j.start_at)}</span>
+              <span>{j.suburb}{j.distance_km != null ? `, ${j.distance_km} km` : ""}, {j.asap ? "Starts now" : dayTime(j.start_at)}</span>
             </span>
             <span className="p">{jobPay(j.pay_cents)}</span>
           </button>
@@ -123,7 +123,7 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
         {jobs && shown.length === 0 && (
           <div className="feed-empty">
             <b>{cat === "all" ? "No open jobs right now" : `No ${catName.toLowerCase()} jobs right now`}</b>
-            <span>New jobs come in through the day. Get set up to take the next one.</span>
+            <span>New jobs are posted throughout the day. Get set up so you can take the next one.</span>
             <div className="row" style={{ gap: 10, marginTop: 6 }}>
               {cat !== "all" && <button className="btn stone" onClick={() => setCat("all")}>See all jobs</button>}
               <button className="btn primary" onClick={() => (setup ? setup.onFinish() : go("/work"))}>{setup ? "Finish your profile" : "Get set up"} {Icon.arrow("#fff")}</button>
@@ -133,7 +133,7 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
       </div>
       <TabBar on="work" />
       {auth && <AuthScreen title={auth === "join" ? "Join Mahi Man" : "Sign in"} quick="worker" nameTitle="Your details"
-        reason={auth === "join" ? "Find work near you. It takes a minute." : typeof auth === "object" ? "Sign in to see this job." : "Sign in, or make your account with your email. It takes a minute."}
+        reason={auth === "join" ? "Join to find work near you. It only takes a minute." : typeof auth === "object" ? "Sign in to see this job." : "Sign in, or create an account with your email. It only takes a minute."}
         onBack={() => setAuth(null)}
         onDone={async () => { const a = auth; setAuth(null); await rpc("become_worker").catch(() => {}); await reload(); if (typeof a === "object" && a) openJob(a.job); else go("/work", true); }} />}
       {open && <OfferScreen o={open} pilot trade={null} onBack={() => setOpen(null)} onPass={() => setOpen(null)} onOffered={() => setOpen(null)} onGone={() => setOpen(null)} onOwing={() => setOpen(null)}

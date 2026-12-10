@@ -92,10 +92,10 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
       <div className="st-body">
         <button className={`st-big gold${b.kind === "sole" ? " on" : ""}`} onClick={() => { set({ kind: "sole" }); setStep(2); }}>
           {Icon.face("#14211c")}
-          <span><b>Sole trader</b><small>Just you, under your own ABN</small></span></button>
+          <span><b>Sole trader</b><small>You trade under your own ABN</small></span></button>
         <button className={`st-big em${b.kind === "company" ? " on" : ""}`} onClick={() => { set({ kind: "company" }); setStep(2); }}>
           <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--lime)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 21V5l8-2v18M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2" /></svg>
-          <span><b>Company</b><small>A Pty Ltd, with an ACN</small></span></button>
+          <span><b>Company</b><small>A Pty Ltd company with an ACN</small></span></button>
       </div>
     </div>
   );
@@ -104,10 +104,10 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     const company = b.kind === "company";
     const why = !abnOk(b.abn ?? "") ? "Add your ABN"
       : company && (b.acn ?? "").replace(/\D/g, "").length !== 9 ? "Add your ACN"
-      : b.gst == null ? "Say if you're registered for GST"
+      : b.gst == null ? "Select whether you're registered for GST"
       : (b.name ?? "").trim().length < 2 ? "Add your business name"
       : (b.address ?? "").trim().length < 8 ? "Add your business address"
-      : (b.phone ?? "").replace(/\D/g, "").length < 8 ? "Add your business phone"
+      : (b.phone ?? "").replace(/\D/g, "").length < 8 ? "Add your business phone number"
       : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((b.email ?? "").trim()) ? "Check your business email" : "";
     const ok = !why;
     const save = async () => {
@@ -132,7 +132,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
           </div>
           <div className="sec">
             <h2 className="sh">Business</h2>
-            <label className="field"><span className="k">{company ? "Trading name" : "Business or trading name"}</span><input value={b.name ?? ""} placeholder="Name customers see" onChange={(e) => set({ name: e.target.value })} /></label>
+            <label className="field"><span className="k">{company ? "Trading name" : "Business or trading name"}</span><input value={b.name ?? ""} placeholder="The name customers see" onChange={(e) => set({ name: e.target.value })} /></label>
             <label className="field"><span className="k">Year started <span className="ts-opt">optional</span></span><input inputMode="numeric" value={b.established ?? ""} placeholder="Year" onChange={(e) => set({ established: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></label>
             <label className="field"><span className="k">Business address</span><input autoComplete="street-address" value={b.address ?? ""} placeholder="Street, suburb, state, postcode" onChange={(e) => set({ address: e.target.value })} /></label>
             <div className="ts-phone">
@@ -159,7 +159,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     const typesOf = (id: number) => workTypes.filter((t) => t.skill_id === id);
     const save = async () => {
       const missing = tradeSkills.find((k) => sel.includes(k.id) && typesOf(k.id).length && !typesOf(k.id).some((t) => picked.includes(t.id)));
-      if (missing) { setErr(`Tick what you do in ${missing.name.toLowerCase()}`); return; }
+      if (missing) { setErr(`Tick the jobs you do in ${missing.name.toLowerCase()}.`); return; }
       setBusy(true); setErr("");
       try {
         await rpc("trade_set_trades", { p_skills: sel });
@@ -173,7 +173,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     };
     return (
       <div className="screen" style={{ background: "var(--card)" }}>
-        <StepHero title="Your services" sub="Select every service you offer, then tick the jobs you do. You only get those jobs." onBack={back} />
+        <StepHero title="Your services" sub="Select every service you offer, then tick the jobs you do. You'll only get the jobs you tick." onBack={back} />
         <div className="ts-search"><label className="search">{Icon.search("var(--muted)")}<input autoCapitalize="none" autoCorrect="off" spellCheck={false} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search services" /></label></div>
         <div className="screen-body" style={{ background: "var(--card)" }}>
           {shown.map((k) => {
@@ -229,16 +229,16 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     const missingName = cat?.creds.find((c) => c.id === missing)?.name;
     return (
       <div className="screen" style={{ background: "var(--card)" }}>
-        <StepHero title="Licences and certificates" why="Licensed jobs only go to tradies with the right licence. We check it, and customers just see Verified." onBack={back} />
+        <StepHero title="Licences and certificates" why="Licensed jobs only go to tradies with the right licence. We check your licence, and customers see that it's verified." onBack={back} />
         <div className="step-body">
-          <button className="field sel" onClick={() => setPick("doc")}><span className="v">{list.length > 1 ? "Add another" : "Select what you have"}</span></button>
+          <button className="field sel" onClick={() => setPick("doc")}><span className="v">{list.length > 1 ? "Add another" : "Select the ones you have"}</span></button>
           {list.map((id) => {
             const t = types.find((x) => x.id === id) ?? cat?.creds.find((x) => x.id === id);
             const c = latest.get(id);
             return (
               <div key={id} className="ts-doc">
-                <span className="ts-dt"><b>{t?.name}</b>{!c && (t?.name === INSURANCE ? <span className="ts-st">Needed for licensed jobs</span>
-                  : needed.has(id) ? <span className="ts-st">Needed for {tradeSkills.filter((k) => k.credential_type_id === id && (trades ?? []).includes(k.id)).map((k) => k.name.toLowerCase()).join(", ")}</span> : null)}</span>
+                <span className="ts-dt"><b>{t?.name}</b>{!c && (t?.name === INSURANCE ? <span className="ts-st">You need this for licensed jobs</span>
+                  : needed.has(id) ? <span className="ts-st">You need this for {tradeSkills.filter((k) => k.credential_type_id === id && (trades ?? []).includes(k.id)).map((k) => k.name.toLowerCase()).join(", ")}</span> : null)}</span>
                 {c?.status === "verified" ? <span className="ts-up">{Icon.tick("var(--emerald)", 20)}Verified</span>
                   : c?.status === "pending" ? <span className="ts-up">{Icon.tick("var(--emerald)", 20)}Uploaded</span>
                   : <button className="btn primary small" onClick={() => setAdd(id)}>{Icon.camera("#fff")} {c ? "Send again" : "Upload proof"}</button>}
@@ -269,7 +269,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
         <div className="ts-checks">
           {profile?.id_status === "verified" && <span>{Icon.tick("var(--emerald)", 20)}ID</span>}
           <span>{Icon.tick("var(--emerald)", 20)}ABN</span>
-          {ins?.status === "verified" ? <span>{Icon.tick("var(--emerald)", 20)}Insured</span> : <span className="ts-wait">Insurance being checked</span>}
+          {ins?.status === "verified" ? <span>{Icon.tick("var(--emerald)", 20)}Insured</span> : <span className="ts-wait">We're checking your insurance</span>}
         </div>
         <p className="ts-svc">{services.join(", ")}</p>
       </div>
@@ -287,8 +287,8 @@ export function TradieAsk({ onYes, onNo }: { onYes: () => void; onNo: () => void
         <img className="mascot" src="/mascot.png" alt="" />
         <h1 className="mid">Are you a<br />business?</h1>
         <div className="ta-go">
-          <button className="btn ta-yes" onClick={onYes}>Complete Business profile</button>
-          <button className="btn ta-no" onClick={onNo}>No I am not</button>
+          <button className="btn ta-yes" onClick={onYes}>Complete your business profile</button>
+          <button className="btn ta-no" onClick={onNo}>No, I'm not</button>
         </div>
       </section>
     </div>
@@ -325,12 +325,12 @@ export function AreasStep({ areas, onBack, onSaved, title = "Where you work" }: 
   };
   return (
     <div className="screen" style={{ background: "var(--card)" }}>
-      <StepHero title={title} sub={areas?.base ? `Everything within ${areas.radius_km} km of ${areas.base.name}, plus what you add` : "Add the suburbs or postcodes you cover"} onBack={onBack} />
+      <StepHero title={title} sub={areas?.base ? `You cover everything within ${areas.radius_km} km of ${areas.base.name}, plus any areas you add.` : "Add the suburbs or postcodes you cover."} onBack={onBack} />
       <div className="ts-search"><label className="search">{Icon.search("var(--muted)")}<input autoCapitalize="none" autoCorrect="off" spellCheck={false} value={q} inputMode="search" onChange={(e) => setQ(e.target.value)} placeholder="Suburb or postcode" /></label></div>
       <div className="screen-body" style={{ background: "var(--card)" }}>
         {pc.length > 0 && (
           <button className="opt" onClick={() => add(pc)}>
-            <span className="stack" style={{ gap: 2 }}><b>All of {q.trim()}</b><span className="small muted light">{pc.map((h) => h.name).join(", ")}</span></span>
+            <span className="stack" style={{ gap: 2 }}><b>Every suburb in {q.trim()}</b><span className="small muted light">{pc.map((h) => h.name).join(", ")}</span></span>
             {Icon.plus("var(--emerald)")}
           </button>
         )}
@@ -348,7 +348,7 @@ export function AreasStep({ areas, onBack, onSaved, title = "Where you work" }: 
         )) : <p className="ar-none">No extra areas yet. Type a suburb or a postcode above.</p>)}
       </div>
       <div className="bottombar">
-        <span className="small muted">{err ? <span className="err">{err}</span> : extra.length ? `${extra.length} extra suburbs` : ""}</span>
+        <span className="small muted">{err ? <span className="err">{err}</span> : extra.length ? `${extra.length} extra suburb${extra.length === 1 ? "" : "s"}` : ""}</span>
         <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"} {!busy && Icon.arrow("#fff")}</button>
       </div>
     </div>

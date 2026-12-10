@@ -92,7 +92,7 @@ export function AlertsScreen({ onClose }: { onClose: () => void }) {
     if (g) g[1].push(a); else groups.push([k, [a]]);
   }
   return (
-    <Screen title="Alerts" onBack={onClose} right={unread > 0 ? <button className="al-all" onClick={readAll}>Mark all read</button> : undefined}>
+    <Screen title="Alerts" onBack={onClose} right={unread > 0 ? <button className="al-all" onClick={readAll}>Mark all as read</button> : undefined}>
       <div className="screen-body al">
         {list && list.length === 0 && (
           <div className="al-empty">

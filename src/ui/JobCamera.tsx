@@ -43,9 +43,9 @@ export function JobCamera({ max, onBack, onDone }: { max: number; onBack: () => 
         )}
         {flash && <span className="jc-flash" />}
         <button className="jc-back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button>
-        <span className="jc-tip">Show the whole job, then the worst bit</span>
+        <span className="jc-tip">Take a photo of the whole job, then one of the worst part.</span>
       </div>
-      <span className="jc-count">{full ? `${max} photos, that's the most` : shots.length ? `${shots.length} photo${shots.length === 1 ? "" : "s"}` : ""}</span>
+      <span className="jc-count">{full ? `${max} photos is the most you can add` : shots.length ? `${shots.length} photo${shots.length === 1 ? "" : "s"}` : ""}</span>
       <div className="jc-bar">
         <div className="jc-thumbs">
           {/* Photos already on the phone: always a way in, even when the camera can't open. */}

@@ -47,7 +47,7 @@ export function VoiceScreen({ jobName, onDone, onBack, raw = false }: { jobName:
     r.onerror = (e) => {
       if (e.error === "not-allowed" || e.error === "service-not-allowed") {
         setState("error");
-        setErr("Allow the microphone for Mahi Man, or tap the box and use the microphone on your keyboard.");
+        setErr("Allow Mahi Man to use the microphone, or tap the box and use the microphone on your keyboard.");
       }
     };
     rec.current = r;
@@ -74,14 +74,14 @@ export function VoiceScreen({ jobName, onDone, onBack, raw = false }: { jobName:
     <Screen title="Just say it" onBack={onBack}>
       <div className="listening">
         <p className="t15 muted light" style={{ margin: 0 }}>
-          Say what needs doing, where the worst of it is, and anything they should know. We write it up for you to check.
+          Tell us what needs doing, where the worst of it is, and anything the worker should know. We'll write it up for you to check.
         </p>
         <div className={shown ? "live" : "live ph"}>{shown || (state === "listening" ? "Listening…" : "")}</div>
         {err && <p className="err">{err}</p>}
         {state === "listening" && (
           <>
             <button className="pulse" onClick={finish} aria-label="Done talking">{Icon.mic("#fff", 40)}</button>
-            <p className="t15 muted" style={{ textAlign: "center", margin: 0 }}>Tap when you're done</p>
+            <p className="t15 muted" style={{ textAlign: "center", margin: 0 }}>Tap the microphone when you're done.</p>
           </>
         )}
         {state === "writing" && <p className="t17 em" style={{ textAlign: "center" }}>Writing it up…</p>}

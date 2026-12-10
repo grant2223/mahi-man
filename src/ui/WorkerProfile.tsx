@@ -81,7 +81,7 @@ export function WorkerProfile({ workerId, category = null, onBack, onBook }: { w
               <div className="s">{[p.suburb, `Since ${monthYear(p.since)}`].filter(Boolean).join(", ")}</div>
             </div>
           </div>)}
-          {onBook && <div className={p.online ? "wp-now on" : "wp-now"}>{p.online ? <><i />Available now</> : "Offline, book for later"}</div>}
+          {onBook && <div className={p.online ? "wp-now on" : "wp-now"}>{p.online ? <><i />Available now</> : "Offline now. You can book for later."}</div>}
           <div className="pf-all">
             <div><b>{p.jobs}</b><small>Jobs</small></div>
             <div><b>{rec}</b><small>{p.scores?.reviewed ? "Thumbs up" : "No reviews"}</small></div>
@@ -102,7 +102,7 @@ export function WorkerProfile({ workerId, category = null, onBack, onBook }: { w
                 <h2><CatIcon name={s.icon} size={big ? 24 : 22} color="var(--emerald)" />{s.category}{s.category_id === category && <em>Your job</em>}</h2>
                 {s.top && !p.top_checks?.length && <TopBadge />}
                 <div className="pf-line">{line}</div>
-                {own && <span className="pf-added">{Icon.camera("var(--ink)")}Added by {first}. Not Mahi Man jobs yet</span>}
+                {own && <span className="pf-added">{Icon.camera("var(--ink)")}Added by {first}. These photos aren't from Mahi Man jobs.</span>}
                 {pics.length > 0 && <Swipe pics={pics} urls={urls} small={!big} />}
                 {big && s.reviews.map((r) => (
                   <div key={r.at} className="pf-rv"><q>{r.comment}</q><span>{r.who}{r.job ? `, ${lcFirst(r.job)}` : ""} in {r.suburb}</span></div>

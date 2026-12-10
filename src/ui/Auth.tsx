@@ -81,10 +81,10 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
 
   const sendCode = () => { setDoing("send"); const again = step === "code"; return run(async () => {
     const e = cleanEmail(email);
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error("Check your email address");
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error("That email address doesn't look right. Please check it.");
     if (isReview(e)) { setCode(""); setStep("code"); window.setTimeout(() => codeRef.current?.focus(), 200); return; }
     const { error } = await sb.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });
-    if (error) throw new Error(/rate|seconds/i.test(error.message) ? "Wait a minute, then send it again" : /validate email|invalid format|email address/i.test(error.message) ? "Check your email address" : error.message);
+    if (error) throw new Error(/rate|seconds/i.test(error.message) ? "Wait a minute, then send the code again." : /validate email|invalid format|email address/i.test(error.message) ? "That email address doesn't look right. Please check it." : error.message);
     setCode(""); setStep("code");
     if (again) setNote("We sent a new code. Use the newest email.");
     window.setTimeout(() => codeRef.current?.focus(), 200);
@@ -143,9 +143,9 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
               onKeyDown={(e) => e.key === "Enter" && sendCode()} /></label>
           {err && <p className="err">{err}</p>}
           <button className="btn primary block" style={{ marginTop: 14 }} disabled={busy || !email.trim()} onClick={sendCode}>
-            {busy ? "One sec…" : "Email me a code"}
+            {busy ? "Sending…" : "Email me a code"}
           </button>
-          <p className="t14 muted" style={{ margin: "14px 0 0", lineHeight: 1.5 }}>New here? This makes your account. By continuing you agree to the{" "}
+          <p className="t14 muted" style={{ margin: "14px 0 0", lineHeight: 1.5 }}>New here? This creates your account. By continuing, you agree to the{" "}
             <a className="au-legal" href="/terms" onClick={(e) => { e.preventDefault(); go("/terms"); }}>Terms</a> and{" "}
             <a className="au-legal" href="/privacy" onClick={(e) => { e.preventDefault(); go("/privacy"); }}>Privacy policy</a>.</p>
         </>}
@@ -164,13 +164,13 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
               onChange={(e) => { const c = e.target.value.replace(/\D/g, "").slice(0, 6); setCode(c); setErr(""); if (c.length === 6) verify(c); }} /></label>
           )}
           {err && <p className="err">{err}</p>}
-          {busy && <p className="t15 muted">{doing === "send" ? "Sending a new code…" : "Checking…"}</p>}
+          {busy && <p className="t15 muted">{doing === "send" ? "Sending a new code…" : "Checking the code…"}</p>}
           {!busy && !err && note && <p className="t15 ok-note" role="status">{note}</p>}
           <div className="auth-switch row between" style={{ alignItems: "center", gap: 12 }}><span>No email? Check your junk folder.</span><button className="btn stone small" disabled={busy} onClick={sendCode}>Send a new code</button></div>
         </>}
 
         {step === "name" && <>
-          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{quick === "worker" ? "So customers know who's coming." : quick === "business" ? "So workers know who they're working for." : quick ? "Three things, then your job." : "So people know who they're dealing with."}</p>
+          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{quick === "worker" ? "This tells customers who is coming." : quick === "business" ? "This tells workers who they're working for." : quick ? "Add three details, then carry on with your job." : "This tells people who they're dealing with."}</p>
           {quick ? <QuickProfileForm worker={quick === "worker"} button={quick === "worker" ? "Done" : quick === "business" ? "Continue" : "Continue to your job"} onSaved={onDone} /> : <ProfileForm button="Continue" onSaved={onDone} />}
         </>}
 
@@ -190,7 +190,7 @@ export function ResetPassword({ onDone }: { onDone: () => void }) {
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 20 }}>
           <button className="btn primary" onClick={async () => {
-            if (pw.length < 8) return setErr("Use at least 8 characters");
+            if (pw.length < 8) return setErr("Use at least 8 characters.");
             const { error } = await sb.auth.updateUser({ password: pw });
             if (error) return setErr(plain(error.message));
             onDone();

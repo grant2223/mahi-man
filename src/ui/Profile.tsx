@@ -104,15 +104,15 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
       </div>
       <div className="pf-about one">
         <button className="field sel" onClick={() => setPick("suburb")}><span className="k">Your suburb</span><span className={subName ? "v" : "v ph"}>{subName || "Select"}</span></button>
-        <button className="field sel" onClick={() => setPick("heard")}><span className="k">Heard about us</span><span className={f.heard ? "v" : "v ph"}>{f.heard || "Select"}</span></button>
+        <button className="field sel" onClick={() => setPick("heard")}><span className="k">How you heard about us</span><span className={f.heard ? "v" : "v ph"}>{f.heard || "Select"}</span></button>
       </div>
       <h4 className="pf-h">Mobile</h4>
       <div className="pf-mob">
         <button className="field sel" onClick={() => setPick("dial")}><span className="k">Country code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
         <label className="field"><span className="k">Number</span><input inputMode="tel" autoComplete="tel-national" value={f.number} placeholder="Mobile number" onChange={(e) => set({ number: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
       </div>
-      <div className="pf-wa"><WaMark /><span>On WhatsApp</span>
-        <button className={f.whatsapp ? "on" : ""} role="switch" aria-checked={f.whatsapp} aria-label="On WhatsApp" onClick={() => set({ whatsapp: !f.whatsapp })}><i /></button></div>
+      <div className="pf-wa"><WaMark /><span>This number is on WhatsApp</span>
+        <button className={f.whatsapp ? "on" : ""} role="switch" aria-checked={f.whatsapp} aria-label="This number is on WhatsApp" onClick={() => set({ whatsapp: !f.whatsapp })}><i /></button></div>
       <span className="small light muted" style={{ display: "block", marginTop: 10 }}>You need to be 18 or over. Only the Mahi Man team sees your date of birth, gender, nationality and mobile.</span>
       {err && <p className="err">{err}</p>}
       <button className="btn primary block" style={{ marginTop: 18 }} disabled={busy} onClick={save}>{busy ? "Saving…" : button}</button>
@@ -153,7 +153,7 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
     const p = await currentPosition();
     const s = p ? await near(p.lat, p.lng).catch(() => null) : null;
     setLocating(false);
-    if (s) { setSub(s); setErr(""); } else setLocNote("Location is off for Mahi Man. Select your suburb instead, or turn it on in your phone's Settings.");
+    if (s) { setSub(s); setErr(""); } else setLocNote("Location is off for Mahi Man. Select your suburb instead, or turn on location in your phone's Settings.");
   };
   const save = async () => {
     setErr("");
@@ -185,13 +185,13 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
         <button className="field big sel" onClick={() => setPick("dial")}><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
         <label className="field big"><input inputMode="tel" autoComplete="tel-national" value={number} placeholder="Mobile number" onChange={(e) => { setNumber(e.target.value.replace(/[^\d ]/g, "").slice(0, 16)); setErr(""); }} /></label>
       </div>
-      <p className="qp-why">{Icon.info("var(--emerald)")}<span>{worker ? "Customers see your first name. Your mobile is for the customer you're working for and the Mahi Man team." : "Your worker sees your first name. Your mobile is so your worker can reach you on the day."}</span></p>
+      <p className="qp-why">{Icon.info("var(--emerald)")}<span>{worker ? "Customers see your first name. Only the customer you're working for and the Mahi Man team can see your mobile number." : "Your worker sees your first name. They can use your mobile number to reach you on the day of the job."}</span></p>
       {worker && <>
         <h4 className="pf-h">Where you're based</h4>
         <button className="btn primary block" disabled={locating} onClick={here}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button>
         {locNote && <p className="qp-off">{locNote}</p>}
         <button className="field big sel qp-gap" onClick={() => setPick("suburb")}><span className={sub ? "v" : "v ph"}>{sub ? `${sub.name}, ${sub.state}` : "Suburb"}</span></button>
-        <p className="qp-why">{Icon.info("var(--emerald)")}<span>So we show you jobs near you. Change it any time in Settings.</span></p>
+        <p className="qp-why">{Icon.info("var(--emerald)")}<span>We use this to show you jobs near you. You can change it at any time in Settings.</span></p>
       </>}
       {err && <p className="err">{err}</p>}
       <button className="btn primary block" style={{ marginTop: 18 }} disabled={busy} onClick={save}>{busy ? "Saving…" : button}</button>
@@ -233,20 +233,20 @@ export function ContactEdit({ onBack, onDone }: { onBack: () => void; onDone: (m
       if (contactWas.current !== null && now !== contactWas.current) await rpc("save_contact", { p_country: f.country, p_dial: dial, p_number: digits, p_whatsapp: !!digits && f.whatsapp });
       const newEmail = email !== (session.user.email ?? "").toLowerCase();
       if (newEmail) { const { error } = await sb.auth.updateUser({ email }); if (error) throw error; }
-      onDone(newEmail ? `Saved. Open the link we sent to ${email} to switch your email.` : "Saved");
+      onDone(newEmail ? `Saved. Open the link we sent to ${email} to confirm your new email.` : "Saved");
     } catch (e) { setErr(errText(e)); setBusy(false); }
   };
   const dc = f ? DIAL_CODES.find(([c]) => c === f.country) ?? DIAL_CODES[0] : DIAL_CODES[0];
   return (
-    <Screen title="Contact" onBack={onBack} why="So the Mahi Man team can reach you about a job. Nobody else sees it.">
+    <Screen title="Contact" onBack={onBack} why="The Mahi Man team uses these to reach you about a job. Nobody else sees them.">
       <div className="screen-body pe-body">
         {f && (<>
           <div className="pf-mob pe-mob">
             <button className="field sel" onClick={() => setPick(true)}><span className="k">Country code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
             <label className="field"><span className="k">Number</span><input inputMode="tel" autoComplete="tel-national" value={f.number} placeholder="Mobile number" onChange={(e) => set({ number: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
           </div>
-          <div className="pf-wa"><span>On WhatsApp</span>
-            <button className={f.whatsapp ? "on" : ""} role="switch" aria-checked={f.whatsapp} aria-label="On WhatsApp" onClick={() => set({ whatsapp: !f.whatsapp })}><i /></button></div>
+          <div className="pf-wa"><span>This number is on WhatsApp</span>
+            <button className={f.whatsapp ? "on" : ""} role="switch" aria-checked={f.whatsapp} aria-label="This number is on WhatsApp" onClick={() => set({ whatsapp: !f.whatsapp })}><i /></button></div>
           <label className="field pe-gap"><span className="k">Email</span><input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={f.email} onChange={(e) => set({ email: e.target.value })} /></label>
           {err && <p className="err">{err}</p>}
         </>)}
@@ -301,14 +301,14 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
     } catch (e) { setErr(errText(e)); setBusy(false); }
   };
   return (
-    <Screen title="About you" onBack={onBack} why="Only your age can show on your profile; the Mahi Man team sees the rest. At 60 and over, booking fees are free.">
+    <Screen title="About you" onBack={onBack} why="Only your age can show on your profile. The Mahi Man team sees the rest. If you're 60 or over, you pay no booking fees.">
       <div className="screen-body pe-body">
         {d && (<>
           <DobField day={f.day} month={f.month} year={f.year} onChange={set} />
           <button className="field sel pe-gap" onClick={() => setPick("gender")}><span className="k">Gender</span><span className={f.gender ? "v" : "v ph"}>{GENDERS.find(([k]) => k === f.gender)?.[1] ?? "Select"}</span></button>
           <button className="field sel pe-gap" onClick={() => setPick("nationality")}><span className="k">Nationality</span><span className={f.nationality ? "v" : "v ph"}>{f.nationality || "Select"}</span></button>
           {ask.suburb && <button className="field sel pe-gap" onClick={() => setPick("suburb")}><span className="k">Your suburb</span><span className={f.subName ? "v" : "v ph"}>{f.subName || "Select"}</span></button>}
-          {ask.heard && <button className="field sel pe-gap" onClick={() => setPick("heard")}><span className="k">Heard about us</span><span className={f.heard ? "v" : "v ph"}>{f.heard || "Select"}</span></button>}
+          {ask.heard && <button className="field sel pe-gap" onClick={() => setPick("heard")}><span className="k">How you heard about us</span><span className={f.heard ? "v" : "v ph"}>{f.heard || "Select"}</span></button>}
           {err && <p className="err">{err}</p>}
         </>)}
       </div>
@@ -344,7 +344,7 @@ export function ProfileScreen({ mode, onDone, onBack }: { mode: "finish" | "edit
   return (
     <Screen title="Your profile" onBack={onBack ?? (() => {})}>
       <div className="screen-body" style={{ padding: "20px 16px" }}>
-        <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{mode === "finish" ? "A few details to finish your profile. It only takes a minute." : "So people know who they're dealing with."}</p>
+        <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{mode === "finish" ? "Add a few details to finish your profile. It only takes a minute." : "These details help people know who they're dealing with."}</p>
         <ProfileForm button={mode === "finish" ? "Continue" : "Save"} onSaved={onDone} />
       </div>
     </Screen>
@@ -389,11 +389,11 @@ function SuburbPicker({ value, onClose, onPick }: { value: number | null; onClos
     const p = await currentPosition();
     const s = p ? await near(p.lat, p.lng).catch(() => null) : null;
     setLocating(false);
-    if (s) onPick(s); else setNote("Couldn't get your location. Search for your suburb or use the map.");
+    if (s) onPick(s); else setNote("We couldn't get your location. Search for your suburb or use the map.");
   };
   const many = far || (list ? new Set(list.map((s) => s.area)).size > 1 : false);
   return (
-    <Screen title="Your suburb" onBack={onClose} why="So you see jobs and help near you. Nobody sees your street.">
+    <Screen title="Your suburb" onBack={onClose} why="We use your suburb to show you jobs and help near you. Nobody sees your street.">
       <div style={{ background: "var(--card)" }}>
         <label className="search">{Icon.search("var(--muted)")}<input autoCapitalize="none" autoCorrect="off" spellCheck={false} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search suburbs" /></label>
       </div>
@@ -414,7 +414,7 @@ function SuburbPicker({ value, onClose, onPick }: { value: number | null; onClos
             </button>
           ))}
         </div>
-        {list && list.length === 0 && <p className="sp-note">Nothing matches "{q}".</p>}
+        {list && list.length === 0 && <p className="sp-note">No suburbs match "{q}".</p>}
       </div>
       {map && <MapPick start={centre} onBack={() => setMap(false)} onPick={onPick} />}
     </Screen>

@@ -11,7 +11,7 @@ export interface Thread {
   last_body: string | null; last_at: string | null; last_from_me: boolean | null; unread: number;
 }
 
-const STATUS: Record<string, string> = { accepted: "on the way", in_progress: "working now", finished: "finished", disputed: "being looked at", confirmed: "done", cancelled: "cancelled", refunded: "closed" };
+const STATUS: Record<string, string> = { accepted: "on the way", in_progress: "in progress", finished: "finished", disputed: "problem being reviewed", confirmed: "done", cancelled: "cancelled", refunded: "closed" };
 
 const when = (iso: string | null) => {
   if (!iso) return "";
@@ -56,7 +56,7 @@ export function MessagesPage({ jobId }: { jobId?: string }) {
 
   return (
     <div className="app" style={{ background: "var(--card)" }}>
-      <StepHero title="Messages" sub="Every job you've posted or taken, in one place." />
+      <StepHero title="Messages" sub="Messages for every job you've posted or taken are here." />
       <div className="threads">
         {!threads && <Loading />}
         {threads?.map((t) => (

@@ -55,7 +55,7 @@ export function TaxDetails({ onBack, onBank }: { onBack: () => void; onBank: () 
           {row("Date of birth", t.birth_date ? dob(t.birth_date) : null, "From your ID check", { lock: true })}
           {row("Home address", address, "Add your address", { go: () => setAddr(true) })}
           <label className="of-r tx-r"><span className="of-k">{t.tradie ? "ABN" : "ABN (if you have one)"}</span>
-            <input className="of-v of-in" inputMode="numeric" value={abnNow} placeholder={t.tradie ? "Needed for licensed jobs" : "Optional"} maxLength={14}
+            <input className="of-v of-in" inputMode="numeric" value={abnNow} placeholder={t.tradie ? "Required for licensed jobs" : "Optional"} maxLength={14}
               onChange={(e) => setAbn(e.target.value.replace(/[^\d ]/g, ""))} /></label>
           {!changed && t.abn && t.abn_name && <div className={`tx-abn${t.abn_status === "active" ? "" : " off"}`}>{t.abn_status === "active" ? Icon.tick("var(--emerald)", 18) : Icon.x("currentColor")}<span>{t.abn_name}, {t.abn_status === "active" ? "active" : "cancelled"}</span></div>}
           {row("Bank account", bank, "Add your bank account", { go: onBank })}
@@ -65,7 +65,7 @@ export function TaxDetails({ onBack, onBank }: { onBack: () => void; onBank: () 
       <div className="mn-foot ps-btns one"><button className="btn primary" disabled={busy || !changed} onClick={save}>{Icon.tick("currentColor", 20)}Save</button></div>
       {info && <Screen title="Why we ask" onBack={() => setInfo(false)}><div className="screen-body of-info">
         <p>Mahi Man reports what you earn on jobs to the ATO twice a year, as the law requires. Every job platform in Australia does this.</p>
-        <p>You work for yourself, so your tax is yours to sort out. We never ask for your tax file number.</p>
+        <p>You work for yourself, so you're responsible for your own tax. We never ask for your tax file number.</p>
       </div></Screen>}
       {addr && <AddressScreen t={t} onBack={() => setAddr(false)} onSaved={() => { setAddr(false); reload(); }} />}
     </Screen>
@@ -90,7 +90,7 @@ function AddressScreen({ t, onBack, onSaved }: { t: MyTax; onBack: () => void; o
     catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   };
   return (
-    <Screen title="Home address" onBack={onBack} why="The law says Mahi Man reports what you earn to the ATO twice a year, with your home address. Nobody else sees it.">
+    <Screen title="Home address" onBack={onBack} why="By law, Mahi Man must report what you earn to the ATO twice a year, including your home address. Nobody else sees it.">
       <div className="screen-body tx">
         <label className="field"><span className="k">Street address</span><input value={street} onChange={(e) => setStreet(e.target.value)} placeholder="Number and street" autoComplete="street-address" /></label>
         <button className="field sel" onClick={() => setPick(true)}><span className="k">Suburb</span>
@@ -113,7 +113,7 @@ export function TaxNudge({ missing, onOpen }: { missing: string[]; onOpen: () =>
       <span>Add {what}</span>
       <button className="tx-i" onClick={() => setWhy(true)} aria-label="Why we ask">{Icon.info("var(--muted)", 22)}</button>
       <button className="btn primary small" onClick={onOpen}>Add</button>
-      {why && <WhyScreen text="The law says Mahi Man reports what you earn to the ATO twice a year, with your home address. Nobody else sees it. We never ask for your tax file number." onBack={() => setWhy(false)} />}
+      {why && <WhyScreen text="By law, Mahi Man must report what you earn to the ATO twice a year, including your home address. Nobody else sees it. We never ask for your tax file number." onBack={() => setWhy(false)} />}
     </div>
   );
 }

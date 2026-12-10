@@ -101,7 +101,7 @@ export function Work() {
     return (
       <div className="app">
         <AuthScreen title="Earn with Mahi Man" reason="Here's what you need to start:"
-          need={["A clear photo of yourself", "Your passport or national ID. We verify you, usually within a few hours", "Your PayID or bank account if you want bank transfers. Cash works too"]}
+          need={["A clear photo of yourself", "Your passport or national ID. We usually verify you within a few hours.", "Your PayID or bank account, if you want to be paid by bank transfer. You can also be paid in cash."]}
           onBack={() => (history.length > 1 ? history.back() : go("/"))}
           onDone={async () => { await rpc("become_worker"); setAskTradie(true); await reload(); }} />
       </div>
@@ -136,7 +136,7 @@ export function Work() {
 const isHidden = (id: string) => { try { return sessionStorage.getItem(`mm-hide-${id}`) === "1"; } catch { return false; } };
 const hide = (id: string) => { try { sessionStorage.setItem(`mm-hide-${id}`, "1"); } catch { /* fine */ } };
 const unhide = (id: string) => { try { sessionStorage.removeItem(`mm-hide-${id}`); } catch { /* fine */ } };
-const WRAP_LABEL: Record<string, string> = { finished: "Get paid", disputed: "Being looked at", confirmed: "Leave a review" };
+const WRAP_LABEL: Record<string, string> = { finished: "Get paid", disputed: "Under review", confirmed: "Leave a review" };
 
 // Jobs this worker can reply to. A business's job carries the business name in place of the person who posted it.
 export const availableJobs = () => rpc<Offer[]>("available_jobs_v2").then((x) => (x ?? []).map((o) => o.business_name ? { ...o, customer_name: o.business_name } : o));
@@ -308,7 +308,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
         <div className="wrap-list">
           {mine.filter((m) => !m.trade && m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).map((m) => (
             <button key={m.job_id} className="wrap-row" onClick={() => setWaiting(m.job_id)}>
-              <span className="t"><b>Waiting for {m.customer_name}</b><span>{m.title}, {money(m.pay_cents)}, {`available until ${new Date(m.expires_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}`}</span></span>
+              <span className="t"><b>Waiting for {m.customer_name}</b><span>{m.title}, {money(m.pay_cents)}, {`open until ${new Date(m.expires_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}`}</span></span>
               {Icon.chevron("var(--faint)")}
             </button>
           ))}
@@ -324,9 +324,9 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
           <span className="t">
             {o.invited_me ? <span className="ver" style={{ fontWeight: 500 }}>Sent to you</span> : o.priority === "best" ? <span className="ver" style={{ fontWeight: 600 }}>{Icon.star("var(--emerald)", true)}$$$$ The best</span> : null}
             <b>{o.job_name}</b>
-            <span>{o.suburb}, {o.distance_km} km</span>
+            <span>{o.suburb}, {o.distance_km} km away</span>
             <span>{startLabel(o)}, {quotesLine(o.quotes_in ?? o.others_keen, o.quote_cap ?? 5, "replies")}</span>
-            {o.customer_verified ? <span className="ver">{Icon.shieldTick("var(--emerald)", 15)}{o.customer_name}</span> : <span className="unver">{o.customer_name}, not verified</span>}
+            {o.customer_verified ? <span className="ver">{Icon.shieldTick("var(--emerald)", 15)}{o.customer_name}</span> : <span className="unver">{o.customer_name} (not verified)</span>}
           </span>
           {(() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <span className="p">{p}{w && <small className="pu">{w}</small>}</span>; })()}
         </button>
@@ -369,10 +369,10 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
 // The customer in one plain sentence: jobs paid, card saved, and how often they cancel.
 function customerLine(o: Offer, since: string) {
   const paid = o.customer_paid_jobs ?? 0;
-  const bits = [paid ? `Paid for ${paid} job${paid === 1 ? "" : "s"}` : `New, joined ${since}`];
-  if (o.customer_card) bits.push("card saved");
-  if (o.customer_cancel_pct != null) bits.push(o.customer_cancel_pct === 0 ? "never cancelled" : o.customer_cancel_pct >= 10 ? "cancels often" : "rarely cancels");
-  return bits.join(", ");
+  const bits = [paid ? `They've paid for ${paid} job${paid === 1 ? "" : "s"}` : `They're new and joined in ${since}`];
+  if (o.customer_card) bits.push("have a saved card");
+  if (o.customer_cancel_pct != null) bits.push(o.customer_cancel_pct === 0 ? "have never cancelled" : o.customer_cancel_pct >= 10 ? "often cancel" : "rarely cancel");
+  return (bits.length > 1 ? `${bits.slice(0, -1).join(", ")} and ${bits[bits.length - 1]}` : bits[0]) + ".";
 }
 
 // beforeFirst: a worker who hasn't done their photo, ID and getting paid yet. I'm available opens Before your first job instead.
@@ -448,14 +448,14 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
           </div>}
           {/* The job and what it pays, side by side, straight under the photos. */}
           <div className="of-title"><h1>{o.job_name}</h1>{o.trade ? <span className="em">Quote</span> : (() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <span className="em">{p}{w && <small className="pu">{w}</small>}</span>; })()}</div>
-          {o.trade && <span className="t15 light muted" style={{ display: "block", marginTop: 6 }}>A licensed job. Businesses send the customer a quote.</span>}
+          {o.trade && <span className="t15 light muted" style={{ display: "block", marginTop: 6 }}>This is a licensed job. Businesses send the customer a quote.</span>}
           {!o.trade && o.price_unit && o.price_unit !== "fixed" && <span className="t15 w5" style={{ display: "block", marginTop: 6 }}>{priceAbout({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents, unit_qty: o.unit_qty })}</span>}
           {!o.trade && <span className="t15 light muted" style={{ display: "block", marginTop: 6 }}>
-            {o.pay_method === "cash" ? "Paid to you in cash when it's done."
-              : o.pay_method === "bank" ? "Paid to you by bank transfer when it's done."
-              : pilot ? "Customer pays you directly when it's done." : "Paid to your bank once the customer confirms."}
+            {o.pay_method === "cash" ? "The customer pays you in cash when the job is done."
+              : o.pay_method === "bank" ? "The customer pays you by bank transfer when the job is done."
+              : pilot ? "The customer pays you directly when the job is done." : "You're paid to your bank once the customer confirms the job is done."}
             {/* The Mahi Man fee, the same rule as the invoice: a share of the job price, capped. Premium keeps it all. */}
-            {premium(trade) ? " Premium: you keep all of it." : trade?.prices ? ` Mahi Man's fee is ${money(winFee(o.earn_cents, trade.prices))} if you're selected.` : ""}</span>}
+            {premium(trade) ? " On Premium, you keep all of it." : trade?.prices ? ` Mahi Man's fee is ${money(winFee(o.earn_cents, trade.prices))} if you're selected.` : ""}</span>}
         </div>
         <div className="stat3">
           <span><b>{o.distance_km != null ? `${o.distance_km} km` : o.suburb}</b><span>{o.distance_km != null ? o.suburb : "suburb"}</span></span>
@@ -510,7 +510,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
               <button className="btn stone small" onClick={() => setEta(true)}>Change</button>
             </div>
           )}
-          {!o.trade && <p className="small light muted" style={{ margin: 0, lineHeight: 1.45 }}>{callName(o)} sees your profile, scores and this time, and chooses who they want. You stay available for 15 minutes. The street address shows once you're chosen.</p>}
+          {!o.trade && <p className="small light muted" style={{ margin: 0, lineHeight: 1.45 }}>{callName(o)} sees your profile, your scores and your arrival time, then chooses who they want. You stay available for 15 minutes. You'll see the street address once you're chosen.</p>}
           <button className="btn stone small" style={{ alignSelf: "flex-start" }} onClick={() => setReport(true)}>{Icon.flag()} Report this job</button>
         </div>
       </div>
@@ -518,7 +518,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
         {o.can_reply === false && o.cant_reason && <span className="of-cant">{o.cant_reason}</span>}
         <div className="of-btns">
           <button className="btn stone" onClick={onPass}>{Icon.cancel("currentColor")}Not for me</button>
-          {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => go("/work/trade")}>{full ? "Full" : o.can_reply === false ? "Closed" : "Quote this job"}</button> :
+          {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => go("/work/trade")}>{full ? "Full" : o.can_reply === false ? "Closed" : "Quote on this job"}</button> :
           <button className="btn primary" disabled={busy || full || o.can_reply === false} onClick={offer}>{busy ? "Sending…" : full ? "Full" : o.can_reply === false ? "Closed" : <>{Icon.tick("#fff", 20)}I'm available</>}</button>}
         </div>
       </div>
@@ -545,15 +545,15 @@ function WaitingScreen({ o, onWithdraw, onClose }: { o: MyOffer; onWithdraw: () 
         </div>
         <span className="label" style={{ marginTop: 18 }}>Waiting for {o.customer_name} to choose</span>
         <span className="big lime" style={{ fontVariantNumeric: "tabular-nums" }}>{mm}:{String(ss).padStart(2, "0")}</span>
-        <span className="sub" style={{ marginTop: 6 }}>You're available until this hits zero.</span>
+        <span className="sub" style={{ marginTop: 6 }}>You stay available until the timer reaches zero.</span>
       </section>
       <div className="cp-sec">
         <span className="cp-title" style={{ marginBottom: 2 }}>What happens next</span>
         <span className="t15 light muted" style={{ lineHeight: 1.5 }}>If {o.customer_name} picks you, the job and your chat with them open straight away. If they pick someone else, or time runs out, you're free for the next one.</span>
       </div>
       <div className="cp-sec">
-        <span className="t17 w5">You said</span>
-        <span className="t15 light muted">Can be there in {o.eta_minutes} minutes, {money(o.pay_cents)}</span>
+        <span className="t17 w5">Your reply</span>
+        <span className="t15 light muted">You can be there in {o.eta_minutes} minutes for {money(o.pay_cents)}.</span>
       </div>
       <div style={{ flex: 1 }} />
       <WithdrawBar name={o.customer_name} label="Withdraw" onWithdraw={onWithdraw}>
@@ -582,7 +582,7 @@ function History() {
           <div key={j.id} className="li" style={{ cursor: "default" }}>
             {(() => { const p = firstPhoto(j.job_media); return p && pics[p] ? <span className="li-pic" style={{ backgroundImage: `url("${pics[p]}")` }} /> : null; })()}
             <span className="t"><b>{j.title || j.job_types.name}</b><span>{whenLabel(j.asap, j.start_at)}</span></span>
-            <span className={j.status === "confirmed" ? "t15 w5 em" : "small muted"}>{j.status === "confirmed" ? money(j.price_cents + j.extra_cents) : j.status === "finished" ? "Awaiting confirm" : j.status === "disputed" ? "Being checked" : j.status === "cancelled" ? "Cancelled" : "Refunded"}</span>
+            <span className={j.status === "confirmed" ? "t15 w5 em" : "small muted"}>{j.status === "confirmed" ? money(j.price_cents + j.extra_cents) : j.status === "finished" ? "Waiting for confirmation" : j.status === "disputed" ? "Under review" : j.status === "cancelled" ? "Cancelled" : "Refunded"}</span>
           </div>
         ))}
       </div>
@@ -607,11 +607,11 @@ function OfflineJobs({ onGoOnline }: { onGoOnline: () => void }) {
   const when = (j: (typeof jobs)[number]) => j.asap ? "Now" : new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" });
   return (
     <div className="ofj">
-      <div className="ofj-h"><b>{jobs.length} job{jobs.length === 1 ? "" : "s"} near you now</b><span>Go online to say you're free for one.</span></div>
+      <div className="ofj-h"><b>{jobs.length} job{jobs.length === 1 ? "" : "s"} near you now</b><span>Go online to say you're free for one of them.</span></div>
       {jobs.map((j) => (
         <button key={j.id} className="ofj-row" onClick={onGoOnline}>
           <span className="pic" style={j.cover_path && pics[j.cover_path] ? { backgroundImage: `url("${pics[j.cover_path]}")` } : undefined} />
-          <span className="t">{j.category && <i>{j.category}</i>}<b>{j.job_name}</b><small>{j.suburb}{j.distance_km != null ? `, ${j.distance_km} km` : ""}. {when(j)}</small></span>
+          <span className="t">{j.category && <i>{j.category}</i>}<b>{j.job_name}</b><small>{j.suburb}{j.distance_km != null ? `, ${j.distance_km} km away` : ""}. {when(j)}</small></span>
           {(() => { const [p, w] = pricePair({ price_cents: j.earn_cents, price_unit: j.price_unit, unit_price_cents: j.unit_price_cents }); return <span className="p">{p}{w && <small className="pu">{w}</small>}</span>; })()}
         </button>
       ))}

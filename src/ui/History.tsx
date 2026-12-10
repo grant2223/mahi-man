@@ -38,7 +38,7 @@ const tag = (s: HistStatus) => s === "checking" ? <span className="ph-tag">Check
 // Every PDF comes from the server's branded template (the same one the emailed invoices use), then is shared or downloaded.
 export async function saveDocument(body: Record<string, unknown>) {
   const { data, error } = await sb.functions.invoke("documents", { body });
-  if (error || !data?.pdf) throw new Error(data?.error ?? "Couldn't make the PDF");
+  if (error || !data?.pdf) throw new Error(data?.error ?? "We couldn't make the PDF. Please try again.");
   const { Capacitor } = await import("@capacitor/core");
   const name = String(data.name ?? "Mahi-Man.pdf");
   if (Capacitor.isNativePlatform()) {
@@ -105,15 +105,15 @@ export function HistoryPage() {
         <button className="cp-select" onClick={() => setPick("period")}><span>{PERIODS.find((k) => k.id === period)?.label}</span>{Icon.down("var(--muted)")}</button>
       </div>
       <div className="ph-list">
-        {!rows ? <Loading /> : rows.length ? <HistList rows={rows} /> : <p className="ph-none">Nothing here yet</p>}
+        {!rows ? <Loading /> : rows.length ? <HistList rows={rows} /> : <p className="ph-none">You have no payments here yet.</p>}
       </div>
       <div style={{ flex: 1 }} />
       <ActionBar><button className="btn stone" style={{ flex: 1 }} disabled={!rows || saving} onClick={async () => {
           setSaving(true);
           try { await saveDocument({ doc: "statement", kind, period, label: `${KINDS.find((k) => k.id === kind)?.label}, ${PERIODS.find((k) => k.id === period)?.label.toLowerCase()}`, period_label: PERIODS.find((k) => k.id === period)?.label }); }
-          catch { toast("Couldn't save the statement", "err"); } finally { setSaving(false); }
+          catch { toast("We couldn't save the statement. Please try again.", "err"); } finally { setSaving(false); }
         }}>{saving ? "Making your statement…" : "Download statement"}</button></ActionBar>
-      {pick === "kind" && <SearchPicker title="Show" options={KINDS} value={[kind]} onClose={() => setPick(null)} onChange={(v) => setKind(String(v[0]))} />}
+      {pick === "kind" && <SearchPicker title="Show payments" options={KINDS} value={[kind]} onClose={() => setPick(null)} onChange={(v) => setKind(String(v[0]))} />}
       {pick === "period" && <SearchPicker title="Period" options={PERIODS} value={[period]} onClose={() => setPick(null)} onChange={(v) => setPeriod(String(v[0]))} />}
     </div>
   );
@@ -145,7 +145,7 @@ export function ReceiptPage({ kind, id }: { kind: string; id: string }) {
           {r.ref && <div className="ph-rc-row"><span>Reference</span><span>{r.ref}</span></div>}
         </div>
         <div style={{ flex: 1 }} />
-        <ActionBar><button className="btn stone" style={{ flex: 1 }} disabled={saving} onClick={async () => { setSaving(true); try { await saveDocument({ doc: "receipt", kind, id }); } catch { toast("Couldn't save the PDF", "err"); } finally { setSaving(false); } }}>{saving ? "Making your PDF…" : "Save PDF"}</button></ActionBar>
+        <ActionBar><button className="btn stone" style={{ flex: 1 }} disabled={saving} onClick={async () => { setSaving(true); try { await saveDocument({ doc: "receipt", kind, id }); } catch { toast("We couldn't save the PDF. Please try again.", "err"); } finally { setSaving(false); } }}>{saving ? "Making your PDF…" : "Save PDF"}</button></ActionBar>
       </>}
     </div>
   );

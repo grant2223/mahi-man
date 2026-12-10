@@ -16,7 +16,7 @@ const MAX_MB = 80;
 
 const said = (i: Item | null) =>
   !i ? null : i.status === "live" ? <span className="bp-st live">{Icon.tick("var(--emerald)", 16)}Live</span>
-    : i.status === "checking" ? <span className="bp-st">We're checking it, usually within a day</span>
+    : i.status === "checking" ? <span className="bp-st">We're checking it. This usually takes a day.</span>
     : <span className="bp-st no">Not approved{i.reason ? `: ${i.reason}` : ""}</span>;
 
 // Read a video's length and a still from 1 second in, on the phone, before it uploads.
@@ -64,11 +64,11 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
     setBusy("video");
     try {
       const { seconds, still } = await readVideo(f);
-      if (seconds > MAX_SECONDS + 0.5) { toast(`Keep it to ${MAX_SECONDS} seconds. Trim it on your phone and try again.`); return; }
+      if (seconds > MAX_SECONDS + 0.5) { toast(`Videos can be up to ${MAX_SECONDS} seconds long. Trim it on your phone and try again.`); return; }
       const path = await put(f, "video." + (f.name.split(".").pop() || "mp4"));
       const poster = still ? await put(still, "still.jpg") : null;
       await rpc("business_media_add", { p_kind: "video", p_path: path, p_poster: poster, p_seconds: Math.round(seconds), p_text: null });
-      toast("Sent. We'll check it and it'll show on your page.");
+      toast("Sent. It will show on your page once we've checked it.");
       await load();
     } catch (e) { toast(errText(e), "err"); } finally { setBusy(""); }
   }
@@ -78,7 +78,7 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
     try {
       const path = await put(f, "logo." + (f.name.split(".").pop() || "jpg"));
       await rpc("business_media_add", { p_kind: "logo", p_path: path, p_poster: null, p_seconds: null, p_text: null });
-      toast("Sent. We'll check it and it'll show on your page.");
+      toast("Sent. It will show on your page once we've checked it.");
       await load();
     } catch (e) { toast(errText(e), "err"); } finally { setBusy(""); }
   }
@@ -86,7 +86,7 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
     setBusy("about");
     try {
       await rpc("business_media_add", { p_kind: "about", p_path: null, p_poster: null, p_seconds: null, p_text: about.trim() });
-      toast("Saved. We'll check it and it'll show on your page.");
+      toast("Saved. It will show on your page once we've checked it.");
       await load();
     } catch (e) { toast(errText(e), "err"); } finally { setBusy(""); }
   }
@@ -122,7 +122,7 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
         <section className="bp-sec">
           <div className="bp-row">
             {lg?.path && urls[lg.path] ? <img className="bz-logo" src={urls[lg.path]} alt="" /> : <span className="bp-nologo">{Icon.camera("var(--muted)")}</span>}
-            <div className="bp-rt"><h2 className="sh">Logo</h2>{said(lg) ?? <span className="bp-st">Square works best</span>}</div>
+            <div className="bp-rt"><h2 className="sh">Logo</h2>{said(lg) ?? <span className="bp-st">A square logo works best</span>}</div>
             <button className="btn stone small" disabled={busy === "logo"} onClick={() => logo.current?.click()}>{lg ? "Replace" : "Add"}</button>
           </div>
           <input ref={logo} type="file" accept="image/*" hidden onChange={(e) => { addLogo(e.target.files?.[0]); e.target.value = ""; }} />
@@ -130,7 +130,7 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
 
         <section className="bp-sec">
           <div className="bp-h"><h2 className="sh">About your business</h2><span className="bp-k">{about.length}/140</span></div>
-          <textarea className="bp-about" value={about} maxLength={140} rows={3} placeholder="What you do, and how long you have done it"
+          <textarea className="bp-about" value={about} maxLength={140} rows={3} placeholder="Say what you do and how long you've been doing it"
             onChange={(e) => setAbout(e.target.value)} />
           {said(d?.about ?? null)}
           {about.trim() !== (d?.about?.text ?? "") && <div className="bp-btns one"><button className="btn primary" disabled={busy === "about" || !about.trim()} onClick={saveAbout}>{Icon.tick("#fff", 20)}Save</button></div>}

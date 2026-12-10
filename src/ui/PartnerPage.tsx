@@ -29,7 +29,7 @@ function Preview() {
         <img src={UNS(CAT_PHOTO.rubbish, 800)} alt="" style={{ display: "block", width: "100%", height: 130, objectFit: "cover" }} />
         <div className="row between" style={{ padding: "12px 14px", alignItems: "flex-end" }}>
           <span className="stack" style={{ gap: 2 }}><span style={{ fontSize: 20, fontWeight: 800, letterSpacing: -0.14 }}>10% off any skip bin</span><span className="t15 light muted">Your business, 3 km</span></span>
-          <span className="btn primary small">Get it</span>
+          <span className="btn primary small">See offer</span>
         </div>
       </div>
       <div className="row" style={{ gap: 12, padding: "14px 16px 18px" }}>
@@ -84,7 +84,7 @@ export function PartnerPage() {
           <div className="ld-hero-text">
             <span className="ld-pin"><TagIcon c="#d4f04c" s={18} /> For local businesses</span>
             <h1 className="pp-h1">Put your offer in front of locals</h1>
-            <p>Mahi Man customers and workers near you see your offer every time they open the app. Month to month.</p>
+            <p>Mahi Man customers and workers near you see your offer every time they open the app. Plans run month to month.</p>
             <div className="row ld-ctas">
               <a className="btn lime" href="#apply" onClick={scrollTo("apply")}>Apply {Icon.arrow("var(--ink)")}</a>
               <a className="btn ghost" href="#plans" onClick={scrollTo("plans")}>See plans</a>
@@ -98,9 +98,9 @@ export function PartnerPage() {
         <div className="ld-wrap">
           <h2>How it works</h2>
           <div className="ld-steps">
-            {[["Apply", "Tell us your business and the offer you want to run. Two minutes."],
+            {[["Apply", "Tell us about your business and the offer you want to run. It takes two minutes."],
               ["We check you", "We confirm your ABN and the offer, usually within a day."],
-              ["Go live", "Pay the first month and your offer shows straight away. Stop any time."]].map(([b, t], i) => (
+              ["Go live", "Pay for the first month and your offer goes live straight away. You can stop at any time."]].map(([b, t], i) => (
               <div key={b} className="ld-step"><span className="ld-n">{i + 1}</span><b>{b}</b><span>{t}</span></div>
             ))}
           </div>
@@ -111,8 +111,8 @@ export function PartnerPage() {
         <div className="ld-wrap">
           <h2>Plans</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 24 }}>
-            {[{ n: "Partner", p: price.partner, l: ["Your offer on the Offers page", "Shown after matching jobs, like skip bins after a tip run", "Views, taps and uses sent to you each month"] },
-              { n: "Featured", p: price.featured, l: ["Everything in Partner", "Top of the Offers page", "A card in the jobs feed for workers or customers", "Push alert when your offer launches"] }].map((x) => (
+            {[{ n: "Partner", p: price.partner, l: ["Your offer on the Offers page", "Shown after matching jobs, like skip bins after a tip run", "A monthly report of your offer's views, taps and uses"] },
+              { n: "Featured", p: price.featured, l: ["Everything in Partner", "A spot at the top of the Offers page", "A card in the jobs feed for workers or customers", "A push alert when your offer launches"] }].map((x) => (
               <div key={x.n} style={{ background: "var(--card)", borderRadius: 6, padding: "28px 28px 30px" }}>
                 <span className="row between" style={{ alignItems: "baseline" }}>
                   <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: -0.17 }}>{x.n}</span>
@@ -122,7 +122,7 @@ export function PartnerPage() {
               </div>
             ))}
           </div>
-          <p className="light muted" style={{ margin: "20px 0 0", fontSize: 16 }}>Plus GST. No contract, no setup fee. One offer at a time, change it whenever you like.</p>
+          <p className="light muted" style={{ margin: "20px 0 0", fontSize: 16 }}>Prices are plus GST. There's no contract and no setup fee. You run one offer at a time, and you can change it whenever you like.</p>
         </div>
       </section>
 
@@ -131,8 +131,8 @@ export function PartnerPage() {
           <h2>Apply</h2>
           {sent ? (
             <div className="stack" style={{ gap: 10 }}>
-              <span className="row" style={{ gap: 10, fontSize: 22, fontWeight: 500 }}>{Icon.tick("var(--emerald)", 26)} Thanks, {f.name.split(" ")[0]}. We've got it.</span>
-              <p className="light muted" style={{ margin: 0, fontSize: 17, lineHeight: 1.5 }}>We'll check your ABN and offer and email {f.email} within a day. Nothing to pay until you're approved.</p>
+              <span className="row" style={{ gap: 10, fontSize: 22, fontWeight: 500 }}>{Icon.tick("var(--emerald)", 26)} Thanks, {f.name.split(" ")[0]}. We've received your application.</span>
+              <p className="light muted" style={{ margin: 0, fontSize: 17, lineHeight: 1.5 }}>We'll check your ABN and your offer, then email {f.email} within a day. You don't pay anything until you're approved.</p>
             </div>
           ) : (
             <>
@@ -151,7 +151,7 @@ export function PartnerPage() {
               {err && <p className="err" style={{ margin: "14px 0 0" }}>{err}</p>}
               <div className="row" style={{ gap: 16, marginTop: 24, alignItems: "center", flexWrap: "wrap" }}>
                 <button className="btn primary" disabled={busy} onClick={send}>{busy ? "Sending…" : "Send application"} {Icon.arrow("#fff")}</button>
-                <span className="t15 light muted">Nothing to pay until you're approved.</span>
+                <span className="t15 light muted">You don't pay anything until you're approved.</span>
               </div>
             </>
           )}

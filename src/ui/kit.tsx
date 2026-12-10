@@ -150,7 +150,7 @@ export function Loading({ label = "Loading", failed, onRetry }: { label?: string
   useEffect(() => { const t = window.setTimeout(() => setSlow(true), 12000); return () => window.clearTimeout(t); }, []);
   if (failed || slow) return (
     <div className="load-fail" role="alert">
-      <b>Couldn't load this</b>
+      <b>We couldn't load this page</b>
       <span>Check your connection, then try again.</span>
       <button className="btn primary small" onClick={() => { setSlow(false); if (onRetry) onRetry(); else location.reload(); }}>Try again</button>
     </div>
@@ -341,7 +341,7 @@ export function Stars({ value, onChange }: { value: number; onChange: (n: number
   return (
     <div className="row" style={{ gap: 4 }}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <button key={n} onClick={() => onChange(n)} aria-label={`${n} stars`} style={{ background: "none", border: 0, padding: 2, cursor: "pointer" }}>
+        <button key={n} onClick={() => onChange(n)} aria-label={`${n} star${n === 1 ? "" : "s"}`} style={{ background: "none", border: 0, padding: 2, cursor: "pointer" }}>
           {Icon.star(n <= value ? "var(--emerald)" : "var(--faint)", n <= value)}
         </button>
       ))}
@@ -352,19 +352,19 @@ export function Stars({ value, onChange }: { value: number; onChange: (n: number
 /* ---------- Name: first, middle and last, never one free-text box ---------- */
 export interface NameParts { first: string; middle: string; last: string }
 export const emptyName: NameParts = { first: "", middle: "", last: "" };
-export const nameError = (n: NameParts) => (!n.first.trim() ? "Add your first name" : !n.last.trim() ? "Add your last name" : "");
+export const nameError = (n: NameParts) => (!n.first.trim() ? "Add your first name." : !n.last.trim() ? "Add your last name." : "");
 export const nameRow = (n: NameParts) => ({ first_name: n.first.trim(), middle_names: n.middle.trim() || null, last_name: n.last.trim() });
 
 export function NameFields({ value, onChange }: { value: NameParts; onChange: (n: NameParts) => void }) {
   return (
     <div className="stack">
-      <label className="field"><span className="k">First Name</span>
+      <label className="field"><span className="k">First name</span>
         <input value={value.first} onChange={(e) => onChange({ ...value, first: e.target.value })} autoComplete="given-name" autoCapitalize="words" /></label>
-      <label className="field"><span className="k">Middle Names</span>
+      <label className="field"><span className="k">Middle names</span>
         <input value={value.middle} onChange={(e) => onChange({ ...value, middle: e.target.value })} autoComplete="additional-name" autoCapitalize="words" /></label>
-      <label className="field"><span className="k">Last Name</span>
+      <label className="field"><span className="k">Last name</span>
         <input value={value.last} onChange={(e) => onChange({ ...value, last: e.target.value })} autoComplete="family-name" autoCapitalize="words" /></label>
-      <span className="small light muted">As it appears on your passport or ID.</span>
+      <span className="small light muted">Enter your name as it appears on your passport or ID.</span>
     </div>
   );
 }

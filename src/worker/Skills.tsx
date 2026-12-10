@@ -10,7 +10,7 @@ import { CatIcon, Icon, Screen, SearchPicker, useToast } from "../ui/kit";
 export interface Skill { id: number; category_id: number; kind: "skill" | "gear"; name: string; credential_type_id: number | null; sort: number }
 export interface CredType { id: number; name: string; short: string }
 export const DRIVER = "Driver licence";
-export const LICENCE_CLASSES: [string, string, string][] = [["C", "C, car", "Cars, utes and vans up to 4.5 tonnes"], ["LR", "LR, light rigid", "Trucks from 4.5 to 8 tonnes"], ["MR", "MR, medium rigid", "Trucks over 8 tonnes, two axles"], ["HR", "HR, heavy rigid", "Trucks with three or more axles"]];
+export const LICENCE_CLASSES: [string, string, string][] = [["C", "C (car)", "Cars, utes and vans up to 4.5 tonnes"], ["LR", "LR (light rigid)", "Trucks from 4.5 to 8 tonnes"], ["MR", "MR (medium rigid)", "Trucks over 8 tonnes with two axles"], ["HR", "HR (heavy rigid)", "Trucks with three or more axles"]];
 export interface MyCred { id: string; credential_type_id: number; number: string; expiry: string | null; status: "pending" | "verified" | "retake" | "rejected"; reason: string | null; created_at: string }
 
 const MAX_WORK = 6;
@@ -88,15 +88,15 @@ export function JobsAndSkills({ onBack }: { onBack: () => void }) {
         {myTypes.map((t) => {
           const sk = names(t.cat.id, "skill"), gear = names(t.cat.id, "gear");
           const years = mine.types.find((m) => m.job_type_id === t.id)?.years;
-          const sub = [expLabel(years), gear.length ? `brings ${gear.join(", ").toLowerCase()}` : years != null ? "no gear" : ""].filter(Boolean).join(", ");
+          const sub = [years != null ? `${expLabel(years)} of experience` : "", gear.length ? `You bring: ${gear.join(", ").toLowerCase()}` : years != null ? "No gear" : ""].filter(Boolean).join(". ");
           return (
             <button key={t.id} className="choice" style={{ alignItems: "flex-start" }} onClick={() => setOpen(t.id)}>
               <span style={{ paddingTop: 2 }}><CatIcon name={t.cat.icon} size={26} color="var(--emerald)" /></span>
               <span className="t">
                 <b>{t.cat.name}</b>
-                <span style={{ color: sk.length ? "var(--ink)" : "var(--muted)", fontSize: 15 }}>{sk.length ? sk.join(", ") : "Add details, optional"}</span>
+                <span style={{ color: sk.length ? "var(--ink)" : "var(--muted)", fontSize: 15 }}>{sk.length ? sk.join(", ") : "Add details (optional)"}</span>
                 {sub && <span>{sub}</span>}
-                {t.needs_driver && !licensed && <span style={{ color: "#8a6d00" }}>Needs your driver licence</span>}
+                {t.needs_driver && !licensed && <span style={{ color: "#8a6d00" }}>Needs a driver licence</span>}
               </span>
               {Icon.chevron("var(--faint)")}
             </button>
@@ -106,8 +106,8 @@ export function JobsAndSkills({ onBack }: { onBack: () => void }) {
         <div style={{ padding: 16 }}><button className={myTypes.length ? "btn stone" : "btn primary"} onClick={() => setAdding(true)}>{Icon.plus(myTypes.length ? "var(--ink)" : "#fff")} {myTypes.length ? "Add more" : "Select your skills"}</button></div>
       </div>
       {adding && (
-        <SearchPicker title="What will you do?" multi placeholder="Search" value={[]}
-          options={cat.types.filter((t) => !myTypes.includes(t)).map((t) => ({ id: t.id, label: t.cat.name, keywords: jobNames[t.cat.id], hint: t.needs_driver ? "Needs your driver licence" : undefined }))}
+        <SearchPicker title="What work will you do?" multi placeholder="Search" value={[]}
+          options={cat.types.filter((t) => !myTypes.includes(t)).map((t) => ({ id: t.id, label: t.cat.name, keywords: jobNames[t.cat.id], hint: t.needs_driver ? "Needs a driver licence" : undefined }))}
           onClose={() => setAdding(false)} onChange={(v) => addTypes(v.map(Number))} />
       )}
       {openType && (
@@ -231,7 +231,7 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
         </div>
         <div className="kw-sec">
           <span className="kw-h">Photos of your past work</span>
-          <span className="kw-hint">{type.cat.name} work you've done before Mahi Man. We check each one before customers see it: no phone numbers, emails or websites in the photo.</span>
+          <span className="kw-hint">Add photos of {kind} work you did before Mahi Man. We check each photo before customers see it. Photos can't show phone numbers, emails or websites.</span>
           <div className="kw-grid">
             {(work ?? []).map((w) => (
               <span key={w.id} className={`kw-pic ${w.status}`} style={{ backgroundImage: `url("${w.url}")` }}>
@@ -246,12 +246,12 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
             )}
           </div>
         </div>
-        <div className="kw-auto">{Icon.tick("var(--emerald)", 22)}<span>Every {kind} job you finish on Mahi Man adds its after photos and the customer's review here by itself.</span></div>
+        <div className="kw-auto">{Icon.tick("var(--emerald)", 22)}<span>When you finish a {kind} job on Mahi Man, its after photos and the customer's review are added here automatically.</span></div>
         {err && <p className="err">{err}</p>}
         {!isNew && <button className="btn stone" style={{ marginTop: 18, alignSelf: "flex-start" }} disabled={busy} onClick={stop}>{Icon.cancel("currentColor")}Stop doing {kind} jobs</button>}
       </div>
       <div className="bottombar">
-        <span className="small light muted">{next ? `Next, ${next.cat.name.toLowerCase()}` : ""}</span>
+        <span className="small light muted">{next ? `Next: ${next.cat.name.toLowerCase()}` : ""}</span>
         <button className="btn primary" disabled={busy} onClick={save}>Save</button>
       </div>
       {pick === "skills" && (
@@ -283,10 +283,10 @@ export function Credentials({ onBack }: { onBack: () => void }) {
   if (!cat || !mine) return <Screen title="Licences and certificates" onBack={onBack}><div className="screen-body" /></Screen>;
   const latest = [...latestCreds(mine.creds).values()];
   const status = (c: MyCred) => {
-    if (c.status === "verified") return c.expiry && c.expiry < today() ? { t: `Expired ${dmy(c.expiry)}. Tap to add the new one`, ok: false } : { t: `Verified${c.expiry ? `, until ${dmy(c.expiry)}` : ""}`, ok: true };
-    if (c.status === "pending") return { t: "Being checked, usually within a few hours", ok: false };
-    if (c.status === "retake") return { t: `Retake needed: ${c.reason ?? "photo wasn't clear"}`, ok: false };
-    return { t: `Not approved: ${c.reason ?? "tap to send it again"}`, ok: false };
+    if (c.status === "verified") return c.expiry && c.expiry < today() ? { t: `Expired on ${dmy(c.expiry)}. Tap to add your new one.`, ok: false } : { t: `Verified${c.expiry ? ` until ${dmy(c.expiry)}` : ""}`, ok: true };
+    if (c.status === "pending") return { t: "We're checking it. This usually takes a few hours.", ok: false };
+    if (c.status === "retake") return { t: `Please send a new photo: ${c.reason ?? "the photo wasn't clear"}`, ok: false };
+    return { t: `Not approved: ${c.reason ?? "tap to send it again."}`, ok: false };
   };
   return (
     <Screen title="Licences and certificates" onBack={onBack}>
@@ -300,9 +300,9 @@ export function Credentials({ onBack }: { onBack: () => void }) {
             </button>
           );
         })}
-        {!latest.length && <p className="t17 light" style={{ padding: "20px 16px 0", margin: 0, lineHeight: 1.4 }}>Insurance, RSA, Blue Card, trade licences. Each one unlocks the jobs that need it.</p>}
-        <div style={{ padding: 16 }}><button className="btn primary" onClick={() => setAdd("new")}>{Icon.plus("#fff")} Add one</button></div>
-        {latest.length > 0 && <p className="t15 light muted" style={{ padding: "0 16px", margin: 0, lineHeight: 1.45 }}>Customers see each verified one when you say you're available. We remind you 30 days before one runs out.</p>}
+        {!latest.length && <p className="t17 light" style={{ padding: "20px 16px 0", margin: 0, lineHeight: 1.4 }}>Add your insurance, RSA, Blue Card or trade licences. Each one unlocks the jobs that need it.</p>}
+        <div style={{ padding: 16 }}><button className="btn primary" onClick={() => setAdd("new")}>{Icon.plus("#fff")} Add a licence or certificate</button></div>
+        {latest.length > 0 && <p className="t15 light muted" style={{ padding: "0 16px", margin: 0, lineHeight: 1.45 }}>Customers see your verified licences and certificates when you say you're available. We remind you 30 days before one expires.</p>}
       </div>
       {add != null && <AddCredential types={cat.creds} initial={add === "new" ? null : add} onBack={() => setAdd(null)} onSaved={() => { setAdd(null); load(); }} />}
     </Screen>
@@ -362,7 +362,7 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
       const r = await api<{ ai: boolean; readable?: boolean; problem?: string | null; type_id?: number | null; number?: string | null; expiry?: string | null; name?: string | null; name_match?: boolean }>(
         "read_credential", { file: data, media: f.type === "application/pdf" ? "application/pdf" : "image/jpeg", types: types.map((x) => ({ id: x.id, name: x.name })) });
       if (!r.ai) { setGot((g) => ({ ...g, ai: false })); setStage("check"); return; }
-      if (r.readable === false) { setProblem(r.problem || "We couldn't read it. Take it again."); return; }
+      if (r.readable === false) { setProblem(r.problem || "We couldn't read it. Please take the photo again."); return; }
       setGot({ type_id: r.type_id ?? got.type_id, number: r.number ?? "", expiry: r.expiry ?? "", name: r.name ?? null, name_match: !!r.name_match, ai: true });
       setStage("check");
     } catch {
@@ -372,13 +372,13 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
 
   async function send() {
     if (!session || got.type_id == null || !file) return;
-    if (got.expiry && got.expiry < today()) return setErr("That one has expired");
-    if (driver && !back) return setErr("Add a photo of the back of your licence");
-    if (driver && !cls) return setErr("Select your licence class");
-    if (driver && !got.expiry) return setErr("Add the expiry date");
+    if (got.expiry && got.expiry < today()) return setErr("This one has expired.");
+    if (driver && !back) return setErr("Add a photo of the back of your licence.");
+    if (driver && !cls) return setErr("Select your licence class.");
+    if (driver && !got.expiry) return setErr("Add the expiry date.");
     // A licence or insurance can't be checked without its number, and it has to have an end date so leads pause when it runs out.
-    if (!got.number.trim()) return setErr(insurance ? "Add the policy number" : "Add the number on it");
-    if (!got.expiry && (insurance || /licence/i.test(t?.name ?? ""))) return setErr("Add the expiry date");
+    if (!got.number.trim()) return setErr(insurance ? "Add the policy number." : "Add the number shown on it.");
+    if (!got.expiry && (insurance || /licence/i.test(t?.name ?? ""))) return setErr("Add the expiry date.");
     setErr(""); setBusy(true);
     try {
       const blob = file.type.startsWith("image/") ? await shrinkImage(file, 1800) : file;
@@ -417,7 +417,7 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
         </div>
       </div> : <>
         <span className="cs-rd">{Icon.spark("#f5c518", 26)}Reading your {insurance ? "certificate" : "card"}</span>
-        <span className="cs-sub">A few seconds</span>
+        <span className="cs-sub">This takes a few seconds.</span>
       </>}
       {inputs}
     </div>
@@ -426,12 +426,12 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
   if (stage === "check") {
     const inDate = !!got.expiry && got.expiry >= today();
     return (
-      <Screen title="Check it" onBack={() => setStage("snap")}>
+      <Screen title="Check the details" onBack={() => setStage("snap")}>
         <div className="screen-body cs-check">
           <div className="cs-pic"><div className="cs-tilt">{shot(220)}</div></div>
           <div className="cs-fields">
             {got.ai && <span className="fill-note">{Icon.spark("#8a6d00")}Read from your {isPdf ? "file" : "photo"}</span>}
-            <button className="field sel" onClick={() => setPick("type")}><span className="k">Which one</span><span className={t ? "v w4" : "v ph"}>{t?.name ?? "Select"}</span></button>
+            <button className="field sel" onClick={() => setPick("type")}><span className="k">Licence or certificate</span><span className={t ? "v w4" : "v ph"}>{t?.name ?? "Select"}</span></button>
             {driver && <>
               <button className="cs-backshot" onClick={() => backCam.current?.click()}>
                 {backUrl ? <img src={backUrl} alt="Back of your licence" /> : <span className="cs-noback">{Icon.camera("var(--emerald)")}</span>}
@@ -452,8 +452,8 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
             {got.name && <div className="field"><span className="k">Name on {insurance ? "certificate" : "card"}</span>
               <span className="v row between" style={{ width: "100%" }}>{got.name.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase())}
                 {got.name_match ? <span className="cs-ok">{Icon.tick("var(--emerald)", 18)}Matches you</span> : <span className="cs-bad">Not your name</span>}</span></div>}
-            {driver ? <p className="t15 light muted" style={{ lineHeight: 1.45, margin: "4px 0 0" }}>Unlocks pick-up and delivery, moving and tip runs. It's separate from your ID check, and you can use the same licence for both.</p>
-              : unlocks.length > 0 && <p className="t15 light muted" style={{ lineHeight: 1.45, margin: "4px 0 0" }}>Unlocks {unlocks.join(", ")}.</p>}
+            {driver ? <p className="t15 light muted" style={{ lineHeight: 1.45, margin: "4px 0 0" }}>Your driver licence unlocks pick-up and delivery, moving and tip runs. It's separate from your ID check, but you can use the same licence for both.</p>
+              : unlocks.length > 0 && <p className="t15 light muted" style={{ lineHeight: 1.45, margin: "4px 0 0" }}>This unlocks {unlocks.join(", ")}.</p>}
             {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
           </div>
           <div className="cs-ft">
@@ -461,7 +461,7 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
             <button className="btn primary" disabled={busy || got.type_id == null || !file} onClick={send}>{busy ? "Sending…" : "Send for checking"}</button>
           </div>
         </div>
-        {pick === "type" && <SearchPicker title="Which one" placeholder="Search" value={got.type_id != null ? [got.type_id] : []}
+        {pick === "type" && <SearchPicker title="Licence or certificate" placeholder="Search" value={got.type_id != null ? [got.type_id] : []}
           options={types.map((x) => ({ id: x.id, label: x.name }))} onClose={() => setPick(false)} onChange={(v) => setGot({ ...got, type_id: Number(v[0]) })} />}
         {pick === "class" && <SearchPicker title="Licence class" value={cls ? [cls] : []}
           options={LICENCE_CLASSES.map(([id, label, hint]) => ({ id, label, hint }))} onClose={() => setPick(false)} onChange={(v) => setCls(String(v[0]))} />}
@@ -471,11 +471,11 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
   }
 
   return (
-    <Screen title={t ? `Add ${lc(t.name)}` : "Add a licence"} onBack={onBack} why="Jobs that need it only go to people who have it. We check it, and customers just see Verified.">
+    <Screen title={t ? `Add ${lc(t.name)}` : "Add a licence"} onBack={onBack} why="Jobs that need this only go to people who have it. We check it, and customers only see that it's verified.">
       <div className="screen-body cs-snap">
         {/* On a computer there's no camera to snap with: the same step says upload, and the buttons pick a file. */}
         <h2>{desk ? (driver ? "Upload the front of your licence" : `Upload the ${insurance ? "certificate" : "card"}`) : driver ? "Snap the front of your licence" : `Snap the ${insurance ? "certificate" : "card"}`}</h2>
-        <p>We read it for you.</p>
+        <p>We'll read the details for you.</p>
         <div className="cs-ex" aria-hidden="true">
           <i /><i /><i /><i />
           <div className="cs-card">
@@ -484,9 +484,9 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
           </div>
         </div>
         <div className="cs-tips">
-          <span>{Icon.frame("var(--emerald)")}Whole {insurance ? "page" : "card"} in</span>
-          <span>{Icon.sun("var(--emerald)")}No glare</span>
-          <span>{Icon.layers("var(--emerald)")}Flat on a table</span>
+          <span>{Icon.frame("var(--emerald)")}Fit the whole {insurance ? "page" : "card"} in</span>
+          <span>{Icon.sun("var(--emerald)")}Avoid glare</span>
+          <span>{Icon.layers("var(--emerald)")}Lay it flat on a table</span>
         </div>
         <div className="cs-go">
           <button className="cs-take" onClick={() => camera.current?.click()}>

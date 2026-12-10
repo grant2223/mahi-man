@@ -29,10 +29,10 @@ const months = () => Array.from({ length: 12 }, (_, i) => { const d = new Date()
 const monthName = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-AU", { month: "long", year: "numeric" });
 
 const PERKS: [string, string][] = [
-  ["No booking fees", "On every job, all year"],
-  ["Your staff on one account", "They post and select, you see it all"],
-  ["A statement every month", "Every job and every worker's ABN"],
-  ["ABN-only workers", "Switch it on and only workers with an ABN can take your jobs"],
+  ["No booking fees", "You pay no booking fees on any job, all year."],
+  ["Your staff on one account", "Your staff post jobs and select workers, and you see everything."],
+  ["A statement every month", "It lists every job and every worker's ABN."],
+  ["ABN-only workers", "Switch it on so only workers with an ABN can take your jobs."],
 ];
 
 export function BusinessAccountPage() {
@@ -53,8 +53,8 @@ export function BusinessAccountPage() {
     <div className="app pq">
       <button className="back pq-back" onClick={() => setPaying(null)} aria-label="Back">{Icon.back("#fff")}</button>
       <BankPay title="Mahi Man for Business" sub={`12 months, ${paying.reference}`} amount={paying.amount} pay={paying.pay} reference={paying.reference}
-        note="Business starts as soon as you confirm. We check your payment within 24 hours."
-        onConfirm={async (c) => { await rpc("business_claim", { p_id: paying.id, ...claimArgs(c) }); setPaying(null); await load(); reloadMe(); toast("Business is on. We'll confirm your payment within 24 hours."); }} />
+        note="Your Business plan starts as soon as you confirm. We check your payment within 24 hours."
+        onConfirm={async (c) => { await rpc("business_claim", { p_id: paying.id, ...claimArgs(c) }); setPaying(null); await load(); reloadMe(); toast("Your Business plan is on. We'll confirm your payment within 24 hours."); }} />
     </div>
   );
 
@@ -69,9 +69,9 @@ export function BusinessAccountPage() {
       <div className="ba-body">
         <section className="ba-status on">
           {Icon.shieldTick("var(--emerald)", 34, 1.8)}
-          <span><b>You're on {a.name ?? "a business account"}</b><small>{a.active ? "No booking fees on jobs you post." : `${a.owner_name ?? "The owner"} needs to renew the plan.`}</small></span>
+          <span><b>You're on {a.name ?? "a business account"}</b><small>{a.active ? "You pay no booking fees on the jobs you post." : `${a.owner_name ?? "The owner"} needs to renew the plan.`}</small></span>
         </section>
-        <p className="ba-note">{a.owner_name ?? "The owner"} sees the jobs you post on the monthly statement.</p>
+        <p className="ba-note">{a.owner_name ?? "The owner"} can see the jobs you post on the monthly statement.</p>
       </div>
     </Shell>
   );
@@ -82,7 +82,7 @@ export function BusinessAccountPage() {
       <div className="ba-body">
         <section className="ba-status">
           {Icon.shieldTick("var(--faint)", 34, 1.8)}
-          <span><b>{a ? `${a.name ?? "Your business"}'s plan has ended` : "Business isn't on this account"}</b><small>{a ? "Booking fees apply again on new jobs." : "Booking fees apply as normal."}</small></span>
+          <span><b>{a ? `${a.name ?? "Your business"}'s plan has ended` : "This account doesn't have a Business plan"}</b><small>{a ? "Booking fees now apply to new jobs." : "Booking fees apply to your jobs as normal."}</small></span>
         </section>
       </div>
     </Shell>
@@ -95,7 +95,7 @@ export function BusinessAccountPage() {
         {a?.active ? (
           <section className="ba-status on">
             {Icon.shieldTick("var(--emerald)", 34, 1.8)}
-            <span><b>{a.name} is on Business</b><small>{a.until ? `Until ${longDay(a.until)}` : ""}</small></span>
+            <span><b>{a.name} is on the Business plan</b><small>{a.until ? `Until ${longDay(a.until)}` : ""}</small></span>
           </section>
         ) : (
           <section className="ba-hero">
@@ -109,7 +109,7 @@ export function BusinessAccountPage() {
         {m.order && !a?.active && (
           <button className="ba-wait" onClick={pay}>
             {Icon.clock("var(--emerald)")}
-            <span><b>{m.order.status === "claimed" ? "We're checking for your transfer" : `Waiting for your ${money(m.order.amount)} transfer`}</b><small>{m.order.reference}</small></span>
+            <span><b>{m.order.status === "claimed" ? "We're checking for your transfer." : `Waiting for your ${money(m.order.amount)} transfer`}</b><small>{m.order.reference}</small></span>
             {Icon.chevron("var(--faint)")}
           </button>
         )}
@@ -120,7 +120,7 @@ export function BusinessAccountPage() {
 
         {a && <StaffList a={a} seats={m.seats} onChanged={load} />}
         {a && <StatementView />}
-        {!profile && <p className="ba-note">Sign in to set up Business.</p>}
+        {!profile && <p className="ba-note">Sign in to set up a Business plan.</p>}
       </div>
     </Shell>
   );
@@ -151,18 +151,18 @@ export function Details({ a, onSaved, paid }: { a: Account | null; onSaved: (fir
   return (
     <section className="ba-sec">
       <h2 className="sh">Your business</h2>
-      <p className="ba-why">Shown on your statement, and to workers on your jobs.</p>
+      <p className="ba-why">Your business details appear on your statement and are shown to workers on your jobs.</p>
       {/* The plan lives here, in the account, not in the menu. */}
       {a && <p className="ba-plan"><b>{a.active ? "Business plan" : "Plan not active"}</b>{a.active && a.until ? <span>Until {longDay(a.until)}</span> : null}</p>}
       <label className="field big"><span className="k">Business name</span><input value={name} onChange={(e) => setName(e.target.value)} autoComplete="organization" /></label>
       <label className="field big"><span className="k">ABN</span><input value={abn} inputMode="numeric" maxLength={14} onChange={(e) => setAbn(e.target.value)} placeholder="11 digits" /></label>
       <div className="ba-switch">
-        <span><b>ABN-only workers</b><small>Only workers with a valid ABN can take your jobs</small></span>
+        <span><b>ABN-only workers</b><small>Only workers with a valid ABN can take your jobs.</small></span>
         <button className={`ax-sw${only ? " on" : ""}`} role="switch" aria-checked={only} aria-label="ABN-only workers" onClick={() => setOnly(!only)}><i /></button>
       </div>
       {(changed || !paid) && (
         <button className="btn primary block" disabled={busy || !name.trim()} onClick={save}>
-          {busy ? "One sec…" : !a ? "Save and pay" : !paid ? "Save and pay" : "Save"}
+          {busy ? "Saving…" : !a ? "Save and pay" : !paid ? "Save and pay" : "Save"}
         </button>
       )}
     </section>
@@ -177,23 +177,23 @@ export function StaffList({ a, seats, onChanged }: { a: Account; seats: number; 
   const left = seats - 1 - a.staff.length;
   const add = async () => {
     setBusy(true);
-    try { await rpc("business_add_staff", { p_email: email }); setEmail(""); await onChanged(); toast("Added"); }
+    try { await rpc("business_add_staff", { p_email: email }); setEmail(""); await onChanged(); toast("Staff member added"); }
     catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   };
   const remove = async (em: string) => {
-    try { await rpc("business_remove_staff", { p_email: em }); setRemoving(null); await onChanged(); toast("Removed"); }
+    try { await rpc("business_remove_staff", { p_email: em }); setRemoving(null); await onChanged(); toast("Staff member removed"); }
     catch (e) { toast(errText(e), "err"); }
   };
   return (
     <section className="ba-sec">
       <h2 className="sh">Your staff</h2>
-      <p className="ba-why">They post and select jobs with no booking fees. {seats} people on the plan, you included.</p>
+      <p className="ba-why">Your staff post jobs and select workers with no booking fees. The plan covers {seats} people, including you.</p>
       <ul className="ba-staff">
         <li><span className="ba-av">{(a.owner_name ?? "Y").charAt(0)}</span><span><b>{a.owner_name ?? "You"}</b><small>Owner</small></span></li>
         {a.staff.map((s) => (
           <li key={s.email}>
             <span className="ba-av">{(s.name ?? s.email).charAt(0).toUpperCase()}</span>
-            <span><b>{s.name ?? s.email}</b><small>{s.joined ? s.email : "Not on Mahi Man yet. They're added when they sign up with this email."}</small></span>
+            <span><b>{s.name ?? s.email}</b><small>{s.joined ? s.email : "They're not on Mahi Man yet. They'll be added when they sign up with this email."}</small></span>
             {removing === s.email
               ? <span className="ba-confirm"><button className="btn stone small" onClick={() => setRemoving(null)}>Keep</button><button className="btn danger small" onClick={() => remove(s.email)}>Remove</button></span>
               : <button className="ba-x" onClick={() => setRemoving(s.email)} aria-label={`Remove ${s.name ?? s.email}`}>{Icon.cross("var(--muted)")}</button>}
@@ -202,10 +202,10 @@ export function StaffList({ a, seats, onChanged }: { a: Account; seats: number; 
       </ul>
       {left > 0 ? (
         <div className="ba-add">
-          <label className="field big"><span className="k">Their email</span><input type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <label className="field big"><span className="k">Staff member's email</span><input type="email" inputMode="email" autoComplete="off" value={email} onChange={(e) => setEmail(e.target.value)} /></label>
           <button className="btn primary" disabled={busy || !email.includes("@")} onClick={add}>{Icon.plus("#fff")}Add</button>
         </div>
-      ) : <p className="ba-note">Your plan is full. Remove someone to add another.</p>}
+      ) : <p className="ba-note">Your plan is full. Remove someone to add another person.</p>}
     </section>
   );
 }
@@ -230,14 +230,14 @@ export function StatementView() {
   };
   return (
     <section className="ba-sec">
-      <h2 className="sh">Statement</h2>
+      <h2 className="sh">Monthly statement</h2>
       <button className="field big sel" onClick={() => setPick(true)}><span className="k">Month</span><span className="v">{monthName(month)}</span></button>
       {!s ? <Loading /> : s.jobs.length === 0 ? <p className="ba-note">No jobs in {s.month}.</p> : <>
         <ul className="ba-jobs">
           {s.jobs.map((j, i) => (
             <li key={i}>
               <span className="ba-d">{day(j.date)}</span>
-              <span className="ba-j"><b>{j.job}</b><small>{j.worker ?? "Worker"}{j.abn ? `, ABN ${fmtAbn(j.abn)}` : ", no ABN"}. Posted by {j.posted_by}</small></span>
+              <span className="ba-j"><b>{j.job}</b><small>{j.worker ?? "Worker"}{j.abn ? `, ABN ${fmtAbn(j.abn)}` : ", no ABN"}. Posted by {j.posted_by}.</small></span>
               <b className="ba-c">{money(j.cents)}</b>
             </li>
           ))}
