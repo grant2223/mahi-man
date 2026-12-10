@@ -5519,3 +5519,19 @@ h2.sh.sh:not(.wk-h) { margin-bottom: 14px; }
 @media (max-width: 1180px) { .cx-kfig.five { grid-template-columns: repeat(2, minmax(0,1fr)); } .cx-three { grid-template-columns: minmax(0,1fr); } .cx-band, .cx-plan { flex-wrap: wrap; } }
 .cx-tabs + .cx-kfig, .cx-tabs + section { margin-top: -14px; }
 .cx-photos .cx-stat { white-space: nowrap; }
+
+/* Console post: the photo step says a photo is needed, and adding one is a real button (11 Dec). */
+.cp-ph-h { margin: 6px 0 -2px; font-size: 14px; font-weight: 700; color: #101828; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.cp-ph-h span { font-size: 13.5px; font-weight: 400; color: #475467; }
+.cp-add0 { flex: 1; min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.cp-add0 .btn { width: auto; padding: 0 22px; gap: 8px; }
+.cp-add0 small { font-size: 13px; color: #667085; }
+.cp-drop.need { background: #fef3f2 !important; }
+
+/* Console page title stays on one line ("Get help: Post a job" wrapped to three lines at 1024px wide);
+   the search box gives up its width first. */
+.cx-top h1 { white-space: nowrap; flex: none; }
+.cx-top .cx-act { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; gap: 10px; }
+.cx-top .cx-act .cx-search { width: 320px; min-width: 120px; flex: 0 1 320px; }
+.cx-top .cx-act .cx-search input { min-width: 0; width: 100%; }
+.cx-top .cx-act .btn { flex: none; white-space: nowrap; }

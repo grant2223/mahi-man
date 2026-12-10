@@ -1458,11 +1458,17 @@ const BSTATE = (j: BJob): [string, string] =>
   : j.status === "finished" ? ["Check and confirm", "act"] : j.status === "confirmed" ? ["Done", "done"]
   : j.status === "cancelled" ? ["Cancelled", "off"] : j.status === "disputed" ? ["Being looked at", "wait"] : [j.status, "off"];
 
-type BPage = "overview" | "post" | "jobs" | "people" | "work" | "statement" | "staff" | "business";
+const B_PAGES = ["overview", "post", "jobs", "people", "work", "statement", "staff", "business"] as const;
+type BPage = typeof B_PAGES[number];
 export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name: string; onChanged: () => void; onSwitch: () => void }) {
   const a = m.account!;
   const toast = useToast();
-  const [page, setPage] = useState<BPage>("overview");
+  // Opens the page in the address (/console?p=post), and keeps the address in step, so a link or a reload lands on the same page.
+  const [page, setPage0] = useState<BPage>(() => {
+    const p = new URLSearchParams(location.search).get("p") as BPage | null;
+    return p && B_PAGES.includes(p) ? p : "overview";
+  });
+  const setPage = (p: BPage) => { setPage0(p); history.replaceState(null, "", `/console?p=${p}`); };
   const [jobs, setJobs] = useState<BJob[] | null>(null);
   const [paying, setPaying] = useState<{ id: number; reference: string; amount: number; pay: PayDetails } | null>(null);
   // Posting happens right here on the computer. Book again and the regulars fill the job in.

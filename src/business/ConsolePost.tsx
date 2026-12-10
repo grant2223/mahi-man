@@ -132,6 +132,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
   }, [subQ]);
 
   const fileIn = useRef<HTMLInputElement>(null);
+  const [flag, setFlag] = useState("");
   const addFiles = (files: FileList | File[] | null) => {
     const list = Array.from(files ?? []).filter((f) => f.type.startsWith("image/")).slice(0, 6 - photos.length);
     setPhotos((p) => [...p, ...list.map((f) => ({ id: crypto.randomUUID(), url: URL.createObjectURL(f), blob: f }))]);
@@ -140,8 +141,16 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
   const missing = !(trade ? skill : catId) ? "Select what you need" : details.trim().length < 15 ? "Say a little more about the job" : !photos.length ? "Add a photo"
     : !sub || address.trim().length < 3 ? "Add the address" : !asap && !day ? "Select a day" : !trade && (jobCents < LO || jobCents > HI) ? `Set a price from ${$(LO)} to ${$(HI)}` : "";
 
+  // A missing step is named plainly and scrolled into view (Post used to look like it did nothing).
+  const stepOf = (m: string) => m === "Add a photo" ? "photo" : m.startsWith("Select what") || m.startsWith("Say a little") ? "what" : m.startsWith("Set a price") ? "price" : "when";
   const post = async () => {
-    if (missing) { setErr(missing); return; }
+    if (missing) {
+      const step = stepOf(missing);
+      setErr(step === "photo" ? "Add a photo of the job first. Workers quote from what they see." : missing);
+      setFlag(step);
+      document.querySelector(step === "photo" ? ".cp-drop" : `[data-step="${step}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+      return;
+    }
     if (!jt) { setErr("That kind of job can't be posted yet."); return; }
     setBusy(true); setErr("");
     try {
@@ -183,7 +192,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
           </div>
         </section>
 
-        <section className="cx-panel cp-sec">
+        <section className="cx-panel cp-sec" data-step="what">
           <h2 className="sh">What needs doing?</h2>
           <div className="cp-row">
             {trade ? <>
@@ -197,16 +206,19 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
           {!trade && <label className="field big"><span className="k">Job title</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Like: Kitchen hand, lunch shift" /></label>}
           {!trade && needs.length > 0 && <p className="cp-note">Only workers with a verified {needs.map(lc).join(" and ")} can take this job.</p>}
           <label className="field big"><span className="k">Details</span><textarea rows={4} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="What needs doing, how big it is and anything they should bring" /></label>
-          <div className={`cp-drop${photos.length ? " has" : ""}`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
+          <h3 className="cp-ph-h">Photos{photos.length ? "" : <span>Needed to post. Workers quote from what they see.</span>}</h3>
+          <div className={`cp-drop${photos.length ? " has" : ""}${flag === "photo" && !photos.length ? " need" : ""}`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
             {photos.map((p) => (
               <span key={p.id} className="cp-ph" style={{ backgroundImage: `url("${p.url}")` }}><button onClick={() => setPhotos((x) => x.filter((y) => y.id !== p.id))} aria-label="Remove photo">{Icon.cross("#fff")}</button></span>
             ))}
-            {photos.length < 6 && <button className="cp-add" onClick={() => fileIn.current?.click()}>{Icon.camera("var(--emerald)")}<b>{photos.length ? "Add more" : "Add photos"}</b><small>{photos.length ? "" : "Drag them here, or click"}</small></button>}
+            {photos.length < 6 && (photos.length
+              ? <button className="cp-add" onClick={() => fileIn.current?.click()}>{Icon.camera("var(--emerald)")}<b>Add more</b></button>
+              : <div className="cp-add0"><button className="btn primary" onClick={() => fileIn.current?.click()}>{Icon.camera("#fff")}Add photos</button><small>or drag them here</small></div>)}
             <input ref={fileIn} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
           </div>
         </section>
 
-        <section className="cx-panel cp-sec">
+        <section className="cx-panel cp-sec" data-step="when">
           <h2 className="sh">When and where?</h2>
           <div className="cp-row">
             <div className="cp-seg small">
@@ -227,7 +239,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
           </div>
         </section>
 
-        <section className="cx-panel cp-sec">
+        <section className="cx-panel cp-sec" data-step="price">
           {trade ? <>
             <h2 className="sh">Do you prefer a lower price or better quality?</h2>
             <div className="cp-levels">

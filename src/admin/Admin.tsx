@@ -78,7 +78,7 @@ export function Admin() {
   type Group = { label: string; items: [Tab, string, number?][] };
   const GROUPS: Group[] = ([
     { label: "", items: [["overview", "Overview"]] },
-    { label: "To check", items: [["ids", "ID checks", counts.ids], ["licences", "Licence checks", counts.licences], ["top", "Top tradies", counts.top], ["media", "Business pages", counts.media], ["reports", "Reports", counts.reports], ["problems", "Disputes", counts.problems]] },
+    { label: "To check", items: [["ids", "ID checks", counts.ids], ["licences", "Licence checks", counts.licences], ["top", "Best quality", counts.top], ["media", "Business pages", counts.media], ["reports", "Reports", counts.reports], ["problems", "Disputes", counts.problems]] },
     { label: "Marketplace", items: [["jobs", "Jobs"], ["people", "Users"], ["broadcast", "Broadcast"], ["launch", "Launch list"]] },
     { label: "Trust", items: [["cancels", "Cancellations", counts.fees], ["strikes", "Strikes", counts.strikes], ["reviews", "Reviews"]] },
     { label: "Money", items: [["money", "Invoices", counts.money], ["gifts", "Gift cards", counts.gifts], ["ato", "ATO report", 0]] },
@@ -685,11 +685,11 @@ function IdChecks({ onChanged }: { onChanged: () => void }) {
 }
 
 
-// ---------- Top tradies: applications to quote on $$$$ The best jobs ----------
+// ---------- Best quality: applications to quote on Best quality jobs (same name as the console) ----------
 // Earned, never bought. At launch they show the record they already have (Google rating, their own job photos, years in business).
 type TopApp = { worker_id: string; full_name: string; photo_path: string | null; business: string | null; trade: string | null; created_at: string;
   abn: string; abn_since: string; licence: string | null; licence_no: string | null; insurance_to: string | null; insurance_path: string | null;
-  google_link: string; google_rating: number; google_reviews: number; refs: { name: string; phone: string; job: string }[]; photos: string[]; mm_jobs: number };
+  google_link: string; google_rating: number; google_reviews: number; refs: { name: string; phone: string; job: string }[]; photos: string[]; mm_jobs: number; premium?: boolean };
 const TOP_DECLINE = ["ABN not active long enough", "Licence not current", "Insurance expired or missing", "Past customers didn't check out", "Google rating too low", "Not enough Google reviews", "Photos aren't their own work", "Photos don't show finished jobs", "Google profile doesn't match the business", "Not long enough in business"];
 function TopChecks({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
@@ -709,11 +709,11 @@ function TopChecks({ onChanged }: { onChanged: () => void }) {
     setBusy(true);
     try {
       await rpc("admin_top_decide", { p_worker: cur.worker_id, p_approve: ok, p_reason: reason || null });
-      toast(ok ? `${cur.business ?? cur.full_name} is a Top tradie` : "Sent. They'll see why.");
+      toast(ok ? `${cur.business ?? cur.full_name} is approved for Best quality` : "Sent. They'll see why.");
       load(); onChanged();
     } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
   }
-  if (!rows.length) return <AdmEmpty text="Top tradie applications show up here, oldest first." />;
+  if (!rows.length) return <AdmEmpty text="Best quality applications show up here, oldest first." />;
   return (
     <div className="row" style={{ alignItems: "stretch", gap: 20, flexWrap: "wrap" }}>
       <div style={{ width: 330, flexShrink: 0, background: "var(--card)", borderRadius: 6, overflow: "hidden", alignSelf: "flex-start" }}>
@@ -732,6 +732,7 @@ function TopChecks({ onChanged }: { onChanged: () => void }) {
             <span className="t15 light muted">{cur.full_name}, {cur.trade}, {cur.photos.length} job photos, {cur.mm_jobs} Mahi Man jobs</span>
           </span>
           <div className="adm-top-rows">
+            <div><b>Premium</b><span>{cur.premium ? "On Premium" : "Not on Premium. Best quality jobs need Premium, so they won't see them yet."}</span></div>
             <div><b>ABN</b><span>{cur.abn}</span><a className="btn stone small" href={`https://abr.business.gov.au/ABN/View?abn=${cur.abn.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">ABN Lookup</a></div>
             <div><b>Licence</b><span>{cur.licence ? `${cur.licence} ${cur.licence_no}` : "Not needed for this trade"}</span>{cur.licence && <a className="btn stone small" href="https://www.onlineservices.qbcc.qld.gov.au/OnlineLicenceSearch/VisualElements/SearchBSALicenseeContent.aspx" target="_blank" rel="noreferrer">QBCC register</a>}</div>
             <div><b>Insurance</b><span>Public liability, to {cur.insurance_to}</span><button className="btn stone small">Certificate</button></div>
@@ -1476,7 +1477,7 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "price_inflation_pct", unit: "%", label: "Price guide rise each 1 July", hint: "Prices not checked in the last 6 months go up by this.", t: "num" },
   ] },
   { title: "Quality levels", text: "What the customer picks at step 4: Save money, Good value or Top quality. Worked out live from each tradie's numbers, nobody approves it. Top quality also needs Premium, and only Plus customers can pick it.", fields: [
-    { k: "levels_auto", label: "Levels run on the numbers", hint: "Turn on when the new app ships. Off keeps the old Top tradie approvals.", t: "toggle", on: "on", off: "off" },
+    { k: "levels_auto", label: "Levels run on the numbers", hint: "Turn on when the new app ships. Off keeps the old Best quality approvals.", t: "toggle", on: "on", off: "off" },
     { k: "top_rating", unit: "stars", label: "Top quality: rating, at least", hint: "Mahi Man and Google reviews together.", t: "num" },
     { k: "top_reviews", unit: "reviews", label: "Top quality: reviews, at least", t: "num" },
     { k: "top_jobs_12m", unit: "jobs", label: "Top quality: Mahi Man jobs in the last 12 months", t: "num" },

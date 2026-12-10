@@ -45,6 +45,7 @@ export function Track({ id }: { id: string }) {
     alertsState().then((s) => { if (s === "prompt") setAskAlerts(true); }).catch(() => {});
   }, [searching]);
   const [worker, setWorker] = useState<PersonCard | null>(null);
+  const [biz, setBiz] = useState("");
   const [code, setCode] = useState("");
   const [photos, setPhotos] = useState<{ kind: string; url: string }[]>([]);
   const [extras, setExtras] = useState<Extra[]>([]);
@@ -92,6 +93,8 @@ export function Track({ id }: { id: string }) {
     if (j.worker_id) {
       const card = await rpc<PersonCard[]>("person_card", { p_person: j.worker_id });
       setWorker(card[0] ?? null);
+      // Trade jobs show the business the customer chose from the quotes, not only the person.
+      if (j.trade) rpc<string | null>("trade_business_name", { p_job: id }).then((b) => setBiz(b || "")).catch(() => {});
       const { data: sec } = await sb.from("job_secrets").select("start_code").eq("job_id", id).maybeSingle();
       setCode(sec?.start_code ?? "");
     }
@@ -125,7 +128,7 @@ export function Track({ id }: { id: string }) {
   const eta = job.eta_at;
   const jobName = job.title || jt.name;
   const direct = isDirectPay(job);
-  const wName = worker ? firstName(worker.full_name) : "Your worker";
+  const wName = biz || (worker ? firstName(worker.full_name) : "Your worker");
   const stepIdx = { awaiting_payment: 0, searching: 0, accepted: trip ? 1 : 0, in_progress: 2, finished: 3, confirmed: 4, disputed: 3, cancelled: 0, refunded: 3 }[job.status];
   const pendingExtra = extras.find((e) => e.status === "pending");
   // What the job costs. On direct-pay jobs the booking fee was charged separately when the worker was chosen.
@@ -141,7 +144,7 @@ export function Track({ id }: { id: string }) {
   const overlays = (
     <>
       {screen === "report" && <ProblemScreen job={job} jobName={jobName} otherName={wName} isWorker={false} onBack={() => setScreen(null)} onDone={() => { setScreen(null); load(); }} />}
-      {screen === "chat" && <ChatScreen jobId={id} me={session.user.id} otherName={worker?.full_name ?? wName} otherPhoto={worker?.photo_path} sub={jobName} onBack={() => setScreen(null)} />}
+      {screen === "chat" && <ChatScreen jobId={id} me={session.user.id} otherName={biz || (worker?.full_name ?? wName)} otherPhoto={worker?.photo_path} sub={jobName} onBack={() => setScreen(null)} />}
       {screen === "help" && <JobHelp job={job} wName={job.worker_id ? wName : null} onBack={() => setScreen(null)}
         onPick={(k) => { if (k === "support") { setScreen(null); go("/support"); } else setScreen(k); }} />}
     </>
@@ -345,7 +348,8 @@ export function Track({ id }: { id: string }) {
             <div className="pad row">
               <Tile name={worker.full_name} photo={worker.photo_path} />
               <span className="stack" style={{ gap: 3, flex: 1 }}>
-                <span style={{ fontSize: 19, fontWeight: 500 }}>{cardName(worker.full_name)}</span>
+                <span style={{ fontSize: 19, fontWeight: 500 }}>{biz || cardName(worker.full_name)}</span>
+                {biz && <span className="small light muted">{cardName(worker.full_name)}</span>}
                 {worker.id_verified ? <span className="badge-ver">{Icon.shieldTick("var(--emerald)")}ID verified</span> : <span className="badge-unver">Not verified</span>}
                 <span className="small light muted">{[worker.turns_up != null ? `Turns up ${worker.turns_up}%` : "", worker.reviewed ? `recommended by ${worker.recommended} of ${worker.reviewed}` : "", `${worker.jobs_done} jobs done`].filter(Boolean).join(", ").replace(/^r/, "R")}</span>
               </span>
@@ -502,7 +506,7 @@ export function Track({ id }: { id: string }) {
       )}
 
 
-      {screen === "chat" && <ChatScreen jobId={id} me={session.user.id} otherName={worker?.full_name ?? wName} otherPhoto={worker?.photo_path} sub={jobName} onBack={() => setScreen(null)} />}
+      {screen === "chat" && <ChatScreen jobId={id} me={session.user.id} otherName={biz || (worker?.full_name ?? wName)} otherPhoto={worker?.photo_path} sub={jobName} onBack={() => setScreen(null)} />}
       {screen === "pay" && <PayScreen jobId={id} amountLabel={money2(total)} onBack={() => setScreen(null)} onPaid={() => { setScreen(null); load(); }} />}
       {screen && typeof screen === "object" && (
         <PayScreen requestId={screen.extra.id} title="Approve extra" amountLabel={money2(screen.extra.amount_cents)} onBack={() => setScreen(null)}
