@@ -5186,3 +5186,61 @@ button.p5-panel { cursor: pointer; }
 .web-job { min-height: 100dvh; background: #eef1f4; }
 .web-job-back { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 24px; background: #12382b; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; }
 .web-job-in { max-width: 560px; margin: 0 auto; height: calc(100dvh - 52px); overflow: auto; transform: translateZ(0); background: var(--card, #fff); box-shadow: 0 0 40px rgba(16,24,40,.08); }
+
+/* ===== Console without boxes (10 Dec). No white cards on grey, no box inside a box, no outlines.
+   Everything sits on one white ground; sections are set apart by space and a bold capital heading.
+   Fields and buttons stay solid filled shapes; photos keep their rounded corners. */
+.bzc { background:#fff; }
+.bzc .cx-top { box-shadow:none; }
+.bzc .cx-body { gap:48px; padding-top:20px; }
+.bzc .cx-panel, .bzc .cx-flow, .bzc .cx-kpi, .bzc .bz-card, .bzc .bz-pn, .bzc .cx-win, .bzc .cx-card, .bzc .cx-kinds button, .bzc .cp-sum, .bzc .cp .cp-sec {
+  background:transparent; box-shadow:none; border:0; border-radius:0; overflow:visible; }
+.bzc .cx-card:hover, .bzc .cx-kinds button:hover { box-shadow:none; transform:none; }
+.bzc .cx-panel > header { padding:0 0 16px; }
+.bzc .cx-pad, .bzc .bz-card, .bzc .cp .cp-sec, .bzc .cp-sum { padding:0; }
+.bzc .cx-panel h2, .bzc .bz-card h2, .bzc .cp .cp-sec h2, .bzc .cp-sum h2, .bzc .bz-h2 { font-size:17px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:#101828; }
+.bzc .cx-panel > header small { font-size:14px; }
+.bzc .cx-grid, .bzc .bz-cols, .bzc .cp { gap:56px; }
+.bzc .cp-form { gap:44px; }
+/* Tables line up with the headings instead of sitting inset in a card. */
+.bzc .cx-table th { background:transparent; border-bottom:0; }
+.bzc .cx-table th:first-child, .bzc .cx-table td:first-child { padding-left:0; }
+.bzc .cx-table tbody tr:nth-child(even) td { background:transparent; }
+.bzc .cx-table tbody tr:hover td { background:#f2f7f5; }
+/* The status row: big numbers side by side, no frame, no divider lines, no arrow circles. */
+.bzc .cx-flow { gap:40px; }
+.bzc .cx-step { padding:0; background:transparent; box-shadow:none !important; }
+.bzc .cx-step b { font-size:34px; }
+.bzc .cx-step.act small { color:#b54708; font-weight:700; }
+.bzc .cx-arrow { display:none; }
+/* Job and kind cards: the photo carries the shape, the words sit under it. */
+.bzc .cx-card .ph, .bzc .cx-card > img, .bzc .cx-kinds button img { border-radius:14px; overflow:hidden; }
+.bzc .cx-card > span, .bzc .cx-card .t { padding:10px 0 0; }
+.bzc .cx-kinds button > span { padding:16px 0 0; }
+/* Photo drop: one soft filled area, no outline. */
+.bzc .cp-drop { box-shadow:none; background:#f2f7f5; }
+.bzc .cx-save { margin:16px 0 0; }
+/* Console side menu: the same green ground and padding as the admin menu, so both read as one system.
+   The business name is plain text, not a card. Menu items use the admin classes (.adm-group, .adm-label, .adm-link). */
+.cx-side { background: var(--hero); padding: 22px 12px 18px; gap: 18px; }
+.cx-brand { padding: 0 10px; font-size: 20px; font-weight: 600; }
+.cx-brand em { color: rgba(255,255,255,.7); }
+.cx-org { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0 10px; border-radius: 0; background: none; }
+.cx-org b { font-size: 16px; font-weight: 700; color: #fff; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-org small { font-size: 13px; color: rgba(255,255,255,.75); }
+.cx-org .cx-status { padding: 6px 0 0; }
+.cx-nav { display: flex; flex-direction: column; gap: 16px; }
+.cx-foot a, .cx-foot button { color: rgba(255,255,255,.9); }
+@media (max-width: 860px) {
+  .cx-nav .adm-label { display: block; }
+}
+.cx-brand { white-space: nowrap; font-size: 18px; }
+.cx-org span.cx-status:last-child { flex-direction: row; align-items: center; gap: 8px; }
+/* Inside a section, content lines up with its heading: no leftover card padding. */
+.bzc .cx-panel > *:not(header):not(.field):not(label):not(button):not(textarea):not(input):not(.cp-drop):not(.btn) { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0; margin-right: 0; }
+/* Regulars: a row per person, no grey tile; the avatar is a round photo or initial, never a stretched block. */
+.bzc .cx-reg { background: transparent; padding: 10px 0; }
+.cx-reg > span.cx-face { flex: none; }
+.cx-face { border-radius: 50% !important; flex: none; object-fit: cover; }
+.cx-face.init { display: inline-flex; align-items: center; justify-content: center; background: #0d8a5f; color: #fff; font-weight: 700; }
+.bzc .cp-drop .cp-add { background: transparent; }

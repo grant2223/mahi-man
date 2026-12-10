@@ -925,20 +925,25 @@ function FeesBilling({ ts, onChanged }: { ts: TradeStatus | null; onChanged: () 
 // =====================================================================================================================
 
 type CxNav<K extends string> = [K, string, (c: string) => React.ReactNode, number?][];
-function CxShell<K extends string>({ who, sub, status, nav, page, onNav, title, action, children }: {
-  who: string; sub: string; status: { text: string; ok: boolean }; nav: CxNav<K>; page: K; onNav: (k: K) => void; title: string; action?: React.ReactNode; children: React.ReactNode;
+// The side menu is built exactly like the admin menu (same classes, same look): the first item on its own, then sections,
+// each opening with a full-width green band and a bold heading, an icon on every item, the page you're on as a white bar.
+function CxShell<K extends string>({ who, sub, status, nav, groups, page, onNav, title, action, children }: {
+  who: string; sub: string; status: { text: string; ok: boolean }; nav: CxNav<K>; groups?: [string, K[]][]; page: K; onNav: (k: K) => void; title: string; action?: React.ReactNode; children: React.ReactNode;
 }) {
+  const item = (k: K) => { const e = nav.find((x) => x[0] === k); if (!e) return null; const [, l, ic, n] = e;
+    return <button key={k} className={page === k ? "adm-link on" : "adm-link"} onClick={() => onNav(k)}><i className="adm-ic" aria-hidden="true">{ic("currentColor")}</i><span>{l}</span>{!!n && <span className="adm-count">{n}</span>}</button>; };
+  const grouped = new Set((groups ?? []).flatMap(([, ks]) => ks));
+  const loose = nav.filter(([k]) => !grouped.has(k)).map(([k]) => k);
   return (
     <div className="bzc">
       <aside className="cx-side">
         <span className="cx-brand"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
-        <div className="cx-org"><span className="cx-av">{(who || "M").charAt(0).toUpperCase()}</span><span><b>{who}</b><small>{sub}</small></span></div>
-        <span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span>
-        <nav>
-          {nav.map(([k, l, ic, n]) => (
-            <button key={k} className={page === k ? "on" : ""} onClick={() => onNav(k)}>{ic(page === k ? "#0d6b4a" : "#e7efeb")}<span>{l}</span>{!!n && <i>{n}</i>}</button>
-          ))}
-        </nav>
+        <div className="cx-org"><b>{who}</b><small>{sub}</small><span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span></div>
+        <div className="cx-nav">
+          {loose.length > 0 && <div className="adm-group">{loose.map(item)}</div>}
+          {(groups ?? []).map(([label, ks]) => { const shown = ks.filter((k) => nav.some((x) => x[0] === k)); return shown.length ? (
+            <div key={label} className="adm-group"><span className="adm-label">{label}</span>{shown.map(item)}</div>) : null; })}
+        </div>
         <div className="cx-foot">
           <a href="mailto:hello@mahiman.app">{Icon.help("#b7c9c1")}<span>Help</span></a>
           <button onClick={() => sb.auth.signOut()}>{outIcon("#b7c9c1")}<span>Sign out</span></button>
@@ -1005,7 +1010,7 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, onRe
   const titles: Record<TPage, string> = { overview: `${greet()}${profileName ? `, ${profileName.split(" ")[0]}` : ""}`, jobs: "Jobs", customers: "Your customers", billing: "Billing", business: "Your business" };
   return (
     <CxShell who={biz?.name || profileName || "Your business"} sub={biz?.address?.split(",").slice(-1)[0]?.trim() || "Tradie business"} status={live ? { text: "Getting jobs", ok: true } : { text: `Setting up, ${done} of ${SETUP_TOTAL}`, ok: false }}
-      nav={nav} page={page} onNav={(k) => go2(k)} title={titles[page]}
+      nav={nav} groups={[["Work", ["jobs", "customers"]], ["Account", ["billing", "business"]]]} page={page} onNav={(k) => go2(k)} title={titles[page]}
       action={page === "jobs" || page === "business" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
       {page === "overview" && <>
         {!live && <SetupPanel steps={steps} idState={idState} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />}
@@ -1131,7 +1136,7 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
   );
   return (
     <CxShell who={a.name || name || "Your business"} sub={a.owner ? "Business plan, owner" : `Staff, ${a.owner_name ?? "business account"}`} status={a.active ? { text: a.until ? `Business plan until ${new Date(a.until).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : "Business plan", ok: true } : { text: "Plan not active", ok: false }}
-      nav={nav} page={page} onNav={setPage} title={titles[page]} action={post}>
+      nav={nav} groups={[["Work", ["jobs"]], ["Account", ["statement", "staff", "business"]]]} page={page} onNav={setPage} title={titles[page]} action={post}>
       {page === "overview" && <>
         {!a.active && !paying && <Panel title={m.order?.status === "claimed" ? "We're checking your payment" : "Your Business plan isn't on yet"} sub={m.order?.status === "claimed" ? "It's on while we check, usually within 24 hours." : "Jobs still post, but with a booking fee until it's on."} className="cx-warn"
           right={a.owner && m.order?.status !== "claimed" ? <button className="btn primary" onClick={payNow}>Pay {money2(m.price)} for the year</button> : undefined}><span /></Panel>}
@@ -1361,7 +1366,7 @@ function Regulars({ onBook }: { onBook: (r: Regular) => void }) {
   if (!list || !list.length) return null;
   return (
     <Panel title="Your regulars" sub="People your team has booked before. Book again asks them first.">
-      <div className="cx-regs">{list.slice(0, 8).map((r) => (
+      <div className="cx-regs">{list.map((r) => (
         <div key={r.worker_id} className="cx-reg">
           <Face name={r.name} path={r.photo_path} size={44} />
           <span><b>{r.name}</b><small>{r.jobs} job{r.jobs === 1 ? "" : "s"}{r.rating ? `, ${r.rating.toFixed(1)} stars` : ""}</small><small className={r.online ? "on" : ""}>{r.online ? "Available now" : r.last_job}</small></span>
