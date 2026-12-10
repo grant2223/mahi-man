@@ -5292,3 +5292,11 @@ button.p5-panel { cursor: pointer; }
 .cx-lane-h span { font-size: 12.5px; }
 .bzc .cx-grid.one .cx-bars { height: 130px; }
 .bzc .cx-grid.one .cx-panel { max-width: 860px; }
+/* Sections are told apart by zones, not boxes: headings are plain bold capitals; a "soft" zone runs edge to edge across
+   the page on a light cool tint, so the page reads in clear bands from top to bottom. */
+.bzc .cx-panel > header, .bzc .cp .cp-sec > h2, .bzc .cp-sum > h2 { background: transparent; padding: 0 !important; border-radius: 0; margin: 0 0 16px; }
+.bzc .cx-panel > header h2, .bzc .cp .cp-sec > h2, .bzc .cp-sum > h2, .cx-zh { color: #101828; }
+.cx-zh { margin: 0 0 16px; font-size: 17px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.bzc .cx-zone.soft { margin: 0 -32px; padding: 32px; background: #f3f6f9; }
+.bzc .cx-zone.soft .cx-panel { max-width: none; }
+.bzc .cx-zone.soft .cx-bars { height: 140px; }

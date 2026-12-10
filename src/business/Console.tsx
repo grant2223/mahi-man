@@ -1108,7 +1108,7 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
   const all = jobs ?? [];
   const needs = all.filter((j) => BSTATE(j)[1] === "act");
   const nav: CxNav<BPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs", (c) => Icon.msg(c), needs.length], ...(a.owner ? [["statement", "Statement", (c: string) => Icon.doc(c)], ["staff", "Staff", (c: string) => Icon.person(c)], ["business", "Your business", (c: string) => bizIcon(c)]] as CxNav<BPage> : [])];
-  const titles: Record<BPage, string> = { overview: `${greet()}${name ? `, ${name.split(" ")[0]}` : ""}`, post: "Post a job", jobs: "Jobs", statement: "Statement", staff: "Staff", business: "Your business" };
+  const titles: Record<BPage, string> = { overview: "Overview", post: "Post a job", jobs: "Jobs", statement: "Statement", staff: "Staff", business: "Your business" };
   const covers = useCovers(all.map((j) => j.cover_path));
   // Repeat weekly: the same job posts itself every week, with the same person asked first.
   const repeat = async (j: BJob) => {
@@ -1146,11 +1146,10 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
             note="Business starts as soon as you confirm. We check your payment within 24 hours."
             onConfirm={async (c) => { await rpc("business_claim", { p_id: paying.id, ...claimArgs(c) }); setPaying(null); toast("Business is on. We'll confirm your payment within 24 hours."); onChanged(); }} />
         </div>}
-        <BookerOverview jobs={jobs} a={a} onFilter={(f) => { setFilter(f); setPage("jobs"); }} onBudget={() => setPage("business")} />
-        <Regulars onBook={(r) => postJob({ jobId: r.my_last_job_id ?? undefined, workerId: r.worker_id, workerName: r.name })} />
-        <Panel title="Recent jobs" sub="Everything your business posted in the last 90 days" right={<button className="cx-link" onClick={() => setPage("jobs")}>All jobs</button>}>
-          {!jobs ? <Loading /> : !all.length ? <p className="cx-empty">No jobs yet. Post your first one and it shows here, with who's doing it and what it costs.</p> : table(all.slice(0, 8))}
-        </Panel>
+        {/* What a business owner needs, in order: where every job is up to and what needs them, the people they book again,
+            then what it's costing. The full job list lives on Jobs, so it isn't repeated here. */}
+        <BookerOverview jobs={jobs} a={a} onFilter={(f) => { setFilter(f); setPage("jobs"); }} onBudget={() => setPage("business")}
+          regulars={<Regulars onBook={(r) => postJob({ jobId: r.my_last_job_id ?? undefined, workerId: r.worker_id, workerName: r.name })} />} />
       </>}
       {page === "post" && <ConsolePost key={JSON.stringify(prefill)} prefill={prefill} business={a.active} onCancel={() => setPage("overview")}
         onPosted={() => { rpc<BJob[]>("business_jobs").then((x) => setJobs(x ?? [])).catch(() => {}); setFilter("all"); setPage("jobs"); window.scrollTo(0, 0); }} />}
@@ -1211,7 +1210,7 @@ function Face({ name, path, size = 36 }: { name: string | null; path?: string | 
   return u ? <img className="cx-face" src={u} alt="" style={{ width: size, height: size }} /> : <span className="cx-face init" style={{ width: size, height: size }}>{(name ?? "?").charAt(0).toUpperCase()}</span>;
 }
 
-function BookerOverview({ jobs, a, onFilter, onBudget }: { jobs: BJob[] | null; a: NonNullable<Mine["account"]> & { budget_cents?: number | null }; onFilter: (f: "all" | "act" | "open" | "done") => void; onBudget: () => void }) {
+function BookerOverview({ jobs, a, onFilter, onBudget, regulars }: { jobs: BJob[] | null; a: NonNullable<Mine["account"]> & { budget_cents?: number | null }; onFilter: (f: "all" | "act" | "open" | "done") => void; onBudget: () => void; regulars: React.ReactNode }) {
   const all = jobs ?? [];
   const covers = useCovers(all.map((j) => j.cover_path));
   const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
@@ -1233,7 +1232,8 @@ function BookerOverview({ jobs, a, onFilter, onBudget }: { jobs: BJob[] | null; 
     { k: "Done this month", tone: "slate", rows: done, empty: "Nothing yet", filter: "done" },
   ];
   return <>
-    <section className="cx-board">{lanes.map((l) => (
+    <section className="cx-zone"><h2 className="cx-zh">Your jobs right now</h2>
+    <div className="cx-board">{lanes.map((l) => (
       <div key={l.k} className={`cx-lane ${l.tone}`}>
         <button className="cx-lane-h" onClick={() => onFilter(l.filter)}><span>{l.k}</span><b>{l.rows.length}</b></button>
         <div className="cx-lane-b">
@@ -1247,11 +1247,12 @@ function BookerOverview({ jobs, a, onFilter, onBudget }: { jobs: BJob[] | null; 
           ))}
         </div>
       </div>
-    ))}</section>
-    <div className="cx-grid one">
-      <Panel title="Spend" sub="What your business booked">
+    ))}</div></section>
+    {regulars}
+    <div className="cx-grid one cx-zone soft">
+      <Panel title="Spend this month">
         <div className="cx-money">
-          <b>{$(spend)}</b><span>this month{lastSpend ? `, ${spend >= lastSpend ? "up" : "down"} ${Math.abs(Math.round(((spend - lastSpend) / lastSpend) * 100))}% on last month` : ""}</span>
+          <b>{$(spend)}</b>{lastSpend > 0 && <span>{spend >= lastSpend ? "Up" : "Down"} {Math.abs(Math.round(((spend - lastSpend) / lastSpend) * 100))}% on last month</span>}
         </div>
         {a.budget_cents ? (
           <div className="cx-budget"><div><u className={spend > a.budget_cents ? "over" : ""} style={{ width: `${Math.min(100, (spend / a.budget_cents) * 100)}%` }} /></div>
