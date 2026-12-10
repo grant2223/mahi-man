@@ -136,7 +136,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           sub={told ? `Marked paid at ${at}` : `Collect it from ${cName} now, ${payWay(j)}`} />
         {told ? (
           <div className="cp-sec">
-            <span className="cp-title" style={{ marginBottom: 2 }}>Check your bank, then confirm</span>
+            <span className="cp-title" style={{ marginBottom: 2 }}>{j.pay_method === "cash" ? "Got the cash? Confirm it" : j.pay_method === "bank" ? "Check your bank, then confirm" : "Check you've been paid, then confirm"}</span>
             <span className="t16 light muted" style={{ lineHeight: 1.45 }}>Once you confirm, the job closes and you both leave a review.</span>
           </div>
         ) : (
