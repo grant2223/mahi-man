@@ -155,7 +155,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       } else {
         await rpc("choose_offer", { p_job: jobId, p_worker: o.worker_id });
       }
-      toast(`${o.full_name.split(" ")[0]} is booked`); onChosen();
+      toast(`${o.business_name ?? o.full_name.split(" ")[0]} is booked`); onChosen();
     } catch (e) {
       const msg = errText(e);
       if (/card|declined|bank/i.test(msg)) { setNeedCard(o); toast(msg); }

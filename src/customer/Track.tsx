@@ -346,7 +346,7 @@ export function Track({ id }: { id: string }) {
         {worker ? (
           <>
             <div className="pad row">
-              <Tile name={worker.full_name} photo={worker.photo_path} />
+              <Tile name={biz || worker.full_name} photo={worker.photo_path} />
               <span className="stack" style={{ gap: 3, flex: 1 }}>
                 <span style={{ fontSize: 19, fontWeight: 500 }}>{biz || cardName(worker.full_name)}</span>
                 {biz && <span className="small light muted">{cardName(worker.full_name)}</span>}

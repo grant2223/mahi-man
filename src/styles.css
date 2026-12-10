@@ -121,7 +121,7 @@ a { color: inherit; }
 .li .t span { font-size: 13px; font-weight: 400; color: var(--muted); }
 
 /* Person tile: square, never round */
-.tile { width: 56px; height: 56px; border-radius: var(--r-control); background: var(--ink); color: var(--ground); display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 500; flex-shrink: 0; overflow: hidden; }
+.tile { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; background: var(--ink); color: var(--ground); display: flex; align-items: center; justify-content: center; font-size: 19px; font-weight: 500; flex-shrink: 0; overflow: hidden; }
 .tile img { width: 100%; height: 100%; object-fit: cover; }
 
 /* Full-bleed screen (menus, pickers, chat) */
