@@ -957,7 +957,9 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
         </div>
       </aside>
       <div className="cx-main">
-        <header className="cx-top"><h1>{title}</h1><div className="cx-act">{action}</div></header>
+        <header className={`cx-top${side ? ` side-${side.on}` : ""}`}>
+          {/* Which side you're on is the first thing on every page: "Get help: Overview", "Get work: Jobs to quote". */}
+          <h1>{side && <span className="cx-sidelbl">{side.on === "help" ? "Get help" : "Get work"}:</span>}{title}</h1><div className="cx-act">{action}</div></header>
         <main className="cx-body">{children}</main>
       </div>
     </div>

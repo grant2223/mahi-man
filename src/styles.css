@@ -5404,3 +5404,11 @@ button.p5-panel { cursor: pointer; }
 .cx-li-acts .btn.stone { background: #fff; }
 .cx-li > span.cx-li-acts { flex-direction: column; align-items: stretch; }
 .cx-li-acts .btn, .cx-li-acts em { flex: none; width: 100%; }
+/* The side you're on, spelled out in every page title and coloured: Get help in green, Get work in blue. */
+.cx-top h1 { display: flex; align-items: baseline; gap: 10px; font-size: 26px; font-weight: 800; }
+.cx-sidelbl { font-weight: 800; }
+.cx-top.side-help .cx-sidelbl { color: #0d8a5f; }
+.cx-top.side-work .cx-sidelbl { color: #2f6fec; }
+.cx-top.side-help { box-shadow: inset 0 -4px 0 #0d8a5f; }
+.cx-top.side-work { box-shadow: inset 0 -4px 0 #2f6fec; }
+.cx-sides button.on b { font-size: 18px; }
