@@ -2,6 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/montserrat";
 import "./styles.css";
+import "./styles-customer.css";
+import "./styles-worker.css";
 import App from "./App";
 import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { go } from "./lib/router";
