@@ -351,7 +351,7 @@ export function Track({ id }: { id: string }) {
                 <span style={{ fontSize: 19, fontWeight: 500 }}>{biz || cardName(worker.full_name)}</span>
                 {biz && <span className="small light muted">{cardName(worker.full_name)}</span>}
                 {worker.id_verified ? <span className="badge-ver">{Icon.shieldTick("var(--emerald)")}ID verified</span> : <span className="badge-unver">Not verified</span>}
-                <span className="small light muted">{[worker.turns_up != null ? `Turns up ${worker.turns_up}%` : "", worker.reviewed ? `recommended by ${worker.recommended} of ${worker.reviewed}` : "", `${worker.jobs_done} jobs done`].filter(Boolean).join(", ").replace(/^r/, "R")}</span>
+                <span className="small light muted">{[worker.turns_up != null ? `Turns up ${worker.turns_up}%` : "", worker.reviewed ? `recommended by ${worker.recommended} of ${worker.reviewed}` : "", `${worker.jobs_done} job${worker.jobs_done === 1 ? "" : "s"} done`].filter(Boolean).join(", ").replace(/^r/, "R")}</span>
               </span>
             </div>
             {["accepted", "in_progress", "finished", "disputed"].includes(job.status) && (
@@ -416,19 +416,6 @@ export function Track({ id }: { id: string }) {
             </div>
           </>
         )}
-        {job.status === "accepted" && code && (
-          <>
-            <Perf />
-            <div className="row between" style={{ padding: "8px 16px 20px" }}>
-              <span className="stack" style={{ gap: 4 }}>
-                <span className="t17 w5">Your start code</span>
-                <span className="small light muted" style={{ maxWidth: 160, lineHeight: 1.4 }}>Give it to {wName} at the door. The job can't start without it.</span>
-              </span>
-              <span className="em" style={{ fontSize: 44, fontWeight: 800, letterSpacing: 6, fontVariantNumeric: "tabular-nums" }}>{code}</span>
-            </div>
-          </>
-        )}
-
         {pendingExtra && (
           <>
             <Perf />
@@ -484,27 +471,38 @@ export function Track({ id }: { id: string }) {
         )}
       </div>
 
-      {["searching", "accepted", "in_progress"].includes(job.status) && (
-        <section className="row" style={{ margin: "22px 20px 0", alignItems: "flex-start", gap: 14 }}>
-          {Icon.lock("var(--ink)")}
-          <span className="stack" style={{ gap: 3 }}>
-            <span className="t17 w5">{direct ? `Pay ${money(total)} when it's done` : `${money2(total)} held, not paid`}</span>
-            <span className="small light muted" style={{ lineHeight: 1.45 }}>{direct ? `Pay ${worker ? wName : "your worker"} ${payWay(job)} once the job is finished.` : `${worker ? wName : "Your worker"} is paid only after you confirm the job is done.`}</span>
-          </span>
-        </section>
-      )}
-
-      {profile && profile.id_status !== "verified" && !["cancelled", "refunded"].includes(job.status) && (
-        <button className="poster" style={{ margin: "22px 0 0", borderTop: "1px solid var(--line)" }} onClick={() => go("/verify")}>
-          {Icon.shieldTick("var(--emerald)", 34, 1.8)}
-          <span className="t">
-            <span className="t17 w5">{profile.id_status === "pending" ? "Your ID is being checked" : profile.id_status === "retake" ? "Retake your ID photo" : "Verify your ID"}</span>
-            <span className="small light muted">{profile.id_status === "pending" ? "Usually within a few hours." : verifyBy ? `Verify by ${verifyBy} to keep posting jobs. About 2 minutes.` : "Verify to keep posting jobs. About 2 minutes."}</span>
-          </span>
-          {Icon.chevron("var(--faint)")}
-        </button>
-      )}
-
+      {/* What to do next, as one list: the same icon, size and weight on every row, a line between them. */}
+      <section className="tk-list">
+        {job.status === "accepted" && code && (
+          <div className="tk-row">
+            {Icon.lockLine("var(--ink)")}
+            <span className="t">
+              <b>Your start code</b>
+              <span>Give it to {wName} at the door. The job can't start without it.</span>
+            </span>
+            <em className="tk-code">{code}</em>
+          </div>
+        )}
+        {["searching", "accepted", "in_progress"].includes(job.status) && (
+          <div className="tk-row">
+            {Icon.card("var(--ink)")}
+            <span className="t">
+              <b>{direct ? `Pay ${money(total)} when it's done` : `${money2(total)} held, not paid`}</b>
+              <span>{direct ? `Pay ${worker ? wName : "your worker"} ${payWay(job)} once the job is finished.` : `${worker ? wName : "Your worker"} is paid only after you confirm the job is done.`}</span>
+            </span>
+          </div>
+        )}
+        {profile && profile.id_status !== "verified" && !["cancelled", "refunded"].includes(job.status) && (
+          <button className="tk-row" onClick={() => go("/verify")}>
+            {Icon.shieldTick("var(--ink)", 24, 1.8)}
+            <span className="t">
+              <b>{profile.id_status === "pending" ? "Your ID is being checked" : profile.id_status === "retake" ? "Retake your ID photo" : "Verify your ID"}</b>
+              <span>{profile.id_status === "pending" ? "Usually within a few hours." : verifyBy ? `Verify by ${verifyBy} to keep posting jobs. About 2 minutes.` : "Verify to keep posting jobs. About 2 minutes."}</span>
+            </span>
+            {Icon.chevron("var(--faint)")}
+          </button>
+        )}
+      </section>
 
       {screen === "chat" && <ChatScreen jobId={id} me={session.user.id} otherName={biz || (worker?.full_name ?? wName)} otherPhoto={worker?.photo_path} sub={jobName} onBack={() => setScreen(null)} />}
       {screen === "pay" && <PayScreen jobId={id} amountLabel={money2(total)} onBack={() => setScreen(null)} onPaid={() => { setScreen(null); load(); }} />}

@@ -392,12 +392,14 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
             return (
               <section key={o.worker_id} className="cr">
                 {o.rank === 1 && sortBy === "best" && <span className="qx-rec">{Icon.tick("currentColor", 16)}Recommended</span>}
-                <button className={`cr-ph n${Math.min(pics.length, 3)}`} onClick={() => setOpenCard(o.worker_id)} aria-label={`${first}'s work`}>
-                  {pics.slice(0, 3).map((x) => (
-                    <i key={x.path} style={{ backgroundImage: `url("${workUrls[x.path]}")` }}><em>{x.src === "work" ? "Before Mahi Man" : x.suburb}</em></i>
-                  ))}
-                  {!pics.length && <i className="ini">{o.full_name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</i>}
-                </button>
+                {/* Their work first, when they have some. No photos: their face and record below say it. */}
+                {pics.length > 0 && (
+                  <button className={`cr-ph n${Math.min(pics.length, 3)}`} onClick={() => setOpenCard(o.worker_id)} aria-label={`${first}'s work`}>
+                    {pics.slice(0, 3).map((x) => (
+                      <i key={x.path} style={{ backgroundImage: `url("${workUrls[x.path]}")` }}><em>{x.src === "work" ? "Before Mahi Man" : x.suburb}</em></i>
+                    ))}
+                  </button>
+                )}
                 <div className="cr-b">
                   <button className="cr-main" onClick={() => setOpenCard(o.worker_id)}>
                     <span className="cr-f" style={photo ? { backgroundImage: `url(${photo})` } : undefined}>{!photo && o.full_name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</span>

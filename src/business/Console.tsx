@@ -9,7 +9,7 @@ import { QuickProfileForm } from "../ui/Profile";
 import { Icon, Loading, SearchPicker, useToast } from "../ui/kit";
 import { loadMapKit } from "../ui/LiveMap";
 import { AddCredential, latestCreds, useCatalog, useMine } from "../worker/Skills";
-import type { MyOffer, Offer } from "../worker/Work";
+import { availableJobs, type MyOffer, type Offer } from "../worker/Work";
 import { comeTimes, type TradeStatus } from "../worker/Trade";
 import { BankPay, claimArgs, type PayDetails } from "../ui/Payments";
 import { Details, StaffList, StatementView, type Mine } from "../ui/BusinessAccount";
@@ -98,7 +98,7 @@ export function Console() {
   const live0 = !!(biz?.kind && biz?.abn && biz?.name && biz?.address) && (trades ?? 0) > 0 && hasBase && !!insured && profile?.id_status === "verified";
   useEffect(() => {
     if (!live0) return;
-    const f = () => rpc<Offer[]>("available_jobs_v2").then((x) => setNewCount((x ?? []).filter((o) => (o as Offer & { trade?: boolean }).trade !== false && o.can_reply !== false).length)).catch(() => {});
+    const f = () => availableJobs().then((x) => setNewCount((x ?? []).filter((o) => (o as Offer & { trade?: boolean }).trade !== false && o.can_reply !== false).length)).catch(() => {});
     f(); const t = setInterval(f, 60000); return () => clearInterval(t);
   }, [live0]);
   if (!ready) return null;
@@ -290,7 +290,7 @@ function LeadsPage({ leadsOn, ts, onCount, onSettings }: { leadsOn: boolean; ts:
   const [sel, setSel] = useState<string | null>(null);
   const [covers, setCovers] = useState<Record<string, string>>({});
   const load = () => {
-    rpc<Offer[]>("available_jobs_v2").then((x) => {
+    availableJobs().then((x) => {
       const list = (x ?? []).filter((o) => (o as Offer & { trade?: boolean }).trade !== false && o.can_reply !== false);
       setFresh(list); onCount(list.length);
       const paths = list.map((o) => (o as Offer & { cover_path?: string | null }).cover_path).filter((p): p is string => !!p);
@@ -429,7 +429,7 @@ function NewLead({ o, ts, onGot, onGone }: { o: Offer; ts: TradeStatus | null; o
         <div className="bz-ticks">
           {o.customer_verified && <span>{Icon.tick("var(--emerald)", 16)}ID checked</span>}
           {x.customer_card && <span>{Icon.tick("var(--emerald)", 16)}Card on file</span>}
-          {!!x.customer_paid_jobs && <span>{Icon.tick("var(--emerald)", 16)}{x.customer_paid_jobs} jobs done on Mahi Man</span>}
+          {!!x.customer_paid_jobs && <span>{Icon.tick("var(--emerald)", 16)}{x.customer_paid_jobs} job{x.customer_paid_jobs === 1 ? "" : "s"} done on Mahi Man</span>}
         </div>
         <span className="bz-lock">{Icon.lock("var(--muted)")}Name, phone and street address open {o.lead_cents != null ? "when you pay to quote" : "when they select your quote"}</span>
       </div>
@@ -827,7 +827,7 @@ function QuoteForm({ o, ts, onSent, onGone }: { o: Offer; ts: TradeStatus | null
     try {
       await rpc("offer_job", { p_job: o.id, p_price_cents: cents, p_included: note.trim() || null, p_can_come_at: at });
       rpc("quote_template_save", { p_job: o.id, p_price_cents: cents, p_included: note }).catch(() => {});
-      const who = (o.customer_name ?? "").trim().split(" ")[0]; toast(who ? `Quote sent to ${who}` : "Quote sent"); onSent();
+      const who = o.business_name || (o.customer_name ?? "").trim().split(" ")[0]; toast(who ? `Quote sent to ${who}` : "Quote sent"); onSent();
     } catch (e) { const m = errText(e); setErr(m.replace(/^PAY_FEES: /, "")); if (/taken|not available|all the quotes|closed/i.test(m)) onGone(); }
     setBusy(false);
   };
@@ -1378,7 +1378,7 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, onRe
   const seen = useRef<Set<string> | null>(null);
   const load = () => {
     if (!live) { setFresh([]); setQuotes([]); return; }
-    rpc<Offer[]>("available_jobs_v2").then((x) => {
+    availableJobs().then((x) => {
       const list = (x ?? []).filter((o) => (o as Offer & { trade?: boolean }).trade !== false && o.can_reply !== false);
       // A new job in their trades: a short chime, so the office hears it without watching the screen.
       const ids = new Set(list.map((o) => o.id));

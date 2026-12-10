@@ -338,7 +338,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
     setConfirmLead(false); setErr(""); setBusy(true);
     try {
       await rpc("offer_job", { p_job: o.id, p_price_cents: c, p_included: note.trim() || null, p_can_come_at: at });
-      const who = (o.customer_name ?? "").trim().split(" ")[0]; toast(who ? `Quote sent to ${who}` : "Quote sent"); onSent();
+      const who = o.business_name || (o.customer_name ?? "").trim().split(" ")[0]; toast(who ? `Quote sent to ${who}` : "Quote sent"); onSent();
     } catch (e) {
       const m = errText(e);
       if (m.startsWith("PAY_FEES") && onOwing) onOwing();
