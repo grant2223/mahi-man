@@ -488,7 +488,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
             <div className="stack" style={{ gap: 8 }}>
               <h2 style={{ margin: "0 0 2px", fontSize: 17, fontWeight: 600 }}>Included</h2>
               <div className="ticks">{o.included.map((x) => <span key={x} style={{ fontSize: 15 }}>{Icon.tick("var(--emerald)", 20)}{x}</span>)}</div>
-              {o.excluded.length > 0 && <div className="ticks no"><h3>Not included</h3>{o.excluded.map((x) => <span key={x}>{Icon.cross("var(--faint)")}{x}</span>)}</div>}
+              {o.excluded.length > 0 && <div className="ticks no"><h3 className="sh">Not included</h3>{o.excluded.map((x) => <span key={x}>{Icon.cross("var(--faint)")}{x}</span>)}</div>}
             </div>
           )}
           {!o.trade && o.asap && mins && (
@@ -566,7 +566,7 @@ function History() {
   if (!jobs.length) return null;
   return (
     <section className="section">
-      <h2>Past jobs</h2>
+      <h2 className="sh">Past jobs</h2>
       <div style={{ background: "var(--card)", borderRadius: 6 }}>
         {jobs.map((j) => (
           <div key={j.id} className="li" style={{ cursor: "default" }}>

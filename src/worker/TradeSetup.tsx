@@ -107,14 +107,14 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
         <StepHero title={company ? "Your company" : "Your business"} sub="Customers see your business name on every quote." onBack={back} />
         <div className="step-body ts-form">
           <div className="sec">
-            <h2>Registration</h2>
+            <h2 className="sh">Registration</h2>
             <label className="field"><span className="k">ABN</span><input inputMode="numeric" value={b.abn ?? ""} placeholder="11 digits" onChange={(e) => set({ abn: spaced(e.target.value.slice(0, 14), [2, 5, 8]).slice(0, 14) })} /></label>
             {abnDigits.length === 11 && !abnOk(abnDigits) && <span className="ts-bad">That ABN isn't right. Check the numbers.</span>}
             {company && <label className="field"><span className="k">ACN</span><input inputMode="numeric" value={b.acn ?? ""} placeholder="9 digits" onChange={(e) => set({ acn: spaced(e.target.value, [3, 6]).slice(0, 11) })} /></label>}
             <button className="field sel" onClick={() => setPick("gst")}><span className="k">Registered for GST</span><span className={b.gst == null ? "v ph" : "v"}>{b.gst == null ? "Select" : b.gst ? "Yes" : "No"}</span></button>
           </div>
           <div className="sec">
-            <h2>Business</h2>
+            <h2 className="sh">Business</h2>
             <label className="field"><span className="k">{company ? "Trading name" : "Business or trading name"}</span><input value={b.name ?? ""} placeholder="Name customers see" onChange={(e) => set({ name: e.target.value })} /></label>
             <label className="field"><span className="k">Year started <span className="ts-opt">optional</span></span><input inputMode="numeric" value={b.established ?? ""} placeholder="Year" onChange={(e) => set({ established: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></label>
             <label className="field"><span className="k">Business address</span><input autoComplete="street-address" value={b.address ?? ""} placeholder="Street, suburb, state, postcode" onChange={(e) => set({ address: e.target.value })} /></label>

@@ -56,7 +56,7 @@ export function TopApply({ onBack }: { onBack: () => void }) {
           <span className="tt-sub">Updates live from your numbers. Nobody decides it.</span>
         </section>
         <section className="tt-sec last">
-          <h2>Best quality jobs</h2>
+          <h2 className="sh">Best quality jobs</h2>
           {rows.map((r) => (
             <button key={r.k} className={`yl-row${r.ok ? " ok" : ""}`} disabled={!r.go} onClick={r.go}>
               <b className="yl-big">{r.big}</b>

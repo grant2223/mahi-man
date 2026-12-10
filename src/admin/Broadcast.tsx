@@ -159,7 +159,7 @@ function NewBroadcast({ onSent }: { onSent: () => void }) {
     <div className="mb-grid">
       <div className="mb-form">
         <section className="mb-step">
-          <div className="row between"><h2>Who gets it</h2><button className="btn stone small" onClick={() => setNaming("audience")}>Save this audience</button></div>
+          <div className="row between"><h2 className="sh">Who gets it</h2><button className="btn stone small" onClick={() => setNaming("audience")}>Save this audience</button></div>
           {saved.audiences.length > 0 && <button className="field sel mb-saved" onClick={() => setPick("audience")}><span className="k">Start from a saved audience</span><span className="v">Pick one</span></button>}
           <div className="mb-fields">
             {fields.map(([k, l]) => <button key={k} className="field sel" onClick={() => setPick(k)}><span className="k">{l}</span><span className="v">{name(k)}</span></button>)}
@@ -172,7 +172,7 @@ function NewBroadcast({ onSent }: { onSent: () => void }) {
         </section>
 
         <section className="mb-step">
-          <h2>What kind</h2>
+          <h2 className="sh">What kind</h2>
           <div className="mb-kind">
             <button className={kind === "news" ? "on" : ""} onClick={() => setKind("news")}><b>News or an update</b><span>Goes to everyone you picked</span></button>
             <button className={kind === "offer" ? "on" : ""} onClick={() => setKind("offer")}><b>An offer or promotion</b><span>Only people who turned on offers{count ? `: ${count.offers_on} of ${count.total}` : ""}</span></button>
@@ -180,7 +180,7 @@ function NewBroadcast({ onSent }: { onSent: () => void }) {
         </section>
 
         <section className="mb-step">
-          <div className="row between"><h2>The message</h2><button className="btn stone small" disabled={!title.trim() || !body.trim()} onClick={() => setNaming("template")}>Save as a template</button></div>
+          <div className="row between"><h2 className="sh">The message</h2><button className="btn stone small" disabled={!title.trim() || !body.trim()} onClick={() => setNaming("template")}>Save as a template</button></div>
           {tpl.length > 0 && <button className="field sel" onClick={() => setPick("template")}><span className="k">Start from a template</span><span className="v">Pick one</span></button>}
           <label className="field"><span className="k">Title, {title.length} of 50</span><input value={title} maxLength={50} onChange={(e) => setTitle(e.target.value)} placeholder="Rain's cleared. Lawns booked today" /></label>
           <label className="field mb-body"><span className="k">Message, {body.length} of 150</span><textarea value={body} maxLength={150} onChange={(e) => setBody(e.target.value)} placeholder="Book a mow by 9am and a local worker will have it done this afternoon." /></label>
@@ -192,7 +192,7 @@ function NewBroadcast({ onSent }: { onSent: () => void }) {
         </section>
 
         <section className="mb-step">
-          <h2>Sending</h2>
+          <h2 className="sh">Sending</h2>
           <div className="mb-sw"><span><b>Also email people without phone alerts</b><span>{count ? `${count.email || count.none} people` : ""}</span></span><button className={email ? "switch on mb-switch" : "switch mb-switch"} onClick={() => setEmail(!email)} aria-pressed={email} /></div>
           <div className="mb-sw"><span><b>Skip anyone sent a broadcast in the last 3 days</b><span>{count?.skipped ? `${count.skipped} skipped, so no one is flooded` : "So no one is flooded"}</span></span><button className={skip ? "switch on mb-switch" : "switch mb-switch"} onClick={() => setSkip(!skip)} aria-pressed={skip} /></div>
           <div className="mb-sw"><span><b>Hold overnight sends until 8am</b><span>Nothing lands between 9pm and 8am Cairns time</span></span><button className={hold ? "switch on mb-switch" : "switch mb-switch"} onClick={() => setHold(!hold)} aria-pressed={hold} /></div>
@@ -345,7 +345,7 @@ function Results({ tabs }: { tabs: React.ReactNode }) {
         </div>
       </section>
       <section className="ov-sec">
-        <div className="ov-h"><h2>Each broadcast</h2><span>Tap one for who opened it</span></div>
+        <div className="ov-h"><h2 className="sh">Each broadcast</h2><span>Tap one for who opened it</span></div>
         <div className="table-wrap">
           <table className="rows">
             <thead><tr><th>When</th><th>Message</th><th>Who</th><th>Reached</th><th>Opened</th><th>What happened after</th><th /></tr></thead>

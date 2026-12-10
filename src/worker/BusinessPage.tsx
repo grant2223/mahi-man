@@ -101,7 +101,7 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
       right={d ? <button className="btn stone small" onClick={() => go(`/w/${d.worker_id}`)}>Preview</button> : undefined}>
       <div className="screen-body bp">
         <section className="bp-sec">
-          <div className="bp-h"><h2>Video</h2><span className="bp-k">Up to {MAX_SECONDS} seconds</span></div>
+          <div className="bp-h"><h2 className="sh">Video</h2><span className="bp-k">Up to {MAX_SECONDS} seconds</span></div>
           <div className="bp-vid" style={v?.poster && urls[v.poster] ? { backgroundImage: `url("${urls[v.poster]}")` } : undefined}>
             {v ? <span className="bz-play">{Icon.play("#fff")}</span> : <span className="bp-empty">{Icon.video("rgba(255,255,255,.8)")}Say who you are and show your work</span>}
           </div>
@@ -122,14 +122,14 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
         <section className="bp-sec">
           <div className="bp-row">
             {lg?.path && urls[lg.path] ? <img className="bz-logo" src={urls[lg.path]} alt="" /> : <span className="bp-nologo">{Icon.camera("var(--muted)")}</span>}
-            <div className="bp-rt"><h2>Logo</h2>{said(lg) ?? <span className="bp-st">Square works best</span>}</div>
+            <div className="bp-rt"><h2 className="sh">Logo</h2>{said(lg) ?? <span className="bp-st">Square works best</span>}</div>
             <button className="btn stone small" disabled={busy === "logo"} onClick={() => logo.current?.click()}>{lg ? "Replace" : "Add"}</button>
           </div>
           <input ref={logo} type="file" accept="image/*" hidden onChange={(e) => { addLogo(e.target.files?.[0]); e.target.value = ""; }} />
         </section>
 
         <section className="bp-sec">
-          <div className="bp-h"><h2>About your business</h2><span className="bp-k">{about.length}/140</span></div>
+          <div className="bp-h"><h2 className="sh">About your business</h2><span className="bp-k">{about.length}/140</span></div>
           <textarea className="bp-about" value={about} maxLength={140} rows={3} placeholder="What you do, and how long you have done it"
             onChange={(e) => setAbout(e.target.value)} />
           {said(d?.about ?? null)}
@@ -138,7 +138,7 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
 
         <section className="bp-sec">
           <div className="bp-row">
-            <div className="bp-rt"><h2>Work photos</h2>
+            <div className="bp-rt"><h2 className="sh">Work photos</h2>
               <span className="bp-st">{[`${ph.live} live`, ph.checking ? `${ph.checking} being checked` : "", ph.rejected ? `${ph.rejected} not approved` : ""].filter(Boolean).join(", ")}</span></div>
             <button className="btn stone small" onClick={onPhotos}>Add photos</button>
           </div>

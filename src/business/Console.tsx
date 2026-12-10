@@ -167,7 +167,7 @@ function Home({ leadsOn, ts, first, email, name, steps, done, newCount, onOpen }
             </>}
           </div>
         </div>
-        <aside><h2 className="bz-h2">{leadsOn ? "How leads work" : "How quoting works"}</h2><Tour leadsOn={leadsOn} feeText={feeLine(ts)} from={l?.prices[0]?.cents ?? null} /></aside>
+        <aside><h2 className="bz-h2 sh">{leadsOn ? "How leads work" : "How quoting works"}</h2><Tour leadsOn={leadsOn} feeText={feeLine(ts)} from={l?.prices[0]?.cents ?? null} /></aside>
       </div>
     </div>
   );
@@ -244,7 +244,7 @@ function LeadsLocked({ leadsOn, done, onSetUp }: { leadsOn: boolean; done: numbe
           <button className="btn primary" onClick={onSetUp}>Finish setting up {Icon.arrow("#fff")}</button>
         </div>
       </section>
-      {l && leadsOn && <section className="bz-pn bz-box" style={{ maxWidth: 560 }}><h2 className="bz-h2">What a lead costs</h2><p className="bz-meta">Paid only when you choose to quote. Added to one bill a month.</p><Prices prices={l.prices} /></section>}
+      {l && leadsOn && <section className="bz-pn bz-box" style={{ maxWidth: 560 }}><h2 className="bz-h2 sh">What a lead costs</h2><p className="bz-meta">Paid only when you choose to quote. Added to one bill a month.</p><Prices prices={l.prices} /></section>}
     </div>
   );
 }
@@ -470,7 +470,7 @@ function Messages({ jobId, first }: { jobId: string; first: string }) {
   };
   return (
     <div className="bz-detail bz-msgs">
-      <h2>Messages</h2>
+      <h2 className="sh">Messages</h2>
       <span className="bz-meta">{first} sees these in the Mahi Man app</span>
       <div className="bz-thread">
         {msgs.map((m) => (
@@ -507,12 +507,12 @@ function Billing() {
       </div>
       <div className="bz-cols">
         <section className="bz-pn bz-box">
-          <h2 className="bz-h2">This month</h2><p className="bz-meta">Each job you paid to quote on, with the price</p>
+          <h2 className="bz-h2 sh">This month</h2><p className="bz-meta">Each job you paid to quote on, with the price</p>
           {open.length ? <div className="bz-prices">{open.map((i, n) => <div key={n}><span>{new Date(i.at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}, {i.job}{i.suburb ? `, ${i.suburb}` : ""}</span><b>{$(i.cents)}</b></div>)}</div>
             : <div className="bz-none">No leads yet this month</div>}
         </section>
         <section className="bz-pn bz-box">
-          <h2 className="bz-h2">Lead prices</h2><p className="bz-meta">Set by the size of the job</p>
+          <h2 className="bz-h2 sh">Lead prices</h2><p className="bz-meta">Set by the size of the job</p>
           <Prices prices={l.prices} />
           <h2 className="bz-h2" style={{ marginTop: 22 }}>Past bills</h2>
           {l.bills.length ? <div className="bz-prices">{l.bills.map((b) => <div key={b.id}><span>{b.note ?? "Leads"}</span><b>{$(b.cents)}, {b.status === "paid" ? "paid" : b.status === "claimed" ? "checking payment" : "to pay"}</b></div>)}</div>
@@ -566,7 +566,7 @@ function Profile({ biz, onSaved }: { biz: Biz | null; onSaved: (b: Biz) => void 
       <Saved on={saved} />
       <div className="bz-cols">
         <section className="bz-card">
-          <h2>Details</h2>
+          <h2 className="sh">Details</h2>
           <div className="bz-seg">{(["sole", "company"] as const).map((k) => <button key={k} className={b.kind === k ? "on" : ""} onClick={() => set({ kind: k })}>{k === "sole" ? "Sole trader" : "Company"}</button>)}</div>
           <label className="bz-f"><span>Business name</span><input value={b.name} onChange={(e) => set({ name: e.target.value })} /></label>
           <label className="bz-f"><span>ABN</span><input value={b.abn} inputMode="numeric" onChange={(e) => set({ abn: e.target.value })} /></label>
@@ -582,7 +582,7 @@ function Profile({ biz, onSaved }: { biz: Biz | null; onSaved: (b: Biz) => void 
           <label className="bz-f"><span>Year started</span><input value={b.established} inputMode="numeric" onChange={(e) => set({ established: e.target.value.replace(/\D/g, "").slice(0, 4) })} placeholder="Optional" /></label>
         </section>
         <section className="bz-card">
-          <h2>Licences and insurance</h2>
+          <h2 className="sh">Licences and insurance</h2>
           <p className="bz-meta">Leads pause if one runs out. We remind you 30 and 7 days before.</p>
           {[...latest.values()].map((c) => (
             <div key={c.id} className="bz-lic">
@@ -655,7 +655,7 @@ function LeadsYouGet() {
       <Saved on={saved} />
       <div className="bz-cols">
         <section className="bz-pn bz-box bz-trades">
-          <h2 className="bz-h2">Trades you take</h2>
+          <h2 className="bz-h2 sh">Trades you take</h2>
           <p className="bz-meta">You only get leads for the trades and jobs you tick</p>
           {mineTrades.map((k) => {
             const list = types.filter((t) => t.skill_id === k.id);
@@ -675,7 +675,7 @@ function LeadsYouGet() {
           <button className="btn primary bz-addtrade" onClick={() => setAddTrade(true)}>{Icon.plus("#fff")}{mineTrades.length ? "Add another trade" : "Add a trade"}</button>
         </section>
         <section className="bz-pn bz-box">
-          <h2 className="bz-h2">Where you work</h2>
+          <h2 className="bz-h2 sh">Where you work</h2>
           <p className="bz-meta">Distance from your base, plus any suburbs or postcodes further out</p>
           {areas?.base && <AreaMap suburb={areas.base.id} km={radius} />}
           <div className="bz-radius"><b>{radius} km</b><input type="range" min={5} max={150} step={5} value={radius} onChange={(e) => setRadius(Number(e.target.value))} /><small>from {areas?.base ? `${areas.base.name} ${areas.base.postcode ?? ""}` : "your base"}</small></div>
@@ -774,7 +774,7 @@ function QuoteForm({ o, ts, onSent, onGone }: { o: Offer; ts: TradeStatus | null
   };
   return (
     <form className="bz-quoteform" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-      <h3>Your quote{usual && <em className="cx-pill ok">Your usual for this job</em>}</h3>
+      <h3 className="sh">Your quote{usual && <em className="cx-pill ok">Your usual for this job</em>}</h3>
       <div className="bz-qrow">
         <label className="field big"><span className="k">Your price, including GST</span><input inputMode="decimal" value={price} placeholder="$" autoFocus onChange={(e) => { setPrice(e.target.value); setUsual(false); setErr(""); }} /></label>
         <button type="button" className="field big sel" onClick={() => setPick(true)}><span className="k">When you can come</span><span className="v">{times.find((t) => t.id === at)?.label ?? "Select"}</span></button>
@@ -1332,7 +1332,7 @@ function Limits({ a, onSaved }: { a: NonNullable<Mine["account"]> & { budget_cen
   };
   return (
     <section className="ba-sec">
-      <h2 className="cx-h2">Spend controls</h2>
+      <h2 className="cx-h2 sh">Spend controls</h2>
       <p className="ba-why">Leave either empty for no limit.</p>
       <div className="bz-qrow">
         <label className="field big"><span className="k">Monthly budget</span><input inputMode="decimal" placeholder="$" value={budget} onChange={(e) => setBudget(e.target.value)} /></label>

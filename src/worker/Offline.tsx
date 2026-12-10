@@ -99,7 +99,7 @@ export function Offline() {
 
       {total > 0 && s.busy_day && s.busy_part && (
         <section className="of-sec">
-          <h2>Busiest near you</h2>
+          <h2 className="sh">Busiest near you</h2>
           <p className="of-note">{DAY[s.busy_day]} {s.busy_part}s get the most jobs.</p>
           <div className="of-bars">
             {s.days.map((n, i) => (
@@ -110,7 +110,7 @@ export function Offline() {
       )}
 
       <section className="of-sec">
-        <h2>Remind me to go online</h2>
+        <h2 className="sh">Remind me to go online</h2>
         {s.alarm_at ? (
           <div className="of-remind">
             <div className="of-when"><span className="k">Alarm</span><span className="v">{label(new Date(s.alarm_at))}</span></div>

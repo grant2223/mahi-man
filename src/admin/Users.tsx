@@ -217,13 +217,13 @@ function Summary({ rep, pLabel, cmpOn, cmpLabel }: { rep: Report | null; pLabel:
       </section>
 
       <section className="ov-sec">
-        <div className="ov-h"><h2>Growth</h2><span>Everyone with an account, since launch</span></div>
+        <div className="ov-h"><h2 className="sh">Growth</h2><span>Everyone with an account, since launch</span></div>
         <Growth g={rep.growth} bucket={rep.growth_bucket} />
         {rep.growth.length > 1 && <div className="ov-key"><span><i style={{ background: "#0b6b4f" }} />Customers</span><span><i style={{ background: "#d9e04f" }} />Workers</span></div>}
       </section>
 
       <section className="ov-sec">
-        <div className="ov-h"><h2>Sign-ups {rep.bucket === "hour" ? "each hour" : rep.bucket === "day" ? "each day" : rep.bucket === "week" ? "each week" : "each month"}</h2>
+        <div className="ov-h"><h2 className="sh">Sign-ups {rep.bucket === "hour" ? "each hour" : rep.bucket === "day" ? "each day" : rep.bucket === "week" ? "each week" : "each month"}</h2>
           <Seg value={who} onChange={setWho} options={[["all", "Everyone"], ["c", "Customers"], ["w", "Workers"]]} /></div>
         <SignupChart s={rep.series} prev={cmpOn ? rep.series_cmp : []} bucket={rep.bucket} who={who} />
         <div className="ov-key">
@@ -234,7 +234,7 @@ function Summary({ rep, pLabel, cmpOn, cmpLabel }: { rep: Report | null; pLabel:
       </section>
 
       <section className="ov-sec">
-        <div className="ov-h"><h2>From download to first job</h2><span>{pLabel}</span></div>
+        <div className="ov-h"><h2 className="sh">From download to first job</h2><span>{pLabel}</span></div>
         <div className="mu-fun">
           {([["Opened the app", f.opened, f.opened >= f.signed && f.opened ? `${f.ios} iPhone, ${f.android} Android` : "App opens are counted from this update on"],
              ["Signed up", f.signed, f.opened >= f.signed && f.opened ? `${Math.round((f.signed / f.opened) * 100)}% of people who opened it` : ""],
@@ -333,14 +333,14 @@ function UsageTab({ range }: { range: Range }) {
   return (
     <>
       <section className="ov-sec ov-first">
-        <div className="ov-h"><h2>Most booked</h2><span>Jobs posted in this period</span></div>
+        <div className="ov-h"><h2 className="sh">Most booked</h2><span>Jobs posted in this period</span></div>
         <div className="mu-demo two">
-          <div className="mu-panel"><h3>Jobs</h3>{u ? <BarList rows={u.skills} empty="No jobs posted yet" /> : <p className="mu-none">Loading…</p>}</div>
-          <div className="mu-panel"><h3>Suburbs posting jobs</h3>{u ? <BarList rows={u.suburbs} empty="No jobs posted yet" /> : <p className="mu-none">Loading…</p>}</div>
+          <div className="mu-panel"><h3 className="sh">Jobs</h3>{u ? <BarList rows={u.skills} empty="No jobs posted yet" /> : <p className="mu-none">Loading…</p>}</div>
+          <div className="mu-panel"><h3 className="sh">Suburbs posting jobs</h3>{u ? <BarList rows={u.suburbs} empty="No jobs posted yet" /> : <p className="mu-none">Loading…</p>}</div>
         </div>
       </section>
       <section className="ov-sec">
-        <div className="ov-h"><h2>Busiest times</h2><Seg value={heat} onChange={setHeat} options={[["jobs", "Jobs posted"], ["online", "Workers online"], ["opens", "App opened"]]} /></div>
+        <div className="ov-h"><h2 className="sh">Busiest times</h2><Seg value={heat} onChange={setHeat} options={[["jobs", "Jobs posted"], ["online", "Workers online"], ["opens", "App opened"]]} /></div>
         <div className="mu-heat">
           <span />{hrs.map((h) => <span key={h} className="hm-x">{h % 3 === 0 ? hourLbl(h) : ""}</span>)}
           {DAYS.map((d, di) => [<span key={d} className="dy">{d}</span>, ...hrs.map((h) => { const v = Number(cell(di + 1, h)); return <i key={d + h} title={`${d} ${hourLbl(h)}: ${v}`} style={{ background: v ? `rgba(11,107,79,${0.12 + (v / max) * 0.88})` : "#eef2f0" }} />; })])}
@@ -348,7 +348,7 @@ function UsageTab({ range }: { range: Range }) {
         <p className="mu-cap">{busiest || "Nothing yet for this period."}</p>
       </section>
       <section className="ov-sec">
-        <div className="ov-h"><h2>Jobs vs workers by hour</h2><span>Average day in this period</span></div>
+        <div className="ov-h"><h2 className="sh">Jobs vs workers by hour</h2><span>Average day in this period</span></div>
         <div className="mu-sd">
           {bh.map((x) => (
             <div key={x.h}><span className="bars"><i className="j" style={{ height: (x.jobs / bmax) * 130 }} /><i className="w" style={{ height: (x.workers / bmax) * 130 }} /></span><small>{x.h % 3 === 0 ? hourLbl(x.h) : ""}</small></div>
@@ -370,10 +370,10 @@ function WhoTab({ range }: { range: Range }) {
   const panels: [string, keyof Who][] = [["Age", "age"], ["Gender", "gender"], ["Nationality", "nationality"], ["City", "city"], ["Suburb", "suburb"], ["How they heard about us", "heard"], ["Phone", "phone"], ["Coming back", "back"]];
   return (
     <section className="ov-sec ov-first">
-      <div className="ov-h"><h2>Who they are</h2><Seg value={who} onChange={setWho} options={[["customers", "Customers"], ["workers", "Workers"], ["everyone", "Everyone"]]} /></div>
+      <div className="ov-h"><h2 className="sh">Who they are</h2><Seg value={who} onChange={setWho} options={[["customers", "Customers"], ["workers", "Workers"], ["everyone", "Everyone"]]} /></div>
       <p className="mu-sub">{w ? `${fmt(w.total)} ${who === "everyone" ? "people" : who} with an account on ${dmy(new Date(Math.min(range.to.getTime(), Date.now()) - 1))}` : "Loading…"}</p>
       <div className="mu-demo">
-        {panels.map(([t, k]) => <div key={k} className="mu-panel"><h3>{t}</h3>{w ? <BarList rows={(w[k] as Row[]) ?? []} /> : null}</div>)}
+        {panels.map(([t, k]) => <div key={k} className="mu-panel"><h3 className="sh">{t}</h3>{w ? <BarList rows={(w[k] as Row[]) ?? []} /> : null}</div>)}
       </div>
     </section>
   );
@@ -421,7 +421,7 @@ function Everyone({ detail }: { detail: (row: UserRow, back: () => void, reload:
   };
   return (
     <section className="ov-sec ov-first">
-      <div className="ov-h"><h2>Everyone</h2><span className="row" style={{ gap: 14 }}>{shown.length} {shown.length === 1 ? "person" : "people"} <button className="btn stone small" onClick={csv} disabled={!shown.length}>Download CSV</button></span></div>
+      <div className="ov-h"><h2 className="sh">Everyone</h2><span className="row" style={{ gap: 14 }}>{shown.length} {shown.length === 1 ? "person" : "people"} <button className="btn stone small" onClick={csv} disabled={!shown.length}>Download CSV</button></span></div>
       <div className="mu-filters">
         <label className="search mu-search">{Icon.search("var(--muted)")}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email" /></label>
         {([["role", "Role"], ["online", "Online"], ["phone", "Phone"], ["suburb", "Suburb"], ["age", "Age"]] as [keyof Filters, string][]).map(([k, l]) => (

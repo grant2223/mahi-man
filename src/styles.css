@@ -5149,3 +5149,10 @@ button.p5-panel { cursor: pointer; }
 
 /* Sign in: "We sent a new code" after Send a new code. */
 .ok-note { color: var(--emerald); margin: 8px 0 0; }
+
+/* ===== One section-title style across the app, console and admin (Option B, approved 10 Dec).
+   Capitals, heavy, a touch of letter spacing, and room underneath so the title never runs into what it heads.
+   Colour stays with each screen (dark screens keep their light titles). The public website keeps its own .ld titles. */
+h2.sh.sh, h3.sh.sh { text-transform: uppercase; font-weight: 800; letter-spacing: .04em; font-size: 19px; line-height: 1.2; }
+h3.sh.sh { font-size: 16px; }
+h2.sh.sh:not(.wk-h) { margin-bottom: 14px; }

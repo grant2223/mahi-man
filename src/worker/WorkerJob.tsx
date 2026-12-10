@@ -303,7 +303,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
             ) : (
               <div className="ticks">{j.included!.map((x) => <span key={x} style={{ fontSize: 15 }}>{Icon.tick("var(--emerald)", 20)}{x}</span>)}</div>
             )}
-            {(j.excluded?.length ?? 0) > 0 && <div className="ticks no"><h3>Not included</h3>{j.excluded!.map((x) => <span key={x}>{Icon.cross("var(--faint)")}{x}</span>)}</div>}
+            {(j.excluded?.length ?? 0) > 0 && <div className="ticks no"><h3 className="sh">Not included</h3>{j.excluded!.map((x) => <span key={x}>{Icon.cross("var(--faint)")}{x}</span>)}</div>}
           </div>
         )}
         {brief.length > 0 && <div className="photos" style={{ padding: "0 16px 14px" }}>{brief.map((b) => b.kind === "video"

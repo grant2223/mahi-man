@@ -102,7 +102,7 @@ export function OfferDetail({ id }: { id: number }) {
   useEffect(() => { rpc<PartnerOffer>("partner_offer", { p_id: id }).then(setO).catch((e) => setErr(errText(e))); }, [id]);
   const used = () => { rpc("partner_used", { p_id: id }).catch(() => {}); };
   const back = () => (history.length > 1 ? history.back() : go("/offers"));
-  if (err) return <div className="app"><div className="screen-head brand"><button className="back" onClick={back} aria-label="Back">{Icon.back("#fff")}</button><h3>Offer</h3></div><p className="t17 light" style={{ padding: 16 }}>{err}</p></div>;
+  if (err) return <div className="app"><div className="screen-head brand"><button className="back" onClick={back} aria-label="Back">{Icon.back("#fff")}</button><h3 className="sh">Offer</h3></div><p className="t17 light" style={{ padding: 16 }}>{err}</p></div>;
   if (!o) return <div className="app"><Loading /></div>;
   const until = o.until ? new Date(o.until + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : null;
   const mapQ = encodeURIComponent([o.business, o.address, o.suburb].filter(Boolean).join(", "));

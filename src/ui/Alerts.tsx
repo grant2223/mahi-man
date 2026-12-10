@@ -103,7 +103,7 @@ export function AlertsScreen({ onClose }: { onClose: () => void }) {
         )}
         {groups.map(([k, items]) => (
           <section key={k}>
-            <h2 className="al-h">{k}</h2>
+            <h2 className="al-h sh">{k}</h2>
             {items.map((a) => (
               <button key={a.id} className={a.read_at ? "al-row" : "al-row new"} onClick={() => open(a)}>
                 {a.photo && pics[a.photo] ? <img src={pics[a.photo]} alt="" /> : <img className="al-mm" src="/mahi-head.png" alt="" />}

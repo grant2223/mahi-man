@@ -167,7 +167,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
     <div className="cp">
       <div className="cp-form">
         <section className="cx-panel cp-sec">
-          <h2>Who do you need?</h2>
+          <h2 className="sh">Who do you need?</h2>
           <div className="cp-seg">
             <button className={!trade ? "on" : ""} onClick={() => setTrade(false)}><b>A helping hand</b><small>Cleaning, kitchen help, moving, deliveries. You set the price.</small></button>
             <button className={trade ? "on" : ""} onClick={() => setTrade(true)}><b>A qualified tradie</b><small>Plumbing, electrical, building. Tradies send you a quote.</small></button>
@@ -175,7 +175,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
         </section>
 
         <section className="cx-panel cp-sec">
-          <h2>What needs doing?</h2>
+          <h2 className="sh">What needs doing?</h2>
           <div className="cp-row">
             {trade ? <>
               <button className="field big sel" onClick={() => setPick("trade")}><span className="k">Which trade?</span><span className="v">{skill?.name.replace(/ work$/, "") ?? "Select"}</span></button>
@@ -198,7 +198,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
         </section>
 
         <section className="cx-panel cp-sec">
-          <h2>When and where?</h2>
+          <h2 className="sh">When and where?</h2>
           <div className="cp-row">
             <div className="cp-seg small">
               <button className={asap ? "on" : ""} onClick={() => setAsap(true)}><b>Now</b></button>
@@ -220,7 +220,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
 
         <section className="cx-panel cp-sec">
           {trade ? <>
-            <h2>Do you prefer a lower price or better quality?</h2>
+            <h2 className="sh">Do you prefer a lower price or better quality?</h2>
             <div className="cp-levels">
               {LEVELS.map(([k, l], i) => (
                 <button key={k} className={level === k ? "on" : ""} onClick={() => setLevel(k)}>
@@ -230,7 +230,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
               ))}
             </div>
           </> : <>
-            <h2>What will you pay?</h2>
+            <h2 className="sh">What will you pay?</h2>
             <div className="cp-row">
               <div className="cp-seg small"><button className={unit === "fixed" ? "on" : ""} onClick={() => setUnit("fixed")}><b>For the job</b></button><button className={unit === "hour" ? "on" : ""} onClick={() => setUnit("hour")}><b>By the hour</b></button></div>
               <div className="cp-row tight">
@@ -245,7 +245,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
       </div>
 
       <aside className="cx-panel cp-sum">
-        <h2>Your job</h2>
+        <h2 className="sh">Your job</h2>
         {photos[0] && <span className="cp-sum-ph" style={{ backgroundImage: `url("${photos[0].url}")` }} />}
         <dl>
           <div><dt>Job</dt><dd>{(trade ? kind?.name ?? skill?.name : title || cat?.name) ?? "Not set"}</dd></div>
