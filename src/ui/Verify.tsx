@@ -107,9 +107,9 @@ export function VerifyFlow({ onClose, onSubmitted }: { onClose: () => void; onSu
 
   async function send() {
     if (!session) return;
-    if (!docType) return setErr("Select which ID you're using");
-    if (!country) return setErr("Select the country that issued it");
-    if (!doc || !selfie) return setErr("Add both photos");
+    if (!docType) return setErr("Select the type of ID you're using.");
+    if (!country) return setErr("Select the country that issued your ID.");
+    if (!doc || !selfie) return setErr("Add both photos.");
     setStage("sending"); setErr("");
     try {
       const uid = session.user.id;
@@ -134,12 +134,12 @@ export function VerifyFlow({ onClose, onSubmitted }: { onClose: () => void; onSu
   const keep = (set: (s: Shot) => void, then: "intro" | "selfie" = "intro") => (b: Blob) => { set({ blob: b, url: URL.createObjectURL(b) }); setStage(then); };
   if (stage === "doc") {
     return <Camera key="doc" step={1} facing="environment" title={docType === "Passport" ? "Photo page of your passport" : (docType ? `Front of your ${docType.toLowerCase().replace("id card", "ID card").replace("australian", "Australian")}` : "Front of your ID")}
-      sub="Fill the frame with it and tap the button." tip="All four corners showing, no glare" next="Next: you, holding it."
+      sub="Fill the frame with your ID, then tap the button." tip="Show all four corners, with no glare." next="Next, you take a photo of yourself holding it."
       onBack={() => setStage("intro")} onShot={keep(setDoc, selfie ? "intro" : "selfie")} />;
   }
   if (stage === "selfie") {
     return <Camera key="selfie" step={2} facing="user" face title="You, holding your ID"
-      sub="Hold it beside your face so both are clear." tip="Face the light, no hat or sunglasses" next="A person checks it, usually within a few hours."
+      sub="Hold it beside your face so both are clear." tip="Face the light. Don't wear a hat or sunglasses." next="A person checks your ID, usually within a few hours."
       onBack={() => setStage("intro")} onShot={keep(setSelfie)} />;
   }
   if (stage === "sent") {
@@ -148,7 +148,7 @@ export function VerifyFlow({ onClose, onSubmitted }: { onClose: () => void; onSu
         <section className="hero" style={{ padding: "calc(var(--safe-top) + 60px) 20px 40px" }}>
           {Icon.clock("var(--lime)")}
           <h1 style={{ margin: "18px 0 8px", fontSize: 44 }}>Sent for<br />checking</h1>
-          <p className="lede" style={{ maxWidth: 300 }}>We check it by hand, usually within a few hours.</p>
+          <p className="lede" style={{ maxWidth: 300 }}>A person checks your ID, usually within a few hours.</p>
         </section>
         <div style={{ flex: 1 }} />
         <div className="bottombar" style={{ justifyContent: "flex-end" }}>
@@ -175,25 +175,25 @@ export function VerifyFlow({ onClose, onSubmitted }: { onClose: () => void; onSu
       <div className="screen-body" style={{ paddingBottom: 0 }}>
         <StepHero title="Verify your ID" onBack={onClose}
           sub={status === "retake" ? `Please retake: ${lc(profile?.id_note) ?? "the photo wasn't clear"}.`
-            : status === "rejected" ? `Not approved: ${lc(profile?.id_note) ?? "try a different ID"}. You can try again.`
-            : status === "pending" ? "We're checking your last one. Sending again replaces it."
-            : "People see an ID verified tick on your profile, so they know you're real. It's free."} />
+            : status === "rejected" ? `Your ID wasn't approved: ${lc(profile?.id_note) ?? "try a different ID"}. You can try again.`
+            : status === "pending" ? "We're checking the ID you sent last. If you send a new one, it replaces that one."
+            : "Once your ID is verified, people see a tick on your profile, so they know you're real. It's free."} />
         <div className="vf-body">
           <div className="vf-pickers">
             <button className="field" onClick={() => setPick("type")}>
-              <span className="stack" style={{ gap: 2 }}><span className="k">Which ID</span><span className={docType ? "v" : "v ph"}>{docType || "Select"}</span></span>
+              <span className="stack" style={{ gap: 2 }}><span className="k">Type of ID</span><span className={docType ? "v" : "v ph"}>{docType || "Select your type of ID"}</span></span>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
             </button>
             <button className="field" onClick={() => setPick("country")}>
-              <span className="stack" style={{ gap: 2 }}><span className="k">Country that issued it</span><span className={country ? "v" : "v ph"}>{country || "Select the country"}</span></span>
+              <span className="stack" style={{ gap: 2 }}><span className="k">Country that issued your ID</span><span className={country ? "v" : "v ph"}>{country || "Select the country"}</span></span>
               {Icon.search()}
             </button>
           </div>
           <div className="vf-pair">
-            <PhotoCard title="Your ID" art={<IdArt />} shot={doc} open={() => setStage("doc")} tip="The whole card filling the frame, all four corners. No glare on the name or photo." />
-            <PhotoCard title="You, holding it" art={<SelfieArt />} shot={selfie} open={() => setStage("selfie")} tip="The ID beside your face, both clear. Nothing covered." />
+            <PhotoCard title="Your ID" art={<IdArt />} shot={doc} open={() => setStage("doc")} tip="The card fills the frame, with all four corners showing. There's no glare on the name or photo." />
+            <PhotoCard title="You, holding it" art={<SelfieArt />} shot={selfie} open={() => setStage("selfie")} tip="Hold the ID beside your face. Both must be clear, with nothing covered." />
           </div>
-          <p className="vf-note">We check it by hand, usually within a few hours.</p>
+          <p className="vf-note">A person checks your ID, usually within a few hours.</p>
         </div>
       </div>
       {/* What's missing shows beside the button: under the photos it was off screen on small phones. */}
@@ -201,8 +201,8 @@ export function VerifyFlow({ onClose, onSubmitted }: { onClose: () => void; onSu
         {err && <p className="err" style={{ margin: 0, flex: 1 }}>{err}</p>}
         <button className="btn primary" disabled={stage === "sending"} style={ready ? undefined : { opacity: 0.45 }} onClick={send}>{stage === "sending" ? "Sending…" : "Send for checking"} {Icon.arrow("#fff")}</button>
       </div>
-      {pick === "country" && <SearchPicker title="Country that issued it" placeholder="Search countries" value={country ? [country] : []} options={names} onChange={(v) => setCountry(String(v[0]))} onClose={() => setPick(null)} />}
-      {pick === "type" && <SearchPicker title="Which ID" value={docType ? [docType] : []} options={DOC_TYPES.map((d) => ({ id: d, label: d }))} onChange={(v) => { const t = String(v[0]); setDocType(t); if (t.startsWith("Australian")) setCountry("Australia"); }} onClose={() => setPick(null)} />}
+      {pick === "country" && <SearchPicker title="Country that issued your ID" placeholder="Search countries" value={country ? [country] : []} options={names} onChange={(v) => setCountry(String(v[0]))} onClose={() => setPick(null)} />}
+      {pick === "type" && <SearchPicker title="Type of ID" value={docType ? [docType] : []} options={DOC_TYPES.map((d) => ({ id: d, label: d }))} onChange={(v) => { const t = String(v[0]); setDocType(t); if (t.startsWith("Australian")) setCountry("Australia"); }} onClose={() => setPick(null)} />}
     </div>
   );
 }
@@ -350,7 +350,7 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
   }
   async function sendId() {
     if (!session) return;
-    if (!docType) return setErr("Select your ID.");
+    if (!docType) return setErr("Select your type of ID.");
     if (!doc || !selfie) return setErr("Add both photos.");
     setBusy(true); setErr("");
     try {
@@ -365,8 +365,8 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
   }
   async function savePay() {
     setErr("");
-    if (!bank && payid.trim().length < 6) return setErr("Add your PayID: the mobile or email your bank uses.");
-    if (bank && digits(bsb).length !== 6) return setErr("A BSB is 6 digits.");
+    if (!bank && payid.trim().length < 6) return setErr("Add your PayID. This is the mobile number or email your bank uses.");
+    if (bank && digits(bsb).length !== 6) return setErr("A BSB has 6 digits.");
     if (bank && (digits(acct).length < 5 || digits(acct).length > 10)) return setErr("Check your account number.");
     setBusy(true);
     try {
@@ -379,12 +379,12 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
   }
 
   const keep = (set: (s: Shot) => void) => (b: Blob) => { set({ blob: b, url: URL.createObjectURL(b) }); setCam(null); };
-  if (cam === "face") return <Camera key="f" step={0} facing="user" face title="Your photo" sub="Look at the camera, face the light." tip="No hat or sunglasses" next="Customers see this before you arrive." onBack={() => setCam(null)} onShot={keep(setFace)} />;
-  if (cam === "doc") return <Camera key="d" step={0} facing="environment" title={docType === "Passport" ? "Photo page of your passport" : `Front of your ${docType.toLowerCase().replace("id card", "ID card").replace("australian", "Australian")}`} sub="Fill the frame with it." tip="All four corners, no glare" next="Next: you, holding it." onBack={() => setCam(null)} onShot={keep(setDoc)} />;
-  if (cam === "selfie") return <Camera key="s" step={0} facing="user" face title="You, holding your ID" sub="Hold it beside your face." tip="Both clear, nothing covered" next="A person checks it, usually within a few hours." onBack={() => setCam(null)} onShot={keep(setSelfie)} />;
+  if (cam === "face") return <Camera key="f" step={0} facing="user" face title="Your photo" sub="Look at the camera and face the light." tip="Don't wear a hat or sunglasses." next="Customers see this before you arrive." onBack={() => setCam(null)} onShot={keep(setFace)} />;
+  if (cam === "doc") return <Camera key="d" step={0} facing="environment" title={docType === "Passport" ? "Photo page of your passport" : `Front of your ${docType.toLowerCase().replace("id card", "ID card").replace("australian", "Australian")}`} sub="Fill the frame with your ID." tip="Show all four corners, with no glare." next="Next, you take a photo of yourself holding it." onBack={() => setCam(null)} onShot={keep(setDoc)} />;
+  if (cam === "selfie") return <Camera key="s" step={0} facing="user" face title="You, holding your ID" sub="Hold it beside your face." tip="Keep your face and ID clear, with nothing covered." next="A person checks your ID, usually within a few hours." onBack={() => setCam(null)} onShot={keep(setSelfie)} />;
 
   const title = step === "photo" ? "Add your photo" : step === "id" ? "Verify your ID" : "How do you get paid?";
-  const sub = step === "photo" ? "Customers see it when you say you're available." : step === "id" ? "Customers see a verified tick. Never your ID." : "Customers pay you directly when the job's done.";
+  const sub = step === "photo" ? "Customers see it when you say you're available." : step === "id" ? "Customers see a verified tick. They never see your ID." : "Customers pay you directly when the job's done.";
   return (
     <div className="screen wk ws" role="dialog" aria-label={title}>
       <div className="wk-head">
@@ -418,7 +418,7 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
               <b>{selfie ? "Photo added" : "2. You, holding it"}</b>
             </button>
           </div>
-          {!docType && <p className="ws-hint">Select your ID first.</p>}
+          {!docType && <p className="ws-hint">Select your type of ID first.</p>}
         </>)}
         {step === "pay" && (<>
           {!bank ? (
@@ -436,7 +436,7 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
       <div className="bottombar ws-foot">
         <button className="btn primary block" disabled={busy || (step === "photo" && !face) || (step === "id" && !(doc && selfie))}
           onClick={step === "photo" ? savePhoto : step === "id" ? sendId : savePay}>
-          {busy ? "Saving…" : i + 1 < steps.length ? "Continue" : "Done, back to the job"}
+          {busy ? "Saving…" : i + 1 < steps.length ? "Continue" : "Finish and go back to the job"}
         </button>
       </div>
     </div>

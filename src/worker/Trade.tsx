@@ -40,7 +40,7 @@ const dollars = (c: number) => "$" + Math.round(c / 100).toLocaleString("en-AU")
 const cents2 = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
 // Mahi Man's share when a customer selects them: a share of the agreed price, capped.
 export const winFee = (quote: number, p: Prices) => Math.min(p.win_max_cents, Math.round((quote * p.win_pct_bp) / 10000));
-export const feeRule = (p: Prices) => `${p.win_pct_bp / 100}%, max ${dollars(p.win_max_cents)}`;
+export const feeRule = (p: Prices) => `${p.win_pct_bp / 100}% (up to ${dollars(p.win_max_cents)})`;
 // Owing past the limit: no new jobs or quotes until it's paid.
 export const feesBlocked = (t: TradeStatus | null) => !!t && (t.owing_cents ?? 0) > 0 && (t.owing_cents ?? 0) >= (t.block_cents ?? Infinity);
 const day = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
@@ -57,8 +57,8 @@ export function TradeReady({ trade }: { trade: TradeStatus; onChanged?: () => vo
   if (!m.length) return null;
   return (
     <div className="tr-need">
-      <span>Add your {m.join(" and ")} to quote</span>
-      <button className="btn primary small" onClick={() => go("/work/trade")}>Business profile</button>
+      <span>Add your {m.length > 1 ? `${m.slice(0, -1).join(", ")} and ${m[m.length - 1]}` : m[0]} before you can send quotes.</span>
+      <button className="btn primary small" onClick={() => go("/work/trade")}>Open business profile</button>
     </div>
   );
 }
@@ -79,12 +79,12 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
     [`On a ${dollars(example)} job`, cents2(winFee(example, p)), "$0"],
   ];
   const join = async (plan: "standard" | "premium") => {
-    if (joining && !trade.trades.length) { toast("Select your trades first", "err"); document.querySelector(".tr")?.scrollIntoView({ behavior: "smooth" }); return; }
+    if (joining && !trade.trades.length) { toast("Select your trades first.", "err"); document.querySelector(".tr")?.scrollIntoView({ behavior: "smooth" }); return; }
     setBusy(true);
     try {
       if (joining) await rpc("trade_join", { p_plan: plan, p_billing: "year", p_business: null });
       else await rpc("premium_request", { p_billing: "year" });
-      toast(plan === "premium" ? "Invoice on its way. Premium starts once it's paid." : "You're in. Jobs near you show on your jobs page.");
+      toast(plan === "premium" ? "Your invoice is on its way. Premium starts once it's paid." : "You're in. Jobs near you will show on your jobs page.");
       onJoined(plan);
     } catch (e) {
       setBusy(false);
@@ -99,16 +99,16 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
           <span className="hx-tag">Premium</span>
           <h1>Keep 100% of every job.</h1>
           <span className="hx-price">{dollars(p.year_cents)}<small> a year</small></span>
-          <span className="hx-li">{Icon.tick("var(--gold)", 20)} 0% on every job</span>
-          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Instead of {feeRule(p)}</span>
-          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Stop any time</span>
+          <span className="hx-li">{Icon.tick("var(--gold)", 20)} A 0% fee on every job</span>
+          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Instead of {feeRule(p)} per job</span>
+          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Stop at any time</span>
           <button className="btn hx-go" disabled={busy} onClick={() => join("premium")}>Go Premium {Icon.arrow("#2a2d32")}</button>
         </section>
         {joining && missing(trade).length > 0 && <section className="tj-sec"><TradeReady trade={trade} /></section>}
         <section className="tj-sec last">
           {joining && (
             <div className="of-alt">
-              <span className="of-k">Or pay per job, free to join<button className="of-i" onClick={() => setInfo(true)} aria-label="About paying per job">{Icon.info("var(--muted)", 18)}</button></span>
+              <span className="of-k">Or pay per job. It's free to join.<button className="of-i" onClick={() => setInfo(true)} aria-label="About paying per job">{Icon.info("var(--muted)", 18)}</button></span>
               <button className="btn stone small" disabled={busy} onClick={() => join("standard")}>Select</button>
             </div>
           )}
@@ -125,7 +125,7 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
         </section>
       </div>
       {info && <Screen title="Pay per job" onBack={() => setInfo(false)}><div className="screen-body of-info">
-        <p>Free to join. When a customer selects you, Mahi Man takes {p.fee_pct ?? p.win_pct_bp / 100}% of the agreed price, never more than {dollars(p.win_max_cents)} a job. On a {dollars(example)} job it's {cents2(winFee(example, p))}. We invoice it, and you have 7 days to pay.</p>
+        <p>It's free to join. When a customer selects you, Mahi Man takes {p.fee_pct ?? p.win_pct_bp / 100}% of the agreed price, and never more than {dollars(p.win_max_cents)} a job. On a {dollars(example)} job, the fee is {cents2(winFee(example, p))}. We send you an invoice, and you have 7 days to pay it.</p>
       </div></Screen>}
     </div>
   );
@@ -150,10 +150,10 @@ export function PayFees({ trade, onBack, onChanged }: { trade: TradeStatus; onBa
       </div>
       <div className="pf-list">
         {trade.owed.map((x) => (
-          <div key={x.id} className="pf-row"><span><b>{x.job}</b><small>{x.reference}{x.status === "claimed" ? ", we're checking it" : ""}</small></span><b>{cents2(x.amount_cents)}</b></div>
+          <div key={x.id} className="pf-row"><span><b>{x.job}</b><small>{x.reference}{x.status === "claimed" ? " (we're checking your payment)" : ""}</small></span><b>{cents2(x.amount_cents)}</b></div>
         ))}
       </div>
-      <p className="up-line">{blocked ? `Owing ${dollars(trade.block_cents!)} or more stops new jobs and quotes until it's paid.` : "Pay within 7 days of each invoice."}</p>
+      <p className="up-line">{blocked ? `If you owe ${dollars(trade.block_cents!)} or more, you can't take new jobs or send quotes until it's paid.` : "Pay within 7 days of each invoice."}</p>
       <div className="up-btns">
         {due > 0
           ? <button className="pq-gold" onClick={() => setPaying(true)}><span>Pay {cents2(due)} now</span></button>
@@ -163,7 +163,7 @@ export function PayFees({ trade, onBack, onChanged }: { trade: TradeStatus; onBa
     {paying && <div className="app pq tp-paying">
       <button className="back pq-back" onClick={() => setPaying(false)} aria-label="Back">{Icon.back("#fff")}</button>
       <BankPay title={open.length === 1 ? `Fee for ${open[0].job}` : `${open.length} Mahi Man fees`} sub={open.map((x) => x.reference).join(", ")} amount={due} pay={trade.pay} reference={ref}
-        note="We check your payment within 24 hours, usually faster."
+        note="We check your payment within 24 hours, and usually sooner."
         onConfirm={async (c) => { for (const x of open) await rpc("trade_claim_paid", { p_id: x.id, ...claimArgs(c) }); setPaying(false); toast("Thanks. We're checking your payment."); onChanged(); }} />
     </div>}
     </>
@@ -177,7 +177,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
   const pl = trade.plan, o = trade.order, pay = trade.pay;
   const [paying, setPaying] = useState(false);
   const [fees, setFees] = useState(false);
-  const oName = o?.billing === "year" ? "Premium, yearly" : "Premium, monthly";
+  const oName = o?.billing === "year" ? "Premium (yearly)" : "Premium (monthly)";
   const owed = trade.owed.reduce((a, x) => a + x.amount_cents, 0);
   const due = o && o.status !== "claimed" ? { id: o.id, amount: o.amount_cents, name: oName } : null;
   const run = async (fn: string, done: string) => {
@@ -192,8 +192,8 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
         <div className="cp-sec">
           <span className="cp-title">{pl?.premium ? "Premium" : "Pay per job"}</span>
           {pl?.premium
-            ? <span className="t15 light muted">{pl.status === "stopped" ? `Stopped. Premium runs until ${day(pl.renews_at!)}, then it's pay per job.` : `${pl.billing === "year" ? "Yearly" : "Monthly"}. Renews ${day(pl.renews_at!)}. You keep 100%.`}</span>
-            : <span className="t15 light muted">Mahi Man takes {feeRule(trade.prices)} a job, invoiced when a customer selects you.</span>}
+            ? <span className="t15 light muted">{pl.status === "stopped" ? `You've stopped Premium. It runs until ${day(pl.renews_at!)}, then you move to pay per job.` : `You pay ${pl.billing === "year" ? "yearly" : "monthly"}. Premium renews on ${day(pl.renews_at!)}. You keep 100% of every job.`}</span>
+            : <span className="t15 light muted">When a customer selects you, Mahi Man takes {feeRule(trade.prices)} of the job. We send you an invoice for it.</span>}
         </div>
         {owed > 0 && (
           <div className="cp-sec">
@@ -204,26 +204,26 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
         {o && (
           <div className="cp-sec">
             <span className="cp-title">To pay</span>
-            <div className="row between" style={{ padding: "6px 0" }}><span className="t16">{oName}{o.renewal ? ", renewal" : ""}</span><span className="t17 w5">{money(o.amount_cents)}</span></div>
-            {o.status === "claimed" && <span className="t15 light muted">We're checking your payment, usually within 24 hours.</span>}
+            <div className="row between" style={{ padding: "6px 0" }}><span className="t16">{oName}{o.renewal ? " (renewal)" : ""}</span><span className="t17 w5">{money(o.amount_cents)}</span></div>
+            {o.status === "claimed" && <span className="t15 light muted">We're checking your payment. This usually takes less than 24 hours.</span>}
             {payRows.length > 0 && due && <div className="tp-pay">
-              <span className="t15 light muted">By bank transfer. Use the reference so we can match it.</span>
+              <span className="t15 light muted">Pay by bank transfer. Use the reference so we can match your payment.</span>
               {payRows.map(([k, v]) => <div key={k} className="row between"><span className="t15 light">{k}</span><span className="t16 w5">{v}</span></div>)}
               <div className="row between"><span className="t15 light">Reference</span><span className="t16 w5">TR-{due.id}</span></div>
             </div>}
             {due && (!o.renewal
               ? <div className="ps-btns">
-                  <button className="btn stone" disabled={busy} onClick={() => run("trade_order_cancel", "Invoice cancelled")}>{Icon.x("currentColor")}Cancel</button>
+                  <button className="btn stone" disabled={busy} onClick={() => run("trade_order_cancel", "Invoice cancelled.")}>{Icon.x("currentColor")}Cancel</button>
                   <button className="btn primary" disabled={busy} onClick={() => setPaying(true)}>{Icon.tick("currentColor", 20)}I've paid</button>
                 </div>
               : <div className="ps-btns one"><button className="btn primary" disabled={busy} onClick={() => setPaying(true)}>{Icon.tick("currentColor", 20)}I've paid {money(due.amount)}</button></div>)}
           </div>
         )}
         {missing(trade).length > 0 && trade.trades.length > 0 && <div className="cp-sec"><TradeReady trade={trade} /></div>}
-        {!pl?.premium && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year and you keep 100%.`}</Note>}
+        {!pl?.premium && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year, and you keep 100% of every job.`}</Note>}
         <div style={{ flex: 1 }} />
         {pl?.premium && pl.status === "active" && (
-          <div style={{ padding: "0 16px 12px" }}><button className="btn stone" disabled={busy} onClick={() => run("trade_stop", "Premium won't renew")}>Stop Premium</button></div>
+          <div style={{ padding: "0 16px 12px" }}><button className="btn stone" disabled={busy} onClick={() => run("trade_stop", "Premium is stopped and won't renew.")}>Stop Premium</button></div>
         )}
         {!pl?.premium && !o && <ActionBar><button className="btn hx-go" style={{ flex: 1 }} onClick={onUpgrade}>Go Premium</button></ActionBar>}
       </div>
@@ -231,7 +231,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
       {paying && due && <div className="app pq tp-paying">
           <button className="back pq-back" onClick={() => setPaying(false)} aria-label="Back">{Icon.back("#fff")}</button>
           <BankPay title={due.name} sub={`TR-${due.id}`} amount={due.amount} pay={pay} reference={`TR-${due.id}`}
-            note="We check your payment within 24 hours, usually faster."
+            note="We check your payment within 24 hours, and usually sooner."
             onConfirm={async (c) => { await rpc("trade_claim_paid", { p_id: due.id, ...claimArgs(c) }); setPaying(false); toast("Thanks. We're checking your payment."); onChanged(); }} />
         </div>}
       {fees && <PayFees trade={trade} onBack={() => setFees(false)} onChanged={() => { setFees(false); onChanged(); }} />}
@@ -270,10 +270,10 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
             </div>
             <div className="fa-body">
               <b>{o.job_name}</b>
-              <span className="fa-meta">{o.suburb}, {o.distance_km} km, {when(o)}</span>
+              <span className="fa-meta">{o.suburb}, {o.distance_km} km away, {when(o)}</span>
               <div className="fa-foot">
                 {locked
-                  ? <><span className="fa-lock">{Icon.lock("var(--muted)")}<span>Best quality job</span><span className="fa-need">Premium tradies with the numbers</span></span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); go("/work/top"); }}>Your level</button></>
+                  ? <><span className="fa-lock">{Icon.lock("var(--muted)")}<span>Best quality job</span><span className="fa-need">For Premium tradies who meet the targets</span></span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); go("/work/top"); }}>See your level</button></>
                   : <><span /><button className="btn primary small" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>Send quote</button></>}
               </div>
             </div>
@@ -356,7 +356,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
           {/* The job type is left out when it only repeats the title, as in "Leaking tap" twice. */}
           {o.priority && <span className={`fa-lv fq-lv lv-${o.priority}`}>{LEVEL_NAME[o.priority]}</span>}
           <h1 className="fq-t">{o.job_name}</h1>
-          <span className="fa-meta">{o.suburb}, {o.distance_km} km, {when(o)}</span>
+          <span className="fa-meta">{o.suburb}, {o.distance_km} km away, {when(o)}</span>
           {(showTypes || o.band) && (
             <div className="fq-facts">
               {showTypes ? <span><small>Job</small><b>{o.types?.join(", ")}</b></span> : null}
@@ -370,7 +370,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
           <label className="qk-price">
             <span>Your price</span>
             <span className="qk-amt"><b>$</b><input ref={priceRef} inputMode="numeric" pattern="[0-9]*" value={price} placeholder="0" style={{ width: `${Math.max(1, price.length) + 0.1}ch` }} onChange={(e) => { setPrice(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)); setErr(""); }} /></span>
-            <small>{o.lead_cents ? `Lead ${cents2(o.lead_cents)}, on your ${billMonth} bill` : premium(trade) ? "Premium: you keep 100%" : `Mahi Man takes ${Number(price) ? cents2(winFee(Number(price) * 100, trade.prices)) : feeRule(trade.prices)} if you're selected`}</small>
+            <small>{o.lead_cents ? `This lead costs ${cents2(o.lead_cents)} on your ${billMonth} bill` : premium(trade) ? "On Premium, you keep 100%" : `Mahi Man takes ${Number(price) ? cents2(winFee(Number(price) * 100, trade.prices)) : feeRule(trade.prices)} if you're selected`}</small>
           </label>
           <button className="qk-row" onClick={() => setPick(true)}><span>When</span><b>{at ? times.find((t) => t.id === at)?.label ?? dayTime(at) : "Select a time"}</b>{Icon.chevron("var(--muted)")}</button>
           {noting
@@ -389,11 +389,11 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
           <div className="lc-body">
             <b className="lc-amt">{cents2(o.lead_cents ?? 0)}</b>
             <h2>Get this lead and send your quote?</h2>
-            <p>{cents2(o.lead_cents ?? 0)} goes on your {billMonth} bill, paid once a month. Leads aren't refunded.</p>
+            <p>{cents2(o.lead_cents ?? 0)} is added to your {billMonth} bill, which you pay once a month. Leads can't be refunded.</p>
           </div>
           <div className="lc-btns">
             <button className="btn stone" onClick={() => setConfirmLead(false)}>{Icon.back("var(--ink)")}Back</button>
-            <button className="btn primary" onClick={() => send(true)}>{Icon.tick("#fff")}Get lead</button>
+            <button className="btn primary" onClick={() => send(true)}>{Icon.tick("#fff")}Get the lead</button>
           </div>
         </div>
       )}
@@ -419,7 +419,7 @@ export function TradeQuotes({ quotes, covers, onOpen }: { quotes: MyOffer[]; cov
               <b>{m.title}</b>
               <span className="tq-amt">{dollars(m.pay_cents)}</span>
               {live
-                ? <span className="tq-st wait">{Icon.clock("currentColor", 16)} Waiting for {m.customer_name}, {left} h left</span>
+                ? <span className="tq-st wait">{Icon.clock("currentColor", 16)} Waiting for {m.customer_name} ({left} h left)</span>
                 : <span className="tq-st lost">{closedWords(m, left)}</span>}
             </span>
             {live && Icon.chevron("var(--faint)")}
@@ -438,7 +438,7 @@ export function WithdrawBar({ name, label = "Withdraw quote", onWithdraw, childr
   return (
     <ActionBar>
       <div style={{ display: "flex", flexDirection: "column", gap: 10, flex: 1 }}>
-        <span className="t15 light" style={{ lineHeight: 1.4 }}>{name ? `${name} won't see it any more.` : "The customer won't see it any more."} You can't send another for this job.</span>
+        <span className="t15 light" style={{ lineHeight: 1.4 }}>{name ? `${name} won't see your quote any more.` : "The customer won't see your quote any more."} You can't send another quote for this job.</span>
         <div className="two-btn" style={{ display: "flex", gap: 10 }}>
           <button className="btn stone" onClick={() => setSure(false)}>Keep it</button>
           <button className="btn danger" disabled={busy} onClick={async () => { setBusy(true); try { await onWithdraw(); } finally { setBusy(false); } }}>Withdraw</button>
@@ -452,7 +452,7 @@ export function WithdrawBar({ name, label = "Withdraw quote", onWithdraw, childr
 // Why a quote is no longer open, in words the worker can trust.
 export function closedWords(m: MyOffer, left = 0) {
   if (m.status === "cancelled") return `${m.customer_name || "The customer"} cancelled the job`;
-  if (m.status === "expired" || (m.status === "pending" && !left)) return `Closed, ${m.customer_name || "the customer"} didn't choose anyone`;
+  if (m.status === "expired" || (m.status === "pending" && !left)) return `Closed: ${m.customer_name || "the customer"} didn't choose anyone`;
   return `${m.customer_name || "The customer"} went with someone else`;
 }
 
@@ -467,11 +467,11 @@ export function TradeWaiting({ o, onWithdraw, onClose }: { o: MyOffer; onWithdra
         <div className="hero-top cp-top"><button className="back" onClick={onClose} aria-label="Back">{Icon.back("#fff")}</button><span className="jn">{o.title}</span></div>
         <span className="label" style={{ marginTop: 18 }}>Waiting for {o.customer_name} to choose</span>
         <span className="big lime">{money(o.pay_cents)}</span>
-        <span className="sub" style={{ marginTop: 6 }}>Open for {hoursLeft} more hour{hoursLeft === 1 ? "" : "s"}.</span>
+        <span className="sub" style={{ marginTop: 6 }}>Your quote is open for {hoursLeft} more hour{hoursLeft === 1 ? "" : "s"}.</span>
       </section>
       <div className="cp-sec">
         <span className="t17 w5">Your quote</span>
-        <span className="t15 light muted">Can come {o.can_come_at ? dayTime(o.can_come_at) : ""}.{o.included ? ` ${o.included}` : ""}</span>
+        <span className="t15 light muted">You can come {o.can_come_at ? dayTime(o.can_come_at) : ""}.{o.included ? ` ${o.included}` : ""}</span>
       </div>
       <div className="cp-sec">
         <span className="cp-title" style={{ marginBottom: 2 }}>What happens next</span>
@@ -490,7 +490,7 @@ export function QuoteClosed({ o, words, onClose }: { o: MyOffer; words: string; 
         <div className="hero-top cp-top"><button className="back" onClick={onClose} aria-label="Back">{Icon.back("#fff")}</button><span className="jn">{o.title}</span></div>
         <span className="label" style={{ marginTop: 18 }}>{words}</span>
         <span className="big lime">{money(o.pay_cents)}</span>
-        <span className="sub" style={{ marginTop: 6 }}>Nothing is charged. You're free for other jobs.</span>
+        <span className="sub" style={{ marginTop: 6 }}>You haven't been charged anything. You're free to take other jobs.</span>
       </section>
       <div style={{ flex: 1 }} />
       <div className="ps-foot"><button className="btn primary" style={{ width: "100%" }} onClick={onClose}>See other jobs</button></div>

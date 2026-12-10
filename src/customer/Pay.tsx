@@ -30,7 +30,7 @@ export function PayScreen(props: { jobId?: string; requestId?: string; amountLab
         <div className="row" style={{ gap: 14, alignItems: "flex-start", margin: "4px 4px 18px" }}>
           {Icon.lock("var(--ink)")}
           <span className="stack" style={{ gap: 3 }}>
-            <span className="t17 w5">{props.amountLabel} held, not paid</span>
+            <span className="t17 w5">{props.amountLabel} is held, not paid</span>
             <span className="small light muted" style={{ lineHeight: 1.45 }}>The worker is paid only after you confirm the job is done.</span>
           </span>
         </div>
@@ -62,7 +62,7 @@ function PayForm({ jobId, requestId, onPaid }: { jobId?: string; requestId?: str
     if (!stripe || !elements) return;
     setBusy(true); setErr("");
     const { error } = await stripe.confirmPayment({ elements, redirect: "if_required", confirmParams: { return_url: location.href } });
-    if (error) { setErr(plain(error.message ?? "Card not approved. Try another card.")); setBusy(false); return; }
+    if (error) { setErr(plain(error.message ?? "Your card was declined. Try another card.")); setBusy(false); return; }
     try {
       if (requestId) await api("extra_done", { request_id: requestId });
       else await api("payment_done", { job_id: jobId });

@@ -124,7 +124,7 @@ export function Settings() {
   const workLeft = worker && wh ? (wh.does.length ? 0 : 1) + (tax?.missing.length ? 1 : 0) + (wh.steps.profile ? 0 : 1) : 0;
   const s5 = wh?.steps;
   const stepsDone = s5 ? [s5.profile, s5.online, s5.job, s5.review].filter(Boolean).length : 0;
-  const nextLine = !s5 ? "" : !wh!.does.length ? "Next: add a skill so jobs find you" : !s5.profile ? "Next: finish your profile" : !s5.online ? "Next: go online" : "Next: say you're keen on a job";
+  const nextLine = !s5 ? "" : !wh!.does.length ? "Next: add a skill so jobs can find you" : !s5.profile ? "Next: finish your profile" : !s5.online ? "Next: go online" : "Next: say you're available for a job";
   const nextAct = () => (!wh!.does.length ? setSub("skills") : !s5!.profile ? finishProfile() : !s5!.online ? goOnline() : go("/work", true));
 
   return (
@@ -135,15 +135,15 @@ export function Settings() {
       {worker ? (<>
         <section className="p5-stats">
           <div><b>{wh?.done ?? 0}</b><small>Jobs done</small></div>
-          <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommend"}</small></div>
-          <div><b>{wh?.turns_up == null ? "New" : `${wh.turns_up}%`}</b><small>Turn up</small></div>
+          <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommended"}</small></div>
+          <div><b>{wh?.turns_up == null ? "New" : `${wh.turns_up}%`}</b><small>Turns up</small></div>
         </section>
         <button className="p5-panel p5-qr" onClick={() => setSub("card")}>{ln(P.qr, 50)}<span className="t"><b>Your QR card</b><small>Customers scan it to book you</small></span>
           <span className="btn small primary">{ln(P.share, 18, "#fff")}Share</span></button>
       </>) : (
         <section className="p5-stats">
           <div><b>{hub?.jobs_total ?? 0}</b><small>Jobs posted</small></div>
-          <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommend"}</small></div>
+          <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommended"}</small></div>
           <div><b>{profile.id_status === "verified" ? "Yes" : "No"}</b><small>ID checked</small></div>
         </section>
       )}
@@ -172,7 +172,7 @@ export function Settings() {
         <div className="p5-sqs four">
           <Sq icon={ln(P.quote)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : "Finish setting up"} tone={tw.plan ? undefined : "red"} onClick={() => (tw.plan || approved ? go("/work?trade=start") : setSub("tradie"))} />
           <Sq icon={ln(P.star)} name="Your level" line={tw.top === "approved" ? "Best quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
-          <Sq icon={ln(P.biz)} name="Business page" line="Video, logo, photos" onClick={() => go("/work/page")} />
+          <Sq icon={ln(P.biz)} name="Business page" line="Video, logo and photos" onClick={() => go("/work/page")} />
           <Sq icon={ln(P.cert)} name="Business profile" line="Services and licences" onClick={() => go("/work/trade")} />
         </div>
       </>)}
@@ -218,7 +218,7 @@ export function BusinessRow() {
   return (
     <button className="pr-plus" onClick={() => go("/business/account")}>
       <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3" fill="#0d8a5f" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" stroke="#0d8a5f" strokeWidth="2" fill="none" /><path d="M3 12.5h18" stroke="#fff" strokeOpacity=".5" strokeWidth="1.4" /></svg>
-      <span><b>Mahi Man for Business</b><small>Your staff on one account, no booking fees</small></span>{Icon.chevron("var(--faint)")}
+      <span><b>Mahi Man for Business</b><small>Your staff on one account, with no booking fees</small></span>{Icon.chevron("var(--faint)")}
     </button>
   );
 }
@@ -228,7 +228,7 @@ export function PlusRow() {
   return (
     <button className="pr-plus" onClick={() => go("/plus")}>
       <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 1.9 3.2-.1 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2.1z" fill="#f5c518" /><path d="M12 7.5v9M7.5 12h9" stroke="#14211c" strokeWidth="2.4" strokeLinecap="round" /></svg>
-      <span><b>Mahi Man Plus</b><small>No booking fees</small></span>{Icon.chevron("var(--faint)")}
+      <span><b>Mahi Man Plus</b><small>Get the best. Go Plus.</small></span>{Icon.chevron("var(--faint)")}
     </button>
   );
 }
@@ -282,12 +282,12 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
       if (up.error) throw up.error;
       await confirmWrite(sb.from("profiles").update({ photo_path: path }).eq("id", session.user.id).select("id"));
       await reload(); toast("Photo saved");
-    } catch (e) { toast(errText(e, "Couldn't save the photo"), "err"); }
+    } catch (e) { toast(errText(e, "We couldn't save your photo."), "err"); }
   };
   const save = async () => {
     setBusy(true);
     try { await rpc("set_alert_prefs", { p: on }); onPrefs(on); toast("Saved"); }
-    catch (e) { toast(errText(e, "Couldn't save"), "err"); }
+    catch (e) { toast(errText(e, "We couldn't save your changes."), "err"); }
     setBusy(false);
   };
   const rows: [keyof Prefs, string][] = [
@@ -315,7 +315,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
   };
   // What a complete account has. The missing ones sit at the top with their own Add button.
   const todo: [boolean, string, ReactNode, () => void][] = [
-    [!!pic, "Photo", A.cam, () => file.current?.click()],
+    [!!pic, "Profile photo", A.cam, () => file.current?.click()],
     [profile.id_status === "verified", profile.id_status === "pending" ? "ID being checked" : profile.id_status === "retake" ? "Retake your ID photo" : "Verify your ID", A.id, () => onOpen("verify")],
     [!!contact, "Mobile number", A.phone, () => setEditing("contact")],
     [true, "Email", null, () => {}],
@@ -339,7 +339,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
                   catch (e) { toast(errText(e), "err"); return; }
                   setBlocked((x) => (x ?? []).filter((y) => y.id !== b.id)); toast("Unblocked");
                 }}>Unblock</button></div>
-            ))}</section> : <section className="p5-panel p5-empty"><b>Nobody blocked</b><small>Block someone from a chat or their profile.</small></section>}
+            ))}</section> : <section className="p5-panel p5-empty"><b>You haven't blocked anyone</b><small>You can block someone from a chat or from their profile.</small></section>}
           </div>
         </Screen>
       )}
@@ -347,7 +347,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
         <Screen title="Alerts" onBack={() => { setAlerts(false); setOn({ jobs: true, messages: true, offers: false, kinds: "both", ...(prefs ?? {}) }); }}>
           <div className="screen-body p5">
             {phone !== "granted" && (
-              <section className="p5-panel"><div className="p5-li"><span>{phone === "denied" ? `Off in ${settingsName}` : phone === "unsupported" ? "Alerts work in the app on your phone" : "Off on this phone"}</span>
+              <section className="p5-panel"><div className="p5-li"><span>{phone === "denied" ? `Alerts are off in ${settingsName}` : phone === "unsupported" ? "Alerts only work in the app on your phone" : "Alerts are off on this phone"}</span>
                 {phone === "prompt" && <button className="btn small primary" onClick={async () => setPhone(await turnOnAlerts())}>Turn on</button>}</div></section>
             )}
             <section className="p5-panel">
@@ -378,7 +378,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
           <button className="pic" onClick={() => file.current?.click()} aria-label="Change photo" style={pic ? { backgroundImage: `url(${pic})` } : undefined}>{!pic && Icon.camera("var(--muted)")}</button>
           <span className="t"><b>{profile.full_name}</b>{since && <small>Member since {since}</small>}
             {profile.id_status === "verified" ? <i className="p5-ok">{Icon.tick("var(--emerald)", 14)}ID verified</i> : <i className="p5-need">{profile.id_status === "pending" ? "ID being checked" : profile.id_status === "retake" ? "ID retake needed" : profile.id_status === "rejected" ? "ID not approved" : "ID not verified"}</i>}</span>
-          <button className="btn small primary" onClick={() => file.current?.click()}>Photo</button>
+          <button className="btn small primary" onClick={() => file.current?.click()}>Change photo</button>
         </section>
 
         {left.length > 0 && (

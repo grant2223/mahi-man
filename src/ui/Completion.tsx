@@ -79,7 +79,7 @@ export function ReviewView({ jobId, jobName, done, other, isWorker, onDone }: {
         <section className="hero cp-hero" style={{ paddingBottom: 30 }}>
           <span className="row t15 light" style={{ gap: 8, color: "rgba(255,255,255,0.85)" }}>{Icon.tick("var(--lime)", 16)}Review saved</span>
           <h1 className="mid" style={{ margin: "14px 0 8px" }}>Know someone who'd use this?</h1>
-          <span className="sub">{isWorker ? "Mates who want extra cash, or anyone who needs a hand with a job." : "Anyone who needs a hand with a job, or mates who want extra cash."}</span>
+          <span className="sub">{isWorker ? "Invite mates who want to earn extra cash, or anyone who needs a hand with a job." : "Invite anyone who needs a hand with a job, or mates who want to earn extra cash."}</span>
         </section>
         <div style={{ flex: 1 }} />
         <ActionBar>
@@ -110,7 +110,7 @@ export function ReviewView({ jobId, jobName, done, other, isWorker, onDone }: {
         {!isWorker && (
           <button className={showPhotos ? "tick-item pf-ok on" : "tick-item pf-ok"} aria-pressed={showPhotos} onClick={() => setShowPhotos(!showPhotos)}>
             <span className="box">{showPhotos && Icon.tick("#fff", 16)}</span>
-            <span>Show the after photos on {first}'s work<small className="small light muted" style={{ display: "block" }}>Your suburb only, never your address.</small></span>
+            <span>Let {first} show the after photos on their profile<small className="small light muted" style={{ display: "block" }}>Only your suburb is shown, never your address.</small></span>
           </button>
         )}
       </div>
@@ -126,7 +126,7 @@ export function ReviewView({ jobId, jobName, done, other, isWorker, onDone }: {
             setSaved(true); setBusy(false);
           }
           catch (e) { toast(errText(e), "err"); setBusy(false); }
-        }}>{busy ? "Saving…" : ready ? "Save review" : "Rate every line"}</button>
+        }}>{busy ? "Saving…" : ready ? "Save review" : "Answer every question"}</button>
       </ActionBar>
     </div>
   );
@@ -139,7 +139,7 @@ export function reviewSkipped(jobId: string) {
 /* ---------- Report a problem (either side, once the job is finished) ---------- */
 const REASONS_CUSTOMER = ["Job not finished", "Not done properly", "Something was damaged", "Asked for more money", "Didn't turn up", "Felt unsafe", "Something else"];
 const REASONS_WORKER = ["Not paid", "Paid less than agreed", "The job was bigger than booked", "Couldn't get in", "Felt unsafe", "Something else"];
-const FIX_CUSTOMER = (w: string) => [`${w} comes back to finish it`, "Pay a part of the price", "Pay nothing", "Something else"];
+const FIX_CUSTOMER = (w: string) => [`${w} comes back to finish it`, "I pay part of the price", "I pay nothing", "Something else"];
 const FIX_WORKER = (c: string) => [`${c} pays the full amount`, `${c} pays the rest`, "Something else"];
 
 export function ProblemScreen({ job, jobName, otherName, isWorker, onBack, onDone }: {
@@ -207,7 +207,7 @@ export function ProblemScreen({ job, jobName, otherName, isWorker, onBack, onDon
         </div>
         <div className="stack" style={{ gap: 8 }}>
           <span className="cp-label">What would put it right?</span>
-          <button className="cp-select" onClick={() => setPick("fix")}><span className={fix ? "" : "ph"}>{fix || "Select one"}</span>{Icon.down("var(--ink)")}</button>
+          <button className="cp-select" onClick={() => setPick("fix")}><span className={fix ? "" : "ph"}>{fix || "Select an option"}</span>{Icon.down("var(--ink)")}</button>
         </div>
         <div className="stack" style={{ gap: 8 }}>
           <label className="cp-label" htmlFor="pd">Tell us what happened</label>
@@ -249,7 +249,7 @@ export function ProblemScreen({ job, jobName, otherName, isWorker, onBack, onDon
 
 /* ---------- A dispute that's open, or just decided ---------- */
 const OUTCOME: Record<string, string> = {
-  pay_full: "Paid in full", return_finish: "Finish the job, then paid in full", part: "Part payment", nothing: "Nothing owed", agreed: "Sorted between you",
+  pay_full: "Paid in full", return_finish: "Job finished, then paid in full", part: "Part payment", nothing: "Nothing owed", agreed: "Sorted between you",
 };
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-AU", { weekday: "long", hour: "numeric", minute: "2-digit" }).replace(",", "");
@@ -273,8 +273,8 @@ export function DisputeView({ job, jobName, otherName, isWorker, onChanged, onBa
     d.response
       ? { done: true, title: mine ? `${otherName} gave their side` : "You gave your side", note: when(d.responded_at!) }
       : { done: false, title: mine ? `${otherName} gives their side` : "Give your side", note: d.respond_by ? `By ${when(d.respond_by)}` : "Within 24 hours" },
-    { done: d.resolved, title: "Mahi Man decides", note: d.resolved && d.outcome ? OUTCOME[d.outcome] ?? "Decided" : "We look at the photos, messages and both sides" },
-    { done: d.resolved, title: "You both hear from us", note: "In the app" },
+    { done: d.resolved, title: "Mahi Man decides", note: d.resolved && d.outcome ? OUTCOME[d.outcome] ?? "Decided" : "We look at the photos, the messages and both sides." },
+    { done: d.resolved, title: "You both hear from us", note: "You get an alert in the app." },
   ];
 
   return (
@@ -286,7 +286,7 @@ export function DisputeView({ job, jobName, otherName, isWorker, onChanged, onBa
         </div>
         <span className="label" style={{ marginTop: 18 }}>{d.resolved ? "Decided" : "We're looking into it"}</span>
         <span className="big" style={{ fontSize: 60, letterSpacing: -0.88, lineHeight: 1 }}>{d.resolved ? OUTCOME[d.outcome ?? ""] ?? "Done" : big}</span>
-        <span className="sub" style={{ marginTop: 6 }}>{d.resolved ? (d.amount_cents != null ? `Amount owed: ${money(d.amount_cents)}` : "") : "Our decision, by 5 pm at the latest"}</span>
+        <span className="sub" style={{ marginTop: 6 }}>{d.resolved ? (d.amount_cents != null ? `Amount owed: ${money(d.amount_cents)}` : "") : "We will decide by 5 pm on this day at the latest."}</span>
       </section>
 
       {d.resolved && d.decision_note && (
@@ -323,8 +323,8 @@ export function DisputeView({ job, jobName, otherName, isWorker, onChanged, onBa
           {mine && d.response && (
             <button className="btn primary" style={{ flex: 1 }} disabled={busy} onClick={async () => {
               setBusy(true);
-              try { await rpc("dispute_accept_offer", { p_job: job.id }); toast("Sorted"); onChanged(); } catch (e) { toast(errText(e), "err"); setBusy(false); }
-            }}>Agree to {otherName}'s side</button>
+              try { await rpc("dispute_accept_offer", { p_job: job.id }); toast("The problem is sorted and the dispute is closed."); onChanged(); } catch (e) { toast(errText(e), "err"); setBusy(false); }
+            }}>Accept {otherName}'s offer</button>
           )}
           {!mine && !d.response && <button className="btn primary" style={{ flex: 1 }} onClick={() => setReply(true)}>Give your side</button>}
         </ActionBar>
@@ -341,7 +341,7 @@ export function DisputeView({ job, jobName, otherName, isWorker, onChanged, onBa
           <ActionBar>
             <button className="btn primary" style={{ flex: 1 }} disabled={busy || text.trim().length < 5} onClick={async () => {
               setBusy(true);
-              try { await rpc("dispute_respond", { p_job: job.id, p_text: text.trim() }); setReply(false); toast("Sent"); const r = await rpc<Dispute[]>("my_dispute", { p_job: job.id }); setD(r[0] ?? null); }
+              try { await rpc("dispute_respond", { p_job: job.id, p_text: text.trim() }); setReply(false); toast("Your side was sent."); const r = await rpc<Dispute[]>("my_dispute", { p_job: job.id }); setD(r[0] ?? null); }
               catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
             }}>Send</button>
           </ActionBar>

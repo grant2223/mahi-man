@@ -13,7 +13,7 @@ export function Standby() {
         <span className="pin"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg></span>
       </div>
       <p className="sb-h">Looking for jobs near you<span className="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>
-      <p className="sb-s">Stand by. Your phone buzzes the moment one comes in.</p>
+      <p className="sb-s">Stay ready. Your phone will buzz the moment a job comes in.</p>
     </div>
   );
 }

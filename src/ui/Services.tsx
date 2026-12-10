@@ -47,7 +47,7 @@ export function ServicesPage() {
           <p>Make your life easier</p>
           <label className="sv-search">
             {Icon.search("var(--muted)")}
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search, like lawn, logo or haircut" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for a service, like lawn, logo or haircut" />
           </label>
           {/* A jump link only for a group with kinds of work live, so none scrolls to nothing. */}
           <div className="sv-jump">
@@ -70,8 +70,8 @@ export function ServicesPage() {
         <div className="ld-wrap sv-end">
           {!shown.length && (
             <div className="sv-none">
-              <b>Not listed? Post it anyway.</b>
-              <span>Say what you need and we'll match the right people.</span>
+              <b>Can't find it? Post it anyway.</b>
+              <span>Say what you need, and we'll find the right people for it.</span>
             </div>
           )}
           <div className="sv-cta">

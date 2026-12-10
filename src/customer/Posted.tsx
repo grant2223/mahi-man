@@ -82,13 +82,13 @@ export function PostedView({ jobId, title, price, when, trade, onCancel }: {
           <span className="pin"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></svg></span>
         </div>
         <p className="sb-h">Finding {who} near you<span className="sb-dots"><i>.</i><i>.</i><i>.</i></span></p>
-        <p className="sb-s">When someone's free, they'll show here and you select who does it. We'll send you an alert.</p>
+        <p className="sb-s">When someone is free, they will appear here. Then you choose who does the job. We'll send you an alert.</p>
       </div>
       {(needPhoto || needId) && (
         <section className="ps-wait">
           <h2 className="sh">While you wait</h2>
           {needPhoto && <button className="ps-wr" onClick={() => setPhotoOpen(true)}>{Icon.person("var(--emerald)")}<span><b>Add your photo</b><small>{who === "tradies" ? "Tradies" : "Workers"} like to see who they're helping.</small></span><span className="btn primary small">Add</span></button>}
-          {needId && <button className="ps-wr" onClick={() => go("/verify")}>{Icon.shieldTick("var(--emerald)", 30, 1.8)}<span><b>Verify your ID</b><small className="due">{dueIn != null ? `Due in ${dueIn} hour${dueIn === 1 ? "" : "s"}` : "Due soon"}</small><small>Passport, driver licence or national ID, then a selfie. Verify in time to keep posting jobs.</small></span><span className="btn primary small">Verify</span></button>}
+          {needId && <button className="ps-wr" onClick={() => go("/verify")}>{Icon.shieldTick("var(--emerald)", 30, 1.8)}<span><b>Verify your ID</b><small className="due">{dueIn != null ? `Due in ${dueIn} hour${dueIn === 1 ? "" : "s"}` : "Due soon"}</small><small>Use your passport, driver licence or national ID, then take a selfie. Verify your ID in time to keep posting jobs.</small></span><span className="btn primary small">Verify</span></button>}
         </section>
       )}
       <div style={{ flex: 1 }} />

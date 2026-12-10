@@ -30,9 +30,9 @@ const HERO: [string, string][] = [
   ["Flat-pack", "/hero/assembly.jpg"], ["Personal training", "/hero/training.jpg"], ["Barber", "/hero/barber.jpg"], ["Baker", "/hero/baker.jpg"],
 ];
 const USES: [string, string, string][] = [
-  ["Moving", "Extra hands to lift, carry and load. Bring a ute or van if you need one.", "1769972557854-7eae6f95585b"],
-  ["Cleaning", "Bond cleans, regular cleans and Airbnb turnovers, booked for today.", "1758273238415-01ec03d9ef27"],
-  ["Rubbish removal", "Tip runs, green waste and clean-outs. Loaded up and gone.", "1670175035057-eec020c03eb9"],
+  ["Moving", "Ask for an extra pair of hands to help you lift, carry and move the load. Or request a ute, van or trailer to help with the move.", "1769972557854-7eae6f95585b"],
+  ["Cleaning", "Get the right cleaner for your job: bond cleans, regular cleans and Airbnb turnovers.", "1758273238415-01ec03d9ef27"],
+  ["Rubbish removal", "Get someone to help you with tip runs, green waste and clean-outs.", "1670175035057-eec020c03eb9"],
 ];
 
 // Every answer here is how the platform actually works (the terms and privacy policy say the same). Fees and windows come from the live settings.
@@ -42,7 +42,7 @@ const FEE0: Fee = { pct: 10, min: 200, max: 1000, plus: 825, plusYear: 9900, can
   wpct: 10, wmax: 15000, pmonth: 0, pyear: 99900, block: 5000, widen: 10, tquiet: 48,
   // Marketing lines lead with what people get, never with fees. Admin edits the live ones.
   copyCustomer: "Find available help immediately, at a price you can afford.",
-  copyWorker: "Earn in your spare time with real work now." };
+  copyWorker: "Earn money in your spare time with real work." };
 // The live prices and rules, from the settings Admin edits. Every number on the website comes from here.
 export function useSiteFees() {
   const [fee, setFee] = useState<Fee>(FEE0);
@@ -70,71 +70,71 @@ export const customerLine = (f: Fee) => fill(f.copyCustomer, f);
 export const workerLine = (f: Fee) => fill(f.copyWorker, f);
 const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
   ["Getting help", [
-    ["How fast can someone come?", `The moment you post, everyone available near you gets an alert, all at the same time. If nobody says they're keen within ${fee.widen} minutes, workers further out are alerted too.`],
-    ["What jobs can I post?", "Almost anything: cleaning, garden, moving, rubbish, handyman, personal training, haircuts, beauty, cooking, social media, design, websites, photos and video, admin, bookkeeping and more. See all services on mahiman.app/services. No passenger transport."],
-    ["Who sets the price?", "You do. Your price covers what you list as included. Anything extra needs your OK in the app before it's done."],
-    ["Do I get to choose who comes?", "Yes. People who are available say they're keen, and you see their photo, skills, verified licences, how often they turn up, and how past customers rated them. Sort by cheapest, highest rated or earliest arrival, then choose."],
-    ["Can I post jobs and do work?", "Yes. One account does both. Switch between Get help and Do work any time."],
+    ["How fast can someone come?", `Someone can come quickly. The moment you post, everyone available near you gets an alert at the same time. If nobody says they're available within ${fee.widen} minutes, workers further away are alerted too.`],
+    ["What jobs can I post?", "You can post almost any job, including cleaning, gardening, moving, rubbish removal, handyman work, personal training, haircuts, beauty, cooking, social media, design, websites, photos and video, admin and bookkeeping. See every service at mahiman.app/services. You can't post passenger transport jobs."],
+    ["Who sets the price?", "You set the price. It covers everything you list as included. Anything extra needs your approval in the app before it's done."],
+    ["Do I get to choose who comes?", "Yes, you choose who comes. People who are available say so, and you see their photo, skills, verified licences, how often they turn up and how past customers rated them. You can sort them by cheapest, highest rated or earliest arrival, then choose."],
+    ["Can I post jobs and do work?", "Yes. One account does both. You can switch between Get help and Do work at any time."],
   ]],
   ["Doing work", [
-    ["Who can work on Mahi Man?", "Anyone 18 or over with their real name and photo. You verify your ID before you take your first job."],
-    ["Do I need an ABN?", "No. You can start without one."],
-    ["What does Mahi Man take?", `${pctLabel(fee.wpct)} of the agreed price, never more than ${money(fee.wmax)} a job, and only when a customer selects you. We invoice it and you have 7 days to pay. Owing ${money(fee.block)} or more pauses new jobs until it's paid. Or go Premium for ${money(fee.pyear)} a year and keep 100%.`],
-    ["How do I get paid?", "The customer pays you directly by bank transfer or cash when the job is finished."],
-    ["Can I choose when I work?", "Yes. Switch on when you're available, take only the jobs you want, and switch off when you're done."],
-    ["What about jobs that need a licence?", "Electrical work, an RSA and similar jobs only go to workers whose licence we've checked and is in date."],
-    ["Can I do deliveries?", "Yes, once we've checked your driver licence. Pick-up and delivery, moving and tip runs only go to licensed drivers. Goods only, never passengers."],
+    ["Who can work on Mahi Man?", "Anyone aged 18 or over can work on Mahi Man, using their real name and photo. You verify your ID before you take your first job."],
+    ["Do I need an ABN?", "No, you don't need an ABN. You can start without one."],
+    ["What does Mahi Man take?", `Mahi Man takes ${pctLabel(fee.wpct)} of the agreed price, never more than ${money(fee.wmax)} a job, and only when a customer selects you. We send you an invoice, and you have 7 days to pay it. If you owe ${money(fee.block)} or more, you can't take new jobs until it's paid. You can also go Premium for ${money(fee.pyear)} a year and keep 100%.`],
+    ["How do I get paid?", "The customer pays you directly, by bank transfer or cash, when the job is finished."],
+    ["Can I choose when I work?", "Yes, you choose when you work. Switch on when you're available, take only the jobs you want, and switch off when you're done."],
+    ["What about jobs that need a licence?", "Jobs that need a licence, like electrical work or an RSA, only go to workers whose licence we've checked and found current."],
+    ["Can I do deliveries?", "Yes, once we've checked your driver licence. Pick-up and delivery, moving and tip run jobs only go to licensed drivers. You carry goods only, never passengers."],
   ]],
   ["Tradies", [
-    ["Tradie or a helping hand?", "It's the first thing you pick when you post. A tradie sends you a quote. A helping hand takes the price you set."],
-    ["What's a tradie job?", "Work done by a business, like plumbing, electrical, air conditioning, painting, tiling, roofing, landscaping, cleaning, pest control, solar, a mobile mechanic, tax returns or catering. Businesses send you a fixed quote."],
-    ["Which jobs are a helping hand?", "Lawn mowing, yard tidy-ups, regular house cleaning, moving help, rubbish and tip runs, flat-pack assembly and small handyman jobs. You set the price and local workers take them."],
-    ["Who can quote?", "Businesses with a complete business profile, whose ABN and insurance we've checked. Licensed work like electrical, plumbing, air conditioning or locksmith work needs that licence too, and in Queensland any quote over $3,300 for building work needs a QBCC licence."],
-    ["What's Best quality?", "When you post a tradie job you pick Lowest price, Good value or Best quality. Best quality jobs go only to Premium tradies with the best record on Mahi Man. Plus members can ask for it."],
-    ["How do I get a quote?", "Post the job with photos. Every business available nearby is alerted at once and sends a fixed quote, what it includes and when they can come. Select one, or say no to all of them."],
-    ["What does it cost me?", "No booking fee on a tradie job. You pay the business their quote directly when the job's done."],
+    ["Do I need a tradie or a helping hand?", "You choose this first when you post a job. A tradie sends you a quote. A helping hand takes the price you set."],
+    ["What's a tradie job?", "A tradie job is work done by a business, like plumbing, electrical work, air conditioning, painting, tiling, roofing, landscaping, cleaning, pest control, solar, mobile mechanic work, tax returns or catering. The business sends you a fixed quote."],
+    ["Which jobs are a helping hand?", "Helping hand jobs include lawn mowing, yard tidy-ups, regular house cleaning, moving help, rubbish and tip runs, flat-pack assembly and small handyman jobs. You set the price, and a local worker takes the job."],
+    ["Who can quote?", "A business can quote once its business profile is complete and we've checked its ABN and insurance. Licensed work, like electrical, plumbing, air conditioning or locksmith work, also needs the right licence. In Queensland, any quote over $3,300 for building work needs a QBCC licence."],
+    ["What's Best quality?", "Best quality is one of three levels you can pick for a tradie job: Lowest price, Good value or Best quality. Best quality jobs go only to Premium tradies with the best record on Mahi Man. Plus members can ask for it."],
+    ["How do I get a quote?", "To get a quote, post the job with photos. Every business available nearby is alerted at once. Each one can send a fixed quote that says what it includes and when they can come. You can select one, or say no to all of them."],
+    ["What does it cost me?", "A tradie job has no booking fee. You pay the business their quote directly when the job is done."],
     ["I'm a business. How does it work?", <>{workerLine(fee)}{" "}
       <a href="/tradies" onClick={(e) => { e.preventDefault(); go("/tradies"); }} style={{ color: "var(--emerald)", fontWeight: 500 }}>See the business page</a></>],
-    ["What if the customer goes quiet?", `Your quote stays open for ${fee.tquiet} hours. Sending a quote is free. No contract.`],
+    ["What if the customer goes quiet?", `Your quote stays open for ${fee.tquiet} hours. Sending a quote is free, and there's no contract.`],
   ]],
-  ["Cancelling: customers", [
-    ["Can I cancel?", `Yes. It's free until your worker is on the way. After that it's ${money(fee.cancel)}, and all of it goes to your worker for their time.`],
-    ["What if my worker is late?", `If they're more than ${fee.late} minutes past the time they gave you, you can cancel for free. If they change their time, you can accept it or cancel for free.`],
-    ["What if my worker cancels or doesn't turn up?", "Your job goes straight back to the top and everyone who can take it is told. If they cancel close to the start or don't turn up, you get credit and they get a strike."],
-    ["What if I'm not home when they arrive?", `Your worker waits ${fee.wait} minutes. If they still can't get in, the job is cancelled and the ${money(fee.cancel)} fee goes to them.`],
-    ["Is the booking fee refunded?", "Yes, if you cancel before your worker is on the way, or if they cancel. Once they're on the way, it isn't."],
-    ["What if I cancel a lot?", `Cancel ${fee.fc30} posted jobs in 30 days and you can't post for ${fee.pause} days. Cancelling before you post never counts. After ${fee.lc30} late cancels in 30 days, you pay for your next jobs upfront.`],
-    ["What about storms or emergencies?", "Tell us through Get help. Nobody pays a cancellation fee."],
+  ["Cancelling as a customer", [
+    ["Can I cancel?", `Yes, you can cancel. It's free until your worker is on the way. After that, it costs ${money(fee.cancel)}, and all of it goes to your worker for their time.`],
+    ["What if my worker is late?", `If your worker is more than ${fee.late} minutes later than the time they gave you, you can cancel for free. If they change their arrival time, you can accept the new time or cancel for free.`],
+    ["What if my worker cancels or doesn't turn up?", "Your job goes straight back to the top of the list, and everyone who can take it is alerted. If your worker cancels close to the start time or doesn't turn up, you get credit and they get a strike."],
+    ["What if I'm not home when they arrive?", `Your worker waits ${fee.wait} minutes. If they still can't get in, the job is cancelled, and the ${money(fee.cancel)} cancellation fee goes to them.`],
+    ["Is the booking fee refunded?", "Yes, the booking fee is refunded if you cancel before your worker is on the way, or if your worker cancels. Once they're on the way, it isn't refunded."],
+    ["What if I cancel a lot?", `If you cancel ${fee.fc30} posted jobs in 30 days, you can't post for ${fee.pause} days. Cancelling before you post never counts. After ${fee.lc30} late cancellations in 30 days, you pay for your next jobs upfront.`],
+    ["What about storms or emergencies?", "If a storm or emergency stops a job, tell us through Get help. Nobody pays a cancellation fee."],
   ]],
-  ["Cancelling: workers", [
-    ["Can I cancel a job I took?", `Yes. It's free more than ${fee.window / 60} hours before the start. Closer than that it's ${money(fee.soon)}, and once you're on the way it's ${money(fee.cancel)}. Either way it's a strike, and the fee goes to the customer as credit.`],
-    ["I'm running late. What do I do?", "Change your arrival time in the app before it passes. You can do it once per job. The customer can accept it or cancel for free, and there's no strike."],
-    ["What's a strike?", `Cancelling within ${fee.window / 60} hours of a job, cancelling on the way, not turning up, or arriving more than ${fee.late} minutes late.`],
-    ["What happens with strikes?", `${fee.s30} in 30 days and you're offline for ${fee.off} days. ${fee.s90} in 90 days and we review your account. Each strike drops off after 90 days.`],
-    ["What if the customer isn't home?", `Tap I'm here. If they still haven't answered after ${fee.wait} minutes, you can cancel and they pay you ${money(fee.cancel)} for your time.`],
+  ["Cancelling as a worker", [
+    ["Can I cancel a job I took?", `Yes. It's free if you cancel more than ${fee.window / 60} hour${fee.window === 60 ? "" : "s"} before the start. ${fee.soon === fee.cancel ? `Closer to the start, or once you're on the way, it costs ${money(fee.cancel)}.` : `Closer to the start, it costs ${money(fee.soon)}. Once you're on the way, it costs ${money(fee.cancel)}.`} A late cancellation also gives you a strike, and the fee goes to the customer as credit.`],
+    ["I'm running late. What do I do?", "Change your arrival time in the app before it passes. You can do this once per job. The customer can accept the new time or cancel for free, and you don't get a strike."],
+    ["What's a strike?", `A strike is a mark against your account. You get one for cancelling within ${fee.window / 60} hour${fee.window === 60 ? "" : "s"} of a job, cancelling while on the way, not turning up, or arriving more than ${fee.late} minutes late.`],
+    ["What happens with strikes?", `If you get ${fee.s30} strikes in 30 days, you're offline for ${fee.off} days. If you get ${fee.s90} strikes in 90 days, we review your account. Each strike drops off after 90 days.`],
+    ["What if the customer isn't home?", `Tap I'm here. If the customer still hasn't answered after ${fee.wait} minutes, you can cancel, and they pay you ${money(fee.cancel)} for your time.`],
     ["What if I have an emergency?", "Tell us what happened when you cancel. Your first emergency in 90 days has no fee and no strike."],
-    ["What's my Turns up score?", "How often you turn up on time for the jobs you take. Customers see it every time you say you're available."],
+    ["What's my Turns up score?", "Your Turns up score shows how often you turn up on time for the jobs you take. Customers see it every time you say you're available."],
   ]],
   ["Payments and fees", [
-    ["What does it cost?", `When you select someone, the booking fee is ${pctLabel(fee.pct)} of the job price, ${money(fee.min)} to ${money(fee.max)}. Tradie jobs have no booking fee. You pay your worker directly by bank transfer or cash.`],
-    ["How do I pay the fee?", `By bank transfer. Pick an invoice after each job, weekly, or every 2 weeks on your payday. If you have credit, your fees come off it first.`],
-    ["Is my card safe?", "Cards are stored by Stripe, our payment provider. We never see or keep your full card number."],
-    ["Is there a way to pay less?", `Mahi Man Plus is ${money(fee.plusYear)} a year, with no booking fees on any job, and Best quality tradies. It suits people who book often. Customers 60 and over pay no booking fees.`],
-    ["Can I give Mahi Man as a gift?", "Yes. A Mahi Man gift card of $50, $100 or $200 pays for any job, the worker and the fee. Text it from your phone or we email it on the day you pick, like Christmas morning. Buy one in the app under Profile, Money, Gift cards, or at mahiman.app/gift. It lasts 3 years."],
+    ["What does it cost?", `When you select someone, you pay a booking fee of ${pctLabel(fee.pct)} of the job price, between ${money(fee.min)} and ${money(fee.max)}. Tradie jobs have no booking fee. You pay your worker directly, by bank transfer or cash.`],
+    ["How do I pay the fee?", `You pay the booking fee by bank transfer. You can choose to get an invoice after each job, every week, or every 2 weeks on your payday. If you have credit, your fees come off it first.`],
+    ["Is my card safe?", "Yes. Your card is stored by Stripe, our payment provider. We never see or keep your full card number."],
+    ["Is there a way to pay less?", `Yes. Mahi Man Plus costs ${money(fee.plusYear)} a year. It gives you no booking fees on any job and access to Best quality tradies, so it suits people who book often. Customers aged 60 and over pay no booking fees.`],
+    ["Can I give Mahi Man as a gift?", "Yes. A Mahi Man gift card of $50, $100 or $200 pays for any job, including the worker and the fee. You can text it from your phone, or we can email it on the day you pick, like Christmas morning. Buy one in the app under Profile, Money, Gift cards, or at mahiman.app/gift. Each gift card lasts 3 years."],
   ]],
   ["Local offers", [
-    ["What are local offers?", "Deals from local businesses for Mahi Man customers and workers, like money off a skip bin or at the hardware store. Tap the tag at the top of the app to see them."],
+    ["What are local offers?", "Local offers are deals from local businesses for Mahi Man customers and workers, like money off a skip bin or at the hardware store. Tap the tag at the top of the app to see them."],
     ["How do I use one?", "Open the offer and show the code at the counter, or quote it when you book. Each business sets its own terms."],
-    ["I own a business. How do I join?", "Apply on our Partner with us page. We check your ABN and offer, usually within a day, and your offer goes live once the first month is paid. No contract."],
+    ["I own a business. How do I join?", "Apply on our Partner with us page. We check your ABN and your offer, usually within a day. Your offer goes live once the first month is paid, and there's no contract."],
   ]],
   ["Safety and trust", [
-    ["Who's coming to my place?", "Someone whose ID we've checked by hand. You see their photo, skills and how past customers rated them before you choose them."],
-    ["Who sees my address?", "Only the worker who takes your job. Everyone else sees just your suburb."],
+    ["Who's coming to my place?", "The person who comes has had their ID checked by hand. You see their photo, skills and how past customers rated them before you choose them."],
+    ["Who sees my address?", "Only the worker who takes your job sees your address. Everyone else sees just your suburb."],
     ["Will they get my phone number?", "No. Phone numbers and emails are never shown. You message each other in the app."],
     ["Can I see when they're on the way?", "Yes. From when your worker taps \"I'm on my way\" until they arrive, you see them on a map. Their location is never shared at any other time."],
     ["What if it's not done right?", "Don't pay yet. Report it in the app and we'll sort it out with both of you."],
-    ["How do reviews work?", "Only people who booked each other can review. Customers rate workers on being on time, prepared, quality, communication and friendliness. Workers rate customers on the job description, being ready, paying on time and respect. Neither of you sees the other's review until you've both left one, or 7 days pass."],
-    ["What happens to my ID photos?", "Only the Mahi Man team sees them, and they're deleted as soon as your check is done."],
+    ["How do reviews work?", "Only people who booked each other can leave a review. Customers rate workers on being on time, being prepared, quality, communication and friendliness. Workers rate customers on the job description, being ready, paying on time and respect. Neither of you sees the other's review until you've both left one, or until 7 days have passed."],
+    ["What happens to my ID photos?", "Only the Mahi Man team sees your ID photos, and they're deleted as soon as your check is done."],
   ]],
 ];
 
@@ -183,8 +183,8 @@ export function Landing() {
           <div className="ld-why-text">
             <h2><img src="/mahi-head.png" alt="" />Why Mahi Man</h2>
             <div className="ld-why-row">
-              {([["Fast help", "Post in a minute. Everyone free nearby gets it straight away."], ["Clear price", "You set the price up front. No surprises."],
-                ["Verified help", "ID checked. See their past work and who recommends them."], ["Pay direct", "Cash or bank transfer to them, once it's done."]] as const).map(([t, x]) => (
+              {([["Fast help", "Post a job in a minute. Everyone free nearby sees it straight away."], ["Clear price", "You set the price up front, so there are no surprises."],
+                ["Verified help", "Every worker's ID is checked. You can see their past work and who recommends them."], ["Pay direct", "You pay your worker directly, by cash or bank transfer, once the job is done."]] as const).map(([t, x]) => (
                 <div key={t} className="ld-why-item"><b>{t}</b><span>{x}</span></div>
               ))}
             </div>
@@ -228,9 +228,9 @@ export function Landing() {
             <h2>Make more mahi</h2>
             <p>{workerLine(fee)}</p>
             <ul>
-              <li>{Icon.tick("var(--lime)", 18)} Every new job, the moment it's posted</li>
-              <li>{Icon.tick("var(--lime)", 18)} Paid straight to your bank</li>
-              <li>{Icon.tick("var(--lime)", 18)} No ABN needed to start</li>
+              <li>{Icon.tick("var(--lime)", 18)} See every new job the moment it's posted</li>
+              <li>{Icon.tick("var(--lime)", 18)} Get paid straight to your bank</li>
+              <li>{Icon.tick("var(--lime)", 18)} You don't need an ABN to start</li>
             </ul>
             <a className="btn lime" href="/find" onClick={link("/find")}>See jobs near you {Icon.arrow("var(--ink)")}</a>
           </div>
@@ -240,7 +240,7 @@ export function Landing() {
               {open.map((j) => (
                 <a key={j.id} className="ld-job" href="/find" onClick={link("/find")}>
                   <CatIcon name={j.icon} size={26} color="var(--emerald)" />
-                  <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}><b>{j.job_name}</b><span>{j.category}, {j.suburb}{j.asap ? ", now" : ""}</span></span>
+                  <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}><b>{j.job_name}</b><span>{j.category}, {j.suburb}{j.asap ? ", needed now" : ""}</span></span>
                   <span className="p">{jobPay(j.pay_cents)}</span>
                 </a>
               ))}
@@ -251,7 +251,7 @@ export function Landing() {
 
       <section className="ld-sec">
         <div className="ld-wrap ld-faq">
-          <h2>Good questions</h2>
+          <h2>Common questions</h2>
           <div className="ld-faq-groups">
             {faq(fee).map(([group, items]) => (
               <div key={group} className="ld-faq-group">
@@ -443,7 +443,7 @@ function JoinLaunch({ full }: { full?: boolean }) {
           <>
             <div className="ld-app-text">
               <h2>Join the launch</h2>
-              <p>Mahi Man opens first to a pilot group. Join and get the app straight away.</p>
+              <p>Mahi Man is opening to a pilot group first. Join now to get the app straight away.</p>
             </div>
             {done ? (
               <div className="ld-joined">{Icon.shieldTick("var(--emerald)")}<span><b>You're on the list, {done.first}.</b><span>The app link is on its way.</span></span></div>
@@ -470,18 +470,18 @@ function JoinedGetApp({ first, link }: { first: string; link: string }) {
   const android = /Android/.test(navigator.userAgent);
   useEffect(() => { if (onPc) QRCode.toString(link, { type: "svg", margin: 0, color: { dark: "#14211c", light: "#00000000" } }).then(setSvg); }, [link, onPc]);
   if (android) return (
-    <div className="ld-app-text"><h2>You're in, {first}.</h2><p>The pilot is on iPhone first. Mahi Man is coming to Android, and you're on the list for it.</p></div>
+    <div className="ld-app-text"><h2>You're in, {first}.</h2><p>The pilot starts on iPhone. Mahi Man is coming to Android, and you're on the list for it.</p></div>
   );
   const steps: [string, string, string | null][] = [
     ["Get TestFlight", "Apple's free app for trying apps before they're in the App Store.", onPc ? null : TESTFLIGHT_APP],
-    ["Get Mahi Man", "Opens in TestFlight. Tap Accept, then Install.", onPc ? null : link],
+    ["Get Mahi Man", "Mahi Man opens in TestFlight. Tap Accept, then tap Install.", onPc ? null : link],
     ["Open Mahi Man and sign up", "Add your photo and you're ready to post a job or find work.", null],
   ];
   return (
     <div className="ld-got">
       <div className="ld-got-text">
         <h2>You're in, {first}.</h2>
-        <p>{onPc ? "Scan the code with your iPhone camera, then follow the steps." : "Three steps and you're on Mahi Man."}</p>
+        <p>{onPc ? "Scan the code with your iPhone camera, then follow the steps." : "Follow these three steps to get on Mahi Man."}</p>
         <ol className="ld-got-steps">
           {steps.map(([t, x, href], i) => (
             <li key={t}>
@@ -532,13 +532,13 @@ export function GetAppPage() {
 
 // How it works: the real app screens for each step, customers and workers on their own tab.
 const HOW = {
-  help: { tab: "Get help", line: "Post a job, select help, job done.", cta: ["Post a job", "/post"], steps: [
+  help: { tab: "Get help", line: "Post a job, select your help and get the job done.", cta: ["Post a job", "/post"], steps: [
     ["Post a job", "Add a photo, say what needs doing and set your price.", "/how/post.jpg"],
-    ["Select help", "People who are free say they're available. See photos of their past work, reviews and ID check, then select.", "/how/choose.jpg"],
+    ["Select help", "People who are free say they're available. Check their past work, reviews and ID check, then select one.", "/how/choose.jpg"],
     ["Job done", "Check the after photos and pay when you're happy.", "/how/done.jpg"]] },
-  work: { tab: "Do work", line: "See the work, accept the job, get paid.", cta: ["See jobs near you", "/find"], steps: [
+  work: { tab: "Do work", line: "See the work, accept a job and get paid.", cta: ["See jobs near you", "/find"], steps: [
     ["See the work", "Switch on when you're available and see the jobs near you.", "/how/find.jpg"],
-    ["Accept the job", "Say you're available for the ones you want. The customer selects who goes.", "/how/keen.jpg"],
+    ["Accept the job", "Say you're available for the jobs you want. The customer selects who does the job.", "/how/keen.jpg"],
     ["Get paid", "Do the job, add the after photos, and get paid to your bank.", "/how/paid.jpg"]] },
 } as const;
 type Side = keyof typeof HOW;

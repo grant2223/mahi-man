@@ -104,7 +104,7 @@ export function Console() {
   if (!ready) return null;
   if (!session) return <div className="bz-auth"><AuthScreen title="Business sign in" reason="Sign in with your Mahi Man business account." quick="business" nameTitle="About you" onBack={() => go("/")} onDone={() => {}} /></div>;
   // Signed in but no name yet (an account made before the console asked): name and mobile first, so workers know who they're working for.
-  if (profile && !profile.first_name?.trim()) return <div className="bz-auth"><div className="bz-name"><h1>About you</h1><p>So workers know who they're working for.</p><QuickProfileForm button="Continue" onSaved={() => { void reload(); }} /></div></div>;
+  if (profile && !profile.first_name?.trim()) return <div className="bz-auth"><div className="bz-name"><h1>About you</h1><p>Workers see your name, so they know who they're working for.</p><QuickProfileForm button="Continue" onSaved={() => { void reload(); }} /></div></div>;
   if (isWorker === null || leadsOn === null) return <div className="bz-auth"><Loading /></div>;
   // A business that books work (a cafe, an office) and doesn't quote as a tradie: their own console.
   // One console, two sides: getting help (hire workers, post jobs) and getting work (jobs to quote as a tradie).
@@ -129,7 +129,7 @@ export function Console() {
       <aside className="bz-side">
         <span className="bz-brand"><img src="/mascot.png" alt="" />Mahi Man</span>
         <span className="bz-biz"><b>{biz?.name || profile?.full_name || "Your business"}</b>{biz?.address && <small>{biz.address.split(",").slice(-1)[0]?.trim()}</small>}
-          <em className={live ? "live" : ""}>{live ? "Taking leads" : `Setting up, ${done} of ${SETUP_TOTAL}`}</em></span>
+          <em className={live ? "live" : ""}>{live ? "Taking leads" : `Setting up: ${done} of ${SETUP_TOTAL} done`}</em></span>
         <nav>
           {nav.map(([k, l, ic]) => <button key={k} className={page === k ? "on" : ""} onClick={() => open(k)}>{ic(page === k ? "#fff" : "var(--ink)")}<span>{l}</span>{k === "leads" && newCount > 0 && <i>{newCount}</i>}</button>)}
         </nav>
@@ -162,16 +162,16 @@ function Home({ leadsOn, ts, first, email, name, steps, done, newCount, onOpen }
   useEffect(() => { rpc<Leads>("my_leads").then(setL).catch(() => {}); }, []);
   const rows: [string, string, boolean, string, () => void][] = [
     ["Your sign-in", [name, email].filter(Boolean).join(", "), true, "", () => {}],
-    ["Business details", "Sole trader or company, ABN, name and address. Customers see your business name on every quote.", steps.details, "Add details", () => onOpen("business", "profile")],
+    ["Business details", "Add whether you're a sole trader or a company, and your ABN, business name and address. Customers see your business name on every quote.", steps.details, "Add details", () => onOpen("business", "profile")],
     ["Trades you take", "Pick your trades and tick the jobs you do. You only get leads for those.", steps.trades, "Pick trades", () => onOpen("business", "leads")],
-    ["Licences and insurance", steps.needLic.length ? `Add your ${steps.needLic.map((n) => n.toLowerCase()).join(" and ")}. Jobs in that trade only go to licensed businesses.` : "Public liability, plus the licence for licensed trades. We check them before you quote.", steps.licences, "Upload", () => onOpen("business", "profile")],
-    ["Verify your ID", "A photo of your ID and you holding it, with your webcam or phone. Customers see Verified.", steps.id, "Verify", () => go("/verify")],
+    ["Licences and insurance", steps.needLic.length ? `Add your ${steps.needLic.map((n) => n.toLowerCase()).join(" and ")}. Jobs in that trade only go to licensed businesses.` : "Add your public liability insurance, and a licence if your trade needs one. We check them before you can quote.", steps.licences, "Upload", () => onOpen("business", "profile")],
+    ["Verify your ID", "Take a photo of your ID and one of you holding it, using your webcam or phone. Customers then see that you're verified.", steps.id, "Verify", () => go("/verify")],
   ];
   const at = rows.findIndex((r) => !r[2]);
   return (
     <div className="bz-home">
       <h1>{greet()}{first ? `, ${first}` : ""}</h1>
-      <p className="bz-sub">{at === -1 ? "You're set up and taking leads" : `${SETUP_TOTAL - done} step${SETUP_TOTAL - done === 1 ? "" : "s"} and you start getting leads`}</p>
+      <p className="bz-sub">{at === -1 ? "You're set up and taking leads." : `Finish ${SETUP_TOTAL - done} more step${SETUP_TOTAL - done === 1 ? "" : "s"} to start getting leads.`}</p>
       <div className="bz-hgrid">
         <div>
           {at !== -1 && (
@@ -188,13 +188,13 @@ function Home({ leadsOn, ts, first, email, name, steps, done, newCount, onOpen }
             </section>
           )}
           <div className="bz-kpis3">
-            <button className="bz-pn" onClick={() => onOpen("leads")}><small>{leadsOn ? "New leads" : "New jobs"}</small><b>{newCount}</b><span>{at === -1 ? "Jobs in your trades now" : "Start once you're set up"}</span></button>
+            <button className="bz-pn" onClick={() => onOpen("leads")}><small>{leadsOn ? "New leads" : "New jobs"}</small><b>{newCount}</b><span>{at === -1 ? "Jobs in your trades right now" : "These start once you're set up"}</span></button>
             {leadsOn ? <>
               <button className="bz-pn g" onClick={() => onOpen("billing")}><small>Leads this month</small><b>{l?.month_count ?? 0}</b><span>Jobs you paid to quote on</span></button>
               <button className="bz-pn b" onClick={() => onOpen("billing")}><small>{thisMonth()} bill</small><b>{$(l?.month_cents ?? 0)}</b><span>Billed {nextMonth()}</span></button>
             </> : <>
               <button className="bz-pn g" onClick={() => onOpen("leads")}><small>Jobs won this month</small><b>{ts?.won_this_month ?? 0}</b><span>Customers who selected your quote</span></button>
-              <button className="bz-pn b" onClick={() => onOpen("billing")}><small>Fees to pay</small><b>{$(ts?.owing_cents ?? 0)}</b><span>{ts?.plan?.premium ? "On Premium, no fees" : feeLine(ts)}</span></button>
+              <button className="bz-pn b" onClick={() => onOpen("billing")}><small>Fees to pay</small><b>{$(ts?.owing_cents ?? 0)}</b><span>{ts?.plan?.premium ? "You pay no fees on Premium" : feeLine(ts)}</span></button>
             </>}
           </div>
         </div>
@@ -212,26 +212,26 @@ function Tour({ from, leadsOn, feeText }: { from: number | null; leadsOn: boolea
   const slides: [string, string, string, React.ReactNode][] = [
     ["Customer", "A customer posts a job", "They describe it, add photos and post it in the Mahi Man app.",
       <div className="bz-tphone"><div className="hd">Post a job</div><div className="ph" /><div className="r"><b>Replace 2 power points</b><small>Kitchen, both stopped working</small></div><div className="r"><small>Edge Hill, this week</small></div><div className="go">Post job</div></div>],
-    ["You", "You get an alert", "Only for jobs in your trades and your area. Nothing else.",
+    ["You", "You get an alert", "You only get alerts for jobs in your trades and your area.",
       <div className="bz-tphone lock"><div className="time">9:41</div><div className="note"><b><img src="/mascot.png" alt="" />Mahi Man</b><br />New electrical job in Edge Hill: Replace 2 power points</div></div>],
-    ["You", "See the whole job, free", "Photos, details, size and timing. Contact details stay hidden until you're selected.",
+    ["You", "See the whole job for free", `You see the photos, details, size and timing. The customer's contact details stay hidden until ${leadsOn ? "you pay the lead fee" : "they select you"}.`,
       <div className="bz-tcard"><div className="ph" /><div className="bd"><b>Replace 2 power points</b><small>Electrical, posted 5 minutes ago</small>
         <div className="f"><span>Job size</span><span>Up to $5k</span></div><div className="f"><span>Where</span><span>Edge Hill</span></div><div className="f"><span>When</span><span>This week</span></div>
         <div className="lk">{lock}<span>Name <i>Sarah K</i>, phone <i>0400 000</i></span></div></div></div>],
-    ["You", "Want to quote? Pay the lead fee", "Set by the size of the job, added to your monthly bill.",
+    ["You", "To quote, pay the lead fee", "The fee depends on the size of the job. It goes on your monthly bill.",
       <div className="bz-tcard"><div className="bd pad"><b className="big">Pay {fee} to quote this job?</b><small>Replace 2 power points, Edge Hill</small>
         <div className="f"><span>Lead fee</span><span><b>{fee}</b></span></div><div className="go">Yes, quote this job</div></div></div>],
-    ["You", "Call them and send your quote", "Their name, phone and address open straight away.",
+    ["You", "Call them and send your quote", "You see their name, phone number and address straight away.",
       <div className="bz-tcard"><div className="bd pad"><b>Sarah K</b><small>Replace 2 power points</small><div className="f"><span>Phone</span><span>0400 000 000</span></div>
         <div className="f"><span>Address</span><span>12 Example St, Edge Hill</span></div><div className="ok">Contact details open</div><div className="go">Call Sarah</div></div></div>],
   ];
   // Quoting (leads off): no fee to quote, the customer's details open when they select you, and the fee is a share of the job.
   if (!leadsOn) {
     slides.splice(3, 2,
-      ["You", "Send your quote", "Your price, when you can come and what's included. Sending a quote is free.",
+      ["You", "Send your quote", "Add your price, when you can come and what's included. Sending a quote is free.",
         <div className="bz-tcard"><div className="bd pad"><b className="big">Your quote</b><small>Replace 2 power points, Edge Hill</small>
           <div className="f"><span>Price</span><span><b>$280</b></span></div><div className="f"><span>Can come</span><span>Thu 9 am</span></div><div className="go">Send quote</div></div></div>],
-      ["You", "They select you", `Their name, phone and address open. ${feeText}`,
+      ["You", "The customer selects you", `You then see their name, phone number and address. ${feeText}`,
         <div className="bz-tcard"><div className="bd pad"><b>Sarah K selected you</b><small>Replace 2 power points</small><div className="f"><span>Phone</span><span>0400 000 000</span></div>
           <div className="f"><span>Address</span><span>12 Example St, Edge Hill</span></div><div className="ok">Job won</div><div className="go">Call Sarah</div></div></div>]);
   }
@@ -240,7 +240,7 @@ function Tour({ from, leadsOn, feeText }: { from: number | null; leadsOn: boolea
     <section className="bz-pn bz-tour">
       <div className="vis">{vis}</div>
       <div className="tx">
-        <small>Step {i + 1} of {slides.length}. {who}</small><b>{t}</b><span>{sub}</span>
+        <small>Step {i + 1} of {slides.length}: {who}</small><b>{t}</b><span>{sub}</span>
         <div className="nav">
           <div className="dots">{slides.map((_, j) => <i key={j} className={j === i ? "on" : ""} onClick={() => setI(j)} />)}</div>
           <button className="arr" disabled={i === 0} onClick={() => setI(i - 1)} aria-label="Back">{Icon.back("currentColor")}</button>
@@ -268,14 +268,14 @@ function LeadsLocked({ leadsOn, done, onSetUp }: { leadsOn: boolean; done: numbe
         <div className="im" />
         <div className="tx">
           <h2>Leads start once you're set up</h2>
-          <p>{leadsOn ? "Finish your business details, trades and licences. Then jobs in your trades show here the moment they're posted. See every job free, and pay the lead fee only when you want to quote."
-            : "Finish your business details, trades and licences. Then jobs in your trades show here the moment they're posted. See every job and send quotes free."}</p>
+          <p>{leadsOn ? "Finish your business details, trades and licences. Then jobs in your trades show here as soon as they're posted. You can see every job for free. You pay the lead fee only when you want to quote."
+            : "Finish your business details, trades and licences. Then jobs in your trades show here as soon as they're posted. Seeing jobs and sending quotes is free."}</p>
           <div className="bz-prog"><u style={{ width: `${(done / SETUP_TOTAL) * 100}%` }} /></div>
           <small>{done} of {SETUP_TOTAL} done</small>
           <button className="btn primary" onClick={onSetUp}>Finish setting up {Icon.arrow("#fff")}</button>
         </div>
       </section>
-      {l && leadsOn && <section className="bz-pn bz-box" style={{ maxWidth: 560 }}><h2 className="bz-h2 sh">What a lead costs</h2><p className="bz-meta">Paid only when you choose to quote. Added to one bill a month.</p><Prices prices={l.prices} /></section>}
+      {l && leadsOn && <section className="bz-pn bz-box" style={{ maxWidth: 560 }}><h2 className="bz-h2 sh">What a lead costs</h2><p className="bz-meta">You pay only when you choose to quote. Lead fees go on one bill each month.</p><Prices prices={l.prices} /></section>}
     </div>
   );
 }
@@ -324,7 +324,7 @@ function LeadsPage({ leadsOn, ts, onCount, onSettings }: { leadsOn: boolean; ts:
         <button className="btn stone bz-change" onClick={onSettings}>{Icon.filter("var(--ink)")}{leadsOn ? "Change the leads I get" : "Change the jobs I get"}</button>
       </div>
       {!list ? <Loading /> : !list.length ? (
-        <div className="bz-empty">{tab === "new" ? "No new jobs in your trades right now. They show here the moment they're posted, and you get an alert." : leadsOn ? "Jobs you paid to quote on show here, with the customer's name, phone and address." : "Quotes you send show here. When a customer selects yours, their name, phone and address open."}</div>
+        <div className="bz-empty">{tab === "new" ? "There are no new jobs in your trades right now. New jobs show here as soon as they're posted, and you get an alert." : leadsOn ? "Jobs you paid to quote on show here, with the customer's name, phone and address." : "Quotes you send show here. When a customer selects your quote, you see their name, phone number and address."}</div>
       ) : (
         <div className={tab === "new" || !leadsOn ? "bz-split" : "bz-split three"}>
           <div className="bz-list">
@@ -410,7 +410,7 @@ function NewLead({ o, ts, onGot, onGone }: { o: Offer; ts: TradeStatus | null; o
         <span><small>Lead fee</small><b>{$(o.lead_cents)}</b></span>
         <span><small>{thisMonth()} bill so far</small><b>{$((bill ?? 0) + o.lead_cents)}</b></span>
       </div>
-      <p className="bz-fine">You get their name, phone and address straight away. Billed on {nextMonth()}. The fee can't be refunded once you have their details.</p>
+      <p className="bz-fine">You get their name, phone number and address straight away. You're billed on {nextMonth()}. The fee can't be refunded once you have their details.</p>
       {err && <p className="err">{err}</p>}
       <div className="bz-btns">
         <button className="btn stone" onClick={() => setSure(false)}>{Icon.back("var(--ink)")}Back</button>
@@ -431,11 +431,11 @@ function NewLead({ o, ts, onGot, onGone }: { o: Offer; ts: TradeStatus | null; o
           {x.customer_card && <span>{Icon.tick("var(--emerald)", 16)}Card on file</span>}
           {!!x.customer_paid_jobs && <span>{Icon.tick("var(--emerald)", 16)}{x.customer_paid_jobs} job{x.customer_paid_jobs === 1 ? "" : "s"} done on Mahi Man</span>}
         </div>
-        <span className="bz-lock">{Icon.lock("var(--muted)")}Name, phone and street address open {o.lead_cents != null ? "when you pay to quote" : "when they select your quote"}</span>
+        <span className="bz-lock">{Icon.lock("var(--muted)")}You see their name, phone and street address {o.lead_cents != null ? "when you pay to quote" : "when they select your quote"}</span>
       </div>
       {o.lead_cents == null ? <QuoteForm o={o} ts={ts} onSent={() => onGot(o.id)} onGone={onGone} /> : <div className="bz-buy">
         {o.lead_cents != null ? <b>{$(o.lead_cents)}</b> : <b className="off">Leads open soon</b>}
-        <span>Lead fee to quote. Goes on your {thisMonth()} bill</span>
+        <span>This is the lead fee to quote. It goes on your {thisMonth()} bill.</span>
         <button className="btn primary" disabled={o.lead_cents == null} onClick={() => setSure(true)}>Quote this job{o.lead_cents != null ? `, ${$(o.lead_cents)}` : ""} {Icon.arrow("#fff")}</button>
       </div>}
       {err && <p className="err" style={{ padding: "0 28px 20px" }}>{err}</p>}
@@ -530,23 +530,23 @@ function Billing() {
   return (
     <div className="bz-billing">
       <h1>Billing</h1>
-      <p className="bz-sub">One bill a month for the jobs you paid to quote on</p>
+      <p className="bz-sub">You get one bill a month for the jobs you paid to quote on.</p>
       <div className="bz-kpis3">
         <div className="bz-pn"><small>{thisMonth()} so far</small><b>{$(l.month_cents)}</b><span>{l.month_count} lead{l.month_count === 1 ? "" : "s"}</span></div>
-        <div className="bz-pn g"><small>Billed on</small><b>{nextMonth()}</b><span>Emailed with the bank details</span></div>
+        <div className="bz-pn g"><small>Billed on</small><b>{nextMonth()}</b><span>We email it with the bank details</span></div>
         <div className="bz-pn b"><small>Due</small><b>14 days</b><span>After the bill is sent</span></div>
       </div>
       <div className="bz-cols">
         <section className="bz-pn bz-box">
           <h2 className="bz-h2 sh">This month</h2><p className="bz-meta">Each job you paid to quote on, with the price</p>
           {open.length ? <div className="bz-prices">{open.map((i, n) => <div key={n}><span>{new Date(i.at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}, {i.job}{i.suburb ? `, ${i.suburb}` : ""}</span><b>{$(i.cents)}</b></div>)}</div>
-            : <div className="bz-none">No leads yet this month</div>}
+            : <div className="bz-none">You have no leads yet this month</div>}
         </section>
         <section className="bz-pn bz-box">
-          <h2 className="bz-h2 sh">Lead prices</h2><p className="bz-meta">Set by the size of the job</p>
+          <h2 className="bz-h2 sh">Lead prices</h2><p className="bz-meta">The price depends on the size of the job</p>
           <Prices prices={l.prices} />
           <h2 className="bz-h2" style={{ marginTop: 22 }}>Past bills</h2>
-          {l.bills.length ? <div className="bz-prices">{l.bills.map((b) => <div key={b.id}><span>{b.note ?? "Leads"}</span><b>{$(b.cents)}, {b.status === "paid" ? "paid" : b.status === "claimed" ? "checking payment" : "to pay"}</b></div>)}</div>
+          {l.bills.length ? <div className="bz-prices">{l.bills.map((b) => <div key={b.id}><span>{b.note ?? "Leads"}</span><b>{$(b.cents)}, {b.status === "paid" ? "paid" : b.status === "claimed" ? "payment being checked" : "to pay"}</b></div>)}</div>
             : <div className="bz-none">Your bills show here</div>}
         </section>
       </div>
@@ -618,14 +618,14 @@ function Profile({ biz, onSaved, onStatus }: { biz: Biz | null; onSaved: (b: Biz
         </section>
         <section className="bz-card">
           <h2 className="sh">Licences and insurance</h2>
-          <p className="bz-meta">Leads pause if one runs out. We remind you 30 and 7 days before.</p>
+          <p className="bz-meta">If one expires, your leads pause. We remind you 30 days and 7 days before it expires.</p>
           {[...latest.values()].map((c) => (
             <div key={c.id} className="bz-lic">
-              <span><b>{credName(c.credential_type_id)}{c.number ? ` ${c.number}` : ""}</b><small>{c.expiry ? `Ends ${new Date(c.expiry).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : ""}</small></span>
+              <span><b>{credName(c.credential_type_id)}{c.number ? ` ${c.number}` : ""}</b><small>{c.expiry ? `Expires ${new Date(c.expiry).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : ""}</small></span>
               <em className={c.status}>{c.status === "verified" ? <>{Icon.tick("var(--emerald)", 14)}Checked</> : c.status === "pending" ? "Checking" : "Not accepted"}</em>
             </div>
           ))}
-          {!latest.size && <p className="bz-empty">Nothing added yet.</p>}
+          {!latest.size && <p className="bz-empty">You haven't added any yet.</p>}
           <button className="btn primary" onClick={() => setAdd(true)}>{Icon.plus("#fff")}Upload a licence or insurance</button>
         </section>
       </div>
@@ -682,8 +682,8 @@ function LeadsYouGet({ onStatus }: { onStatus: () => void }) {
   const codes = [...new Set(extra.map((a) => a.postcode ?? "Other"))];
   const save = async () => {
     const missing = mineTrades.find((k) => types.some((t) => t.skill_id === k.id) && !types.some((t) => t.skill_id === k.id && picked.includes(t.id)));
-    if (missing) { setErr(`Tick what you do in ${missing.name.toLowerCase()}`); return; }
-    if (!base) { setErr("Add your base suburb, so jobs near you reach you"); return; }
+    if (missing) { setErr(`Tick the jobs you do in ${missing.name.toLowerCase()}.`); return; }
+    if (!base) { setErr("Add your base suburb so you get jobs near you."); return; }
     setBusy(true); setErr("");
     try {
       await rpc("trade_set_trades", { p_skills: trades });
@@ -712,7 +712,7 @@ function LeadsYouGet({ onStatus }: { onStatus: () => void }) {
             const photo = tradePhoto(k.name);
             return (
               <div key={k.id} className="bz-trade">
-                <div className="h"><i style={photo ? { backgroundImage: `url(${photo})` } : undefined} /><span><b>{k.name}</b><small>{list.length ? `${list.filter((t) => picked.includes(t.id)).length} of ${list.length} jobs ticked` : `All ${k.name.toLowerCase()} jobs come to you`}</small></span>
+                <div className="h"><i style={photo ? { backgroundImage: `url(${photo})` } : undefined} /><span><b>{k.name}</b><small>{list.length ? `${list.filter((t) => picked.includes(t.id)).length} of ${list.length} jobs ticked` : `You get all ${k.name.toLowerCase()} jobs`}</small></span>
                   {list.length > 1 && (() => { const all = list.every((t) => picked.includes(t.id)); return (
                     <button className="btn stone small" onClick={() => { setErr(""); setPicked(all ? picked.filter((id) => !list.some((t) => t.id === id)) : [...new Set([...picked, ...list.map((t) => t.id)])]); }}>{all ? "Clear all" : "Tick all"}</button>); })()}
                   <button className="btn stone small" onClick={() => setTrades(trades.filter((x) => x !== k.id))}>Remove</button></div>
@@ -728,7 +728,7 @@ function LeadsYouGet({ onStatus }: { onStatus: () => void }) {
         </section>
         <section className="bz-pn bz-box">
           <h2 className="bz-h2 sh">Where you work</h2>
-          <p className="bz-meta">Distance from your base, plus any suburbs or postcodes further out</p>
+          <p className="bz-meta">Set how far you travel from your base, and add any suburbs or postcodes further out</p>
           <label className="bz-f"><span>Your base suburb</span><input value={bq || (base ? `${base.name} ${base.postcode ?? ""}`.trim() : "")} placeholder="Where you work from, like Edge Hill" onChange={(e) => setBq(e.target.value)} onFocus={() => { if (base && !bq) setBq(""); }} /></label>
           {bHits.length > 0 && <div className="bz-hits">{bHits.map((h) => <button key={h.id} onClick={() => { setBase({ id: h.id, name: h.name, postcode: h.postcode ?? null }); setBq(""); setBHits([]); setErr(""); }}><b>{h.name} {h.postcode}</b><small>{h.state}</small></button>)}</div>}
           {base && <AreaMap suburb={base.id} km={radius} />}
@@ -788,13 +788,13 @@ function AreaMap({ suburb, km }: { suburb: number; km: number }) {
 }
 
 // ---------- Quoting, while pay-per-lead is off: send a quote free, pay a share of the job only when selected ----------
-const QUOTE_STATE: Record<string, string> = { pending: "waiting for the customer", accepted: "you won the job", declined: "they chose someone else", expired: "closed", withdrawn: "you took it back" };
+const QUOTE_STATE: Record<string, string> = { pending: "waiting for the customer", accepted: "you won the job", declined: "they chose someone else", expired: "closed", withdrawn: "you withdrew it" };
 // The fee line, from the live prices: "Mahi Man's fee is 10% of your price, up to $100." Premium keeps 100%.
 function feeLine(ts: TradeStatus | null) {
   if (!ts) return "";
   if (ts.plan?.premium) return "You're on Premium, so there's no fee.";
   const pct = ts.prices.fee_pct ?? ts.prices.win_pct_bp / 100;
-  return `Mahi Man's fee is ${pct}% of your price, up to ${$(ts.prices.win_max_cents)}, only if they select you.`;
+  return `If they select you, Mahi Man's fee is ${pct}% of your price, up to ${$(ts.prices.win_max_cents)}.`;
 }
 
 function QuoteForm({ o, ts, onSent, onGone }: { o: Offer; ts: TradeStatus | null; onSent: () => void; onGone: () => void }) {
@@ -839,11 +839,11 @@ function QuoteForm({ o, ts, onSent, onGone }: { o: Offer; ts: TradeStatus | null
         <button type="button" className="field big sel" onClick={() => setPick(true)}><span className="k">When you can come</span><span className="v">{times.find((t) => t.id === at)?.label ?? "Select"}</span></button>
       </div>
       {ins && ins.source !== "none" && ins.low != null && ins.high != null && <WinBar ins={ins} cents={cents} />}
-      <label className="field big"><span className="k">What's included</span><textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Like: parts and labour, rubbish taken away" /></label>
+      <label className="field big"><span className="k">What's included</span><textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="For example, parts, labour and rubbish removal" /></label>
       {err && <p className="err">{err}</p>}
       <div className="cx-sendrow">
         <button type="submit" className="btn primary" disabled={busy}>{busy ? "Sending" : <>Send quote{cents ? `, ${$(cents)}` : ""} {Icon.arrow("#fff")}</>}</button>
-        <span>{cents ? (fee ? `Fee ${$(fee)} only if they pick you.` : "No fee on Premium.") : "Sending a quote is free."} Saved as your usual for this job.</span>
+        <span>{cents ? (fee ? `You pay a ${$(fee)} fee only if they select you.` : "You pay no fee on Premium.") : "Sending a quote is free."} Your price is saved as your usual for this job.</span>
       </div>
       {pick && <SearchPicker title="When you can come" search={false} value={at ? [at] : []} options={times} onClose={() => setPick(false)} onChange={(v) => { setAt(String(v[0])); setPick(false); }} />}
     </form>
@@ -859,7 +859,7 @@ function WinBar({ ins, cents }: { ins: Insight; cents: number }) {
   const [word, tone] = !cents ? ["", ""] : cents <= mid ? ["Likely to win", "ok"] : cents <= hi ? ["Could win", "wait"] : ["Higher than most", "act"];
   return (
     <div className="cx-win">
-      <div className="cx-win-top"><span><b>{ins.source === "won" ? "Price that wins here" : "Usual price for this job"}</b><small>{ins.source === "won" ? `From ${ins.count} quotes customers picked near here` : "From the Mahi Man price guide, until there are enough jobs near here"}</small></span>{word && <em className={`cx-pill ${tone}`}>{word}</em>}</div>
+      <div className="cx-win-top"><span><b>{ins.source === "won" ? "Price that wins here" : "Usual price for this job"}</b><small>{ins.source === "won" ? `Based on ${ins.count} quotes customers selected near here` : "Based on the Mahi Man price guide until there are enough jobs near here"}</small></span>{word && <em className={`cx-pill ${tone}`}>{word}</em>}</div>
       <div className="cx-win-bar">
         <i className="band" style={{ left: `${at(lo)}%`, width: `${at(hi) - at(lo)}%` }} />
         <i className="mid" style={{ left: `${at(mid)}%` }} />
@@ -897,7 +897,7 @@ function YourQuote({ q, ts }: { q: MyOffer & { id: string }; ts: TradeStatus | n
         <h2>{q.title}</h2>
         <span className="bz-meta">{q.suburb}. {QUOTE_STATE[q.status] ? QUOTE_STATE[q.status].replace(/^./, (c) => c.toUpperCase()) : q.status}</span>
         <Facts rows={[["Your price", $(q.pay_cents)], ["You can come", q.can_come_at ? new Date(q.can_come_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : null], ["Included", q.included], ["Customer", won ? q.customer_name : q.customer_name.split(" ")[0]]]} />
-        {won ? <Messages jobId={q.job_id} first={q.customer_name.split(" ")[0]} /> : <span className="bz-lock">{Icon.lock("var(--muted)")}Name, phone and street address open when they select your quote. {feeLine(ts)}</span>}
+        {won ? <Messages jobId={q.job_id} first={q.customer_name.split(" ")[0]} /> : <span className="bz-lock">{Icon.lock("var(--muted)")}You see their name, phone and street address when they select your quote. {feeLine(ts)}</span>}
       </div>
     </div>
   );
@@ -921,13 +921,13 @@ function FeesBilling({ ts, onChanged, wonThisMonth }: { ts: TradeStatus | null; 
   );
   return (<>
     <section className="cx-kfig">
-      <div><small>Fees to pay</small><b className={dueCents ? "hot" : ""}>{$(ts.owing_cents ?? 0)}</b><span>{ts.owed.length ? `${ts.owed.length} job${ts.owed.length === 1 ? "" : "s"} won` : "Nothing owing"}</span></div>
+      <div><small>Fees to pay</small><b className={dueCents ? "hot" : ""}>{$(ts.owing_cents ?? 0)}</b><span>{ts.owed.length ? `${ts.owed.length} job${ts.owed.length === 1 ? "" : "s"} won` : "Nothing to pay"}</span></div>
       <div><small>Jobs won this month</small><b>{wonThisMonth ?? ts.won_this_month}</b><span>Customers who selected you</span></div>
-      <div><small>Your plan</small><b>{ts.plan?.premium ? "Premium" : "Pay per job"}</b><span>{ts.plan?.premium ? "No fees on any job" : `${pct}% of a job won, up to ${$(ts.prices.win_max_cents)}`}</span></div>
-      <div><small>Premium</small><b>{$(ts.prices.year_cents)}</b><span>A year. Keep 100% of every job</span></div>
+      <div><small>Your plan</small><b>{ts.plan?.premium ? "Premium" : "Pay per job"}</b><span>{ts.plan?.premium ? "No fees on any job" : `${pct}% of each job you win, up to ${$(ts.prices.win_max_cents)}`}</span></div>
+      <div><small>Premium</small><b>{$(ts.prices.year_cents)}</b><span>Per year. You keep 100% of every job.</span></div>
     </section>
     <PremiumPlan ts={ts} onChanged={onChanged} />
-    <Panel title="Fees" sub="One for each job you win. Pay by bank transfer within 7 days." right={dueCents > 0 ? <button className="btn primary" onClick={() => setPaying(true)}>Pay {$(dueCents)}</button> : undefined}>
+    <Panel title="Fees" sub="You pay one fee for each job you win, by bank transfer within 7 days." right={dueCents > 0 ? <button className="btn primary" onClick={() => setPaying(true)}>Pay {$(dueCents)}</button> : undefined}>
       {!ts.owed.length ? <p className="cx-empty">No fees to pay. Sending quotes is always free.</p> : (
         <table className="cx-table">
           <thead><tr><th>Job</th><th>Reference</th><th>Status</th><th className="r">Fee</th></tr></thead>
@@ -967,16 +967,16 @@ function PremiumPlan({ ts, onChanged, bare }: { ts: TradeStatus; onChanged: () =
       <h2 className="cx-zh">{bare ? "Step 1: Premium" : "Premium"}</h2>
       {pl?.premium ? (
         <div className="cx-plan on">
-          <span><b>{pl.status === "stopped" ? "Premium, stopped" : "You're on Premium"}</b>
-            <small>{pl.status === "stopped" ? `Runs until ${day(pl.renews_at)}, then it's pay per job.` : `No fees on any job. Renews ${day(pl.renews_at)}.`}</small></span>
+          <span><b>{pl.status === "stopped" ? "Premium won't renew" : "You're on Premium"}</b>
+            <small>{pl.status === "stopped" ? `Premium runs until ${day(pl.renews_at)}. After that, you pay a fee on each job you win.` : `You pay no fees on any job. Premium renews on ${day(pl.renews_at)}.`}</small></span>
           {pl.status === "active" && (sure === "stop"
-            ? <span className="cx-sure"><small>Stop Premium? It runs to {day(pl.renews_at)}, then fees come back.</small><button className="btn stone" disabled={busy} onClick={() => setSure(null)}>{Icon.back("currentColor")}Keep it</button><button className="btn primary" disabled={busy} onClick={() => run("trade_stop", {}, "Premium won't renew")}>{Icon.x("currentColor")}Stop</button></span>
+            ? <span className="cx-sure"><small>Stop Premium? It runs until {day(pl.renews_at)}. After that, you pay fees again.</small><button className="btn stone" disabled={busy} onClick={() => setSure(null)}>{Icon.back("currentColor")}Keep it</button><button className="btn primary" disabled={busy} onClick={() => run("trade_stop", {}, "Premium won't renew")}>{Icon.x("currentColor")}Stop</button></span>
             : <button className="btn stone" onClick={() => setSure("stop")}>Stop Premium</button>)}
         </div>
       ) : o ? (
         <div className="cx-plan wait">
-          <span><b>{o.status === "claimed" ? "Premium: checking your payment" : `Premium: invoice ${$(o.amount_cents)} to pay`}</b>
-            <small>{o.status === "claimed" ? "Usually within 24 hours. Premium starts the moment it's confirmed." : `Reference TR-${o.id}. Pay by bank transfer and Premium starts once it's confirmed.`}</small></span>
+          <span><b>{o.status === "claimed" ? "Premium: checking your payment" : `Premium: ${$(o.amount_cents)} invoice to pay`}</b>
+            <small>{o.status === "claimed" ? "This usually takes up to 24 hours. Premium starts as soon as your payment is confirmed." : `Pay by bank transfer using the reference TR-${o.id}. Premium starts once your payment is confirmed.`}</small></span>
           {o.status !== "claimed" && (sure === "cancel"
             ? <span className="cx-sure"><small>Cancel this invoice?</small><button className="btn stone" disabled={busy} onClick={() => setSure(null)}>{Icon.back("currentColor")}Keep it</button><button className="btn primary" disabled={busy} onClick={() => run("trade_order_cancel", {}, "Invoice cancelled")}>{Icon.x("currentColor")}Cancel it</button></span>
             : <span className="cx-btns"><button className="btn stone" onClick={() => setSure("cancel")}>{Icon.x("currentColor")}Cancel</button><button className="btn primary" onClick={() => setPaying(true)}>{Icon.card("currentColor")}Pay {$(o.amount_cents)}</button></span>)}
@@ -984,7 +984,7 @@ function PremiumPlan({ ts, onChanged, bare }: { ts: TradeStatus; onChanged: () =
       ) : (
         <div className="cx-plan">
           <span><b>Keep 100% of every job for {$(ts.prices.year_cents)} a year</b>
-            <small>Instead of {pct}% of each job you win, up to {$(ts.prices.win_max_cents)}. Premium is also the first step to Best quality jobs. Stop any time.</small></span>
+            <small>You pay this instead of {pct}% of each job you win, up to {$(ts.prices.win_max_cents)}. Premium is also the first step to getting Best quality jobs. You can stop any time.</small></span>
           {sure === "go"
             ? <span className="cx-sure"><small>Go Premium for {$(ts.prices.year_cents)} a year? We send the invoice now.</small><button className="btn stone" disabled={busy} onClick={() => setSure(null)}>{Icon.back("currentColor")}Back</button><button className="btn primary" disabled={busy} onClick={() => run("premium_request", { p_billing: "year" }, "Invoice sent. Premium starts once it's paid.")}>{Icon.tick("currentColor", 18)}Yes, go Premium</button></span>
             : <button className="btn gold" onClick={() => setSure("go")}>{starIc("currentColor")}Go Premium</button>}
@@ -1017,7 +1017,7 @@ function TradeResults({ onOpen }: { onOpen: (p: TPage) => void }) {
   if (failed) return <p className="cx-quiet">Your results show here once you've had your first job alert.</p>;
   if (!r) return <Loading />;
   const L = r.level;
-  const price = L.price_pct == null ? null : L.price_pct <= 95 ? "Under the middle" : L.price_pct <= 105 ? "In the middle" : "Over the middle";
+  const price = L.price_pct == null ? null : L.price_pct <= 95 ? "Below the middle quote" : L.price_pct <= 105 ? "At the middle quote" : "Above the middle quote";
   return <>
     <div className="cx-tabs" role="tablist">
       {([[30, "Last 30 days"], [90, "Last 90 days"], [365, "Last 12 months"]] as [number, string][]).map(([d, l]) => (
@@ -1027,8 +1027,8 @@ function TradeResults({ onOpen }: { onOpen: (p: TPage) => void }) {
       <div><small>Jobs sent to you</small><b>{r.sent}</b><span>In your trades and area</span></div>
       <div><small>Quotes sent</small><b>{r.quoted}</b><span>{pctOf(r.quoted, r.sent)} of jobs sent</span></div>
       <div><small>Jobs won</small><b>{r.won}</b><span>{pctOf(r.won, r.quoted)} of your quotes</span></div>
-      <div><small>Earned</small><b>{$(r.earned_cents)}</b><span>{r.won ? `${$(Math.round(r.earned_cents / r.won / 100) * 100)} a job on average` : "From jobs won"}</span></div>
-      <div><small>Answered in 24 hours</small><b>{L.answered_pct != null ? `${L.answered_pct}%` : "–"}</b><span>{L.answered_pct != null ? `Quote or pass, last ${L.leads} jobs` : "Counts after 5 jobs"}</span></div>
+      <div><small>Earned</small><b>{$(r.earned_cents)}</b><span>{r.won ? `${$(Math.round(r.earned_cents / r.won / 100) * 100)} per job on average` : "From jobs won"}</span></div>
+      <div><small>Answered in 24 hours</small><b>{L.answered_pct != null ? `${L.answered_pct}%` : "–"}</b><span>{L.answered_pct != null ? `Quoted or passed, from your last ${L.leads} jobs` : "Shows after 5 jobs"}</span></div>
     </section>
 
     {r.locked_best > 0 && (
@@ -1042,7 +1042,7 @@ function TradeResults({ onOpen }: { onOpen: (p: TPage) => void }) {
     <div className="cx-two">
       <section>
         <h2 className="cx-h3">By kind of work</h2>
-        {!r.kinds.length ? <p className="cx-quiet">Nothing yet in this time.</p> : (
+        {!r.kinds.length ? <p className="cx-quiet">There's nothing in this period yet.</p> : (
           <div className="cx-ktab">
             <div className="cx-rh"><span>Kind of work</span><span>Sent</span><span>Quoted</span><span>Won</span><span>Earned</span></div>
             {r.kinds.map((k) => (
@@ -1054,9 +1054,9 @@ function TradeResults({ onOpen }: { onOpen: (p: TPage) => void }) {
       <section>
         <h2 className="cx-h3">How you compare</h2>
         <div className="cx-facts">
-          <div><small>Your prices</small><b>{price ?? "–"}</b><span>{L.price_pct != null ? `Your last ${L.price_quotes} quotes sat at ${L.price_pct}% of the middle quote on the same jobs` : "Shows after 3 quotes on jobs others quoted too"}</span></div>
+          <div><small>Your prices</small><b>{price ?? "–"}</b><span>{L.price_pct != null ? `Your last ${L.price_quotes} quotes were ${L.price_pct}% of the middle quote on the same jobs` : "Shows after you've quoted 3 jobs that others also quoted on"}</span></div>
           <div><small>Rating</small><b>{L.rating != null ? `${L.rating}★` : "–"}</b><span>{L.reviews ? `From ${L.reviews} reviews` : "No reviews yet"}</span></div>
-          <div><small>Jobs done</small><b>{L.jobs_12m}</b><span>Last 12 months</span></div>
+          <div><small>Jobs done</small><b>{L.jobs_12m}</b><span>In the last 12 months</span></div>
           <div><small>Jobs you passed on</small><b>{r.passed}</b><span>{r.sent ? `${pctOf(r.passed, r.sent)} of jobs sent` : "None"}</span></div>
         </div>
       </section>
@@ -1101,15 +1101,15 @@ function BestQuality({ ts, onChanged, onOpen }: { ts: TradeStatus | null; onChan
     { k: "abn", label: "ABN", ok: !!ck("abn")?.ok, detail: ck("abn")?.detail ?? "Not added", fix: ["Add your ABN", () => onOpen("business", "profile")] },
     { k: "licence", label: "Licence", ok: !!ck("licence")?.ok, detail: (ck("licence")?.detail ?? "Not added").replace(/\s+,/g, ","), fix: ["Add your licence", () => onOpen("business", "leads")] },
     { k: "insurance", label: "Insurance", ok: !!ck("insurance")?.ok, detail: ck("insurance")?.detail ?? "Not added", fix: ["Add your insurance", () => onOpen("business", "leads")] },
-    { k: "google", label: `Google reviews, ${t.need.google_rating}★ from ${t.need.google_reviews} or more`, ok: !!ck("google")?.ok, detail: ck("google")?.detail ?? "Not added", fix: [t.google_link ? "Update" : "Add your Google reviews", () => setEdit("google")] },
-    { k: "photos", label: `Photos of your work, ${t.need.photos} or more`, ok: !!ck("photos")?.ok, detail: ck("photos")?.detail ?? "None yet", fix: ["Add photos", () => setEdit("photos")] },
-    { k: "refs", label: `Past customers we can call, ${t.need.refs}`, ok: !!ck("refs")?.ok, detail: ck("refs")?.detail ?? "None added", fix: [t.refs?.length ? "Update" : "Add past customers", () => setEdit("refs")] },
+    { k: "google", label: `A Google rating of ${t.need.google_rating}★ from ${t.need.google_reviews} or more reviews`, ok: !!ck("google")?.ok, detail: ck("google")?.detail ?? "Not added", fix: [t.google_link ? "Update" : "Add your Google reviews", () => setEdit("google")] },
+    { k: "photos", label: `At least ${t.need.photos} photos of your work`, ok: !!ck("photos")?.ok, detail: ck("photos")?.detail ?? "None yet", fix: ["Add photos", () => setEdit("photos")] },
+    { k: "refs", label: `${t.need.refs} past customers we can call`, ok: !!ck("refs")?.ok, detail: ck("refs")?.detail ?? "None added", fix: [t.refs?.length ? "Update" : "Add past customers", () => setEdit("refs")] },
   ];
   const nums = lv ? [
-    { k: "rating", label: `Rating, ${lv.need.rating}★ or more`, ok: (lv.stats.rating ?? 0) >= lv.need.rating, detail: lv.stats.rating != null ? `${lv.stats.rating}★ from ${lv.stats.reviews} reviews` : "No reviews yet" },
-    { k: "reviews", label: `Reviews, ${lv.need.reviews} or more`, ok: lv.stats.reviews >= lv.need.reviews, detail: `${lv.stats.mm_reviews} on Mahi Man, ${lv.stats.google_reviews} on Google`, fix: ["Add your Google reviews", () => setEdit("google")] as [string, () => void] },
-    { k: "jobs", label: `Jobs done, ${lv.need.jobs_12m} or more`, ok: lv.stats.jobs_12m >= lv.need.jobs_12m, detail: `${lv.stats.jobs_12m} in the last 12 months` },
-    { k: "answer", label: `Jobs answered in 24 hours, ${lv.need.answered_pct}% or more`, ok: lv.stats.answered_pct == null || lv.stats.answered_pct >= lv.need.answered_pct, detail: lv.stats.answered_pct != null ? `${lv.stats.answered_pct}% of your last ${lv.stats.leads}` : "Counts after 5 jobs" },
+    { k: "rating", label: `A rating of ${lv.need.rating}★ or more`, ok: (lv.stats.rating ?? 0) >= lv.need.rating, detail: lv.stats.rating != null ? `${lv.stats.rating}★ from ${lv.stats.reviews} reviews` : "No reviews yet" },
+    { k: "reviews", label: `At least ${lv.need.reviews} reviews`, ok: lv.stats.reviews >= lv.need.reviews, detail: `${lv.stats.mm_reviews} on Mahi Man, ${lv.stats.google_reviews} on Google`, fix: ["Add your Google reviews", () => setEdit("google")] as [string, () => void] },
+    { k: "jobs", label: `At least ${lv.need.jobs_12m} jobs done`, ok: lv.stats.jobs_12m >= lv.need.jobs_12m, detail: `${lv.stats.jobs_12m} in the last 12 months` },
+    { k: "answer", label: `At least ${lv.need.answered_pct}% of jobs answered within 24 hours`, ok: lv.stats.answered_pct == null || lv.stats.answered_pct >= lv.need.answered_pct, detail: lv.stats.answered_pct != null ? `${lv.stats.answered_pct}% of your last ${lv.stats.leads} jobs` : "Shows after 5 jobs" },
   ] : [];
   const steps = auto ? nums : checks;
   const left = steps.filter((s) => !s.ok).length + (premium ? 0 : 1);
@@ -1117,7 +1117,7 @@ function BestQuality({ ts, onChanged, onOpen }: { ts: TradeStatus | null; onChan
   const canSend = !auto && premium && checks.every((c) => c.ok) && (t.status === "none" || t.status === "declined");
   const send = async () => {
     setBusy(true);
-    try { await rpc("top_apply"); toast("Sent. We'll check it and call your past customers."); load(); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
+    try { await rpc("top_apply"); toast("Sent. We'll check your details and call your past customers."); load(); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   };
   const stage = isBest ? "You get Best quality jobs" : t.status === "applied" ? "Being checked" : t.status === "declined" ? "Not approved yet" : `${left} ${left === 1 ? "step" : "steps"} to go`;
   return <>
@@ -1127,14 +1127,14 @@ function BestQuality({ ts, onChanged, onOpen }: { ts: TradeStatus | null; onChan
           : t.status === "applied" ? "We're checking your details and calling your past customers. It takes up to 3 working days."
           : t.status === "declined" ? (t.reason ? `${t.reason} Fix it and send it again.` : "Fix what's missing and send it again.")
           : "Customers who want the best only send their jobs to Best quality tradies. Here's how to get them."}</small></span>
-      {r.locked_best > 0 && !isBest && <em>{r.locked_best} missed in 90 days{r.locked_cents ? `, about ${$(r.locked_cents)}` : ""}</em>}
+      {r.locked_best > 0 && !isBest && <em>You missed {r.locked_best} in the last 90 days{r.locked_cents ? `, worth about ${$(r.locked_cents)}` : ""}</em>}
     </section>
 
 <PremiumPlan ts={ts} onChanged={() => { onChanged(); load(); }} bare />
 
     <section className="cx-zone">
       <h2 className="cx-zh">{auto ? "Step 2: Your numbers" : "Step 2: Pass every check"}</h2>
-      {auto && <p className="cx-tabsub">These update by themselves from your jobs and reviews. Nobody decides it.</p>}
+      {auto && <p className="cx-tabsub">These update automatically from your jobs and reviews. Nobody checks them by hand.</p>}
       {steps.map((s) => (
         <div key={s.k} className={`cx-check${s.ok ? " ok" : ""}`}><i>{s.ok ? Icon.tick("#fff", 16) : null}</i>
           <span><b>{s.label}</b><small>{s.detail}</small></span>
@@ -1147,8 +1147,8 @@ function BestQuality({ ts, onChanged, onOpen }: { ts: TradeStatus | null; onChan
       <section className="cx-zone">
         <h2 className="cx-zh">Step 3: Send it for checking</h2>
         <div className={`cx-check${t.status === "applied" || isBest ? " ok" : ""}`}><i>{t.status === "applied" || isBest ? Icon.tick("#fff", 16) : null}</i>
-          <span><b>{isBest ? "Approved" : t.status === "applied" ? "Sent, being checked" : "Send for checking"}</b>
-            <small>{isBest ? "Your quotes show the Best quality badge and the checks behind it." : t.status === "applied" ? "We'll let you know as soon as it's done." : canSend ? "Everything's ready. We check it and call your past customers." : "Opens once Premium is on and every check above is ticked."}</small></span>
+          <span><b>{isBest ? "Approved" : t.status === "applied" ? "Sent and being checked" : "Send for checking"}</b>
+            <small>{isBest ? "Your quotes show the Best quality badge and the checks behind it." : t.status === "applied" ? "We'll let you know as soon as it's done." : canSend ? "Everything's ready. We check it and call your past customers." : "You can send this once you're on Premium and every check above is ticked."}</small></span>
           {!isBest && t.status !== "applied" && <button className="btn primary" disabled={!canSend || busy} onClick={send}>{Icon.tick("currentColor", 18)}Send for checking</button>}
         </div>
       </section>
@@ -1180,7 +1180,7 @@ function GoogleForm({ t, onBack, onSaved }: { t: TopState; onBack: () => void; o
   const [busy, setBusy] = useState(false);
   const save = async () => {
     if (!/^https?:\/\/\S+\.\S+/.test(link.trim())) return setErr("Add the link to your Google Business profile.");
-    if (!Number(rating) || !Number(reviews)) return setErr("Add your rating and how many reviews.");
+    if (!Number(rating) || !Number(reviews)) return setErr("Add your rating and your number of reviews.");
     setBusy(true);
     try { await rpc("top_save_google", { p_link: link.trim(), p_rating: Number(rating), p_reviews: Number(reviews) }); onSaved(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   };
@@ -1264,7 +1264,7 @@ function WorkPhotos({ onBack }: { onBack: () => void }) {
         const ins = await sb.from("worker_work_photos").insert({ worker_id: session.user.id, category_id: cat, path, status: "checking" });
         if (ins.error) throw ins.error;
       }
-      await load(); toast("Added. We check each photo before it shows.");
+      await load(); toast("Photos added. We check each photo before it shows.");
     } catch (e) { toast(errText(e), "err"); } finally { setAdding(false); if (file.current) file.current.value = ""; }
   };
   const remove = async (r: { id: number; path: string }) => {
@@ -1274,11 +1274,11 @@ function WorkPhotos({ onBack }: { onBack: () => void }) {
   const shown = rows.filter((r) => r.category_id === cat);
   const live = rows.filter((r) => r.status === "live").length;
   return (
-    <CxSheet title="Photos of your work" why="Real jobs you've done. Customers see them on your quotes, and they count towards Best quality." onBack={onBack}
+    <CxSheet title="Photos of your work" why="Add photos of real jobs you've done. Customers see them on your quotes, and they count towards Best quality." onBack={onBack}
       foot={<button className="btn primary" disabled={!cat || adding} onClick={() => file.current?.click()}>{Icon.camera("currentColor")}{adding ? "Adding…" : "Upload photos"}</button>}>
       {cats && !cats.length ? <p className="cx-quiet">Add your trades first, then your photos.</p> : <>
         {cats && cats.length > 1 && <div className="cx-tabs" role="tablist">{cats.map((c) => <button key={c.id} role="tab" aria-selected={cat === c.id} className={cat === c.id ? "on" : ""} onClick={() => setCat(c.id)}>{c.name}</button>)}</div>}
-        <p className="cx-quiet">{live} checked and showing, {rows.length - live} waiting or not used.</p>
+        <p className="cx-quiet">{live} checked and showing. {rows.length - live} waiting to be checked or not used.</p>
         <div className="cx-photos">
           {shown.map((r) => (
             <figure key={r.id}><img src={r.url} alt="" /><figcaption><em className={`cx-stat ${r.status === "live" ? "ok" : "wait"}`}>{r.status === "live" ? "Showing" : r.status === "rejected" ? (r.reason || "Not used") : "Being checked"}</em>
@@ -1397,7 +1397,7 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, onRe
   const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs to quote", (c) => Icon.msg(c), fresh?.length], ["customers", "Your customers", (c) => Icon.person(c)], ["results", "Your results", (c) => chartIc(c)], ["level", "Best quality jobs", (c) => starIc(c)], ["billing", "Fees and billing", (c) => Icon.card(c)], ["business", "Business details", (c) => bizIcon(c)]];
   const titles: Record<TPage, string> = { overview: "Overview", jobs: "Jobs to quote", customers: "Your customers", results: "Your results", level: "Best quality jobs", help: "Post a job", billing: "Fees and billing", business: "Business details" };
   return (
-    <CxShell who={biz?.name || profileName || "Your business"} status={live ? null : { text: `Setting up, ${done} of ${SETUP_TOTAL}`, ok: false }}
+    <CxShell who={biz?.name || profileName || "Your business"} status={live ? null : { text: `Setting up: ${done} of ${SETUP_TOTAL} done`, ok: false }}
       nav={nav} groups={[["Jobs", ["jobs", "customers", "results"]], ["Grow", ["level"]], ["Money", ["billing"]], ["Account", ["business"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
       action={page === "jobs" || page === "business" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
       {page === "overview" && <>
@@ -1419,7 +1419,7 @@ function SetupPanel({ steps, idState, done, onOpen }: { steps: SetupSteps; idSta
     ["Business details", "Sole trader or company, ABN, name and address. Customers see your name on every quote.", steps.details, "Add details", "profile"],
     ["Trades and areas", "The jobs you do and where. You only see jobs that fit.", steps.trades, "Pick trades", "leads"],
     ["Licences and insurance", steps.needLic.length ? `Add your ${steps.needLic.map((n) => n.toLowerCase()).join(" and ")}. Jobs in that trade only go to licensed businesses.` : "Public liability, plus the licence for licensed work. Checked before you quote.", steps.licences, "Upload", "profile"],
-    ["Verify your ID", idState === "pending" ? "Sent. We check it within a few hours." : "A photo of your ID and you holding it, with your webcam or phone. Customers see Verified.", steps.id, idState === "pending" ? "" : "Verify", "id"],
+    ["Verify your ID", idState === "pending" ? "Sent. We check it within a few hours." : "Take a photo of your ID and one of you holding it, using your webcam or phone. Customers then see that you're verified.", steps.id, idState === "pending" ? "" : "Verify", "id"],
   ];
   return (
     <Panel title="Finish setting up" sub={`${done} of ${SETUP_TOTAL} done. Then new jobs in your trades come straight to you.`} className="cx-setup">
@@ -1523,8 +1523,8 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
         {paying && <div className="cx-panel cx-pad bz-pay">
           <button className="btn stone small" style={{ alignSelf: "flex-start" }} onClick={() => setPaying(null)}>{Icon.back("var(--ink)")}Back</button>
           <BankPay title="Mahi Man for Business" sub={`12 months, ${paying.reference}`} amount={paying.amount} pay={paying.pay} reference={paying.reference}
-            note="Business starts as soon as you confirm. We check your payment within 24 hours."
-            onConfirm={async (c) => { await rpc("business_claim", { p_id: paying.id, ...claimArgs(c) }); setPaying(null); toast("Business is on. We'll confirm your payment within 24 hours."); onChanged(); }} />
+            note="Your Business plan starts as soon as you confirm your payment. We check it within 24 hours."
+            onConfirm={async (c) => { await rpc("business_claim", { p_id: paying.id, ...claimArgs(c) }); setPaying(null); toast("Your Business plan is on. We'll confirm your payment within 24 hours."); onChanged(); }} />
         </div>}
         {/* What a business owner needs, in order: where every job is up to and what needs them, the people they book again,
             then what it's costing. The full job list lives on Jobs, so it isn't repeated here. */}
@@ -1849,8 +1849,8 @@ function BookerSetup({ m, name, onBack, onDone }: { m: Mine; name: string; onBac
         {paying ? (
           <div className="cx-panel cx-pad bz-pay">
             <BankPay title="Mahi Man for Business" sub={`12 months, ${paying.reference}`} amount={paying.amount} pay={paying.pay} reference={paying.reference}
-              note="Business starts as soon as you confirm. We check your payment within 24 hours."
-              onConfirm={async (c) => { await rpc("business_claim", { p_id: paying.id, ...claimArgs(c) }); toast("Business is on. We'll confirm your payment within 24 hours."); onDone(); }} />
+              note="Your Business plan starts as soon as you confirm your payment. We check it within 24 hours."
+              onConfirm={async (c) => { await rpc("business_claim", { p_id: paying.id, ...claimArgs(c) }); toast("Your Business plan is on. We'll confirm your payment within 24 hours."); onDone(); }} />
           </div>
         ) : (
           <div className="cx-panel cx-pad"><Details a={null} paid={false} onSaved={async () => { await start(); }} /></div>

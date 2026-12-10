@@ -194,8 +194,8 @@ function NewBroadcast({ onSent }: { onSent: () => void }) {
         <section className="mb-step">
           <h2 className="sh">Sending</h2>
           <div className="mb-sw"><span><b>Also email people without phone alerts</b><span>{count ? `${count.email || count.none} people` : ""}</span></span><button className={email ? "switch on mb-switch" : "switch mb-switch"} onClick={() => setEmail(!email)} aria-pressed={email} /></div>
-          <div className="mb-sw"><span><b>Skip anyone sent a broadcast in the last 3 days</b><span>{count?.skipped ? `${count.skipped} skipped, so no one is flooded` : "So no one is flooded"}</span></span><button className={skip ? "switch on mb-switch" : "switch mb-switch"} onClick={() => setSkip(!skip)} aria-pressed={skip} /></div>
-          <div className="mb-sw"><span><b>Hold overnight sends until 8am</b><span>Nothing lands between 9pm and 8am Cairns time</span></span><button className={hold ? "switch on mb-switch" : "switch mb-switch"} onClick={() => setHold(!hold)} aria-pressed={hold} /></div>
+          <div className="mb-sw"><span><b>Skip anyone sent a broadcast in the last 3 days</b><span>{count?.skipped ? `${count.skipped} skipped, so no one gets too many` : "This stops anyone getting too many"}</span></span><button className={skip ? "switch on mb-switch" : "switch mb-switch"} onClick={() => setSkip(!skip)} aria-pressed={skip} /></div>
+          <div className="mb-sw"><span><b>Hold overnight sends until 8am</b><span>Nothing is sent between 9pm and 8am Cairns time</span></span><button className={hold ? "switch on mb-switch" : "switch mb-switch"} onClick={() => setHold(!hold)} aria-pressed={hold} /></div>
           <div className="mb-when">
             <button className="field sel" onClick={() => setPick("when")}><span className="k">Send</span><span className="v">{whenLabel}</span></button>
             <span style={{ flex: 1 }} />
@@ -341,11 +341,11 @@ function Results({ tabs }: { tabs: React.ReactNode }) {
           <div className="mu-kpi"><span className="t">Broadcasts sent</span><b>{fmt(c?.sent ?? 0)}</b>{p !== undefined && <Delta cur={c?.sent ?? 0} prev={p?.sent ?? 0} />}<small>{c?.scheduled ? `${c.scheduled} scheduled` : "None scheduled"}</small></div>
           <div className="mu-kpi"><span className="t">People reached</span><b>{fmt(c?.reached ?? 0)}</b>{p !== undefined && <Delta cur={c?.reached ?? 0} prev={p?.reached ?? 0} />}<small>{fmt(c?.by_push ?? 0)} by phone, {fmt(c?.by_email ?? 0)} by email</small></div>
           <div className="mu-kpi"><span className="t">Opened</span><b>{pct(c) == null ? "—" : `${pct(c)}%`}</b>{p !== undefined && <Delta cur={pct(c)} prev={pct(p)} pct />}<small>Tapped the alert on their phone or in the app</small></div>
-          <div className="mu-kpi"><span className="t">Jobs booked after</span><b>{fmt(c?.jobs ?? 0)}</b>{p !== undefined && <Delta cur={c?.jobs ?? 0} prev={p?.jobs ?? 0} />}<small>Within 2 days, {dollars(c?.gmv ?? 0)} through Mahi Man</small></div>
+          <div className="mu-kpi"><span className="t">Jobs booked after</span><b>{fmt(c?.jobs ?? 0)}</b>{p !== undefined && <Delta cur={c?.jobs ?? 0} prev={p?.jobs ?? 0} />}<small>Booked within 2 days, worth {dollars(c?.gmv ?? 0)} in total</small></div>
         </div>
       </section>
       <section className="ov-sec">
-        <div className="ov-h"><h2 className="sh">Each broadcast</h2><span>Tap one for who opened it</span></div>
+        <div className="ov-h"><h2 className="sh">Each broadcast</h2><span>Tap one to see who opened it</span></div>
         <div className="table-wrap">
           <table className="rows">
             <thead><tr><th>When</th><th>Message</th><th>Who</th><th>Reached</th><th>Opened</th><th>What happened after</th><th /></tr></thead>

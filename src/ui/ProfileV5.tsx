@@ -97,23 +97,23 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
     <Screen title="Money" onBack={onBack} right={<button className="p5-hist" onClick={() => go("/payments")}>History</button>}>
       <div className="screen-body p5">
         <section className={`p5-money${worker ? "" : " one"}`}>
-          <div><small>Credit</small><b>{money(balance)}</b><span>{gift > 0 ? `Gift card ${money(gift)}` : "Pays booking fees"}</span></div>
+          <div><small>Credit</small><b>{money(balance)}</b><span>{gift > 0 ? `Gift card balance ${money(gift)}` : "Used for booking fees"}</span></div>
           {worker && <div><small>Earned this month</small><b>{money(earnedMonth)}</b><span>Paid to your account</span></div>}
         </section>
         <div className="p5-sqs">
-          <Sq icon={ln(P.card)} name="Card" line={profile?.card_last4 ? `Ends ${profile.card_last4}` : "Add"} tone={profile?.card_last4 ? undefined : "red"} onClick={onCards} />
+          <Sq icon={ln(P.card)} name="Card" line={profile?.card_last4 ? `Ends in ${profile.card_last4}` : "Add a card"} tone={profile?.card_last4 ? undefined : "red"} onClick={onCards} />
           <Sq icon={ln(P.gift)} name="Gift cards" line="Buy or redeem" onClick={() => setGifts(true)} />
           <Sq icon={plusMark} name="Plus" line={plus ? "On Plus" : "Not on Plus"} tone={plus ? "ok" : undefined} onClick={() => go("/plus")} />
         </div>
         {worker && <>
-          <Step n={paid ? 1 : 0} of={1} warn={false} title="Getting paid" line={pay == null ? "" : paid ? (pay.payid ? "PayID set" : "Bank account set") : "Cash for now. Add a PayID for bank transfers"} tone={paid ? "ok" : undefined}
+          <Step n={paid ? 1 : 0} of={1} warn={false} title="Getting paid" line={pay == null ? "" : paid ? (pay.payid ? "PayID set" : "Bank account set") : "You're paid in cash for now. Add a PayID to get bank transfers."} tone={paid ? "ok" : undefined}
             btn={paid ? "View" : "Add"} soft={paid} onClick={onPayid} />
           <Step n={3 - Math.min(3, taxLeft)} of={3} warn={taxLeft > 0} title="Tax details" line={taxLeft ? `${tax!.missing[0].replace(/^./, (c) => c.toUpperCase())} needed` : "All done"} tone={taxLeft ? "red" : "ok"}
             btn={taxLeft ? "Add" : "View"} soft={!taxLeft} onClick={onTax} />
-          {trade?.tradie && <Step n={trade.plan ? 1 : 0} of={1} title={trade.plan === "premium" ? "Premium" : "How you pay"} line={trade.plan === "premium" ? "You keep 100% of every job" : trade.plan ? "Pay per job" : "Pick how you pay to start quoting"}
-            tone={trade.plan ? undefined : "red"} btn={trade.plan ? "View" : "Pick"} soft={!!trade.plan} onClick={() => go("/work?trade=plan")} />}
+          {trade?.tradie && <Step n={trade.plan ? 1 : 0} of={1} title={trade.plan === "premium" ? "Premium" : "How you pay"} line={trade.plan === "premium" ? "You keep 100% of every job" : trade.plan ? "You pay per job" : "Choose how you pay so you can start quoting"}
+            tone={trade.plan ? undefined : "red"} btn={trade.plan ? "View" : "Choose"} soft={!!trade.plan} onClick={() => go("/work?trade=plan")} />}
           <section className="p5-panel p5-chart">
-            <div className="h"><b>Earnings</b><small>{weeks && weeks.some(Boolean) ? "Last 8 weeks" : "Your first job shows here"}</small></div>
+            <div className="h"><b>Earnings</b><small>{weeks && weeks.some(Boolean) ? "Last 8 weeks" : "Your earnings show here after your first job"}</small></div>
             <div className="bars">{(weeks ?? Array(8).fill(0)).map((c, i) => <i key={i} className={i === 7 ? "on" : ""} style={{ height: `${Math.max(4, (c / top) * 100)}%` }} title={money(c)} />)}</div>
           </section>
         </>}
@@ -146,12 +146,12 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
   const driveLine = !drive ? "" : drive.status === "verified" ? "Licensed" : drive.status === "pending" ? "Being checked" : drive.status === "expired" ? "Expired" : drive.status ? "Send again" : "Add licence";
   const busyMax = Math.max(0, ...(d.busy ?? []));
   return (
-    <Screen title="Work" onBack={onBack} why="Your level grows with every job you do well. Customers see your turn-up score and reviews, and jobs only reach you for the skills you add.">
+    <Screen title="Work" onBack={onBack} why="Your level grows with every job you do well. Customers see your Turns up score and reviews. You only get jobs for the skills you add.">
       <div className="screen-body p5">
         <section className="p5-panel p5-lv">
-          <div className="top"><Badge name="tick" on={d.done > 0} s={48} /><div><b>{d.done > 0 ? LEVELS[li][1] : "New"}</b><small>Grows with every job you do well</small></div></div>
-          <button className="bar" onClick={onReliability}><span>Turn up</span><i><u style={{ width: `${d.turns_up ?? 0}%` }} /></i><em>{d.turns_up == null ? "New" : `${d.turns_up}%`}</em></button>
-          <div className="bar"><span>Recommend</span><i><u style={{ width: `${recPct ?? 0}%` }} /></i><em>{recPct == null ? "New" : `${recPct}%`}</em></div>
+          <div className="top"><Badge name="tick" on={d.done > 0} s={48} /><div><b>{d.done > 0 ? LEVELS[li][1] : "New"}</b><small>Your level grows with every job you do well</small></div></div>
+          <button className="bar" onClick={onReliability}><span>Turns up</span><i><u style={{ width: `${d.turns_up ?? 0}%` }} /></i><em>{d.turns_up == null ? "New" : `${d.turns_up}%`}</em></button>
+          <div className="bar"><span>Recommended</span><i><u style={{ width: `${recPct ?? 0}%` }} /></i><em>{recPct == null ? "New" : `${recPct}%`}</em></div>
           <div className="bar"><span>Jobs done</span><i><u style={{ width: `${next ? Math.min(100, (d.done / next[0]) * 100) : 100}%` }} /></i><em>{d.done}</em></div>
         </section>
 
@@ -164,7 +164,7 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
         <section className="p5-panel p5-map">
           <NearMap me={d.me} near={d.near} />
           <button className="p5-tx" onClick={onArea}>
-            <span className="w"><b>{d.area ?? "Your area"}{radius ? `, ${radius} km` : ""}</b><small>{d.near.length ? `${d.near.length} job${d.near.length === 1 ? "" : "s"} near you now` : "No open jobs right now"}. Job alerts {alertsOn ? "on" : "off"}</small></span>
+            <span className="w"><b>{d.area ?? "Your area"}{radius ? `, ${radius} km` : ""}</b><small>{d.near.length ? `${d.near.length} job${d.near.length === 1 ? "" : "s"} near you now` : "No open jobs right now"}. Job alerts are {alertsOn ? "on" : "off"}.</small></span>
             {Icon.chevron("var(--faint)")}
           </button>
           {!d.online && <div className="go"><button className="btn primary" disabled={onlineBusy} onClick={onOnline}>{onlineBusy ? "Going online…" : "Go online"}</button></div>}
@@ -173,7 +173,7 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
         <div className="p5-sqs">
           <Sq icon={ln(P.cert)} name="Licences" line={creds ? `${creds} verified` : checking ? "Being checked" : "None yet"} tone={creds ? "ok" : undefined} onClick={onCreds} />
           <Sq icon={ln(P.car)} name="Driving" line={driveLine} tone={drive?.status === "verified" ? "ok" : drive?.status === "pending" ? undefined : "red"} onClick={onDrive} />
-          <Sq icon={ln(P.chart)} name="Busy times" line="Where work is" onClick={() => setBusy(true)} />
+          <Sq icon={ln(P.chart)} name="Busy times" line="Where the work is" onClick={() => setBusy(true)} />
         </div>
       </div>
       {busy && (
@@ -184,7 +184,7 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
                 <div className="h"><b>Jobs by day</b><small>Busiest: {DAY_NAMES[(d.busy ?? []).indexOf(busyMax)]}{d.busy_part ? ` ${d.busy_part}` : ""}</small></div>
                 <div className="bars days">{(d.busy ?? []).map((n, i) => <i key={i} className={n === busyMax ? "on" : ""} style={{ height: `${Math.max(4, (n / busyMax) * 100)}%` }}><em>{DAYS[i]}</em></i>)}</div>
               </section>
-            ) : <section className="p5-panel p5-empty"><b>Not enough jobs yet</b><small>Busy times show once jobs come in near you.</small></section>}
+            ) : <section className="p5-panel p5-empty"><b>Not enough jobs yet</b><small>Busy times will show once jobs come in near you.</small></section>}
             {d.popular.length > 0 && <>
               <h2 className="p5-h sh">Popular this week</h2>
               <section className="p5-panel">{d.popular.map((p) => (
@@ -219,12 +219,12 @@ export function TradieHub({ onBack }: { onBack: () => void }) {
   }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const done = [!!b?.business_kind, !!b?.abn && !!b?.business_name, trades > 0, insured || !!b?.insurance_path];
   const at = done.findIndex((x) => !x);
-  const steps: [string, string][] = [["How you trade", "Sole trader or company"], ["Your business", "ABN, name, address, contact"], ["Your trades", "Each trade and the jobs you do"], ["Licences and insurance", "Public liability, plus the licence or card for each trade"]];
+  const steps: [string, string][] = [["How you trade", "Sole trader or company"], ["Your business", "ABN, business name, address and contact details"], ["Your trades", "Each trade and the jobs you do in it"], ["Licences and insurance", "Public liability insurance, plus the licence or card for each trade"]];
   return (
-    <Screen title="Register as a tradie" onBack={onBack} why="Customers pay a tradie's own price, so we check your ABN, insurance and licences before you quote. Your details only show to customers once checked.">
+    <Screen title="Register as a tradie" onBack={onBack} why="Customers pay a tradie's own price, so we check your ABN, insurance and licences before you quote. Customers only see your details once they're checked.">
       <div className="screen-body p5">
         <div className="p5-photo" style={{ backgroundImage: "url(/tradies/electrical.jpg)" }} />
-        <div className="p5-lead"><b>From helping hand to tradie</b><small>We check everything before you quote, so customers trust your price.</small></div>
+        <div className="p5-lead"><b>From helping hand to tradie</b><small>We check everything before you quote, so customers can trust your price.</small></div>
         {steps.map(([t, s], i) => (
           <button key={t} className="p5-panel p5-num" onClick={() => go("/work/trade")}>
             <span className={`n${done[i] ? " done" : i === at ? " now" : ""}`}>{done[i] ? Icon.tick("#fff", 16) : i + 1}</span>
@@ -232,7 +232,7 @@ export function TradieHub({ onBack }: { onBack: () => void }) {
             {i === at && <span className="btn small primary">{at === 0 ? "Start" : "Continue"}</span>}
           </button>
         ))}
-        <p className="p5-note">{at === -1 ? "All sent. We'll tell you when you can quote." : "Your normal jobs keep running while we check."}</p>
+        <p className="p5-note">{at === -1 ? "Everything is sent. We'll tell you when you can start quoting." : "You can keep doing your normal jobs while we check."}</p>
       </div>
     </Screen>
   );

@@ -114,10 +114,10 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
     return (
       <>
         <DoneHero onBack={onLeave} jobName={jobName} step={3} big={money(earn)} lime label="Paid by a gift card"
-          sub={`Mahi Man pays you on the Friday after ${cName} says it's done`} />
+          sub={`Mahi Man pays you on the Friday after ${cName} confirms the job.`} />
         <div className="cp-sec">
           <span className="cp-title" style={{ marginBottom: 2 }}>Nothing to collect</span>
-          <span className="t16 light muted" style={{ lineHeight: 1.45 }}>{`${cName} paid with a Mahi Man gift card. We pay ${money(earn)} to your ${payid ? "PayID" : "bank account"} on the Friday after the job is confirmed. If ${cName} does nothing for 48 hours, it confirms itself.`}</span>
+          <span className="t16 light muted" style={{ lineHeight: 1.45 }}>{`${cName} paid with a Mahi Man gift card. We pay ${money(earn)} to your ${payid ? "PayID" : "bank account"} on the Friday after the job is confirmed. If ${cName} doesn't respond within 48 hours, the job is confirmed automatically.`}</span>
         </div>
         <ActionBar>
           <button className="btn stone" style={{ flex: 1 }} onClick={() => setReport(true)}>Something's wrong</button>
@@ -136,10 +136,10 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
       <>
         <DoneHero onBack={onLeave} jobName={jobName} step={3} big={money(earn - gift)} lime
           label={told ? `${cName} says they've paid you` : "Get paid"}
-          sub={told ? `Marked paid at ${at}` : `Collect it from ${cName} now, ${payWay(j)}`} />
+          sub={told ? `They marked it as paid at ${at}.` : `${cName} pays you ${payWay(j)}. Collect it now.`} />
         {told ? (
           <div className="cp-sec">
-            <span className="cp-title" style={{ marginBottom: 2 }}>{j.pay_method === "cash" ? "Got the cash? Confirm it" : j.pay_method === "bank" ? "Check your bank, then confirm" : "Check you've been paid, then confirm"}</span>
+            <span className="cp-title" style={{ marginBottom: 2 }}>{j.pay_method === "cash" ? "Got the cash? Confirm you've received it." : j.pay_method === "bank" ? "Check your bank, then confirm you've been paid." : "Check you've been paid, then confirm it."}</span>
             <span className="t16 light muted" style={{ lineHeight: 1.45 }}>Once you confirm, the job closes and you both leave a review.</span>
           </div>
         ) : (
@@ -156,13 +156,13 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
             {j.pay_method !== "cash" && <div className="cp-payid">
               {Icon.card("var(--emerald)")}
               <span className="stack" style={{ flex: 1, gap: 2, minWidth: 0 }}>
-                <span style={{ fontSize: 17, fontWeight: 500 }}>{payid ? `${cName} can see your PayID` : bank ? `${cName} can see your bank account` : "Add how you get paid"}</span>
-                <span className="t15 light muted">{payid ? showPayid(payid) : bank ?? `Nothing saved. Ask ${cName} for cash, or send your details in Messages.`}</span>
+                <span style={{ fontSize: 17, fontWeight: 500 }}>{payid ? `${cName} can see your PayID` : bank ? `${cName} can see your bank account` : "Add how you want to be paid"}</span>
+                <span className="t15 light muted">{payid ? showPayid(payid) : bank ?? `You haven't saved any bank details. Ask ${cName} to pay in cash, or send your details in Messages.`}</span>
               </span>
             </div>}
           </>
         )}
-        <Note icon="clock">{told ? "If you don't answer within 24 hours, we take it as received." : `Waiting for ${cName} to check your after photos and pay. If they do nothing for 48 hours, the job closes as done.`}</Note>
+        <Note icon="clock">{told ? "If you don't respond within 24 hours, we'll treat the payment as received." : `Waiting for ${cName} to check your after photos and pay. If they don't respond within 48 hours, the job closes as done.`}</Note>
         <ActionBar>
           <button className="btn stone" style={{ flex: 1 }} onClick={() => setReport(true)}>{told ? "Not received" : "Not paid?"}</button>
           <button className="btn primary" style={{ flex: 1 }} disabled={busy} onClick={async () => {
@@ -176,7 +176,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
     );
   }
 
-  const heroLabel = j.status === "accepted" ? (j.arrived_at ? `You're at ${cName}'s` : onWay ? `On the way to ${cName}, be there by` : "Be there by") : j.status === "in_progress" ? "Working for" : isDirectPay(j) ? "Get paid" : "Waiting for the customer";
+  const heroLabel = j.status === "accepted" ? (j.arrived_at ? `You're at ${cName}'s` : onWay ? `On the way to ${cName}. Be there by` : "Be there by") : j.status === "in_progress" ? "Working for" : isDirectPay(j) ? "Get paid" : "Waiting for the customer";
   // On the way: the time they're expected matters, not the money.
   const heroBig = j.status === "in_progress" ? elapsed(j.started_at!, now) : j.status === "accepted" && j.eta_at ? hm(j.eta_at) : money(earn);
   // Just chosen, not left yet: celebrate the job, not the money.
@@ -196,7 +196,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         {gotIt ? (<>
           <span className="label">{cName} chose you</span>
           <span className="wj-got">You've got the job!</span>
-          <span className="sub">{j.asap && j.eta_at ? `Be there by ${hm(j.eta_at)}` : `See you ${new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`}. You earn {money(earn)}, paid {payWay(j)}.</span>
+          <span className="sub">{j.asap && j.eta_at ? `Be there by ${hm(j.eta_at)}` : `See you ${new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`}. You earn {money(earn)}. You're paid {payWay(j)}.</span>
         </>) : (<>
         <span className="label">{heroLabel}</span>
         <div className="row" style={{ alignItems: "baseline", gap: 10, marginTop: 4 }}>
@@ -205,7 +205,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         </div>
         <span className="sub">
           {j.status === "in_progress" ? <>You earn <span style={{ color: "var(--lime)", fontWeight: 500 }}>{money(earn)}</span> when the customer confirms</>
-            : j.status === "finished" ? (isDirectPay(j) ? `Collect ${money(earn)} from the customer now, ${payWay(j)}` : "They have 48 hours to confirm, then you're paid automatically")
+            : j.status === "finished" ? (isDirectPay(j) ? `The customer pays you ${money(earn)} ${payWay(j)}. Collect it now.` : "They have 48 hours to confirm. After that, you're paid automatically.")
               : "Ask for their 4-digit start code when you arrive"}
         </span>
         {j.status === "accepted" && (onWay || j.arrived_at) && <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => setScreen("code")}>Enter start code {Icon.arrow("var(--ink)")}</button></div>}
@@ -216,14 +216,14 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
               <button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => (tripAsked ? goNow() : setAskTrip(true))}>I'm on my way {Icon.arrow("var(--ink)")}</button>
               <button className="btn wj-code" onClick={() => setScreen("code")}>Enter start code</button>
             </div>
-            <span className="sub" style={{ marginTop: 10, fontSize: 13 }}>{cName} sees you on a map until you arrive. Then it stops.</span>
+            <span className="sub" style={{ marginTop: 10, fontSize: 13 }}>{cName} can see you on a map until you arrive.</span>
           </>
         )}
       </section>
       {j.status === "accepted" && onWay && (
         <div className="row" style={{ gap: 12, padding: 16, background: "var(--card)", alignItems: "center", position: "relative", zIndex: 1 }}>
           <span style={{ width: 10, height: 10, borderRadius: 5, background: "var(--emerald)", flexShrink: 0 }} />
-          <span className="t15 light" style={{ flex: 1 }}>Sharing your location with {cName}. It stops when you enter the start code.</span>
+          <span className="t15 light" style={{ flex: 1 }}>You're sharing your location with {cName}. Sharing stops when you enter the start code.</span>
           <button className="btn stone small" onClick={async () => { await stopTrip(j.id); setOnWay(false); }}>Stop</button>
         </div>
       )}
@@ -246,7 +246,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
             const left = Math.ceil((new Date(j.arrived_at).getTime() + rules.wait * 60000 - now) / 60000);
             return (
               <>
-                <span className="t15 light muted" style={{ flex: 1 }}>{left > 0 ? `You arrived at ${hm(j.arrived_at)}. If ${cName} doesn't answer, you can cancel in ${left} min and get ${money(rules.fee)}.` : `You've waited ${rules.wait} minutes. Cancel and get ${money(rules.fee)} for your time.`}</span>
+                <span className="t15 light muted" style={{ flex: 1 }}>{left > 0 ? `You arrived at ${hm(j.arrived_at)}. If ${cName} doesn't answer, you can cancel in ${left} min and get ${money(rules.fee)}.` : `You've waited ${rules.wait} minutes. You can cancel now and get ${money(rules.fee)} for your time.`}</span>
                 <button className="btn stone small" disabled={busy || left > 0} onClick={async () => {
                   setBusy(true);
                   try { await rpc("customer_not_here", { p_job: j.id }); await stopTrip(j.id); toast(`Cancelled. ${cName} pays you ${money(rules.fee)}.`); onChanged(); }
@@ -313,9 +313,9 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         {brief.length > 0 && <div className="photos" style={{ padding: "0 16px 14px" }}>{brief.map((b) => b.kind === "video"
           ? <video key={b.url} src={b.url} controls playsInline style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 4 }} />
           : <a key={b.url} href={b.url} target="_blank" rel="noreferrer"><img src={b.url} alt="Customer photo" /></a>)}</div>}
-        {j.notes && <div className="stack" style={{ padding: "0 16px 16px", gap: 4 }}><span className="t15 w5">Getting in</span><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.notes}</span></div>}
+        {j.notes && <div className="stack" style={{ padding: "0 16px 16px", gap: 4 }}><span className="t15 w5">How to get in</span><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.notes}</span></div>}
         <Perf />
-        <CheckRow done={j.status !== "accepted"} n={1} title="Start with customer's code" />
+        <CheckRow done={j.status !== "accepted"} n={1} title="Start with the customer's code" />
         <CheckRow done={photos.before > 0} n={2} title="Before photos" note={photos.before ? `${photos.before} added` : "take them before you start"} />
         {(j.included?.length ?? 0) > 0 && <CheckRow done={allTicked} n={3} title="Tick off what's included" note={`${done.filter((x) => j.included!.includes(x)).length} of ${j.included!.length}`} />}
         <CheckRow done={photos.after > 0} n={(j.included?.length ?? 0) > 0 ? 4 : 3} title="After photos" note={photos.after ? `${photos.after} added` : "needed to finish"} last />
@@ -335,7 +335,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           <>
             <button className="btn stone" onClick={() => setScreen("after")}>More photos</button>
             <button className="btn primary" disabled={busy} style={pending || !allTicked ? { opacity: 0.55 } : undefined}
-              onClick={() => (pending ? toast(`Waiting on ${cName} to answer the extra cost first.`, "err") : !allTicked ? toast("Tick off everything that's included first.", "err") : finish())}>Finish job {Icon.arrow("var(--lime)")}</button>
+              onClick={() => (pending ? toast(`${cName} needs to answer your request for extra pay first.`, "err") : !allTicked ? toast("Tick off everything that's included first.", "err") : finish())}>Finish job {Icon.arrow("var(--lime)")}</button>
           </>
         )}
         {j.status === "finished" && <button className="btn stone" onClick={onChanged}>Back to jobs</button>}
@@ -347,10 +347,10 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         <Screen title="Help with this job" onBack={() => setScreen(null)}>
           <div className="screen-body" style={{ background: "var(--card)" }}>
             <div className="hl-list">
-              {j.status === "in_progress" && <button disabled={!!pending} onClick={() => setScreen("extra")}>{Icon.plus("var(--emerald)")}<span><b>Job bigger than booked?</b><small>{pending ? `Waiting on ${cName} to answer` : `Ask ${cName} to pay for the extra work`}</small></span>{Icon.chevron("var(--faint)")}</button>}
-              {j.status === "in_progress" && <button onClick={() => setScreen("problem")}>{Icon.flag("var(--emerald)")}<span><b>Report a problem with the job</b><small>Something's unsafe or not as described</small></span>{Icon.chevron("var(--faint)")}</button>}
-              {j.status === "accepted" && <button onClick={() => setScreen("cant")}>{Icon.cancel("var(--danger)", 24)}<span><b>Cancel this job</b><small>See any fee or strike before you confirm</small></span>{Icon.chevron("var(--faint)")}</button>}
-              <button onClick={() => setScreen("reportUser")}>{Icon.person("var(--emerald)", 24)}<span><b>Report {cName}</b><small>Behaviour or safety</small></span>{Icon.chevron("var(--faint)")}</button>
+              {j.status === "in_progress" && <button disabled={!!pending} onClick={() => setScreen("extra")}>{Icon.plus("var(--emerald)")}<span><b>Is the job bigger than booked?</b><small>{pending ? `Waiting on ${cName} to answer` : `Ask ${cName} to pay for the extra work`}</small></span>{Icon.chevron("var(--faint)")}</button>}
+              {j.status === "in_progress" && <button onClick={() => setScreen("problem")}>{Icon.flag("var(--emerald)")}<span><b>Report a problem with the job</b><small>Something is unsafe or not as described</small></span>{Icon.chevron("var(--faint)")}</button>}
+              {j.status === "accepted" && <button onClick={() => setScreen("cant")}>{Icon.cancel("var(--danger)", 24)}<span><b>Cancel this job</b><small>You'll see any fee or strike before you confirm</small></span>{Icon.chevron("var(--faint)")}</button>}
+              <button onClick={() => setScreen("reportUser")}>{Icon.person("var(--emerald)", 24)}<span><b>Report {cName}</b><small>Report their behaviour or a safety issue</small></span>{Icon.chevron("var(--faint)")}</button>
               <button onClick={() => { setScreen(null); go("/support"); }}>{Icon.msg("var(--emerald)")}<span><b>Talk to Mahi Man</b><small>We reply within a few hours</small></span>{Icon.chevron("var(--faint)")}</button>
             </div>
           </div>
@@ -390,21 +390,21 @@ function WorkerCancelScreen({ job, name, onBack, onEta, onDone }: { job: Job; na
         <div className="cp-sec">
           <span className="cp-title">{t.kind === "on_way" ? `You're on the way to ${name}` : t.kind === "soon" ? "The job starts soon" : "Hand the job back"}</span>
           <span className="t16 light" style={{ lineHeight: 1.5 }}>
-            {!t.strike ? `It's free more than ${rules.window / 60} hours before the start. ${name} is told and the job goes back out.`
-              : emergency ? "Tell us what happened. The first emergency in 90 days has no fee or strike."
-              : `The fee goes to ${name} as credit. It also adds a strike.`}
+            {!t.strike ? `Cancelling is free more than ${rules.window / 60} hour${rules.window === 60 ? "" : "s"} before the start. We'll tell ${name}, and the job is offered to other workers.`
+              : emergency ? "Tell us what happened. Your first emergency in 90 days has no fee or strike."
+              : `If you cancel now, you pay a fee and get a strike. The fee goes to ${name} as credit.`}
           </span>
-          {t.strike && !emergency && <div className="row between" style={{ padding: "10px 0 0" }}><span className="t16 light">Your strikes, last 30 days</span><span className="t17 w5">{t.strikes_30} of {t.strikes_limit}</span></div>}
+          {t.strike && !emergency && <div className="row between" style={{ padding: "10px 0 0" }}><span className="t16 light">Your strikes in the last 30 days</span><span className="t17 w5">{t.strikes_30} of {t.strikes_limit}</span></div>}
           {emergency && <textarea className="cp-text" style={{ marginTop: 10, height: 90 }} placeholder="What happened?" value={reason} onChange={(e) => setReason(e.target.value)} />}
         </div>
         {t.strike && !emergency && (canEta || t.emergency_free) && (
           <div className="cp-sec">
             <span className="cp-title">Running late instead?</span>
             {canEta && <button className="choice" style={{ padding: "12px 0" }} onClick={onEta}>
-              <span className="t"><b style={{ fontWeight: 500 }}>Update your arrival time</b><span className="t15 light muted">Free, once per job, before {hm(t.eta_at)}</span></span>{Icon.chevron("var(--faint)")}
+              <span className="t"><b style={{ fontWeight: 500 }}>Update your arrival time</b><span className="t15 light muted">It's free. You can do this once per job, before {hm(t.eta_at)}.</span></span>{Icon.chevron("var(--faint)")}
             </button>}
             {t.emergency_free && <button className="choice" style={{ padding: "12px 0", borderBottom: 0 }} onClick={() => setEmergency(true)}>
-              <span className="t"><b style={{ fontWeight: 500 }}>Emergency?</b><span className="t15 light muted">Tell us why. No fee or strike the first time.</span></span>{Icon.chevron("var(--faint)")}
+              <span className="t"><b style={{ fontWeight: 500 }}>Emergency?</b><span className="t15 light muted">Tell us why. There's no fee or strike the first time.</span></span>{Icon.chevron("var(--faint)")}
             </button>}
           </div>
         )}
@@ -415,7 +415,7 @@ function WorkerCancelScreen({ job, name, onBack, onEta, onDone }: { job: Job; na
             setBusy(true);
             try { await rpc("worker_cancel", { p_job: job.id, p_reason: emergency ? reason.trim() : null }); toast(`Cancelled. ${name} has been told.`); onDone(); }
             catch (e) { toast(errText(e), "err"); setBusy(false); }
-          }}>{busy ? "Cancelling…" : emergency ? "Cancel, no fee" : !t.strike ? "Cancel the job" : `Cancel and pay ${money(t.fee_cents)}`}</button>
+          }}>{busy ? "Cancelling…" : emergency ? "Cancel with no fee" : !t.strike ? "Cancel the job" : `Cancel and pay ${money(t.fee_cents)}`}</button>
         </ActionBar>
       </div>
     </Screen>
@@ -438,7 +438,7 @@ function EtaScreen({ job, name, onBack, onDone }: { job: Job; name: string; onBa
       <div className="screen-body" style={{ background: "var(--card)", display: "flex", flexDirection: "column" }}>
         <div className="cp-sec">
           <div className="row" style={{ gap: 10 }}>
-            <div className="field" style={{ flex: 1 }}><span className="k">You said</span><span className="v">{hm(job.eta_at)}</span></div>
+            <div className="field" style={{ flex: 1 }}><span className="k">Current time</span><span className="v">{hm(job.eta_at)}</span></div>
             <button className="field" style={{ flex: 1 }} onClick={() => setPick("time")}><span className="k">New time</span><span className={mins ? "v" : "v ph"}>{mins ? hm(new Date(base + mins * 60000).toISOString()) : "Select"}</span></button>
           </div>
           <button className="field" style={{ marginTop: 10 }} onClick={() => setPick("reason")}><span className="k">Reason</span><span className={reason ? "v" : "v ph"} style={{ fontSize: 16, fontWeight: reason ? 500 : 400 }}>{reason ?? "Select a reason"}</span></button>
@@ -495,7 +495,7 @@ function PhotoScreen({ jobId, kind, onBack, onDone }: { jobId: string; kind: "be
     <Screen title={kind === "before" ? "Before photos" : "After photos"} onBack={onBack}>
       <div className="screen-body" style={{ padding: 16 }}>
         <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>
-          {kind === "before" ? "Show how it looks before you start. These protect you." : "Show the finished job, the same spots as before. The customer sees these before confirming."}
+          {kind === "before" ? "Show how everything looks before you start. These photos protect you." : "Show the finished job from the same spots as your before photos. The customer sees these before confirming."}
         </p>
         <label className="btn stone" style={{ cursor: "pointer" }}>{Icon.camera()} Take or add photos
           <input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => { setFiles([...files, ...Array.from(e.target.files ?? [])]); setErr(""); }} />
@@ -531,10 +531,10 @@ function ExtraScreen({ jobId, onBack, onDone }: { jobId: string; onBack: () => v
   return (
     <Screen title="Ask for more" onBack={onBack}>
       <div className="screen-body" style={{ padding: 16 }}>
-        <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>Job bigger than booked? Ask here. The customer approves it before you do the extra work.</p>
+        <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>Is the job bigger than booked? Ask for more here. The customer must approve it before you do the extra work.</p>
         <div className="stack">
           <label className="field"><span className="k">Extra amount ($)</span><input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ""))} placeholder="Dollars" /></label>
-          <label className="field"><span className="k">Why</span><textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What was extra" /></label>
+          <label className="field"><span className="k">Reason</span><textarea value={reason} onChange={(e) => setReason(e.target.value)} placeholder="What extra work is needed?" /></label>
         </div>
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
@@ -558,7 +558,7 @@ function EmergencyScreen({ jobId, onBack }: { jobId: string; onBack: () => void 
       <div className="screen-body" style={{ padding: 16 }}>
         <p className="t17" style={{ marginTop: 0, lineHeight: 1.45 }}>If you or anyone is in danger, get to safety and call 000 now. We've been alerted and will contact you.</p>
         <a className="btn danger block" href="tel:000" style={{ height: 64, fontSize: 22 }}>Call 000</a>
-        <p className="t15 light muted" style={{ lineHeight: 1.45 }}>Not an emergency but feel unsafe? Stop the job, leave, and use Report a problem.</p>
+        <p className="t15 light muted" style={{ lineHeight: 1.45 }}>Not an emergency, but you feel unsafe? Stop the job, leave, and use Report a problem.</p>
       </div>
     </Screen>
   );
@@ -596,14 +596,14 @@ function TripAsk({ name, onBack, onGo }: { name: string; onBack: () => void; onG
           <p>{name} can see when you're nearly there.</p>
         </section>
         <div className="stack" style={{ padding: 20, gap: 16 }}>
-          {[["Only on the way", "Starts when you tap I'm on my way, stops when you enter the start code."],
-            [`Only ${name} sees it`, "Nobody else, not other customers or workers."],
+          {[["Only on the way", "Sharing starts when you tap I'm on my way. It stops when you enter the start code."],
+            [`Only ${name} sees it`, "Nobody else can see it, including other customers and workers."],
             ["Gone after the job", "Your trip is deleted once you arrive."]].map(([b, t]) => (
             <div key={b} className="row" style={{ gap: 12, alignItems: "flex-start" }}><span style={{ flexShrink: 0, display: "flex" }}>{Icon.tick("var(--emerald)", 22)}</span><span className="stack" style={{ gap: 2 }}><span className="t17 w5">{b}</span><span className="t15 light muted">{t}</span></span></div>
           ))}
           <p className="small light muted" style={{ margin: 0, lineHeight: 1.5 }}>{Capacitor.getPlatform() === "android"
-            ? <>Your phone will ask to allow location. Select "While using the app". It keeps working while you drive with Maps, and a notification shows while it's on.</>
-            : <>Your iPhone will ask to allow location. Select "Allow While Using App". It keeps working while you drive with Maps.</>}</p>
+            ? <>Your phone will ask to allow location. Select "While using the app". Sharing keeps working while you drive with Maps, and a notification shows while it's on.</>
+            : <>Your iPhone will ask to allow location. Select "Allow While Using App". Sharing keeps working while you drive with Maps.</>}</p>
         </div>
         <div style={{ flex: 1 }} />
         <div className="actionbar"><button className="btn stone" style={{ flex: 1 }} onClick={onBack}>Not now</button><button className="btn primary" style={{ flex: 2 }} onClick={onGo}>Allow and go</button></div>

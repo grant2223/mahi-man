@@ -7,8 +7,8 @@ import { Icon, Loading } from "../ui/kit";
 import { TabBar } from "../ui/TabBar";
 
 const STATUS: Record<string, string> = {
-  awaiting_payment: "Not booked", searching: "Finding someone", accepted: "On the way", in_progress: "Working",
-  finished: "Confirm to pay", confirmed: "Done", disputed: "Being looked at", cancelled: "Cancelled", refunded: "Refunded",
+  awaiting_payment: "Not booked yet", searching: "Finding someone", accepted: "On the way", in_progress: "In progress",
+  finished: "Confirm it's done", confirmed: "Done", disputed: "Under review", cancelled: "Cancelled", refunded: "Refunded",
 };
 
 export function MyJobs() {
@@ -33,7 +33,7 @@ export function MyJobs() {
       </section>
       <div className="ticket">
         {!jobs && <Loading />}
-        {jobs?.length === 0 && <div className="pad muted">No bookings yet.</div>}
+        {jobs?.length === 0 && <div className="pad muted">You haven't posted any jobs yet.</div>}
         {jobs?.map((j) => (
           <button key={j.id} className="li" onClick={() => go(`/job/${j.id}`)}>
             {(() => { const p = firstPhoto(j.job_media); return p && pics[p] ? <span className="li-pic" style={{ backgroundImage: `url("${pics[p]}")` }} /> : null; })()}

@@ -110,8 +110,8 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
   const word = trade ? "quotes" : "replies";
   // Where the replies are at: "3 quotes in" (never the limit) and the countdown, or once closed, how long they have to select.
   const status = shown.length >= cap || closed
-    ? (decideLeft ? <span className="qx-st">{shown.length >= cap ? "Full" : "Replies closed"}. Select one by {fmtAt(decideBy!)}</span> : null)
-    : <span className="qx-st">{inLine(shown.length, word)}{left && <span className="qx-c">{Icon.clock("currentColor", 16)}{pausedOvernight(closesAt, now) ? `Closes ${left}, paused overnight` : `${left} left`}</span>}</span>;
+    ? (decideLeft ? <span className="qx-st">{shown.length >= cap ? "The list is full" : "Replies have closed"}. Select one by {fmtAt(decideBy!)}.</span> : null)
+    : <span className="qx-st">{inLine(shown.length, word)}{left && <span className="qx-c">{Icon.clock("currentColor", 16)}{pausedOvernight(closesAt, now) ? `${left} left, paused overnight` : `${left} left`}</span>}</span>;
   const [rescueBusy, setRescueBusy] = useState(false);
   const [pickWhen, setPickWhen] = useState<null | "day" | "time">(null);
   const [pickRaise, setPickRaise] = useState(false);
@@ -148,10 +148,10 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         if (r.action === "authenticate" && r.client_secret && r.publishable_key) {
           const stripe = await stripeFor(r.publishable_key);
           const res = await stripe?.handleNextAction({ clientSecret: r.client_secret });
-          if (!res || res.error) throw new Error(res?.error?.message ?? "Your bank didn't approve it. Try another card.");
+          if (!res || res.error) throw new Error(res?.error?.message ?? "Your bank didn't approve the payment. Try another card.");
           r = await api("choose_worker", { job_id: jobId, worker_id: o.worker_id });
         }
-        if (!r.booked) throw new Error("That didn't go through. Try again.");
+        if (!r.booked) throw new Error("The booking didn't go through. Please try again.");
       } else {
         await rpc("choose_offer", { p_job: jobId, p_worker: o.worker_id });
       }
@@ -179,7 +179,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         {!shown.length && (
           <div className="cp-sec">
             <span className="cp-title">Waiting for quotes</span>
-            <span className="t15 light muted" style={{ lineHeight: 1.45 }}>{best ? "Premium tradies near you have been told." : "Tradies near you have been told."} Their quotes show here, and you get an alert for each one.</span>
+            <span className="t15 light muted" style={{ lineHeight: 1.45 }}>{best ? "We've told premium tradies near you about your job." : "We've told tradies near you about your job."} Their quotes will appear here, and you'll get an alert for each one.</span>
           </div>
         )}
         <div className="offers">
@@ -195,7 +195,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                     <span className="row between" style={{ alignItems: "baseline", gap: 8 }}>
                       <button className="name-link" onClick={() => setProfile(o.worker_id)}>{o.business_name ?? o.full_name}{Icon.chevron("var(--muted)")}</button>
                       {o.price_cents != null ? <span style={{ fontSize: 26, fontWeight: 800, letterSpacing: -0.28 }}>{money(o.price_cents)}</span>
-                        : <span className="t15 w5" style={{ color: "var(--emerald)" }}>Price coming</span>}
+                        : <span className="t15 w5" style={{ color: "var(--emerald)" }}>Price to come</span>}
                     </span>
                     {o.top_worker && <TopBadge cat={o.top_worker} trade />}
                     <span className="row" style={{ gap: "2px 12px", flexWrap: "wrap" }}>
@@ -215,7 +215,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
             );
           })}
         </div>
-        <Note icon="lock">You pay the business directly when the job's done. Selecting one tells the others straight away.</Note>
+        <Note icon="lock">You pay the business directly when the job is done. When you select one, we tell the others straight away.</Note>
         <div style={{ flex: 1 }} />
         <div className="ps-foot" style={{ paddingTop: 16 }}>
           <div className="ps-btns">
@@ -255,15 +255,15 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
           <span className="cx-when">{postedAgo(searchingAt)}</span>
         </section>
         <div className="rs">
-          <h2>Get it taken</h2>
-          <p>{widenedAt ? "We asked workers further out too. A higher budget or a later day gets the most replies." : "Workers near you are busy right now. A higher budget or a later day gets the most replies."}</p>
+          <h2>Get more replies</h2>
+          <p>{widenedAt ? "We've also asked workers further away. Raising your budget or choosing a later day gets the most replies." : "Workers near you are busy right now. Raising your budget or choosing a later day gets the most replies."}</p>
           <div className="nq-btns">
             <button className="btn primary" disabled={rescueBusy} onClick={() => setPickRaise(true)}>{Icon.plus("#fff")}Raise budget</button>
             <button className="btn stone" disabled={rescueBusy} onClick={() => setPickWhen("day")}>{Icon.clock("currentColor", 20)}Repost for later</button>
           </div>
           {unverified && (
             <div className="rs-opt">
-              <span className="t"><b>Verify your ID</b><small>Workers pick verified customers first. It takes about 2 minutes.</small></span>
+              <span className="t"><b>Verify your ID</b><small>Workers choose verified customers first. Verifying takes about 2 minutes.</small></span>
               <button className="btn stone" onClick={() => setVerifying(true)}>Verify</button>
             </div>
           )}
@@ -279,9 +279,9 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         {pickWhen === "day" && <SearchPicker title="Which day?" placeholder="Search" value={[]} options={days} onClose={() => setPickWhen(null)}
           onChange={(v) => { setDay(String(v[0])); setPickWhen("time"); }} />}
         {pickWhen === "time" && <SearchPicker title="What time?" search={false} value={[]} options={times(day)} onClose={() => setPickWhen(null)}
-          onChange={(v) => { setPickWhen(null); rescue(() => rpc("set_job_time", { p_job: jobId, p_start_at: new Date(`${day}T${v[0]}`).toISOString() }), "Reposted for the new time."); }} />}
+          onChange={(v) => { setPickWhen(null); rescue(() => rpc("set_job_time", { p_job: jobId, p_start_at: new Date(`${day}T${v[0]}`).toISOString() }), "Your job is reposted for the new time."); }} />}
         {pickRaise && <SearchPicker title="Raise your budget" value={[]} options={[RAISE, 2 * RAISE, 3 * RAISE, 5 * RAISE].map((c) => ({ id: c, label: `${money(priceCents + c)}`, hint: `${money(c)} more` }))}
-          onClose={() => setPickRaise(false)} onChange={(v) => { setPickRaise(false); const c = Number(v[0]); rescue(() => rpc("raise_job_price", { p_job: jobId, p_add_cents: c }), `Now ${money(priceCents + c)}. Workers have been told.`); }} />}
+          onClose={() => setPickRaise(false)} onChange={(v) => { setPickRaise(false); const c = Number(v[0]); rescue(() => rpc("raise_job_price", { p_job: jobId, p_add_cents: c }), `Your budget is now ${money(priceCents + c)}. We've told the workers.`); }} />}
         {verifying && <VerifyFlow onClose={() => { setVerifying(false); reload(); }} />}
       </div>
     );
@@ -304,27 +304,27 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
           <>
             <span className="label" style={{ marginTop: 18 }}>Waiting for people who are free</span>
             <span className="big">{elapsed(searchingAt, now)}</span>
-            <span className="sub" style={{ marginTop: 6 }}>{widened ? "Nobody nearby yet, so workers further out can see it now." : "They show up here and you choose."}</span>
+            <span className="sub" style={{ marginTop: 6 }}>{widened ? "Nobody nearby is free yet, so workers further away can now see your job." : "People who are free will appear here. Then you choose one."}</span>
           </>
         )}
       </section>
       {stuck && (
         <div className="rs">
           <h2>Nobody's free yet</h2>
-          <p>Workers near you are busy right now. Any one of these usually gets a quick answer.</p>
+          <p>Workers near you are busy right now. Any of these options usually gets a quick reply.</p>
           <div className="rs-opt">
-            <span className="t"><b>Pay {money(RAISE)} more</b><small>{money(priceCents + RAISE)} instead of {money(priceCents)}. Higher prices get taken faster.</small></span>
-            <button className="btn rs-gold" disabled={rescueBusy} onClick={() => rescue(() => rpc("raise_job_price", { p_job: jobId, p_add_cents: RAISE }), `Now ${money(priceCents + RAISE)}.`)}>Add {money(RAISE)}</button>
+            <span className="t"><b>Pay {money(RAISE)} more</b><small>Your job would pay {money(priceCents + RAISE)} instead of {money(priceCents)}. Jobs that pay more get taken faster.</small></span>
+            <button className="btn rs-gold" disabled={rescueBusy} onClick={() => rescue(() => rpc("raise_job_price", { p_job: jobId, p_add_cents: RAISE }), `Your budget is now ${money(priceCents + RAISE)}.`)}>Add {money(RAISE)}</button>
           </div>
           {!onPlus && (
             <div className="rs-opt">
-              <span className="t"><b>No booking fees with Plus</b><small>For people who use Mahi Man a lot.</small></span>
+              <span className="t"><b>Get the best. Go Plus.</b><small>Plus is made for people who use Mahi Man often.</small></span>
               <button className="btn rs-gold" onClick={() => go("/plus")}>See Plus</button>
             </div>
           )}
           {asap && (
             <div className="rs-opt">
-              <span className="t"><b>Pick a time instead</b><small>More people are free for later today or tomorrow.</small></span>
+              <span className="t"><b>Pick a time instead</b><small>More people are free later today or tomorrow.</small></span>
               <button className="btn stone" disabled={rescueBusy} onClick={() => setPickWhen("day")}>Pick a time</button>
             </div>
           )}
@@ -333,12 +333,12 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       {pickWhen === "day" && <SearchPicker title="Which day?" placeholder="Search" value={[]} options={days} onClose={() => setPickWhen(null)}
         onChange={(v) => { setDay(String(v[0])); setPickWhen("time"); }} />}
       {pickWhen === "time" && <SearchPicker title="What time?" search={false} value={[]} options={times(day)} onClose={() => setPickWhen(null)}
-        onChange={(v) => { setPickWhen(null); rescue(() => rpc("set_job_time", { p_job: jobId, p_start_at: new Date(`${day}T${v[0]}`).toISOString() }), "Time set."); }} />}
+        onChange={(v) => { setPickWhen(null); rescue(() => rpc("set_job_time", { p_job: jobId, p_start_at: new Date(`${day}T${v[0]}`).toISOString() }), "Your new time is set."); }} />}
       {unverified && !shown.length && (
         <div className="boost-row">
           <span className="stack" style={{ gap: 2, flex: 1 }}>
             <b>Get help faster</b>
-            <span>Workers pick verified customers first. It takes about 2 minutes.</span>
+            <span>Workers choose verified customers first. Verifying takes about 2 minutes.</span>
           </span>
           <button className="btn primary small" onClick={() => setVerifying(true)}>Verify</button>
         </div>
@@ -347,18 +347,18 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         <div className="row" style={{ gap: 10, padding: "14px 16px", borderBottom: "1px solid var(--line)", alignItems: "center", background: "var(--card)" }}>
           {me?.card_last4 && <CardMark brand={me.card_brand} />}
           <span className="t15 light" style={{ flex: 1 }}>
-            {me?.card_last4 ? <>Choosing someone charges the <b className="w5">{money2(feeDue)}</b> booking fee to {cardLabel(me)}.</> : <>Choosing someone charges the <b className="w5">{money2(feeDue)}</b> booking fee. You'll add a card first.</>}
+            {me?.card_last4 ? <>Choosing someone charges the <b className="w5">{money2(feeDue)}</b> booking fee to {cardLabel(me)}.</> : <>Choosing someone charges the <b className="w5">{money2(feeDue)}</b> booking fee. You'll be asked to add a card first.</>}
           </span>
         </div>
       )}
       {feeInvoice > 0 && feeDue === 0 && shown.length > 0 && (
         <div className="row" style={{ gap: 10, padding: "14px 16px", alignItems: "center", background: "var(--card)" }}>
-          <span className="t15 light" style={{ flex: 1 }}>Selecting someone adds your <b className="w5">{money2(feeInvoice)}</b> booking fee. You get it back if the job doesn't go ahead.</span>
+          <span className="t15 light" style={{ flex: 1 }}>Selecting someone adds your <b className="w5">{money2(feeInvoice)}</b> booking fee. You get the fee back if the job doesn't go ahead.</span>
         </div>
       )}
       <div className="offers">
         {shown.length > 0 && !picked.length && (
-          <div className="av-none"><span>Nobody available matches.</span><button className="btn stone small" onClick={() => setGender("any")}>Show everyone</button></div>
+          <div className="av-none"><span>Nobody available matches your filter.</span><button className="btn stone small" onClick={() => setGender("any")}>Show everyone</button></div>
         )}
         {(trade ? picked : sortOffers(picked, sortBy, work)).slice(0, 10).map((o) => {
           const at = asap ? clock(new Date(Date.now() + o.eta_minutes * 60000)) : clock(new Date(startAt));
@@ -407,7 +407,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                       <b>{cardName(o.full_name)}{o.id_verified && <GoldTick s={20} />}</b>
                       {o.top_worker && <TopBadge cat={o.top_worker} />}
                       <span className="g">{line}</span>
-                      <span>Can be there {at}{o.distance_km != null ? `, ${o.distance_km} km` : ""}</span>
+                      <span>Can be there at {at}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}</span>
                     </span>
                   </button>
                 </div>
@@ -435,7 +435,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                   {!photo && <span className="ox-ini">{o.full_name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</span>}
                 </button>
               )}
-              {ownOnly && <span className="ox-added">{Icon.camera("var(--ink)")}Photos added by {first}. Not Mahi Man jobs yet</span>}
+              {ownOnly && <span className="ox-added">{Icon.camera("var(--ink)")}{first} added these photos. They are not from Mahi Man jobs.</span>}
               <button className="ox-who" onClick={() => setProfile(o.worker_id)}>
                 <span className="ox-face" style={photo ? { backgroundImage: `url(${photo})` } : undefined}>{!photo && o.full_name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</span>
                 <span>
@@ -455,10 +455,10 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
               {(creds.length > 0 || o.turns_up != null) && (
                 <div className="ox-ver">
                   {creds.map((c) => <span key={c} className="badge-ver">{Icon.shieldTick("var(--emerald)")}{c === "Driver licence" ? "Licensed driver" : c}</span>)}
-                  {o.turns_up != null && <span className="badge-ver">{Icon.shieldTick("var(--emerald)")}Turns up {o.turns_up}%</span>}
+                  {o.turns_up != null && <span className="badge-ver">{Icon.shieldTick("var(--emerald)")}Turns up {o.turns_up}% of the time</span>}
                 </div>
               )}
-              <div className="ox-eta">Can be there <b>{at}</b></div>
+              <div className="ox-eta">Can be there at <b>{at}</b></div>
               <div className="ox-btns">
                 <button className="btn stone" onClick={() => ignore(o)} disabled={!!busy}>Ignore</button>
                 <button className="btn primary" onClick={() => choose(o)} disabled={!!busy}>{busy === o.worker_id ? "Booking…" : "Select"}</button>
@@ -472,7 +472,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       {!stuck && (
         <div className="cp-note">
           {Icon.msg("var(--muted)")}
-          <span>Messages open with the person you choose. Everyone else is told the job's taken.</span>
+          <span>You can message the person you choose. We tell everyone else that the job is taken.</span>
         </div>
       )}
       <div style={{ flex: 1 }} />

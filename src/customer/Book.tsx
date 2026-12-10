@@ -1,4 +1,5 @@
-import { connFee } from "../lib/fee";
+import { connFee, pctLabel } from "../lib/fee";
+import { Sym } from "../ui/Sym";
 import { AlertsBell } from "../ui/Alerts";
 import { areaSuburbs } from "../lib/suburbs";
 import { FeePayScreen, OwedBanner, useOwed, type OwedFee } from "./Fees";
@@ -362,7 +363,7 @@ export function Book() {
     const next: (DraftItem & { url: string })[] = [];
     for (const f of Array.from(files)) {
       if (kind === "photo") {
-        if (photoCount + next.length >= MAX_PHOTOS) { toast(`Up to ${MAX_PHOTOS} photos`); break; }
+        if (photoCount + next.length >= MAX_PHOTOS) { toast(`You can add up to ${MAX_PHOTOS} photos.`); break; }
         let blob: Blob = f;
         try { blob = await shrinkImage(f); } catch { /* keep original */ }
         next.push({ id: crypto.randomUUID(), kind, blob, name: f.name, url: URL.createObjectURL(blob) });
@@ -443,7 +444,7 @@ export function Book() {
         p_skill_types: isTrade && d.workType ? [d.workType] : [],
       });
       // A repeat: set up now the job is posted. If it fails the job still stands; they can set it from Home.
-      if (!isTrade && d.repeatWeeks) await rpc("repeat_set", { p_job: id, p_weeks: d.repeatWeeks }).catch(() => toast("Posted. The repeat didn't save, so post it again from Home to repeat it."));
+      if (!isTrade && d.repeatWeeks) await rpc("repeat_set", { p_job: id, p_weeks: d.repeatWeeks }).catch(() => toast("Your job is posted, but the repeat didn't save. You can set the repeat from Home."));
       const finish = async () => {
         sessionStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(RET);
         await draftMedia.clear();
@@ -457,7 +458,7 @@ export function Book() {
 
   const bar = (label: string, onNext: () => void, disabled = false, nextName = "") => (
     <div className="bottombar">
-      <span className="t15 light muted">{nextName ? `Next, ${nextName}` : ""}</span>
+      <span className="t15 light muted">{nextName ? `Next: ${nextName}` : ""}</span>
       <button className="btn primary" disabled={disabled} onClick={onNext}>{label} {Icon.arrow("#fff")}</button>
     </div>
   );
@@ -467,7 +468,7 @@ export function Book() {
     {upsell && <UpsellScreen kind="plus" s={upsell} onSelect={() => { setUpsell(null); go("/plus"); }} onLater={() => { setUpsell(null); book(); }} />}
     {cardScreen && <AddCardScreen onBack={() => setCardScreen(false)} onSaved={() => { cardAdded.current = true; setCardScreen(false); window.setTimeout(book, 300); }} />}
     {auth && (
-      <AuthScreen title="Almost there" reason="Sign in and your job posts straight away. Your photos are saved."
+      <AuthScreen title="Almost there" reason="Sign in, and your job will post straight away. Your photos are saved."
         onBack={() => setAuth(false)} onDone={() => { setAuth(false); window.setTimeout(book, 300); }} />
     )}
     {payJob && <PayScreen jobId={payJob} amountLabel={money2(total)} onBack={() => setPayJob(null)}
@@ -531,7 +532,7 @@ export function Book() {
         {/* Each kind of job is a solid, tappable row: the job, what it usually costs, and Select on the right. */}
         <div className="jt">
           {[...tradeTypes.map((t) => ({ id: t.id as number | null, name: t.name, sub: t.price_lo_cents != null && t.price_hi_cents != null ? `Usually ${money(t.price_lo_cents)} to ${money(t.price_hi_cents)}` : "" })),
-            { id: null as number | null, name: "Something else", sub: "Tradies quote it for you" }].map((t) => {
+            { id: null as number | null, name: "Something else", sub: "Tradies send you a quote." }].map((t) => {
             const on = !!d.typeSet && d.workType === t.id;
             return (
               <button key={String(t.id)} className={on ? "on" : ""} onClick={() => choose(t.id)}>
@@ -582,14 +583,14 @@ export function Book() {
               <button key={x.id} className={on ? "on" : ""} disabled={off} onClick={() => pick(x.id)}>
                 <span className="lv4-top">
                   <span className="lv4-i" aria-hidden="true">{LEVEL_ICON[x.id]}</span>
-                  <span className="lv4-t"><b>{x.label}</b><small>{off ? "None near you yet" : x.price}</small></span>
+                  <span className="lv4-t"><b>{x.label}</b><small>{off ? "No tradies near you yet" : x.price}</small></span>
                   {bands && <span className="lv4-p">{money(r5(bands[k][0]))}<i>to {money(r5(bands[k][1]))}</i></span>}
                 </span>
                 <span className="lv4-bar" aria-hidden="true"><span style={{ left: `${left}%`, width: `${width}%` }} /></span>
                 {(locked || n !== null) && (
                   <span className="lv4-foot">
                     {n !== null && <span>{n} {n === 1 ? "tradie does" : "tradies do"} this</span>}
-                    {locked && <em className="lv4-plus">{Icon.star("#7a5c00")}Plus members. Tap to join</em>}
+                    {locked && <em className="lv4-plus">{Icon.star("#7a5c00")}For Plus members. Tap to join.</em>}
                   </span>
                 )}
               </button>
@@ -677,8 +678,10 @@ export function Book() {
         <h2 className="wk-h sh">How will you pay your worker?</h2>
         <div className="seg-s seg-full">{PAY_METHODS.map((m) => <button key={m.id} className={(d.payMethod ?? "cash") === m.id ? "on" : ""} onClick={() => setD({ ...d, payMethod: m.id })}>{m.short}</button>)}</div>
         {/* The booking fee, the same figure Check and post showed: only charged when they select someone. */}
-        <div className="pr-fee"><span>Booking fee <b>{invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow ? "Free" : (invoiceFee ? true : bookingFee > 0) ? money2(invoiceFee ? invoiceFee.cents : bookingFee) : "Free"}</b>, only when you select someone</span>
-          <button className="ck-i" onClick={() => go("/pricing")} aria-label="How the booking fee works">{Icon.help("currentColor", 20)}</button></div>
+        {(() => {
+          const free = invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow || !(invoiceFee ? invoiceFee.cents > 0 : bookingFee > 0);
+          return <FeeRow free={free} cents={invoiceFee ? invoiceFee.cents : bookingFee} />;
+        })()}
         {postOverlays}
       </WalkShell>
     );
@@ -777,7 +780,7 @@ export function Book() {
               ) : photoCount < MAX_PHOTOS && (
                 <button className="ck-addm" onClick={() => mediaIn.current?.click()}>{Icon.camera("var(--emerald)")}<span>Add more</span></button>
               )}
-              {photoCount === 0 && <p>Workers decide from what they see. Add one to post.</p>}
+              {photoCount === 0 && <p>Workers decide based on your photos. Add at least one photo to post your job.</p>}
               <input ref={mediaIn} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { addPicked(e.target.files); e.target.value = ""; }} />
             </section>
 
@@ -793,10 +796,10 @@ export function Book() {
               <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/tier"); }}>{Icon.star("var(--emerald)")}<span>{isTrade ? "Priority" : "Level"}</span><b>{((isTrade ? TRADE_LEVELS : LEVELS).find((x) => x.id === d.priority) ?? (isTrade ? TRADE_LEVELS : LEVELS)[0]).label}</b>{Icon.chevron("var(--muted)")}</button>
               {womenAllowed && <WomenSwitch on={!!d.womenOnly} near={womenNear} onChange={(v) => setD({ ...d, womenOnly: v })} />}
               {isTrade ? (<>
-                <div className="cp2-pay">{Icon.card("var(--emerald)")}<span>Price</span><b className="cp2-q">Businesses quote you</b><small>Select a quote and pay the business directly.</small></div>
+                <div className="cp2-pay">{Icon.card("var(--emerald)")}<span>Price</span><b className="cp2-q">Businesses send you quotes</b><small>Select a quote and pay the business directly.</small></div>
                 <div className="cp2-fee">
                   {/* Tradie jobs carry no booking fee for anyone. */}
-                  <span>Booking fee <b>Free</b> on tradie jobs</span>
+                  <span>Tradie jobs have <b>no booking fee</b>.</span>
                   <button className="ck-i" onClick={() => go("/pricing")} aria-label="How the fee works">{Icon.help("currentColor", 20)}</button>
                 </div>
               </>) : (<>
@@ -804,13 +807,10 @@ export function Book() {
                 <button className="qk-row" onClick={() => setPickMethod(true)}>{Icon.doc("var(--emerald)", 22)}<span>Pay by</span><b>{PAY_METHODS.find((m) => m.id === d.payMethod)?.short ?? ""}</b>{Icon.chevron("var(--muted)")}</button>
                 {(() => {
                   const first = chosen[0];
-                  return past.length > 0 && <button className="qk-row" onClick={() => setPickWho("people")}>{Icon.person("var(--emerald)")}<span>Who</span><b>{first ? `${chosen.map((p) => p.full_name.split(" ")[0]).join(", ")} first` : "Anyone nearby"}</b>{Icon.chevron("var(--muted)")}</button>;
+                  return past.length > 0 && <button className="qk-row" onClick={() => setPickWho("people")}>{Icon.person("var(--emerald)")}<span>Who</span><b>{first ? `Ask ${chosen.map((p) => p.full_name.split(" ")[0]).join(", ")} first` : "Anyone nearby"}</b>{Icon.chevron("var(--muted)")}</button>;
                 })()}
                 <button className="qk-row" onClick={() => setPickRepeat(true)}>{Icon.repeat("var(--emerald)")}<span>Repeat</span><b className={d.repeatWeeks ? "" : "ph"}>{REPEATS.find((r) => r.v === (d.repeatWeeks ?? 0))!.label}</b>{Icon.chevron("var(--muted)")}</button>
-                <div className="cp2-fee">
-                  <span>Booking fee <b>{invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow ? "Free" : connCharged ? money2(connCents) : "Free"}</b>, only when you select someone</span>
-                  <button className="ck-i" onClick={() => go("/pricing")} aria-label="How the fee works">{Icon.help("currentColor", 20)}</button>
-                </div>
+                <FeeRow free={invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow || !connCharged} cents={connCents} />
                 {bookingFee > 0 && session && <button className="qk-row" onClick={() => setCardScreen(true)}>{Icon.card("var(--emerald)")}<span>Card</span><b>{profile?.card_last4 ? cardLabel(profile) : "Add a card"}</b>{Icon.chevron("var(--muted)")}</button>}
               </>)}
             </section>
@@ -955,8 +955,8 @@ function VideoTile({ src, onRemove }: { src: string; onRemove: () => void }) {
 // ---------- Get help: one button, then your recent jobs ----------
 // Jobs still under way, and what the customer sees about each one.
 // A past job that didn't go ahead says so on Home, so it never looks like it was done.
-const ENDED: Record<string, string> = { cancelled: "Cancelled", expired: "Closed, nobody selected" };
-const LIVE: Record<string, string> = { searching: "Finding people near you", accepted: "Booked", in_progress: "Under way", finished: "Done. Check it and confirm", disputed: "Problem reported" };
+const ENDED: Record<string, string> = { cancelled: "Cancelled", expired: "Closed. Nobody was selected." };
+const LIVE: Record<string, string> = { searching: "Finding people near you", accepted: "Booked", in_progress: "Under way", finished: "Done. Check the job and confirm it.", disputed: "Problem reported" };
 
 interface Recent {
   id: string; title: string | null; extra_categories: number[] | null; details: string; skill_ids: number[] | null; included: string[] | null; excluded: string[] | null; price_cents: number; price_unit: "fixed" | "hour" | "day" | "visit" | null; unit_price_cents: number | null; unit_qty: number | null; suburb_id: number; address: string; notes: string; created_at: string;
@@ -1019,7 +1019,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   const toast = useToast();
   const skipNext = async (r: Repeat) => {
     const day = localDay(r.next_at), skipped = r.skips.includes(day);
-    try { await rpc("repeat_skip", { p_id: r.id, p_date: day, p_skip: !skipped }); toast(skipped ? "It's back on." : `Skipped. Next one ${nextLabel(new Date(r.dates[1]))}.`); loadRepeats(); }
+    try { await rpc("repeat_skip", { p_id: r.id, p_date: day, p_skip: !skipped }); toast(skipped ? "The next job is back on." : `Skipped. The next one is ${nextLabel(new Date(r.dates[1]))}.`); loadRepeats(); }
     catch (e) { toast(errText(e, "That didn't save. Try again.")); }
   };
 
@@ -1076,7 +1076,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
             {/* The gold Plus membership card from the Plus page, tilted off the right edge. */}
             <i className="pb-glow" aria-hidden="true" />
             <span className="pb-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Plus</span><span className="n">Member</span></span>
-            <span className="pb-t"><b>Get the best.<br />Go Plus.</b><span className="go">Join Plus, {plusPrice}</span></span>
+            <span className="pb-t"><b>Get the best.<br />Go Plus.</b><span className="go">Join Plus for {plusPrice}</span></span>
           </button>
         )}
 
@@ -1091,11 +1091,11 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
                     {r.photo && repPics[r.photo] ? <span className="sq pic" style={{ backgroundImage: `url("${repPics[r.photo]}")` }} /> : <span className="sq" />}
                     <span className="t">
                       <b>{r.title}</b>
-                      <span>{REPEATS.find((x) => x.v === r.every_weeks)?.label}{r.worker_name ? `, ${r.worker_name.split(" ")[0]} first` : ""}</span>
-                      <span className="rp-next">{Icon.repeat("#c99a06", 18)}{r.held ? "Waiting on a payment" : skipped ? `Skipped ${nextLabel(new Date(r.next_at))}` : `Next ${nextLabel(new Date(r.next_at))}`}</span>
+                      <span>{REPEATS.find((x) => x.v === r.every_weeks)?.label}{r.worker_name ? `, ${r.worker_name.split(" ")[0]} is asked first` : ""}</span>
+                      <span className="rp-next">{Icon.repeat("#c99a06", 18)}{r.held ? "Waiting on a payment" : skipped ? `Skipped: ${nextLabel(new Date(r.next_at))}` : `Next: ${nextLabel(new Date(r.next_at))}`}</span>
                     </span>
                   </button>
-                  <button className="btn stone small" onClick={() => skipNext(r)}>{skipped ? "Undo" : "Skip it"}</button>
+                  <button className="btn stone small" onClick={() => skipNext(r)}>{skipped ? "Undo" : "Skip next"}</button>
                 </div>
               );
             })}
@@ -1107,7 +1107,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
           const live = (recent ?? []).filter((r) => LIVE[r.status]);
           return live.length > 0 && (
             <div className="stack" style={{ gap: 0, marginBottom: 6 }}>
-              <span className="post-h">Your live jobs</span>
+              <h2 className="sh" style={{ margin: "0 0 4px" }}>Your live jobs</h2>
               {live.map((r) => {
                 const c = cats.find((x) => x.id === r.job_types?.category_id);
                 const p = firstPhoto(r.job_media);
@@ -1127,7 +1127,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
         })()}
         {recent && recent.some((r) => !LIVE[r.status]) ? (
           <div className="stack" style={{ gap: 0 }}>
-            <span className="row between" style={{ alignItems: "baseline" }}><span className="post-h">Your recent jobs</span><button className="btn stone small" onClick={() => go("/jobs")}>All your jobs</button></span>
+            <span className="row between" style={{ alignItems: "baseline" }}><h2 className="sh" style={{ margin: "0 0 4px" }}>Your recent jobs</h2><button className="arrow-link" onClick={() => go("/jobs")}>All your jobs {Icon.arrow("currentColor")}</button></span>
             {recent.filter((r) => !LIVE[r.status]).map((r) => {
               const c = cats.find((x) => x.id === r.job_types?.category_id);
               return (
@@ -1142,14 +1142,14 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
                       <span>{priceWords(r)}, {r.suburbs?.name ?? ""}, {new Date(r.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</span>
                     </span>
                   </button>
-                  <button className="btn stone small" onClick={() => again(r)}>Post again</button>
+                  <button className="btn primary small" onClick={() => again(r)}>Post again</button>
                 </div>
               );
             })}
           </div>
         ) : recent && !recent.length ? (
           <div className="stack" style={{ gap: 0 }}>
-            {[["1", "Show the job", "A few words and a photo"], ["2", "Set your price", "Or tradies send you a quote"], ["3", "Select who does it", "Pay them directly when it's done"]].map(([n, t, s]) => (
+            {[["1", "Show the job", "Describe it in a few words and add a photo."], ["2", "Set your price", "For trade jobs, tradies send you a quote instead."], ["3", "Select who does it", "You pay them directly when the job is done."]].map(([n, t, s]) => (
               <div key={n} className="how-row"><span className="n">{n}</span><span className="t"><b>{t}</b><span>{s}</span></span></div>
             ))}
           </div>
@@ -1157,8 +1157,8 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
 
         {feedOffer && <FeedOfferCard o={feedOffer} side="help" style={{ margin: "0 -16px", width: "calc(100% + 32px)", borderTop: "1px solid var(--line)" }} />}
       </div>
-      {signIn && <AuthScreen title="Sign in" reason="Sign in, or make your account with your email. It takes a minute." onBack={() => setSignIn(false)} onDone={() => setSignIn(false)} />}
-      {signUp && <AuthScreen title="Post your first job" reason="Sign up or sign in first. It takes a minute, then you go straight to your job." quick="customer" nameTitle="About you"
+      {signIn && <AuthScreen title="Sign in" reason="Sign in, or create an account with your email. It only takes a minute." onBack={() => setSignIn(false)} onDone={() => setSignIn(false)} />}
+      {signUp && <AuthScreen title="Post your first job" reason="Sign up or sign in first. It only takes a minute, and then you go straight to your job." quick="customer" nameTitle="About you"
         onBack={() => setSignUp(false)} onDone={() => { setSignUp(false); onStart(); }} />}
       <TabBar on="help" />
       {openRepeat && <RepeatScreen r={openRepeat} pic={openRepeat.photo ? repPics[openRepeat.photo] : undefined} onClose={() => setOpenRepeat(null)} onSaved={() => { setOpenRepeat(null); loadRepeats(); }} />}
@@ -1200,8 +1200,8 @@ function RepeatScreen({ r, pic, onClose, onSaved }: { r: Repeat; pic?: string; o
   };
   const stopIt = async () => {
     setBusy(true);
-    try { await rpc("repeat_stop", { p_id: r.id }); toast("Stopped. It won't post again."); onSaved(); }
-    catch (e) { toast(errText(e, "That didn't stop. Try again.")); } finally { setBusy(false); }
+    try { await rpc("repeat_stop", { p_id: r.id }); toast("Repeat stopped. This job won't post again."); onSaved(); }
+    catch (e) { toast(errText(e, "The repeat didn't stop. Please try again.")); } finally { setBusy(false); }
   };
   return (
     <Screen title={r.title} onBack={onClose}>
@@ -1211,7 +1211,7 @@ function RepeatScreen({ r, pic, onClose, onSaved }: { r: Repeat; pic?: string; o
           <button className="ck-method rp-on" onClick={() => setPick("weeks")}>{Icon.repeat("#c99a06")}<span className="k">Repeat</span><span className="v">{REPEATS.find((x) => x.v === weeks)?.label}</span>{Icon.down("var(--muted)")}</button>
           <button className="ck-method" onClick={() => setPick("day")}><span className="k">Time</span><span className="v">{next.toLocaleDateString("en-AU", { weekday: "long" })}, {fmtTime(next)}</span>{Icon.down("var(--muted)")}</button>
           <button className="ck-method ck-who2" onClick={() => setPick("who")}>
-            {who ? <>{ph ? <i style={{ backgroundImage: `url("${ph}")` }} /> : <i className="no">{who.full_name.charAt(0)}</i>}<span className="v">{who.full_name} first<small>Then anyone after 10 minutes</small></span></>
+            {who ? <>{ph ? <i style={{ backgroundImage: `url("${ph}")` }} /> : <i className="no">{who.full_name.charAt(0)}</i>}<span className="v">{who.full_name} first<small>Then anyone nearby after 10 minutes</small></span></>
               : <><span className="k">Who</span><span className="v">Anyone nearby</span></>}
             {Icon.down("var(--muted)")}
           </button>
@@ -1222,7 +1222,7 @@ function RepeatScreen({ r, pic, onClose, onSaved }: { r: Repeat; pic?: string; o
             return (
               <div key={day} className={off ? "rp-up skip" : "rp-up"}>
                 <span className="n">{t.getDate()}<small>{t.toLocaleDateString("en-AU", { month: "short" })}</small></span>
-                <span className="d"><b>{t.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}</b><span>{off ? "Skipped" : `Posts itself at ${fmtTime(t)}`}</span></span>
+                <span className="d"><b>{t.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}</b><span>{off ? "Skipped" : `Posts automatically at ${fmtTime(t)}`}</span></span>
                 <button className="btn stone small" onClick={() => setSkips(off ? skips.filter((x) => x !== day) : [...skips, day])}>{off ? "Undo" : "Skip"}</button>
               </div>
             );
@@ -1236,7 +1236,7 @@ function RepeatScreen({ r, pic, onClose, onSaved }: { r: Repeat; pic?: string; o
       </div>
       <div className="bottombar"><span /><button className="btn primary" disabled={busy} onClick={save}>Save</button></div>
       {pick === "weeks" && <SearchPicker title="Repeat" value={[weeks]} options={REPEATS.filter((x) => x.v).map((x) => ({ id: x.v, label: x.label }))} onClose={() => setPick(null)} onChange={(v) => setWeeks(Number(v[0]))} />}
-      {pick === "day" && <SearchPicker title="Next one" placeholder="Search days" value={[]} options={days.map((t, i) => ({ id: i, label: t.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "short" }) }))}
+      {pick === "day" && <SearchPicker title="Next date" placeholder="Search days" value={[]} options={days.map((t, i) => ({ id: i, label: t.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "short" }) }))}
         onClose={() => setPick(null)} onChange={(v) => { setNext(days[Number(v[0])]); window.setTimeout(() => setPick("time"), 0); }} />}
       {pick === "time" && <SearchPicker title="Start time" search={false} value={[]} options={times.map((t, i) => ({ id: i, label: fmtTime(t) }))}
         onClose={() => setPick(null)} onChange={(v) => setNext(times[Number(v[0])])} />}
@@ -1390,7 +1390,7 @@ function TradeStep({ trades, workTypes, of, value, onPick, recap }: {
           );
         })}
       </div>
-      {!list.length && <p className="t15 light muted">No trade matches "{q}". Try another word, or go Back and pick A helping hand.</p>}
+      {!list.length && <p className="t15 light muted">No trade matches "{q}". Try another word, or go back and choose "A helping hand".</p>}
     </WalkShell>
   );
 }
@@ -1406,8 +1406,8 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, vid
   const [voice, setVoice] = useState(false);
   const [err, setErr] = useState("");
   const go2 = async (t: string) => {
-    if (t.trim().length < 15) return setErr("Say a little more, like what's wrong and where.");
-    if (!photoUrls.length) return setErr(videoUrl ? "Add a photo too. People see it first, then the video." : `Add a photo or video so ${trade ? "tradies" : "workers"} can see the job.`);
+    if (t.trim().length < 15) return setErr("Tell us a little more, such as what's wrong and where.");
+    if (!photoUrls.length) return setErr(videoUrl ? "Add a photo too. People see the photo first, then the video." : `Add a photo or video so ${trade ? "tradies" : "workers"} can see the job.`);
     setErr(""); await fill(t.trim(), [], { size: size.trim() || undefined });
     // A tradie job posts from here: the trade, kind of job, when, where and price or quality are already set.
     if (trade && onPost) onPost(); else go("/book/w-price");
@@ -1471,7 +1471,7 @@ function PriceStep({ value, catName, onChange }: { value: number; catName: strin
             onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 4); setText(v); setErr(""); if (v) onChange(Number(v) * 100); }} />
           <span className="hint">tap to type</span>
         </div>
-        <span className="t14 light muted">{catName ? `Suggested for ${catName.toLowerCase()}. ` : ""}A fixed price. You pay your worker when the job's done.</span>
+        <span className="t14 light muted">{catName ? `This is the suggested price for ${catName.toLowerCase()}. ` : ""}It's a fixed price. You pay your worker when the job is done.</span>
         <div className="price-slider">
           <input className="mm-range" type="range" min={LO / 100} max={SLIDER_MAX / 100} step={5} value={Math.min(Math.max(dollars, LO / 100), SLIDER_MAX / 100)} aria-label="Price"
             onChange={(e) => set(Number(e.target.value) * 100)}
@@ -1486,7 +1486,7 @@ function PriceStep({ value, catName, onChange }: { value: number; catName: strin
         </div>
         <div className="cp-note" style={{ padding: "22px 0 0" }}>
           {Icon.clockLine("var(--muted)")}
-          <span>Help is usually about $45 an hour. Fair prices get taken faster.</span>
+          <span>Help usually costs about $45 an hour. Jobs with fair prices get taken faster.</span>
         </div>
         {err && <p className="err" style={{ margin: "12px 0 0" }}>{err}</p>}
       </div>
@@ -1588,7 +1588,7 @@ function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photo
   const needs = [...new Set(chosen.map((k) => k.needs).filter(Boolean))] as string[];
   const next = () => {
     if (!d.categoryId) return setErr("Select the job type.");
-    if (d.details.trim().length < 15) return setErr("Say what you want done.");
+    if (d.details.trim().length < 15) return setErr("Tell us what you want done.");
     if (!(d.included ?? []).filter((x) => x.trim()).length) return setErr("Add at least one task.");
     setErr("");
     setD({ ...d, included: (d.included ?? []).map((x) => x.trim()).filter(Boolean), excluded: (d.excluded ?? []).map((x) => x.trim()).filter(Boolean) });
@@ -1596,7 +1596,7 @@ function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photo
   };
   return (
     <div className="app">
-      <StepHero title="What's the job?" sub="Be specific. This is what the worker is held to." onBack={() => history.back()} />
+      <StepHero title="What's the job?" sub="Be specific. The worker is held to what you write here." onBack={() => history.back()} />
       <div className="step-body">
         <div className="sec">
           <div className="fill-two">
@@ -1612,7 +1612,7 @@ function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photo
           </div>
           {filling && <span className="fill-note">{Icon.spark("#8a6d00")}Filling it in…</span>}
           {!filling && filledFrom && <span className="fill-note">{Icon.spark("#8a6d00")}Filled from {filledFrom === "photos" ? "your photos" : "what you said"}. Tap anything to change it.</span>}
-          {dictate && !filling && !filledFrom && <span className="t15 em" style={{ lineHeight: 1.4 }}>Tap the microphone on your keyboard and talk. We fill in the rest when you're done.</span>}
+          {dictate && !filling && !filledFrom && <span className="t15 em" style={{ lineHeight: 1.4 }}>Tap the microphone on your keyboard and talk. We'll fill in the rest when you finish.</span>}
           {photoUrls.length > 0 && (
             <div className="fill-strip">
               {photoUrls.slice(0, 5).map((u) => <span key={u} style={{ backgroundImage: `url("${u}")` }} />)}
@@ -1621,12 +1621,12 @@ function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photo
           )}
           <label className="field job-name">
             <span className="k">Job</span>
-            <input value={d.title ?? ""} maxLength={60} placeholder="Name it, like Backyard clean-up" onChange={(e) => setD({ ...d, title: e.target.value })} />
+            <input value={d.title ?? ""} maxLength={60} placeholder="Give it a name, like Backyard clean-up" onChange={(e) => setD({ ...d, title: e.target.value })} />
           </label>
           <label className="field" style={{ cursor: "text" }}>
             <textarea ref={detailsBox} value={d.details} onChange={(e) => setD({ ...d, details: e.target.value })} style={{ minHeight: 96 }}
               onBlur={() => { if (!filled.current && d.details.trim().length >= 20 && !d.categoryId && !(d.included ?? []).length) fill(d.details); }}
-              placeholder="Or type it. For example: shower screen has build-up, needs a proper scrub. Benches and stovetop degreased." />
+              placeholder="Or type it. For example: The shower screen has build-up and needs a proper scrub. Degrease the benches and stovetop." />
           </label>
         </div>
 
@@ -1655,9 +1655,9 @@ function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photo
               {Icon.down("var(--ink)")}
             </button>
             {chosen.some((k) => k.trade)
-              ? <span className="t15 em" style={{ lineHeight: 1.4 }}>A trade job. Tradies come to you and send a fixed quote{needs.length ? `, and only those with a verified ${needs.map(lc).join(" and ")} can quote` : ""}.</span>
+              ? <span className="t15 em" style={{ lineHeight: 1.4 }}>This is a trade job. Tradies come to you and send a fixed quote.{needs.length ? ` Only tradies with a verified ${needs.map(lc).join(" and ")} can quote.` : ""}</span>
               : needs.length > 0 && <span className="t15 em" style={{ lineHeight: 1.4 }}>Only workers with a verified {needs.map(lc).join(" and ")} can take this job.</span>}
-            {driving && <span className="t15 em" style={{ lineHeight: 1.4 }}>Only licensed drivers can take this job. Goods only, no passengers.</span>}
+            {driving && <span className="t15 em" style={{ lineHeight: 1.4 }}>Only licensed drivers can take this job. It is for moving goods, not passengers.</span>}
           </div>
         )}
 
@@ -1677,7 +1677,7 @@ function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photo
         options={cats.map((c) => ({ id: c.id, label: c.name, keywords: jobNames[c.id] }))} onClose={() => setPickCat(false)}
         onChange={(v) => { const ids = v.map(Number); setTypes([...typeIds.filter((x) => ids.includes(x)), ...ids.filter((x) => !typeIds.includes(x))].slice(0, 4)); }} />}
       {pickSkills && <SearchPicker title="Skills needed" multi placeholder="Search skills" value={chosen.map((k) => k.id)}
-        options={catSkills.map((k) => ({ id: k.id, label: k.name, hint: k.trade ? (k.needs ? `Trade job, quoted. ${k.needs} checked` : "Trade job, quoted by tradies") : k.needs ? `Only workers with a verified ${lc(k.needs)}` : undefined }))}
+        options={catSkills.map((k) => ({ id: k.id, label: k.name, hint: k.trade ? (k.needs ? `Tradies quote for this. Their ${lc(k.needs)} is checked.` : "Tradies quote for this job.") : k.needs ? `Only workers with a verified ${lc(k.needs)}` : undefined }))}
         onClose={() => setPickSkills(false)} onChange={(v) => setD({ ...d, skills: v.map(Number) })} />}
       {voice && <VoiceScreen jobName={types[0]?.name ?? "Job"} onBack={() => setVoice(false)}
         raw onDone={(text) => { setVoice(false); fill(d.details.trim() ? `${d.details.trim()} ${text}` : text); }} />}
@@ -1730,7 +1730,7 @@ function PhotosStep({ photos, video, reused, reuseUrls, photoCount, addFiles, re
   };
   return (
     <div className="app">
-      <StepHero title="Show the job" sub="Workers decide from what they see." onBack={() => history.back()} />
+      <StepHero title="Show the job" sub="Workers decide based on your photos." onBack={() => history.back()} />
       <div className="step-body">
         <div className="sec">
           <div className="row between" style={{ alignItems: "baseline" }}>
@@ -1770,7 +1770,7 @@ function PhotosStep({ photos, video, reused, reuseUrls, photoCount, addFiles, re
             </button>
           )}
           <input ref={videoIn} type="file" accept="video/*" hidden onChange={(e) => { addFiles(e.target.files, "video"); e.target.value = ""; }} />
-          <span className="small light muted">Show the worst of it.</span>
+          <span className="small light muted">Show the worst part of the job.</span>
         </div>
 
         {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
@@ -1855,7 +1855,7 @@ function WhereStep({ d, setD, suburbs, suburb, past, bar, trade }: {
         <div className="sec">
           <h2 className="sh">When</h2>
           <button className={`who-opt${d.asap ? " on" : ""}`} onClick={() => { setD({ ...d, asap: true }); setErr(""); }}>
-            <span className="t"><b>As soon as possible</b><span>People who are free now tell you, and you choose</span></span>
+            <span className="t"><b>As soon as possible</b><span>People who are free now reply, and you choose one.</span></span>
             <span className="box">{d.asap && Icon.tick("var(--emerald)", 16)}</span>
           </button>
           <button className={`who-opt${!d.asap ? " on" : ""}`} onClick={() => { setD({ ...d, asap: false }); setErr(""); }}>
@@ -1930,6 +1930,21 @@ function videoSeconds(f: File): Promise<number> {
 }
 
 const PAY_METHODS = [
-  { id: "cash", label: "Pay by cash", short: "Cash", hint: "Have it ready when they finish" },
-  { id: "bank", label: "Pay via bank transfer", short: "Bank transfer", hint: "Their PayID or account shows when the job's done" },
+  { id: "cash", label: "Pay by cash", short: "Cash", hint: "Have the cash ready when they finish." },
+  { id: "bank", label: "Pay via bank transfer", short: "Bank transfer", hint: "Their PayID or bank account details appear when the job is done." },
 ] as const;
+
+// The booking fee in plain words, as one row: what it is, and when it is charged. Tap ? for How payment works.
+function FeeRow({ free, cents }: { free: boolean; cents: number }) {
+  const r = useBookingPrices();
+  return (
+    <div className="tk-row fee-row">
+      <Sym name="receipt_long" />
+      <span className="t">
+        <b>{free ? "No booking fee" : `Booking fee: ${money2(cents)}`}</b>
+        <span>{free ? "Your plan covers the booking fee." : `This is ${pctLabel(r.pct)} of the job price. Plus members pay none.`}</span>
+      </span>
+      <button className="ck-i" onClick={() => go("/pricing")} aria-label="How payment works">{Icon.help("currentColor", 22)}</button>
+    </div>
+  );
+}

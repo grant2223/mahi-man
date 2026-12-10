@@ -20,9 +20,9 @@ function Row({ p, onToggle }: { p: Person; onToggle: (p: Person) => void }) {
   const sub = [p.jobs_for_me ? `${p.jobs_for_me} job${p.jobs_for_me === 1 ? "" : "s"} for you` : null, p.does.slice(0, 2).join(", ")].filter(Boolean).join(", ");
   return (
     <div className="yp-row">
-      <button className="yp-pic" style={pic ? { backgroundImage: `url("${pic}")` } : undefined} onClick={() => go(`/w/${p.worker_id}`)} aria-label={`${p.name}'s page`}>{!pic && p.first.charAt(0)}</button>
+      <button className="yp-pic" style={pic ? { backgroundImage: `url("${pic}")` } : undefined} onClick={() => go(`/w/${p.worker_id}`)} aria-label={`Open ${p.name}'s profile`}>{!pic && p.first.charAt(0)}</button>
       <button className="yp-who" onClick={() => go(`/w/${p.worker_id}`)}><b>{cardName(p.name)}{p.verified && <GoldTick s={18} />}</b><span>{p.online && <em>Available now</em>}{p.online && sub ? ", " : ""}{sub}</span></button>
-      <button className={p.saved ? "yp-save on" : "yp-save"} onClick={() => onToggle(p)} aria-label={p.saved ? "Remove from saved" : "Save"}>{heart(p.saved)}</button>
+      <button className={p.saved ? "yp-save on" : "yp-save"} onClick={() => onToggle(p)} aria-label={p.saved ? `Remove ${p.first} from your saved people` : `Save ${p.first}`}>{heart(p.saved)}</button>
       <button className="btn primary small" onClick={() => go(`/w/${p.worker_id}/book`)}>Book</button>
     </div>
   );
@@ -46,7 +46,7 @@ export function YourPeople({ onAll }: { onAll: () => void }) {
   const sorted = [...list].sort((a, b) => Number(b.saved) - Number(a.saved) || b.jobs_for_me - a.jobs_for_me);
   return (
     <section className="pr-sec">
-      <h2 className="sh">Your people{list.length > 3 && <button onClick={onAll}>All {list.length}</button>}</h2>
+      <h2 className="sh">Your people{list.length > 3 && <button onClick={onAll}>See all {list.length}</button>}</h2>
       {sorted.slice(0, 3).map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}
     </section>
   );
@@ -60,7 +60,7 @@ export function PeopleScreen({ onBack }: { onBack: () => void }) {
     <Screen title="Your people" onBack={onBack}>
       <div className="screen-body yp">
         {saved.length > 0 && <><h2 className="sh">Saved</h2>{saved.map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}</>}
-        {past.length > 0 && <><h2 className="sh">Used before</h2>{past.map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}</>}
+        {past.length > 0 && <><h2 className="sh">Worked for you before</h2>{past.map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}</>}
       </div>
     </Screen>
   );

@@ -206,10 +206,10 @@ function Summary({ rep, pLabel, cmpOn, cmpLabel }: { rep: Report | null; pLabel:
         <div className="ov-h"><h2>{pLabel}</h2><span>{cmpOn ? `Compared to ${cmpLabel}` : ""}</span></div>
         <div className="mu-kpis">
           <div className="mu-kpi"><span className="t">Sign-ups</span><b>{fmt(c.signups)}</b><Delta cur={c.signups} prev={k("signups")} /><DeltaShort cur={c.signups} prev={k("signups")} /><small>{c.signups_c} customers, {c.signups_w} workers</small></div>
-          <div className="mu-kpi"><span className="t">Opened the app</span><b>{fmt(c.opened)}</b><Delta cur={c.opened} prev={k("opened")} /><DeltaShort cur={c.opened} prev={k("opened")} /><small>Different people, at least once</small></div>
+          <div className="mu-kpi"><span className="t">Opened the app</span><b>{fmt(c.opened)}</b><Delta cur={c.opened} prev={k("opened")} /><DeltaShort cur={c.opened} prev={k("opened")} /><small>Each person counted once</small></div>
           <div className="mu-kpi"><span className="t">Opened it most days</span><b>{c.most_days == null ? "—" : `${c.most_days}%`}</b><Delta cur={c.most_days} prev={k("most_days")} pct /><DeltaShort cur={c.most_days} prev={k("most_days")} /><small>Daily users out of all users</small></div>
           <div className="mu-kpi"><span className="t">Booked a job</span><b>{fmt(c.booked)}</b><Delta cur={c.booked} prev={k("booked")} /><DeltaShort cur={c.booked} prev={k("booked")} /><small>Customers who posted and got a worker</small></div>
-          <div className="mu-kpi"><span className="t">Booked again</span><b>{c.repeat == null ? "—" : `${c.repeat}%`}</b><Delta cur={c.repeat} prev={k("repeat")} pct /><DeltaShort cur={c.repeat} prev={k("repeat")} /><small>Of those, had booked before</small></div>
+          <div className="mu-kpi"><span className="t">Booked again</span><b>{c.repeat == null ? "—" : `${c.repeat}%`}</b><Delta cur={c.repeat} prev={k("repeat")} pct /><DeltaShort cur={c.repeat} prev={k("repeat")} /><small>Share of those who had booked before</small></div>
           <div className="mu-kpi"><span className="t">Workers who took a job</span><b>{fmt(c.took)}</b><Delta cur={c.took} prev={k("took")} /><DeltaShort cur={c.took} prev={k("took")} /><small>Of {c.approved} approved</small></div>
           <div className="mu-kpi"><span className="t">Hours workers were online</span><b>{fmt(c.online_hours)}</b><Delta cur={c.online_hours} prev={k("online_hours")} /><DeltaShort cur={c.online_hours} prev={k("online_hours")} /><small>{c.online_workers ? `${Math.round(c.online_hours / c.online_workers)} hours each on average` : "No one online yet"}</small></div>
           <div className="mu-kpi"><span className="t">Stopped using it</span><b>{fmt(c.stopped)}</b><Delta cur={c.stopped} prev={k("stopped")} good="down" /><DeltaShort cur={c.stopped} prev={k("stopped")} good="down" /><small>Not opened in 30 days</small></div>
@@ -236,7 +236,7 @@ function Summary({ rep, pLabel, cmpOn, cmpLabel }: { rep: Report | null; pLabel:
       <section className="ov-sec">
         <div className="ov-h"><h2 className="sh">From download to first job</h2><span>{pLabel}</span></div>
         <div className="mu-fun">
-          {([["Opened the app", f.opened, f.opened >= f.signed && f.opened ? `${f.ios} iPhone, ${f.android} Android` : "App opens are counted from this update on"],
+          {([["Opened the app", f.opened, f.opened >= f.signed && f.opened ? `${f.ios} iPhone, ${f.android} Android` : "App opens are only counted from this update on"],
              ["Signed up", f.signed, f.opened >= f.signed && f.opened ? `${Math.round((f.signed / f.opened) * 100)}% of people who opened it` : ""],
              ["Account complete", f.complete, f.signed ? `Photo and ID done, ${Math.round((f.complete / f.signed) * 100)}%` : "Photo and ID done"],
              ["Booked or worked a job", f.used, f.complete ? `${Math.round((f.used / f.complete) * 100)}% of complete accounts` : ""]] as [string, number, string][]).map(([l, v, s2]) => {

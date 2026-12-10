@@ -19,7 +19,7 @@ const EMAIL = "hello@mahiman.app";
 // Who books odd jobs every week, and what they book. [who, typical jobs, photo]
 // The jobs businesses book most, shown one at a time in the hero. [use, photo, booking line, worker first name]
 const USES: [string, string, string, string][] = [
-  ["Cleaning", "/hero/cleaning.jpg", "Clean after close, 9 pm", "Ava"],
+  ["Cleaning", "/hero/cleaning.jpg", "Clean up after closing at 9 pm", "Ava"],
   ["Deliveries", "/hero/delivery.jpg", "Pick up stock from the supplier", "Liam"],
   ["Heavy lifting", "/hero/moving.jpg", "Two people to move the stockroom", "Tom"],
   ["Fit-outs and assembly", "/hero/assembly.jpg", "Put together the new shelving", "Ben"],
@@ -93,7 +93,7 @@ export function BusinessPage() {
         <div className="ld-wrap bz-product-in">
           <div>
             <h2>Run it from your desk</h2>
-            <p>See who's coming today, what needs you, what you've spent and the fees you've saved. Book your regulars again in one click.</p>
+            <p>See who's coming today, which jobs need you, what you've spent and how much you've saved on fees. Book your regular workers again in one click.</p>
             <a className="btn stone" href="/console">Open the console {Icon.arrow("currentColor")}</a>
           </div>
           <img src="/business/console.jpg" alt="The Mahi Man console: jobs that need you, who's coming today, spend by week" loading="lazy" />
@@ -101,14 +101,14 @@ export function BusinessPage() {
       </section>
 
       <section className="ld-wrap bz-sec">
-        <h2>Book often? Mahi Man for Business</h2>
+        <h2>Book often? Get Mahi Man for Business</h2>
         <div className="bz-price"><b>{money(s.price)}</b><span>a year</span></div>
         <div className="bz-get">
           {([
-            ["$0 booking fees", "On every job, all year. You still pay workers directly."],
-            [`Up to ${s.seats} staff`, "Managers and staff post and select on one business account."],
-            ["A statement every month", "Every job and every worker's ABN, ready to download for your bookkeeper."],
-            ["ABN-only workers", "Choose to only take workers with an ABN, so their invoices are in order."],
+            ["$0 booking fees", "You pay no booking fees on any job, all year. You still pay your workers directly."],
+            [`Up to ${s.seats} staff`, "Managers and staff post jobs and select workers on one business account."],
+            ["A statement every month", "It lists every job and every worker's ABN, ready to download for your bookkeeper."],
+            ["ABN-only workers", "You can choose to accept only workers with an ABN, so their invoices are in order."],
           ] as const).map(([b, t]) => (
             <div key={b} className="bz-get-i">{Icon.tick("var(--emerald)", 26)}<span><b>{b}</b><span>{t}</span></span></div>
           ))}
@@ -121,7 +121,7 @@ export function BusinessPage() {
         <div className="ld-wrap bz-calc-in">
           <div>
             <h2>It pays for itself</h2>
-            <p>Jobs a month, at about $150 each</p>
+            <p>How many jobs you book a month, at about $150 each</p>
             <div className="bz-jobs"><b>{jobs}</b><span>job{jobs === 1 ? "" : "s"} a month</span></div>
             <input className="mm-range" type="range" min={1} max={20} value={jobs} onChange={(e) => setJobs(Number(e.target.value))} aria-label="Jobs a month"
               style={{ background: `linear-gradient(90deg, var(--lime) ${((jobs - 1) / 19) * 100}%, rgba(255,255,255,.2) ${((jobs - 1) / 19) * 100}%) center / 100% 10px no-repeat` }} />
@@ -159,5 +159,5 @@ function breakEven(priceCents: number, feeMaxCents: number) {
   const perYear = Math.round(priceCents / Math.max(1, feeMaxCents));
   const perWeek = perYear / 52;
   const roughly = perWeek < 0.75 ? `roughly ${Math.max(1, Math.round(perYear / 12))} a month` : perWeek < 1.5 ? "roughly one a week" : `roughly ${Math.round(perWeek)} a week`;
-  return `Pays for itself at about ${perYear} jobs a year, ${roughly}`;
+  return `It pays for itself at about ${perYear} jobs a year, which is ${roughly}.`;
 }

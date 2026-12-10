@@ -18,20 +18,20 @@ type StepKey = keyof Steps | "creds";
 export const VEHICLES = ["Ute", "Van", "Trailer", "Car"];
 
 const STEP_INFO: { key: keyof Steps; title: string; hint: string }[] = [
-  { key: "photo", title: "Your photo", hint: "Customers see it before you arrive" },
-  { key: "id_and_bank", title: "Verify your ID", hint: "Passport, driver licence or national ID, plus a selfie" },
-  { key: "abn", title: "Getting paid", hint: "Optional. Your PayID or bank, for bank transfer jobs. Cash works too" },
-  { key: "area", title: "Where you work", hint: "Your suburb and how far you'll travel" },
-  { key: "jobs", title: "My skills", hint: "The kinds of work you're happy to do" },
+  { key: "photo", title: "Your photo", hint: "Customers see your photo before you arrive." },
+  { key: "id_and_bank", title: "Verify your ID", hint: "Use your passport, driver licence or national ID, and take a selfie." },
+  { key: "abn", title: "Getting paid", hint: "Optional. Add your PayID or bank account for bank transfer jobs. You can also be paid in cash." },
+  { key: "area", title: "Where you work", hint: "Set your suburb and how far you'll travel." },
+  { key: "jobs", title: "My skills", hint: "Choose the kinds of work you're happy to do." },
 ];
 
 export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { steps: Steps; pilot: boolean; idStatus: IdStatus; idNote: string | null; onChanged: () => void; onBack?: () => void }) {
   const [open, setOpen] = useState<StepKey | null>(null);
-  const idHint = idStatus === "pending" ? "Being checked, usually within a few hours"
-    : idStatus === "retake" ? `Retake needed: ${idNote ?? "photo wasn't clear"}`
-    : idStatus === "rejected" ? `Not approved: ${idNote ?? "try a different ID"}`
-    : idStatus === "verified" && !pilot && !steps.id_and_bank ? "ID verified. Now add your bank for payouts"
-    : "Passport, driver licence or national ID, plus a selfie";
+  const idHint = idStatus === "pending" ? "We're checking your ID. This usually takes a few hours."
+    : idStatus === "retake" ? `Please retake your photo: ${idNote ?? "the photo wasn't clear"}`
+    : idStatus === "rejected" ? `Your ID wasn't approved: ${idNote ?? "please try a different ID"}`
+    : idStatus === "verified" && !pilot && !steps.id_and_bank ? "Your ID is verified. Now add your bank account for payouts."
+    : "Use your passport, driver licence or national ID, and take a selfie.";
   // Three steps before the first job. Where you work comes from the phone's location and skills are suggested from the jobs they open; both stay in Settings.
   const info = STEP_INFO.filter((s) => s.key === "photo" || s.key === "id_and_bank" || s.key === "abn").map((s) => (s.key === "id_and_bank" ? { ...s, hint: idHint } : s));
   // Getting paid is optional: workers can be paid cash. It's ticked once a PayID or bank account is saved, and never holds up the count.
@@ -57,7 +57,7 @@ export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { 
           <span className="t15 light" style={{ color: "rgba(255,255,255,0.85)" }}>Worker</span>
         </div>
         <h1 className="mid">Before your<br />first job</h1>
-        <p className="lede" style={{ marginBottom: 14 }}>So customers know who's coming and how to pay you.</p>
+        <p className="lede" style={{ marginBottom: 14 }}>Customers need to know who's coming and how to pay you.</p>
         <div className="row" style={{ alignItems: "baseline", gap: 8 }}>
           <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: -0.52, color: "var(--lime)" }}>{done} of {required.length}</span>
           <span className="t15 light" style={{ color: "rgba(255,255,255,0.88)" }}>done</span>
@@ -90,7 +90,7 @@ export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { 
   );
 }
 
-export function PhotoStep({ onBack, onSaved, note = "A clear photo of your face. Customers see it before you arrive.", saveLabel = "Save", photoOnly = false }: { onBack: () => void; onSaved: () => void; note?: string; saveLabel?: string; photoOnly?: boolean }) {
+export function PhotoStep({ onBack, onSaved, note = "Add a clear photo of your face. Customers see it before you arrive.", saveLabel = "Save", photoOnly = false }: { onBack: () => void; onSaved: () => void; note?: string; saveLabel?: string; photoOnly?: boolean }) {
   const { session, profile, reload } = useSession();
   const fromProfile = (): NameParts => ({ first: profile?.first_name ?? "", middle: profile?.middle_names ?? "", last: profile?.last_name ?? "" });
   const [name, setName] = useState<NameParts>(fromProfile());
@@ -143,7 +143,7 @@ function ApprovalStep({ onBack }: { onBack: () => void }) {
     <Screen title="ID verified" onBack={onBack}>
       <div className="screen-body" style={{ padding: 16 }}>
         <p className="t17" style={{ marginTop: 0, lineHeight: 1.45 }}>Your ID is verified.</p>
-        <p className="t15 light muted" style={{ lineHeight: 1.45 }}>Customers pay you directly by bank transfer or cash when each job is done. You keep 100%.</p>
+        <p className="t15 light muted" style={{ lineHeight: 1.45 }}>Customers pay you directly by bank transfer or cash when each job is done. You keep 100% of the pay.</p>
       </div>
     </Screen>
   );
@@ -155,11 +155,11 @@ function PayoutStep({ done, onBack }: { done: boolean; onBack: () => void }) {
   return (
     <Screen title="ID check and bank" onBack={onBack}>
       <div className="screen-body" style={{ padding: 16 }}>
-        <p className="t17" style={{ marginTop: 0, lineHeight: 1.45 }}>{done ? "You're verified and your bank is set up." : "Check your ID and set up your pay. About 3 minutes."}</p>
+        <p className="t17" style={{ marginTop: 0, lineHeight: 1.45 }}>{done ? "You're verified and your bank is set up." : "Check your ID and set up your pay. It takes about 3 minutes."}</p>
         <ul className="t15 light" style={{ paddingLeft: 18, lineHeight: 1.7, marginTop: 0 }}>
-          <li>Passport or driver licence, plus a quick selfie</li>
-          <li>Any Australian bank account (BSB and number)</li>
-          <li>Run securely by Stripe. We never see your bank details.</li>
+          <li>Your passport or driver licence, and a quick selfie</li>
+          <li>Any Australian bank account (BSB and account number)</li>
+          <li>Stripe runs the check securely. We never see your bank details.</li>
         </ul>
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
@@ -197,21 +197,21 @@ export function AbnStep({ onBack, onSaved }: { onBack: () => void; onSaved: () =
   return (
     <Screen title="Getting paid" onBack={onBack}>
       <div className="screen-body" style={{ padding: 16, background: "var(--card)" }}>
-        <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>Customers pay you straight to your bank when the job's done. They only see these details then.</p>
-        <label className="field"><span className="k">PayID: your mobile or email</span><input value={payid} onChange={(e) => setPayid(e.target.value)} placeholder="Mobile or email" autoCapitalize="none" /></label>
+        <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>Customers pay straight into your bank account when the job is done. They only see these details at that point.</p>
+        <label className="field"><span className="k">PayID (your mobile or email)</span><input value={payid} onChange={(e) => setPayid(e.target.value)} placeholder="Mobile or email" autoCapitalize="none" /></label>
         <div className="or-line"><span>or</span></div>
         <div className="row" style={{ gap: 10 }}>
           <label className="field" style={{ flex: "0 0 38%" }}><span className="k">BSB</span><input inputMode="numeric" value={bsb} onChange={(e) => setBsb(e.target.value)} placeholder="6 digits" /></label>
           <label className="field" style={{ flex: 1 }}><span className="k">Account number</span><input inputMode="numeric" value={acct} onChange={(e) => setAcct(e.target.value)} placeholder="Account number" /></label>
         </div>
-        <label className="field" style={{ marginTop: 26 }}><span className="k">ABN, if you have one</span><input inputMode="numeric" value={abn} onChange={(e) => setAbn(e.target.value)} placeholder="11 digits" /></label>
+        <label className="field" style={{ marginTop: 26 }}><span className="k">ABN (if you have one)</span><input inputMode="numeric" value={abn} onChange={(e) => setAbn(e.target.value)} placeholder="11 digits" /></label>
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 18 }}>
           <button className="btn primary" disabled={busy} onClick={async () => {
             setErr("");
             const hasBank = !!(digits(bsb) || digits(acct));
             if (!payid.trim() && !hasBank) return setErr("Add your PayID, or your BSB and account number.");
-            if (hasBank && digits(bsb).length !== 6) return setErr("A BSB is 6 digits.");
+            if (hasBank && digits(bsb).length !== 6) return setErr("A BSB has 6 digits.");
             if (hasBank && (digits(acct).length < 5 || digits(acct).length > 10)) return setErr("Check your account number.");
             if (abn.trim() && !validAbn(abn)) return setErr("That ABN doesn't look right. Check the 11 digits.");
             setBusy(true);
@@ -248,7 +248,7 @@ export function AreaStep({ onBack, onSaved }: { onBack: () => void; onSaved: () 
         <div className="stack">
           <button className="field sel" onClick={() => setPick("suburb")}><span className="k">Your suburb</span><span className={base ? "v" : "v ph"}>{suburbs.find((s) => s.id === base)?.name ?? "Select your suburb"}</span></button>
           <button className="field sel" onClick={() => setPick("radius")}><span className="k">How far you'll travel</span><span className={radius ? "v" : "v ph"}>{radius ? `Up to ${radius} km` : "Select how far"}</span></button>
-          <button className="field sel" onClick={() => setPick("vehicle")}><span className="k">Your vehicles</span><span className={vehicles.length ? "v" : "v ph"}>{vehicles.length ? VEHICLES.filter((v) => vehicles.includes(v)).join(", ") : "Select all you have, or none"}</span></button>
+          <button className="field sel" onClick={() => setPick("vehicle")}><span className="k">Your vehicles</span><span className={vehicles.length ? "v" : "v ph"}>{vehicles.length ? VEHICLES.filter((v) => vehicles.includes(v)).join(", ") : "Select all that you have, or none"}</span></button>
         </div>
         <p className="small light muted" style={{ lineHeight: 1.45 }}>Deliveries, moving and tip runs need a vehicle.</p>
         {err && <p className="err">{err}</p>}

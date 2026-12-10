@@ -11,7 +11,7 @@ export const WORKER_KEYS = [
   { k: "friendliness", label: "Friendliness", short: "Friendly", q: "Were they friendly?" },
 ];
 export const CUSTOMER_KEYS = [
-  { k: "description", label: "Job description", short: "As described", q: "Did it match?" },
+  { k: "description", label: "Job description", short: "As described", q: "Did the job match its description?" },
   { k: "prepared", label: "Prepared", short: "Prepared", q: "Were they ready for you to do the job?" },
   { k: "paid", label: "Paid on completion", short: "Paid", q: "Was payment made on time?" },
   { k: "respect", label: "Respect", short: "Respect", q: "Were they respectful towards you?" },

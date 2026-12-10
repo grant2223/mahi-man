@@ -4,13 +4,13 @@ import { markAsked, turnOnAlerts } from "../lib/push";
 
 const COPY = {
   post: {
-    title: "Know when they're free",
-    items: [["People who are free", "Select them before their 15 minutes run out"], ["On the way and done", "When your worker heads over and finishes"], ["Messages", "From the person you choose"]],
+    title: "Know when workers are free",
+    items: [["Workers who are free", "You can select them before their 15 minutes run out."], ["On the way and finished", "You hear when your worker sets off and when they finish."], ["Messages", "You get messages from the person you choose."]],
     button: "Turn on alerts",
   },
   work: {
     title: "Don't miss a job",
-    items: [["New jobs near you", "The second they're posted, while you're online"], ["You got the job", "Straight away when a customer picks you"], ["Messages and payment", "From the customer, and when they've paid you"]],
+    items: [["New jobs near you", "You hear about them as soon as they're posted, while you're online."], ["You got the job", "You hear straight away when a customer picks you."], ["Messages and payments", "You get the customer's messages, and you hear when they've paid you."]],
     button: "Turn on job alerts",
   },
 };

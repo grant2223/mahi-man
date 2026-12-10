@@ -26,12 +26,12 @@ export function ReportScreen({ name, userId, jobId, messageId, onBack, onDone }:
   const [err, setErr] = useState("");
 
   async function send() {
-    if (!reason) return setErr("Select a reason");
+    if (!reason) return setErr("Select a reason.");
     setBusy(true); setErr("");
     try {
       await rpc("report_content", { p_reason: reason, p_details: details, p_user: userId ?? null, p_job: jobId ?? null, p_message: messageId ?? null });
       if (block && userId) await rpc("block_user", { p_user: userId });
-      toast(block ? `Reported and blocked ${name}` : "Reported. We'll look at it within 24 hours.");
+      toast(block ? `You reported and blocked ${name}.` : "Thanks for your report. We'll review it within 24 hours.");
       onDone();
     } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
@@ -49,7 +49,7 @@ export function ReportScreen({ name, userId, jobId, messageId, onBack, onDone }:
               {Icon.search()}
             </span>
           </button>
-          <label className="field" style={{ cursor: "text" }}><span className="k">What happened? Optional</span>
+          <label className="field" style={{ cursor: "text" }}><span className="k">What happened? (optional)</span>
             <textarea value={details} onChange={(e) => setDetails(e.target.value)} style={{ minHeight: 110 }} /></label>
           {userId && (
             <button className={block ? "choice on" : "choice"} style={{ borderRadius: 4, borderBottom: 0, background: block ? "var(--emerald-tint)" : "var(--ground)" }} onClick={() => setBlock(!block)}>

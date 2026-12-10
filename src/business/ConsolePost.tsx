@@ -150,7 +150,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
   const post = async () => {
     if (missing) {
       const step = stepOf(missing);
-      setErr(step === "photo" ? (trade ? "Add a photo of the job first. Tradies quote from what they see." : "Add a photo of the job first. Workers see it before they reply.") : missing);
+      setErr(step === "photo" ? (trade ? "Add a photo of the job first. Tradies quote from what they see." : "Add a photo of the job first. Workers see the photos before they reply.") : missing);
       setFlag(step);
       document.querySelector(step === "photo" ? ".cp-drop" : `[data-step="${step}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
@@ -195,8 +195,8 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
         <section className="cx-panel cp-sec">
           <h2 className="sh">Who do you need?</h2>
           <div className="cp-seg">
-            <button className={!trade ? "on" : ""} onClick={() => setTrade(false)}><b>A helping hand</b><small>Cleaning, kitchen help, moving, deliveries. You set the price.</small></button>
-            <button className={trade ? "on" : ""} onClick={() => setTrade(true)}><b>A qualified tradie</b><small>Plumbing, electrical, building. Tradies send you a quote.</small></button>
+            <button className={!trade ? "on" : ""} onClick={() => setTrade(false)}><b>A helping hand</b><small>For cleaning, kitchen help, moving or deliveries. You set the price.</small></button>
+            <button className={trade ? "on" : ""} onClick={() => setTrade(true)}><b>A qualified tradie</b><small>For plumbing, electrical or building work. Tradies send you a quote.</small></button>
           </div>
         </section>
 
@@ -211,10 +211,10 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
               <button className="field big sel" disabled={!catId} onClick={() => setPick("skills")}><span className="k">Skills needed</span><span className="v">{chosenSkills.length ? chosenSkills.map((k) => k.name).join(", ") : catId ? "Select" : "Select the type first"}</span></button>
             </>}
           </div>
-          {!trade && <label className="field big"><span className="k">Job title</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Like: Kitchen hand, lunch shift" /></label>}
+          {!trade && <label className="field big"><span className="k">Job title</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="For example, kitchen hand for the lunch shift" /></label>}
           {!trade && needs.length > 0 && <p className="cp-note">Only workers with a verified {needs.map(lc).join(" and ")} can take this job.</p>}
           <label className="field big"><span className="k">Details</span><textarea rows={4} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="What needs doing, how big it is and anything they should bring" /></label>
-          <h3 className="cp-ph-h">Photos{photos.length ? "" : <span>{trade ? "Needed to post. Tradies quote from what they see." : "Needed to post. Workers see it before they reply."}</span>}</h3>
+          <h3 className="cp-ph-h">Photos{photos.length ? "" : <span>{trade ? "You need at least one photo to post. Tradies quote from what they see." : "You need at least one photo to post. Workers see the photos before they reply."}</span>}</h3>
           <div className={`cp-drop${photos.length ? " has" : ""}${flag === "photo" && !photos.length ? " need" : ""}`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
             {photos.map((p) => (
               <span key={p.id} className="cp-ph" style={{ backgroundImage: `url("${p.url}")` }}><button onClick={() => setPhotos((x) => x.filter((y) => y.id !== p.id))} aria-label="Remove photo">{Icon.cross("#fff")}</button></span>
@@ -239,7 +239,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
             </div>}
           </div>
           <div className="cp-row">
-            <label className="field big"><span className="k">Street address</span><input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Like: 14 Grove St" autoComplete="street-address" /></label>
+            <label className="field big"><span className="k">Street address</span><input value={address} onChange={(e) => setAddress(e.target.value)} placeholder="For example, 14 Grove St" autoComplete="street-address" /></label>
             <div className="cp-sub">
               <label className="field big"><span className="k">Suburb</span><input value={sub && !subQ ? [sub.name, sub.state].filter(Boolean).join(", ") : subQ} onChange={(e) => { setSubQ(e.target.value); setSub(null); }} placeholder="Start typing" /></label>
               {subs.length > 0 && !sub && <ul className="cp-subs">{subs.map((s) => <li key={s.id}><button onClick={() => { setSub(s); setSubQ(""); setSubs([]); }}><b>{s.name}</b><small>{s.area}, {s.state}</small></button></li>)}</ul>}
@@ -253,7 +253,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
             <div className="cp-levels">
               {LEVELS.map(([k, l], i) => (
                 <button key={k} className={level === k ? "on" : ""} onClick={() => setLevel(k)}>
-                  <b>{l}</b><small>{k === "good" ? "Under the usual price" : k === "better" ? "The usual price" : "Premium tradies only"}</small>
+                  <b>{l}</b><small>{k === "good" ? "Below the usual price" : k === "better" ? "The usual price" : "Premium tradies only"}</small>
                   {bands && <strong>{$(Math.round(bands[i][0] / 500) * 500)} to {$(Math.round(bands[i][1] / 500) * 500)}</strong>}
                 </button>
               ))}
@@ -282,9 +282,9 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
           <div><dt>Where</dt><dd>{sub ? `${address ? address + ", " : ""}${sub.name}` : "Not set"}</dd></div>
           {trade ? <div><dt>Quotes</dt><dd>{LEVELS.find((x) => x[0] === level)?.[1]}</dd></div>
             : <div><dt>Price</dt><dd>{jobCents ? `${$(jobCents)}${unit === "hour" ? `, ${hours} hours at ${$(cents)}` : ""}` : "Not set"}</dd></div>}
-          {!trade && <div><dt>Booking fee</dt><dd>{business ? "Free on Business" : "Only when you select someone"}</dd></div>}
+          {!trade && <div><dt>Booking fee</dt><dd>{business ? "No booking fee on your Business plan" : "Charged only when you select someone"}</dd></div>}
         </dl>
-        {invited && !trade && <p className="cp-inv">{Icon.person("var(--emerald)")}<span>{invited.name || "Your regular"} is asked first. If they can't, it opens to everyone after 15 minutes.</span><button onClick={() => setInvited(null)}>Remove</button></p>}
+        {invited && !trade && <p className="cp-inv">{Icon.person("var(--emerald)")}<span>{invited.name || "Your regular"} is asked first. If they don't take it within 15 minutes, the job opens to everyone.</span><button onClick={() => setInvited(null)}>Remove</button></p>}
         {err && <p className="err">{err}</p>}
         <button className="btn primary block" disabled={busy} onClick={post}>{busy ? "Posting" : <>Post job {Icon.arrow("#fff")}</>}</button>
         {missing && !err && <p className="cp-left">{missing}</p>}

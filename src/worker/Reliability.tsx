@@ -28,14 +28,14 @@ export function Reliability({ onBack }: { onBack: () => void }) {
       <div className="screen-body" style={{ background: "var(--card)" }}>
         <section className="step-hero" style={{ paddingBottom: 28 }}>
           <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button></div>
-          <span style={{ color: "rgba(255,255,255,.8)", fontSize: 15 }}>You turn up</span>
+          <span style={{ color: "rgba(255,255,255,.8)", fontSize: 15 }}>How often you turn up</span>
           <h1 style={{ fontSize: 56, letterSpacing: -0.7 }}>{r.turns_up != null ? `${r.turns_up}%` : "New"}</h1>
-          <p>{r.turns_up != null ? "Customers see this every time you say you're available." : "Shown to customers after your first 3 jobs."}</p>
+          <p>{r.turns_up != null ? "Customers see this every time you say you're available." : "Customers see this after your first 3 jobs."}</p>
         </section>
         {r.offline_until && (
           <div className="cp-sec" style={{ background: "#fbf3e4" }}>
             <span className="t17 w5" style={{ color: "#8a5a10" }}>Offline until {day(r.offline_until)}</span>
-            <span className="t15 light muted">{r.limit_30} strikes in 30 days. You can go online again after that.</span>
+            <span className="t15 light muted">You reached {r.limit_30} strikes in 30 days. You can go online again after this date.</span>
           </div>
         )}
         <div className="cp-sec">
@@ -44,14 +44,14 @@ export function Reliability({ onBack }: { onBack: () => void }) {
           <Row k="Last 90 days" v={`${r.strikes_90} of ${r.limit_90}`} />
           {r.last && <Row k="Last strike" v={`${day(r.last.at)}, ${KIND[r.last.kind] ?? r.last.kind}`} />}
           {r.owed_cents > 0 && <Row k="Fees owed" v={money(r.owed_cents)} strong />}
-          {r.owed_cents > 0 && <span className="t15 light muted" style={{ marginTop: 4 }}>{r.payments_live ? "Paid from your saved card before you go online." : "Collected once card payments start in the app."}</span>}
+          {r.owed_cents > 0 && <span className="t15 light muted" style={{ marginTop: 4 }}>{r.payments_live ? "This is paid from your saved card before you go online." : "We'll collect this once card payments start in the app."}</span>}
         </div>
         <div className="cp-sec" style={{ paddingBottom: "calc(var(--safe-bottom) + 32px)" }}>
           <span className="cp-title">How strikes work</span>
-          <Li b={`${r.limit_30} in 30 days:`} s={`you're offline for ${r.offline_days} days.`} />
-          <Li b={`${r.limit_90} in 90 days:`} s="we review your account." />
+          <Li b={`${r.limit_30} strikes in 30 days`} s={`put you offline for ${r.offline_days} days.`} />
+          <Li b={`${r.limit_90} strikes in 90 days`} s="lead to a review of your account." />
           <Li b="Strikes drop off on their own." s="Each one lasts 90 days." />
-          <Li b="What's a strike?" s="Cancelling within 2 hours of a job, cancelling on the way, not turning up, or arriving more than 15 minutes late." />
+          <Li b="What's a strike?" s="You get a strike for cancelling within 2 hours of a job, cancelling on the way, not turning up, or arriving more than 15 minutes late." />
         </div>
       </div>
     </div>
