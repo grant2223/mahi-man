@@ -628,7 +628,7 @@ function IdChecks({ onChanged }: { onChanged: () => void }) {
           <div className="row between" style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
             <span className="stack" style={{ gap: 2 }}>
               <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: -0.6 }}>{cur.profiles.full_name}</span>
-              <span className="t15 light muted">{cur.profiles.is_worker ? "Worker" : "Customer"}, {cur.country} {cur.doc_type.toLowerCase()}, sent {ago(cur.created_at)}</span>
+              <span className="t15 light muted">{cur.profiles.is_worker ? "Worker" : "Customer"}, {cur.doc_type}{cur.doc_type.startsWith("Australian") ? "" : ` from ${cur.country}`}, sent {ago(cur.created_at)}</span>
               <span className="t17">Born {cur.profiles.birth_date ? new Date(cur.profiles.birth_date + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" }) : "not given yet"}</span>
             </span>
             <span className="stack" style={{ gap: 4, alignItems: "flex-end" }}>
