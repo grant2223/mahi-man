@@ -937,15 +937,11 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
   const grouped = new Set((groups ?? []).flatMap(([, ks]) => ks));
   const loose = nav.filter(([k]) => !grouped.has(k)).map(([k]) => k);
   return (
-    <div className="bzc">
+    <div className={`bzc${side ? ` mode-${side.on}` : ""}`}>
       <aside className="cx-side">
         <span className="cx-brand"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
         <div className="cx-org"><b>{who}</b><small>{sub}</small><span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span></div>
-        {/* The two sides of the console, as two big tabs: everything under them belongs to that side only. */}
-        {side && <div className="cx-sides" role="tablist">
-          <button role="tab" aria-selected={side.on === "help"} className={side.on === "help" ? "on" : ""} onClick={() => side.on !== "help" && side.go("help")}><b>Get help</b><small>Hire workers</small></button>
-          <button role="tab" aria-selected={side.on === "work"} className={side.on === "work" ? "on" : ""} onClick={() => side.on !== "work" && side.go("work")}><b>Get work</b><small>Quote on jobs</small></button>
-        </div>}
+        {side && <div className="cx-mode"><small>You're in</small><b>{side.on === "help" ? "Get help" : "Get work"}</b><span>{side.on === "help" ? "Hiring workers" : "Quoting on jobs"}</span></div>}
         <div className="cx-nav">
           {loose.length > 0 && <div className="adm-group">{loose.map(item)}</div>}
           {(groups ?? []).map(([label, ks]) => { const shown = ks.filter((k) => nav.some((x) => x[0] === k)); return shown.length ? (
@@ -957,6 +953,12 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
         </div>
       </aside>
       <div className="cx-main">
+        {/* The mode, the way Stripe shows test mode and Airbnb shows hosting: a full-width coloured strip across the top of
+            every page, saying which side this is, with the one button that switches to the other side. */}
+        {side && <div className={`cx-modebar ${side.on}`}>
+          <span><b>{side.on === "help" ? "Get help" : "Get work"}</b>{side.on === "help" ? "Post jobs and hire workers for your business" : "Find jobs in your trades and send quotes"}</span>
+          <button className="btn" onClick={() => side.go(side.on === "help" ? "work" : "help")}>{side.on === "help" ? "Switch to Get work" : "Switch to Get help"}{Icon.arrow("currentColor")}</button>
+        </div>}
         <header className={`cx-top${side ? ` side-${side.on}` : ""}`}>
           {/* Which side you're on is the first thing on every page: "Get help: Overview", "Get work: Jobs to quote". */}
           <h1>{side && <span className="cx-sidelbl">{side.on === "help" ? "Get help" : "Get work"}:</span>}{title}</h1><div className="cx-act">{action}</div></header>
