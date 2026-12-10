@@ -148,7 +148,7 @@ ${ctx.play ? `<td class="stack" valign="top" width="50%" style="padding-left:6px
     const link = `${site}${d.url ?? "/"}`;
     const body = (d.body ? p(esc(d.body)) : "")
       + `<div style="margin:4px 0 0">${btn(link, "Open in Mahi Man")}</div>`
-      + `<p style="margin:22px 0 0;font-size:14px;line-height:1.5;font-weight:300;color:${C.muted}">You're getting this by email because alerts are off on your phone. Turn them on in Mahi Man, You, Account.</p>`;
+      + `<p style="margin:22px 0 0;font-size:14px;line-height:1.5;font-weight:300;color:${C.muted}">You're getting this by email because alerts are off on your phone. Turn them on in Mahi Man, Profile, Account.</p>`;
     return { subject: d.title, html: layout(ctx, d.body ?? d.title, { eyebrow: d.eyebrow ?? "Job update", title: esc(d.title) }, body) };
   }
 

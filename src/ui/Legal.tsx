@@ -127,7 +127,7 @@ export function Terms() {
         <li>Pay as you go: the fee is invoiced and paid by bank transfer, using the invoice number as the reference. You choose to be invoiced after each job (due in 3 days), weekly or every 2 weeks (made the evening before your payday and due on your payday). No fee waits more than about 2 weeks to be invoiced.</li>
         <li>If an invoice is not paid by its due date we send one reminder. If it is still unpaid 3 days after the due date, you can't post new jobs until it is paid.</li>
         <li>Credit: you may get credit, for example when a worker cancels late. Gift cards work differently, see below. Booking fees are taken from your credit while it covers them. Credit only pays Mahi Man booking fees. It can't be used to pay workers, transferred, exchanged for cash or refunded, except where Australian Consumer Law requires it.</li>
-        <li>By saving a card you allow us to charge the booking fees and purchases you agree to. You can remove a saved card at any time in the app, under You, Payment methods.</li>
+        <li>By saving a card you allow us to charge the booking fees and purchases you agree to. You can remove a saved card at any time in the app, under Profile, Money, Card.</li>
       </ul>
       <h2>Fees for workers and businesses</h2>
       <ul>

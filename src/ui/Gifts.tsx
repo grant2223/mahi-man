@@ -266,7 +266,7 @@ export function ClaimPage({ code }: { code: string }) {
   if (g === undefined) return <div className="app"><Loading /></div>;
   if (g === null) return (
     <Page title="Gift card" onBack={() => go("/", true)}>
-      <div className="cp-sec"><span className="cp-title">We can't find that gift card</span><span className="t15 light">Check the link, or add the code in You, Payments.</span></div>
+      <div className="cp-sec"><span className="cp-title">We can't find that gift card</span><span className="t15 light">Check the link, or add the code in Profile, Money, Gift cards.</span></div>
       <div style={{ flex: 1 }} /><ActionBar><button className="btn primary" style={{ flex: 1 }} onClick={() => go("/gift-code", true)}>Enter a gift code</button></ActionBar>
     </Page>
   );
@@ -291,7 +291,7 @@ export function ClaimPage({ code }: { code: string }) {
         </div>
       ) : (
         <div className="cp-sec"><span className="cp-title">{g.state === "added" ? "This gift is in a Mahi Man wallet" : g.state === "expired" ? "This gift card has expired" : "This gift card isn't paid for yet"}</span>
-          <span className="t15 light">{g.state === "added" ? "If that's you, it's in You, Payments." : g.state === "expired" ? "Gift cards last 3 years." : `Once ${g.from} has paid, this link will work.`}</span></div>
+          <span className="t15 light">{g.state === "added" ? "If that's you, it's in Profile, Money." : g.state === "expired" ? "Gift cards last 3 years." : `Once ${g.from} has paid, this link will work.`}</span></div>
       )}
       <div className="cp-sec"><span className="t14 light muted">{`Gift code ${code.toUpperCase()}${g.expires_at ? ` – lasts until ${new Date(g.expires_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: TZ })}` : ""}`}</span></div>
       <div style={{ flex: 1 }} />

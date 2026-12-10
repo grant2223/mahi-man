@@ -388,8 +388,8 @@ export function Track({ id }: { id: string }) {
               <span className="row between"><span className="t17 w5">Booking fee</span><span className="t17 w5">{money2(jobFee.amount_cents)}</span></span>
               <span className="small light muted" style={{ lineHeight: 1.45 }}>
                 {jobFee.amount_cents <= jobFee.from_balance_cents ? "Taken from your credit."
-                  : jobFee.customer_invoices ? `${jobFee.from_balance_cents > 0 ? `${money2(jobFee.from_balance_cents)} from your credit, ${money2(jobFee.amount_cents - jobFee.from_balance_cents)} ${jobFee.customer_invoices.status === "paid" ? "paid" : "to pay"}` : jobFee.customer_invoices.status === "paid" ? "Paid" : "To pay"} on invoice ${jobFee.customer_invoices.number}. It's in You, Payments.`
-                  : "On your next invoice. It's in You, Payments."}
+                  : jobFee.customer_invoices ? `${jobFee.from_balance_cents > 0 ? `${money2(jobFee.from_balance_cents)} from your credit, ${money2(jobFee.amount_cents - jobFee.from_balance_cents)} ${jobFee.customer_invoices.status === "paid" ? "paid" : "to pay"}` : jobFee.customer_invoices.status === "paid" ? "Paid" : "To pay"} on invoice ${jobFee.customer_invoices.number}. It's in Profile, Money, History.`
+                  : "On your next invoice. It's in Profile, Money, History."}
               </span>
             </div>
           </>

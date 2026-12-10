@@ -120,7 +120,7 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
     ["How do I pay the fee?", `By bank transfer. Pick an invoice after each job, weekly, or every 2 weeks on your payday. If you have credit, your fees come off it first.`],
     ["Is my card safe?", "Cards are stored by Stripe, our payment provider. We never see or keep your full card number."],
     ["Is there a way to pay less?", `Mahi Man Plus is ${money(fee.plusYear)} a year, with no booking fees on any job, and Best quality tradies. It suits people who book often. Customers 60 and over pay no booking fees.`],
-    ["Can I give Mahi Man as a gift?", "Yes. A Mahi Man gift card of $50, $100 or $200 pays for any job, the worker and the fee. Text it from your phone or we email it on the day you pick, like Christmas morning. Buy one in the app under You, Buy a gift card, or at mahiman.app/gift. It lasts 3 years."],
+    ["Can I give Mahi Man as a gift?", "Yes. A Mahi Man gift card of $50, $100 or $200 pays for any job, the worker and the fee. Text it from your phone or we email it on the day you pick, like Christmas morning. Buy one in the app under Profile, Money, Gift cards, or at mahiman.app/gift. It lasts 3 years."],
   ]],
   ["Local offers", [
     ["What are local offers?", "Deals from local businesses for Mahi Man customers and workers, like money off a skip bin or at the hardware store. Tap the tag at the top of the app to see them."],
