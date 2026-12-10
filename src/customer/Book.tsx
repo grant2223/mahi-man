@@ -739,6 +739,8 @@ export function Book() {
             {needNumber && <small className="em">{needNumber === "number" ? "Add your street number" : "Type your street address"}</small>}</label>
           <button className="field big sel" onClick={() => setPickSuburb(true)}><span className={suburb ? "v" : "v ph"}>{suburb?.name ?? "Suburb"}</span></button>
         </div>
+        {/* Privacy, said where they type it: people looking at the job see only the suburb. */}
+        <p className="ww-private">{Icon.lock("var(--emerald)")}<span>Workers looking at your job only see your suburb. Your street address and how to get in are shared only with the person you choose.</span></p>
         {addrSug.length > 0 && (
           <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw, x.line1)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
         )}
@@ -1881,7 +1883,7 @@ function WhereStep({ d, setD, suburbs, suburb, past, bar, trade }: {
           </button>
           <label className="field" style={{ cursor: "text" }}><span className="k">Getting in <span className="h-opt" style={{ fontSize: 13, marginLeft: 2 }}>Optional</span></span>
             <textarea value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} placeholder="Gate code, parking, pets, where the key is" style={{ minHeight: 64 }} /></label>
-          <span className="small light muted">Only the worker you choose sees your street address.</span>
+          <span className="small light muted">Workers looking at your job only see your suburb. Your street address and how to get in are shared only with the person you choose.</span>
         </div>
 
         <div className="sec">

@@ -35,7 +35,7 @@ export function MyJobs() {
         <div className="hero-top">
           <button className="back" onClick={() => (history.length > 1 ? history.back() : go("/post"))} aria-label="Back">{Icon.back("#fff")}</button>
         </div>
-        <h1 className="mid">My jobs</h1>
+        <h1 className="mid">Your jobs</h1>
         <p className="lede">Every job you've posted</p>
       </section>
       {!jobs && <Loading failed={failed} onRetry={load} />}
@@ -53,8 +53,8 @@ export function MyJobs() {
             <span className="t">
               <b>{j.title || j.job_types?.name || "Job"}</b>
               <span>{whenLabel(j.asap, j.start_at)}, {j.price_cents > 0 ? money(j.price_cents + j.extra_cents + (j.payment_intent_id ? j.fee_cents : 0)) : "Priced by quote"}</span>
+              <span className={`myj-st${j.status === "finished" ? " em" : ""}`}>{j.status === "searching" && j.trade ? "Getting quotes" : STATUS[j.status]}</span>
             </span>
-            <span className={j.status === "finished" ? "t15 w5 em" : "small muted"}>{STATUS[j.status]}</span>
             {Icon.chevron("var(--faint)")}
           </button>
         );
@@ -63,8 +63,8 @@ export function MyJobs() {
           {past.length > 0 && <div className={live.length ? "seg seg-pad myj" : "seg seg-pad myj myj-first"}><h2 className="sh">Past jobs</h2>{past.map(row)}</div>}
         </>);
       })()}
-      <div className="footer" style={{ justifyContent: "flex-end" }}>
-        <button className="btn primary" onClick={() => go("/post")}>Post a job</button>
+      <div className="footer">
+        <button className="btn primary" style={{ flex: 1 }} onClick={() => go("/post")}>Post a job</button>
       </div>
       <TabBar on="help" />
     </div>

@@ -251,7 +251,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
   // Nobody free yet: the "job posted" screen. Once people say they're free, they show below instead.
   if (!shown.length && !stuck) return (
     <>
-      <PostedView jobId={jobId} title={title} price={price} when={asap ? "As soon as possible" : startAt ? dayTime(startAt) : ""} onCancel={onCancel} />
+      <PostedView jobId={jobId} title={title} price={price} when={asap ? "as soon as possible" : startAt ? dayTime(startAt) : ""} onCancel={onCancel} />
       {verifying && <VerifyFlow onClose={() => { setVerifying(false); reload(); }} />}
     </>
   );

@@ -291,7 +291,7 @@ export function Track({ id }: { id: string }) {
         <section className="hero ps-hero">
           <div className="hero-top"><button className="brand" onClick={() => go(HOME)}><Logo /> Mahi Man</button><HelpButton onClick={() => setScreen("help")} /></div>
           <h1 className="ps-h">Job cancelled.</h1>
-          <JobLine photo={look.photo} title={jobName} parts={[priceWords(job), suburb, job.asap ? "As soon as possible" : longWhen(job.start_at)]} />
+          <JobLine photo={look.photo} title={jobName} parts={[priceWords(job), suburb, job.asap ? "as soon as possible" : longWhen(job.start_at)]} />
         </section>
         <div className="cx-sec seg seg-pad">
           <h2 className="sh">What happened</h2>
@@ -578,7 +578,7 @@ function CancelScreen({ job, title, onBack, onDone }: { job: Job; title: string;
   useEffect(() => { rpc<CancelTerms>("cancel_preview", { p_job: job.id }).then(setT).catch((e) => { toast(errText(e), "err"); onBack(); }); }, [job.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const w = t?.worker ?? "your worker";
   const W = t?.worker ?? "Your worker";
-  const when = job.asap ? "As soon as possible" : job.start_at ? longWhen(job.start_at) : "";
+  const when = job.asap ? "as soon as possible" : job.start_at ? longWhen(job.start_at) : "";
   const line = <JobLine photo={photo} title={title} parts={[priceWords(job), suburb, when]} />;
   const OTHER = "Something else";
   const reasons = [

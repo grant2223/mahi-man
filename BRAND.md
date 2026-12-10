@@ -76,6 +76,9 @@ Business console: **Get help** mode is green, **Get work** mode is gold. The men
 ## 8. Platform rules
 - iPhone: Mahi Man for Business has no price or buy screen in the app (Apple 3.1.3(c)).
 - Test accounts never meet real customers or workers.
+- Privacy: before someone is chosen, workers see only the suburb, the distance and the customer's first name and initial.
+  The street address, "Getting in" notes, phone and email go only to the person chosen for the job. Customers are told this
+  where they type their address.
 
 ## 9. Before any build
 1. Every screen of every account type is used for real on the device: every button, every path, the wrong ones too.

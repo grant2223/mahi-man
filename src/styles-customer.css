@@ -97,3 +97,10 @@
 .cd-row { gap: 12px; align-items: center; padding-bottom: 12px; }
 .cd-add { align-self: flex-start; }
 .fee-msg { margin: 2px 0 10px; }
+/* Your jobs: the first block sits clear of the hero; the status is its own line under the details. */
+.myj-first { margin-top: 18px !important; }
+.myj .li .t .myj-st { font-size: 14px; font-weight: 600; color: var(--muted); }
+.myj .li .t .myj-st.em { color: var(--emerald); }
+/* Address privacy note under the address fields. */
+.ww-private { display: flex; align-items: flex-start; gap: 8px; margin: 12px 2px 0; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.ww-private svg { flex: none; margin-top: 1px; }
