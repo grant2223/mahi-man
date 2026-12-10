@@ -56,3 +56,16 @@ as $function$
   order by case when p_lat is not null then public.km_to(p_lat, p_lng, s.lat, s.lng) end nulls last, j.asap desc, j.start_at, j.searching_at
   limit 200
 $function$;
+
+-- Work's "N jobs near you" count and map pins counted helping-hand jobs whose replies had closed
+-- (time up, or all replies in). They now leave those out, the same as the list above.
+-- Edited in place from the live definition, so nothing else in worker_home changes.
+do $$
+declare d text; n text;
+begin
+  d := pg_get_functiondef('public.worker_home()'::regprocedure);
+  n := replace(d, E'where j.status = ''searching'' and public.worker_eligible(w, j)), ''[]''::jsonb),',
+    E'where j.status = ''searching'' and public.worker_eligible(w, j)\n          and (j.quote_cap is null or ((j.closes_at is null or j.closes_at > now()) and public.replies_in(j.id) < j.quote_cap))), ''[]''::jsonb),');
+  if n = d then raise exception 'worker_home: near list not found'; end if;
+  execute n;
+end $$;
