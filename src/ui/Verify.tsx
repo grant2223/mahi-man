@@ -124,11 +124,12 @@ export function VerifyFlow({ onClose, onSubmitted }: { onClose: () => void; onSu
     }
   }
 
-  const keep = (set: (s: Shot) => void) => (b: Blob) => { set({ blob: b, url: URL.createObjectURL(b) }); setStage("intro"); };
+  // The camera says "Step 1 of 2, Next: you, holding it", so after the ID go straight on to the selfie if it isn't done yet.
+  const keep = (set: (s: Shot) => void, then: "intro" | "selfie" = "intro") => (b: Blob) => { set({ blob: b, url: URL.createObjectURL(b) }); setStage(then); };
   if (stage === "doc") {
     return <Camera key="doc" step={1} facing="environment" title={docType === "Passport" ? "Photo page of your passport" : (docType ? `Front of your ${docType.toLowerCase().replace("id card", "ID card").replace("australian", "Australian")}` : "Front of your ID")}
       sub="Fill the frame with it and tap the button." tip="All four corners showing, no glare" next="Next: you, holding it."
-      onBack={() => setStage("intro")} onShot={keep(setDoc)} />;
+      onBack={() => setStage("intro")} onShot={keep(setDoc, selfie ? "intro" : "selfie")} />;
   }
   if (stage === "selfie") {
     return <Camera key="selfie" step={2} facing="user" face title="You, holding your ID"
@@ -266,7 +267,7 @@ function Camera({ step, facing, face, title, sub, tip, next, busy, onBack, onSho
           <span className="row t15 light" style={{ gap: 10, color: "rgba(255,255,255,0.85)" }}>{Icon.tick("var(--lime)", 20)}{tip}</span>
           <span className="small light" style={{ color: "rgba(255,255,255,0.65)" }}>{next}</span></>}
         {shot ? (
-          <div className="row" style={{ justifyContent: "flex-end", gap: 10 }}>
+          <div className="row two-btn" style={{ justifyContent: "flex-end", gap: 10 }}>
             {problem ? <>
               <button className="btn light" disabled={busy} onClick={() => onShot(shot.blob)}>Use it anyway</button>
               <button className="btn primary" disabled={busy} onClick={() => { setShot(null); setProblem(null); }}>Take it again</button>

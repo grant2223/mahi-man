@@ -237,6 +237,8 @@ td input, td select { height: 40px; border: 0; border-radius: var(--r-control); 
 .step-body { flex: 1; padding: 22px 16px 16px; display: flex; flex-direction: column; gap: 26px; background: var(--card); }
 /* Inside a pinned .screen (tradie sign-up) the form must scroll itself, or a small phone like the SE cuts it off. */
 .screen > .step-body { overflow-y: auto; min-height: 0; }
+/* Two buttons side by side share the width, so long labels wrap instead of spilling off small phones. */
+.two-btn > .btn { flex: 1 1 0; min-width: 0; }
 .step-body h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.4px; }
 .step-body .sec { display: flex; flex-direction: column; gap: 10px; }
 .bottombar { position: sticky; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px calc(var(--safe-bottom) + 18px); background: var(--card); z-index: 5; }

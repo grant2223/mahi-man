@@ -407,7 +407,7 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
       <div className="cs-tilt">{shot(300)}{!problem && <span className="cs-scan" />}</div>
       {problem ? <div className="cs-prob">
         <span className="cam-warn">{problem}</span>
-        <div className="row" style={{ gap: 10, justifyContent: "flex-end" }}>
+        <div className="row two-btn" style={{ gap: 10, justifyContent: "flex-end" }}>
           <button className="btn light" onClick={() => { setGot((g) => ({ ...g, ai: false })); setStage("check"); }}>Fill it in myself</button>
           <button className="btn primary" onClick={() => (isPdf ? pdf : camera).current?.click()}>Take it again</button>
         </div>
