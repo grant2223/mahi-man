@@ -5300,3 +5300,32 @@ button.p5-panel { cursor: pointer; }
 .bzc .cx-zone.soft { margin: 0 -32px; padding: 32px; background: #f3f6f9; }
 .bzc .cx-zone.soft .cx-panel { max-width: none; }
 .bzc .cx-zone.soft .cx-bars { height: 140px; }
+/* Overview rows. Needs you: each action is a coloured strip with the job photo, a plain sentence and the button.
+   Coming up: one row per job with time, job, who and a status chip. This month: four figures on the tinted zone. */
+.cx-quiet { display: flex; align-items: center; gap: 16px; margin: 0; font-size: 15px; color: #475467; }
+.cx-acts2 { display: flex; flex-direction: column; gap: 10px; }
+.cx-act2 { display: grid; grid-template-columns: 52px minmax(0,1fr) auto; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 12px; cursor: pointer; }
+.cx-act2.gold { background: #fff2cc; } .cx-act2.orange { background: #ffe6d3; }
+.cx-act2 b { display: block; font-size: 16px; font-weight: 700; } .cx-act2 small { font-size: 14px; color: #475467; }
+.cx-act2 .btn { height: 42px; padding: 0 20px; border-radius: 99px; color: #fff; font-weight: 700; }
+.cx-act2.gold .btn { background: #101828; } .cx-act2.orange .btn { background: #e8711c; }
+.cx-ph { width: 52px; height: 52px; border-radius: 50%; background: #d0d5dd center/cover; flex: none; }
+.cx-rows { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+.cx-row2 { display: grid; grid-template-columns: 170px 44px minmax(0,1.4fr) minmax(0,1fr) 130px; align-items: center; gap: 14px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+.cx-row2:nth-child(odd) { background: #f6f8fa; }
+.cx-row2:hover { background: #e9f5ef; }
+.cx-row2 .cx-ph { width: 44px; height: 44px; }
+.cx-row2 .t { font-size: 14px; font-weight: 700; color: #0b5d43; }
+.cx-row2 .j b { display: block; font-size: 15px; } .cx-row2 .j small { font-size: 13px; color: #667085; }
+.cx-row2 .w { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.cx-chip { justify-self: end; padding: 5px 12px; border-radius: 99px; font-style: normal; font-size: 12.5px; font-weight: 700; color: #fff; background: #475569; }
+.cx-chip.ok { background: #0d8a5f; } .cx-chip.go { background: #2f6fec; } .cx-chip.set { background: #0d8a5f; } .cx-chip.wait { background: #94a3b8; }
+.cx-stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 24px; margin-bottom: 24px; }
+.cx-stats > div { display: flex; flex-direction: column; gap: 4px; }
+.cx-stats small { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #475467; }
+.cx-stats b { font-size: 34px; font-weight: 800; color: #101828; line-height: 1.1; }
+.cx-stats span { font-size: 14px; color: #475467; }
+.cx-li-acts { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.cx-li-acts em { padding: 4px 10px; border-radius: 99px; font-style: normal; font-size: 12px; font-weight: 700; color: #fff; background: #0d8a5f; }
+.cx-lane-h { cursor: default; }
+.cx-row2 em.cx-chip { color: #fff !important; }
