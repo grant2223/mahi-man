@@ -1475,9 +1475,9 @@ function TradieJobs({ fresh, quotes, ts, focus, onChanged }: { fresh: Offer[] | 
 }
 
 // ---------- Businesses that book work (Mahi Man for Business) ----------
-interface BJob { repeat?: boolean; cover_path?: string | null; worker_photo?: string | null; on_way?: boolean; arrived?: boolean; id: string; job: string; suburb: string | null; status: string; trade: boolean; posted_by: string; mine: boolean; worker: string | null; when: string; asap: boolean; posted_at: string; cents: number; replies: number; fee_saved_cents: number }
+interface BJob { closed?: boolean; repeat?: boolean; cover_path?: string | null; worker_photo?: string | null; on_way?: boolean; arrived?: boolean; id: string; job: string; suburb: string | null; status: string; trade: boolean; posted_by: string; mine: boolean; worker: string | null; when: string; asap: boolean; posted_at: string; cents: number; replies: number; fee_saved_cents: number }
 const BSTATE = (j: BJob): [string, string] =>
-  j.status === "searching" ? (j.replies ? [`${j.replies} to choose from`, "act"] : [j.trade ? "Waiting for quotes" : "Finding someone", "wait"])
+  j.status === "searching" ? (j.replies ? [`${j.replies} to choose from`, "act"] : j.closed ? ["No replies yet", "act"] : [j.trade ? "Waiting for quotes" : "Finding someone", "wait"])
   : j.status === "accepted" ? ["Booked", "ok"] : j.status === "in_progress" ? ["Working now", "ok"]
   : j.status === "finished" ? ["Check and confirm", "act"] : j.status === "confirmed" ? ["Done", "done"]
   : j.status === "cancelled" ? ["Cancelled", "off"] : j.status === "disputed" ? ["Being looked at", "wait"] : [j.status, "off"];
@@ -1654,8 +1654,9 @@ function JobsBoard({ jobs, onAgain, onRepeat }: { jobs: BJob[] | null; onAgain: 
             <div key={j.id} className="cx-li" onClick={() => open(j.id)} role="button">
               <i style={covers[j.cover_path ?? ""] ? { backgroundImage: `url("${covers[j.cover_path ?? ""]}")` } : undefined} />
               <span><b>{j.job}</b><small>{l.tone === "gold" ? `${j.replies} replied` : j.worker ? `${j.worker}, ${shortWhen(j.when, j.asap)}` : shortWhen(j.when, j.asap)}</small>
-                {j.status === "accepted" && (j.on_way || j.arrived) && <em className={j.arrived ? "ok" : "go"}>{j.arrived ? "Arrived" : "On the way"}</em>}</span>
-              {l.act && <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>{l.act}</button>}
+                {j.status === "accepted" && (j.on_way || j.arrived) && <em className={j.arrived ? "ok" : "go"}>{j.arrived ? "Arrived" : "On the way"}</em>}
+                {j.closed && !j.replies && <em className="go">No replies yet</em>}</span>
+              {(l.act || (j.closed && !j.replies)) && <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>{l.act ?? "Get it taken"}</button>}
               {l.tone === "slate" && j.mine && <span className="cx-li-acts" onClick={(e) => e.stopPropagation()}>
                 <button className="btn stone small" onClick={() => onAgain(j)}>Book again</button>
                 {j.repeat ? <em className="ok">Weekly</em> : !j.trade && <button className="btn stone small" onClick={() => onRepeat(j)}>Repeat weekly</button>}

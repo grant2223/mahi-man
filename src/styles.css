@@ -5649,3 +5649,7 @@ h2.sh.sh:not(.wk-h) { margin-bottom: 14px; }
 .t17.w5, .t16.w5 { font-weight: 700; }
 .small.muted { font-weight: 500; }
 .thread .ph { font-size: 22px; }
+/* The frame doesn't scroll, the page inside it does: full-screen steps (Raise budget, chat, profiles) then cover the
+   frame exactly instead of scrolling with the page and showing it through. */
+.web-job-in { overflow: hidden; }
+.web-job-in > .app { height: 100%; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
