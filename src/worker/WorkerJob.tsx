@@ -457,7 +457,7 @@ function EtaScreen({ job, name, onBack, onDone }: { job: Job; name: string; onBa
 function CheckRow({ done, n, title, note, last }: { done: boolean; n: number; title: string; note?: string; last?: boolean }) {
   return (
     <div className="row" style={{ padding: last ? "4px 16px 16px" : "4px 16px", minHeight: 52 }}>
-      {done ? Icon.tick("var(--emerald)") : <span style={{ width: 22, textAlign: "center", fontSize: 16, fontWeight: 600, color: "var(--emerald)" }}>{n}</span>}
+      {done ? Icon.tick("var(--emerald)") : <span style={{ width: 22, textAlign: "center", fontSize: 16, fontWeight: 700, color: "var(--emerald)" }}>{n}</span>}
       <span className="t" style={{ flex: 1, fontSize: 16, fontWeight: 500 }}>{title} {note && <span className="light muted">{note}</span>}</span>
     </div>
   );
@@ -471,7 +471,7 @@ function CodeScreen({ jobId, name, onBack, onDone }: { jobId: string; name: stri
       <div className="screen-body" style={{ padding: 16 }}>
         <p className="t17" style={{ marginTop: 0, lineHeight: 1.45 }}>Ask {name} for the 4-digit code in their app. It proves you're at the right place.</p>
         <label className="field"><span className="k">Code</span>
-          <input inputMode="numeric" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} style={{ fontSize: 36, letterSpacing: 10, fontWeight: 600 }} /></label>
+          <input inputMode="numeric" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} style={{ fontSize: 36, letterSpacing: 10, fontWeight: 800 }} /></label>
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
           <button className="btn primary" disabled={code.length !== 4} onClick={async () => {

@@ -194,7 +194,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                   <span className="t">
                     <span className="row between" style={{ alignItems: "baseline", gap: 8 }}>
                       <button className="name-link" onClick={() => setProfile(o.worker_id)}>{o.business_name ?? o.full_name}{Icon.chevron("var(--muted)")}</button>
-                      {o.price_cents != null ? <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.8 }}>{money(o.price_cents)}</span>
+                      {o.price_cents != null ? <span style={{ fontSize: 26, fontWeight: 800, letterSpacing: -0.28 }}>{money(o.price_cents)}</span>
                         : <span className="t15 w5" style={{ color: "var(--emerald)" }}>Price coming</span>}
                     </span>
                     {o.top_worker && <TopBadge cat={o.top_worker} trade />}

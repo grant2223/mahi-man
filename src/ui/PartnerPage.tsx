@@ -28,7 +28,7 @@ function Preview() {
       <div style={{ margin: "0 16px", background: "var(--ground)", borderRadius: 4, overflow: "hidden" }}>
         <img src={UNS(CAT_PHOTO.rubbish, 800)} alt="" style={{ display: "block", width: "100%", height: 130, objectFit: "cover" }} />
         <div className="row between" style={{ padding: "12px 14px", alignItems: "flex-end" }}>
-          <span className="stack" style={{ gap: 2 }}><span style={{ fontSize: 20, fontWeight: 600, letterSpacing: -0.4 }}>10% off any skip bin</span><span className="t15 light muted">Your business, 3 km</span></span>
+          <span className="stack" style={{ gap: 2 }}><span style={{ fontSize: 20, fontWeight: 800, letterSpacing: -0.14 }}>10% off any skip bin</span><span className="t15 light muted">Your business, 3 km</span></span>
           <span className="btn primary small">Get it</span>
         </div>
       </div>
@@ -115,8 +115,8 @@ export function PartnerPage() {
               { n: "Featured", p: price.featured, l: ["Everything in Partner", "Top of the Offers page", "A card in the jobs feed for workers or customers", "Push alert when your offer launches"] }].map((x) => (
               <div key={x.n} style={{ background: "var(--card)", borderRadius: 6, padding: "28px 28px 30px" }}>
                 <span className="row between" style={{ alignItems: "baseline" }}>
-                  <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: -0.5 }}>{x.n}</span>
-                  <span><span style={{ fontSize: 40, fontWeight: 600, letterSpacing: -1.4 }}>{money(x.p)}</span><span className="t15 light muted"> a month</span></span>
+                  <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: -0.17 }}>{x.n}</span>
+                  <span><span style={{ fontSize: 40, fontWeight: 800, letterSpacing: -0.49 }}>{money(x.p)}</span><span className="t15 light muted"> a month</span></span>
                 </span>
                 <ul style={{ listStyle: "none", padding: 0, margin: "20px 0 0", display: "flex", flexDirection: "column", gap: 12 }}>{x.l.map((t) => <Tick key={t}>{t}</Tick>)}</ul>
               </div>

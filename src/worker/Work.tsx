@@ -472,7 +472,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
         {o.customer_scores?.reviewed ? <div style={{ background: "var(--card)", padding: "0 20px 4px" }}><ScoreStrip scores={o.customer_scores} worker={false} /></div> : null}
         <div className="stack" style={{ background: "var(--card)", padding: "20px 20px 24px", gap: 22 }}>
           <div className="stack" style={{ gap: 8 }}>
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>What they want done</h2>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>What they want done</h2>
             <p className="light" style={{ margin: 0, fontSize: 16, lineHeight: 1.5 }}>{o.details}</p>
             {(o.size || o.access || o.gear) && <div className="cp2-facts">
               {o.size && <span>{Icon.layers("var(--emerald)")}{o.size}</span>}
@@ -482,13 +482,13 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
           </div>
           {skills.length > 0 && (
             <div className="stack" style={{ gap: 6 }}>
-              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 600 }}>Skills needed</h2>
+              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>Skills needed</h2>
               <p className="light" style={{ margin: 0, fontSize: 16, lineHeight: 1.5 }}>{skills.map((k) => k.name).join(", ")}</p>
             </div>
           )}
           {(o.included.length > 0 || o.excluded.length > 0) && (
             <div className="stack" style={{ gap: 8 }}>
-              <h2 style={{ margin: "0 0 2px", fontSize: 17, fontWeight: 600 }}>Included</h2>
+              <h2 style={{ margin: "0 0 2px", fontSize: 17, fontWeight: 700 }}>Included</h2>
               <div className="ticks">{o.included.map((x) => <span key={x} style={{ fontSize: 15 }}>{Icon.tick("var(--emerald)", 20)}{x}</span>)}</div>
               {o.excluded.length > 0 && <div className="ticks no"><h3 className="sh">Not included</h3>{o.excluded.map((x) => <span key={x}>{Icon.cross("var(--faint)")}{x}</span>)}</div>}
             </div>

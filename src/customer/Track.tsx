@@ -424,7 +424,7 @@ export function Track({ id }: { id: string }) {
                 <span className="t17 w5">Your start code</span>
                 <span className="small light muted" style={{ maxWidth: 160, lineHeight: 1.4 }}>Give it to {wName} at the door. The job can't start without it.</span>
               </span>
-              <span className="em" style={{ fontSize: 44, fontWeight: 600, letterSpacing: 6, fontVariantNumeric: "tabular-nums" }}>{code}</span>
+              <span className="em" style={{ fontSize: 44, fontWeight: 800, letterSpacing: 6, fontVariantNumeric: "tabular-nums" }}>{code}</span>
             </div>
           </>
         )}

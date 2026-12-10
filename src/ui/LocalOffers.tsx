@@ -70,7 +70,7 @@ export function OffersPage() {
               <button onClick={() => go(`/offers/${featured.id}`)} style={{ display: "block", width: "100%", marginTop: 8, padding: 0, border: 0, borderRadius: 4, overflow: "hidden", background: "var(--ground)", textAlign: "left", cursor: "pointer" }}>
                 <Pic o={featured} w="100%" h={150} />
                 <span className="row between" style={{ padding: "12px 14px", alignItems: "flex-end", gap: 12 }}>
-                  <span className="stack" style={{ gap: 2 }}><span style={{ fontSize: 21, fontWeight: 600, letterSpacing: -0.4, color: "var(--ink)" }}>{featured.title}</span><span className="t15 light muted">{where(featured)}</span></span>
+                  <span className="stack" style={{ gap: 2 }}><span style={{ fontSize: 21, fontWeight: 800, letterSpacing: -0.14, color: "var(--ink)" }}>{featured.title}</span><span className="t15 light muted">{where(featured)}</span></span>
                   <span className="btn primary small">Get it</span>
                 </span>
               </button>
@@ -111,14 +111,14 @@ export function OfferDetail({ id }: { id: number }) {
       <div className="screen-head brand" style={{ position: "sticky", top: 0, zIndex: 2 }}><button className="back" onClick={back} aria-label="Back">{Icon.back("#fff")}</button><h3>{o.business}</h3></div>
       <Pic o={o} w="100%" h={190} />
       <div className="cp-sec">
-        <span style={{ fontSize: 28, fontWeight: 600, letterSpacing: -0.8, lineHeight: 1.1 }}>{o.title}</span>
+        <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: -0.28, lineHeight: 1.1 }}>{o.title}</span>
         <span className="t15 light muted">{[o.type, [o.address, o.suburb].filter(Boolean).join(", "), o.km != null ? `${o.km} km` : null].filter(Boolean).join(", ")}</span>
       </div>
       {o.code && (
         <button className="cp-sec" onClick={() => { used(); navigator.clipboard?.writeText(o.code!).then(() => toast("Code copied"), () => {}); }}
           style={{ alignItems: "center", background: "var(--ground)", margin: "0 16px", borderRadius: 4, border: 0, cursor: "pointer", width: "calc(100% - 32px)" }}>
           <span className="small muted">Your code</span>
-          <span style={{ fontSize: 40, fontWeight: 600, letterSpacing: 6, color: "var(--ink)" }}>{o.code}</span>
+          <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: 6, color: "var(--ink)" }}>{o.code}</span>
           <span className="small light muted">Show it at the counter, or quote it when you book</span>
         </button>
       )}
