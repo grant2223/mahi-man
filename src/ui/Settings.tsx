@@ -72,7 +72,7 @@ export function Settings() {
       setDrive({ status: last ? (expired ? "expired" : last.status) : null, expiry: last?.expiry ?? null, vehicles: ((w.data?.vehicles as string[] | null) ?? []) });
     });
   };
-  useEffect(loadDrive, [profile?.is_worker]);
+  useEffect(loadDrive, [profile?.is_worker, sub]); // eslint-disable-line react-hooks/exhaustive-deps -- fresh on every screen change: a licence approved a minute ago shows as approved
   useEffect(() => { if (profile?.is_worker) sb.from("workers").select("radius_km").eq("id", profile.id).maybeSingle().then(({ data }) => setRadius(data?.radius_km ?? null)); }, [profile?.is_worker, sub]); // eslint-disable-line react-hooks/exhaustive-deps // eslint-disable-line react-hooks/exhaustive-deps
   // Fees and business work on their profile: how they pay, Premium, and Create Business Profile or their licensed jobs and business profile.
   const [tw, setTw] = useState<TradeWork | null>(null);
@@ -110,7 +110,8 @@ export function Settings() {
   const goOnline = async () => {
     setOnlineBusy(true);
     try { await rpc("set_online", { p_online: true }); toast("You're online"); loadWorker(); }
-    catch (e) { const m = errText(e); if (m.startsWith("Add your PayID")) setSub("payid"); else toast(m); }
+    // Not ready yet: take them to the next thing to finish rather than a message they can't act on.
+    catch (e) { const m = errText(e); if (m.startsWith("Add your PayID")) setSub("payid"); else if (m.startsWith("Finish your sign-up")) { toast("Finish your profile to go online"); finishProfile(); } else toast(m); }
     setOnlineBusy(false);
   };
   const finishProfile = () => setSub(profile.id_status !== "verified" ? "verify" : !profile.photo_path ? "account" : "payid");
