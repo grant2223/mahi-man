@@ -894,12 +894,11 @@ function FeesBilling({ ts, onChanged }: { ts: TradeStatus | null; onChanged: () 
   const dueCents = due.reduce((t, x) => t + x.amount_cents, 0);
   const pct = ts.prices.fee_pct ?? ts.prices.win_pct_bp / 100;
   if (paying && due.length) return (
-    <div className="cx-panel cx-pad bz-pay">
-      <button className="btn stone small" style={{ alignSelf: "flex-start" }} onClick={() => setPaying(false)}>{Icon.back("var(--ink)")}Back</button>
+    <CxSheet title="Pay your fees" why="Pay by bank transfer with the reference below, then confirm it here so we can match it." onBack={() => setPaying(false)} foot={null}>
       <BankPay title={due.length === 1 ? `Fee for ${due[0].job}` : `${due.length} Mahi Man fees`} sub={due.map((x) => x.reference).join(", ")} amount={dueCents} pay={ts.pay} reference={due[0].reference}
         note="We check your payment within 24 hours."
         onConfirm={async (c) => { for (const x of due) await rpc("trade_claim_paid", { p_id: x.id, ...claimArgs(c) }); setPaying(false); toast("Thanks. We're checking your payment."); onChanged(); }} />
-    </div>
+    </CxSheet>
   );
   return (<>
     <section className="cx-kfig">
@@ -938,12 +937,11 @@ function PremiumPlan({ ts, onChanged, bare }: { ts: TradeStatus; onChanged: () =
   };
   const day = (d?: string | null) => d ? new Date(d.length === 10 ? d + "T00:00:00" : d).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "";
   if (paying && o) return (
-    <div className="cx-panel cx-pad bz-pay">
-      <button className="btn stone small" style={{ alignSelf: "flex-start" }} onClick={() => setPaying(false)}>{Icon.back("var(--ink)")}Back</button>
+    <CxSheet title="Pay for Premium" why="Pay by bank transfer with the reference below, then confirm it here so we can match it." onBack={() => setPaying(false)} foot={null}>
       <BankPay title="Premium, yearly" sub={`TR-${o.id}`} amount={o.amount_cents} pay={ts.pay} reference={`TR-${o.id}`}
         note="We check your payment within 24 hours. Premium starts the moment it's confirmed."
         onConfirm={async (c) => { await rpc("trade_claim_paid", { p_id: o.id, ...claimArgs(c) }); setPaying(false); toast("Thanks. We're checking your payment."); onChanged(); }} />
-    </div>
+    </CxSheet>
   );
   return (
     <section className="cx-zone">
@@ -1082,7 +1080,7 @@ function BestQuality({ ts, onChanged, onOpen }: { ts: TradeStatus | null; onChan
   const checks: { k: string; label: string; ok: boolean; detail: string; fix?: [string, () => void] }[] = [
     { k: "id", label: "Your ID", ok: !!ck("id")?.ok, detail: ck("id")?.ok ? "Checked" : "Not checked yet", fix: ["Verify your ID", () => go("/verify")] },
     { k: "abn", label: "ABN", ok: !!ck("abn")?.ok, detail: ck("abn")?.detail ?? "Not added", fix: ["Add your ABN", () => onOpen("business", "profile")] },
-    { k: "licence", label: "Licence", ok: !!ck("licence")?.ok, detail: ck("licence")?.detail ?? "Not added", fix: ["Add your licence", () => onOpen("business", "leads")] },
+    { k: "licence", label: "Licence", ok: !!ck("licence")?.ok, detail: (ck("licence")?.detail ?? "Not added").replace(/\s+,/g, ","), fix: ["Add your licence", () => onOpen("business", "leads")] },
     { k: "insurance", label: "Insurance", ok: !!ck("insurance")?.ok, detail: ck("insurance")?.detail ?? "Not added", fix: ["Add your insurance", () => onOpen("business", "leads")] },
     { k: "google", label: `Google reviews, ${t.need.google_rating}★ from ${t.need.google_reviews} or more`, ok: !!ck("google")?.ok, detail: ck("google")?.detail ?? "Not added", fix: [t.google_link ? "Update" : "Add your Google reviews", () => setEdit("google")] },
     { k: "photos", label: `Photos of your work, ${t.need.photos} or more`, ok: !!ck("photos")?.ok, detail: ck("photos")?.detail ?? "None yet", fix: ["Add photos", () => setEdit("photos")] },
@@ -1150,7 +1148,7 @@ function CxSheet({ title, why, onBack, children, foot }: { title: string; why: s
       <header><button className="btn stone small" onClick={onBack}>{Icon.back("currentColor")}Back</button><h2>{title}</h2></header>
       <p className="cx-tabsub">{why}</p>
       <div className="cx-sheet-b">{children}</div>
-      <footer>{foot}</footer>
+      {foot && <footer>{foot}</footer>}
     </div>
   );
 }
