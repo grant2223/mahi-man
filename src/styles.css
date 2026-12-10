@@ -5624,3 +5624,23 @@ h2.sh.sh:not(.wk-h) { margin-bottom: 14px; }
 .web-job-in > .app > .step-hero > .top > .back { visibility: hidden; }
 /* Avatars are round; with no photo it shows the first letter. */
 .offer .ph { border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 800; color: var(--muted); }
+/* Job pages opened from the console use the console's type: Montserrat at firm weights, one size per role,
+   no squeezed letter spacing. (Phone app styles are untouched.) */
+.web-job-in { letter-spacing: 0; }
+.web-job-in .hero .big { font-weight: 800 !important; letter-spacing: -1px !important; }
+.web-job-in .hero .label, .web-job-in .hero .sub { font-size: 15px; font-weight: 500; }
+.web-job-in .progress-labels span { font-weight: 600; }
+.web-job-in .progress-labels span.on { font-weight: 800; }
+.web-job-in .t17.w5, .web-job-in .t17 { font-size: 16px; font-weight: 700; }
+.web-job-in .small.light.muted, .web-job-in .small.muted { font-size: 14px; font-weight: 500; line-height: 1.45; }
+.web-job-in .ticket .pad.row .stack > span:first-child { font-size: 18px !important; font-weight: 800 !important; }
+.web-job-in .tile { font-size: 18px; font-weight: 800; }
+.web-job-in .em { font-weight: 800; letter-spacing: 4px; }
+.web-job-in .btn { font-size: 16px; font-weight: 700; letter-spacing: 0; }
+.web-job-in .step-hero h1, .web-job-in .step-hero h2 { font-weight: 800; letter-spacing: -0.5px; }
+.web-job-in .offer .name-link { font-size: 18px; font-weight: 800; }
+.web-job-in .offer [style*="letter-spacing"] { letter-spacing: -0.3px !important; font-weight: 800 !important; }
+.web-job-in .offer .t > span:not(:first-child) { font-size: 14px; }
+.web-job-in .qx-rec { font-size: 13px; font-weight: 700; }
+.web-job-in > .app { background: #fff; }
+.web-job-in .btn.stone { box-shadow: none; }
