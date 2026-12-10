@@ -149,13 +149,14 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
                 <span className="t14 light muted">{`Mahi Man pays you the ${money(gift)} on the Friday after the job is confirmed.`}</span>
               </div>
             )}
-            <div className="cp-payid">
+            {/* A cash job needs no bank details: the customer pays them in person. */}
+            {j.pay_method !== "cash" && <div className="cp-payid">
               {Icon.card("var(--emerald)")}
               <span className="stack" style={{ flex: 1, gap: 2, minWidth: 0 }}>
                 <span style={{ fontSize: 17, fontWeight: 500 }}>{payid ? `${cName} can see your PayID` : bank ? `${cName} can see your bank account` : "Add how you get paid"}</span>
                 <span className="t15 light muted">{payid ? showPayid(payid) : bank ?? `Nothing saved. Ask ${cName} for cash, or send your details in Messages.`}</span>
               </span>
-            </div>
+            </div>}
           </>
         )}
         <Note icon="clock">{told ? "If you don't answer within 24 hours, we take it as received." : `Waiting for ${cName} to check your after photos and pay. If they do nothing for 48 hours, the job closes as done.`}</Note>
