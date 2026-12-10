@@ -150,7 +150,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
   const post = async () => {
     if (missing) {
       const step = stepOf(missing);
-      setErr(step === "photo" ? "Add a photo of the job first. Workers quote from what they see." : missing);
+      setErr(step === "photo" ? (trade ? "Add a photo of the job first. Tradies quote from what they see." : "Add a photo of the job first. Workers see it before they reply.") : missing);
       setFlag(step);
       document.querySelector(step === "photo" ? ".cp-drop" : `[data-step="${step}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" });
       return;
@@ -214,7 +214,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
           {!trade && <label className="field big"><span className="k">Job title</span><input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Like: Kitchen hand, lunch shift" /></label>}
           {!trade && needs.length > 0 && <p className="cp-note">Only workers with a verified {needs.map(lc).join(" and ")} can take this job.</p>}
           <label className="field big"><span className="k">Details</span><textarea rows={4} value={details} onChange={(e) => setDetails(e.target.value)} placeholder="What needs doing, how big it is and anything they should bring" /></label>
-          <h3 className="cp-ph-h">Photos{photos.length ? "" : <span>Needed to post. Workers quote from what they see.</span>}</h3>
+          <h3 className="cp-ph-h">Photos{photos.length ? "" : <span>{trade ? "Needed to post. Tradies quote from what they see." : "Needed to post. Workers see it before they reply."}</span>}</h3>
           <div className={`cp-drop${photos.length ? " has" : ""}${flag === "photo" && !photos.length ? " need" : ""}`} onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); addFiles(e.dataTransfer.files); }}>
             {photos.map((p) => (
               <span key={p.id} className="cp-ph" style={{ backgroundImage: `url("${p.url}")` }}><button onClick={() => setPhotos((x) => x.filter((y) => y.id !== p.id))} aria-label="Remove photo">{Icon.cross("#fff")}</button></span>
