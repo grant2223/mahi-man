@@ -162,6 +162,9 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
         const path = `${uid}/${p.id}.jpg`;
         const { error } = await sb.storage.from("job-media").upload(path, p.blob!, { upsert: true, contentType: p.blob!.type || "image/jpeg" });
         if (error) throw new Error("A photo didn't upload. Try again.");
+        // Remember it's uploaded, so trying again after a refused post doesn't upload it twice (storage won't overwrite).
+        p.path = path;
+        setPhotos((ps) => ps.map((x) => (x.id === p.id ? { ...x, path } : x)));
         media.push({ path, kind: "photo" });
       }
       const start = asap ? new Date() : new Date(`${day}T${time}:00`);
