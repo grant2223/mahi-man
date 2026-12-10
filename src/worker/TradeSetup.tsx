@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { avatarUrl, rpc, sb, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { DIAL_CODES, flag } from "../lib/people";
@@ -48,16 +48,26 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
   useEffect(() => { rpc<{ radius_km: number; base: { name: string; postcode: string | null } | null; extra: Area[] }>("my_areas").then(setAreas).catch(() => {}); }, []);
 
   // What they've saved before, so editing starts from it.
+  const [bizLoaded, setBizLoaded] = useState(false);
   useEffect(() => {
     rpc<Business | null>("trade_business").then((x) => {
+      setBizLoaded(true);
       if (!x) return;
       const dial = DIAL_CODES.find(([, , d]) => d === (x.dial ?? "61"))?.[0] ?? "AU";
       setB({ kind: x.kind, abn: x.abn ? spaced(x.abn, [2, 5, 8]) : "", acn: x.acn ? spaced(x.acn, [3, 6]) : "", gst: x.gst, name: x.name ?? "", address: x.address ?? "",
         dial, phone: x.phone ?? "", email: x.email ?? "", website: x.website ?? "", established: x.established ? String(x.established) : "" });
-    }).catch(() => {});
+    }).catch(() => setBizLoaded(true));
   }, []);
   const tradeSkills = (cat?.skills ?? []).filter((k) => (k as { trade?: boolean }).trade && k.kind === "skill").sort((x, y) => x.name.localeCompare(y.name));
   useEffect(() => { if (mine && cat && trades == null) setTrades(mine.skills.filter((id) => tradeSkills.some((k) => k.id === id))); }, [mine, cat]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Come back to the first step still to do, not "How do you trade?" again. Once, and only if they haven't moved yet.
+  const resumed = useRef(false);
+  useEffect(() => {
+    if (resumed.current || !bizLoaded || trades == null) return;
+    resumed.current = true;
+    if (step !== 1 || !b.kind) return;
+    setStep(!abnOk(b.abn ?? "") || !(b.name ?? "").trim() ? 2 : !trades.length ? 3 : 4);
+  }, [bizLoaded, trades]); // eslint-disable-line react-hooks/exhaustive-deps
   const latest = mine ? latestCreds(mine.creds) : new Map();
   const insurance = cat?.creds.find((c) => c.name === INSURANCE);
   useEffect(() => {
@@ -207,13 +217,16 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
   );
 
   if (step === 4) {
-    const list = have ?? [];
     // Insurance, any licence their services need, and the other trade licences and tickets.
     const needed = new Set(tradeSkills.filter((k) => (trades ?? []).includes(k.id) && k.credential_type_id).map((k) => k.credential_type_id as number));
+    // The licences their services need are always on the list: it was set before services were picked, so a plumber was never asked for a plumbing licence.
+    const list = [...new Set([...(have ?? []), ...needed])];
     const tradeIds = new Set(tradeSkills.map((k) => k.credential_type_id).filter(Boolean) as number[]);
     const types = (cat?.creds ?? []).filter((c) => c.name === INSURANCE || needed.has(c.id) || tradeIds.has(c.id) || ["QBCC licence", "White Card", "First aid certificate"].includes(c.name));
     const insOk = !!insurance && latest.has(insurance.id) && latest.get(insurance.id).status !== "rejected";
     const allOk = list.every((id) => latest.has(id) && latest.get(id).status !== "rejected");
+    const missing = list.find((id) => !(latest.has(id) && latest.get(id).status !== "rejected"));
+    const missingName = cat?.creds.find((c) => c.id === missing)?.name;
     return (
       <div className="screen" style={{ background: "var(--card)" }}>
         <StepHero title="Licences and certificates" why="Licensed jobs only go to tradies with the right licence. We check it, and customers just see Verified." onBack={back} />
@@ -224,7 +237,8 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
             const c = latest.get(id);
             return (
               <div key={id} className="ts-doc">
-                <span className="ts-dt"><b>{t?.name}</b>{t?.name === INSURANCE && !c && <span className="ts-st">Needed for licensed jobs</span>}</span>
+                <span className="ts-dt"><b>{t?.name}</b>{!c && (t?.name === INSURANCE ? <span className="ts-st">Needed for licensed jobs</span>
+                  : needed.has(id) ? <span className="ts-st">Needed for {tradeSkills.filter((k) => k.credential_type_id === id && (trades ?? []).includes(k.id)).map((k) => k.name.toLowerCase()).join(", ")}</span> : null)}</span>
                 {c?.status === "verified" ? <span className="ts-up">{Icon.tick("var(--emerald)", 20)}Verified</span>
                   : c?.status === "pending" ? <span className="ts-up">{Icon.tick("var(--emerald)", 20)}Uploaded</span>
                   : <button className="btn primary small" onClick={() => setAdd(id)}>{Icon.camera("#fff")} {c ? "Send again" : "Upload proof"}</button>}
@@ -232,7 +246,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
             );
           })}
         </div>
-        {bar("Next", insOk && allOk, () => setStep(5), !insOk ? "Upload your public liability insurance" : "Upload proof for each licence you picked")}
+        {bar("Next", insOk && allOk, () => setStep(5), !insOk ? "Upload your public liability insurance" : `Upload your ${(missingName ?? "licence").toLowerCase()}`)}
         {pick === "doc" && <SearchPicker title="What do you have?" multi placeholder="Search" value={list}
           options={types.map((t) => ({ id: t.id, label: t.name }))}
           onClose={() => setPick(null)} onChange={(v) => setHave([...new Set([...(insurance ? [insurance.id] : []), ...v.map(Number)])])} />}

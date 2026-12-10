@@ -73,9 +73,11 @@ export function Settings() {
     });
   };
   useEffect(loadDrive, [profile?.is_worker, sub]); // eslint-disable-line react-hooks/exhaustive-deps -- fresh on every screen change: a licence approved a minute ago shows as approved
-  useEffect(() => { if (profile?.is_worker) sb.from("workers").select("radius_km").eq("id", profile.id).maybeSingle().then(({ data }) => setRadius(data?.radius_km ?? null)); }, [profile?.is_worker, sub]); // eslint-disable-line react-hooks/exhaustive-deps // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (profile?.is_worker) sb.from("workers").select("radius_km,approved").eq("id", profile.id).maybeSingle().then(({ data }) => { setRadius(data?.radius_km ?? null); setApproved(!!data?.approved); }); }, [profile?.is_worker, sub]); // eslint-disable-line react-hooks/exhaustive-deps // eslint-disable-line react-hooks/exhaustive-deps
   // Fees and business work on their profile: how they pay, Premium, and Create Business Profile or their licensed jobs and business profile.
   const [tw, setTw] = useState<TradeWork | null>(null);
+  // Trade jobs only open for an approved worker: until then Do work shows the sign-up, so "Finish setting up" opens the tradie steps instead.
+  const [approved, setApproved] = useState(false);
   useEffect(() => {
     if (profile?.is_worker) rpc<{ trades?: number[]; business_name: string | null; plan: { plan: "standard" | "premium"; premium: boolean } | null }>("trade_status")
       .then(async (t) => {
@@ -168,7 +170,7 @@ export function Settings() {
       {worker && tw?.tradie && (<>
         <h2 className="p5-h">{tw.business ?? "Your trade business"}</h2>
         <div className="p5-sqs four">
-          <Sq icon={ln(P.quote)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : "Finish setting up"} tone={tw.plan ? undefined : "red"} onClick={() => go("/work?trade=start")} />
+          <Sq icon={ln(P.quote)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : "Finish setting up"} tone={tw.plan ? undefined : "red"} onClick={() => (tw.plan || approved ? go("/work?trade=start") : setSub("tradie"))} />
           <Sq icon={ln(P.star)} name="Your level" line={tw.top === "approved" ? "Best quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
           <Sq icon={ln(P.biz)} name="Business page" line="Video, logo, photos" onClick={() => go("/work/page")} />
           <Sq icon={ln(P.cert)} name="Business profile" line="Services and licences" onClick={() => go("/work/trade")} />
