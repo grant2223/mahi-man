@@ -199,6 +199,7 @@ export function SearchPicker(props: {
 }) {
   const [q, setQ] = useState("");
   const [sel, setSel] = useState(props.value);
+  const searchable = props.options.filter((o) => !o.action).length > 8;
   // Action rows (like "Not in Cairns?") stay visible while searching, so there's always a way out.
   // Search matches the label, or any of the option's keywords (everyday job names like "move a piano"), every word typed.
   const shown = useMemo(() => {
@@ -215,12 +216,13 @@ export function SearchPicker(props: {
   return (
     <Screen title={props.title} onBack={props.onClose}
       right={props.multi ? <button className="btn primary small" onClick={() => { props.onChange(sel); props.onClose(); }}>Save</button> : undefined}>
-      <div style={{ background: "var(--card)" }}>
+      {/* Short lists need no search: a box that opens the keyboard made the first tap on "Yes" only close it. */}
+      {searchable && <div style={{ background: "var(--card)" }}>
         <label className="search">
           {Icon.search("var(--muted)")}
           <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={props.placeholder ?? "Search"} />
         </label>
-      </div>
+      </div>}
       <div className="screen-body" style={{ background: "var(--card)" }}>
         {shown.map((o) => {
           const on = (props.multi ? sel : props.value).includes(o.id);
