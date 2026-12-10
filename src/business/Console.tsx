@@ -60,8 +60,11 @@ export function Console() {
   // A Mahi Man for Business account (customers who book work: staff, statement), if they have one.
   const [bm, setBm] = useState<Mine | null>(null);
   // What this business does on Mahi Man, picked once: book help (Business plan) or do the work (tradie or service business).
-  const [kind, setKind] = useState<"book" | "work" | null>(() => { try { return (localStorage.getItem("mm-console-kind") as "book" | "work" | null) ?? null; } catch { return null; } });
-  const pickKind = (k: "book" | "work") => { setKind(k); try { localStorage.setItem("mm-console-kind", k); } catch { /* private mode */ } };
+  // Remembered per account, so a second person signing in on the same computer starts with their own choice.
+  const kindKey = `mm-console-kind:${session?.user.id ?? ""}`;
+  const [kind, setKind] = useState<"book" | "work" | null>(null);
+  useEffect(() => { try { setKind((localStorage.getItem(kindKey) as "book" | "work" | null) ?? null); } catch { setKind(null); } }, [kindKey]);
+  const pickKind = (k: "book" | "work") => { setKind(k); try { localStorage.setItem(kindKey, k); } catch { /* private mode */ } if (k === "work") rpc("become_worker").catch(() => {}); };
   const loadStatus = () => {
     if (!session) return;
     rpc<{ on: boolean }>("my_leads").then((x) => setLeadsOn(!!x?.on)).catch(() => setLeadsOn(false));
@@ -89,7 +92,7 @@ export function Console() {
   if (bm?.account && !biz?.name) return <BookerConsole2 m={bm} name={profile?.full_name ?? ""} onChanged={loadStatus} />;
   // New to the console: one question, then straight into setting up that kind of business.
   if (!biz?.name && !bm?.account && !kind) return <KindPick name={profile?.full_name ?? ""} onPick={pickKind} />;
-  if (!biz?.name && !bm?.account && kind === "book" && bm) return <BookerSetup m={bm} name={profile?.full_name ?? ""} onBack={() => { setKind(null); try { localStorage.removeItem("mm-console-kind"); } catch { /* private mode */ } }} onDone={loadStatus} />;
+  if (!biz?.name && !bm?.account && kind === "book" && bm) return <BookerSetup m={bm} name={profile?.full_name ?? ""} onBack={() => { setKind(null); try { localStorage.removeItem(kindKey); } catch { /* private mode */ } }} onDone={loadStatus} />;
   // Set up means: sign-in (always done here), business details, at least one trade, and insurance sent in.
   const details = !!(biz?.kind && biz?.abn && biz?.name && biz?.address);
   const steps = { details, trades: (trades ?? 0) > 0, licences: !!insured };
@@ -117,7 +120,7 @@ export function Console() {
         {page === "home" ? <Home leadsOn={leadsOn} ts={ts} first={(profile?.full_name ?? "").split(" ")[0]} email={session.user.email ?? ""} name={profile?.full_name ?? ""} steps={steps} done={done} newCount={newCount} onOpen={open} />
           : page === "leads" ? (live ? <LeadsPage leadsOn={leadsOn} ts={ts} onCount={setNewCount} onSettings={() => open("business", "leads")} /> : <LeadsLocked leadsOn={leadsOn} done={done} onSetUp={() => open("home")} />)
           : page === "billing" ? (leadsOn ? <Billing /> : <FeesBilling ts={ts} onChanged={loadStatus} />)
-          : <Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={(b) => { setBiz(b); loadStatus(); }} />}
+          : <Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={(b) => { setBiz(b); loadStatus(); }} onStatus={loadStatus} />}
       </main>
     </div>
   );
@@ -527,7 +530,8 @@ function Billing() {
 }
 
 // ---------- Your business: the profile, and the leads they get ----------
-function Business({ biz, tab, setTab, onSaved }: { biz: Biz | null; tab: "profile" | "leads"; setTab: (t: "profile" | "leads") => void; onSaved: (b: Biz) => void }) {
+// onStatus refreshes the set-up progress (2 of 4, 3 of 4) the moment trades or licences are saved, not only after a reload.
+function Business({ biz, tab, setTab, onSaved, onStatus }: { biz: Biz | null; tab: "profile" | "leads"; setTab: (t: "profile" | "leads") => void; onSaved: (b: Biz) => void; onStatus: () => void }) {
   return (
     <div className="bz-business">
       <h1>Your business</h1>
@@ -536,14 +540,14 @@ function Business({ biz, tab, setTab, onSaved }: { biz: Biz | null; tab: "profil
         <button className={tab === "profile" ? "on" : ""} onClick={() => setTab("profile")}>Details and licences</button>
         <button className={tab === "leads" ? "on" : ""} onClick={() => setTab("leads")}>Trades and area</button>
       </div>
-      {tab === "profile" ? <Profile biz={biz} onSaved={onSaved} /> : <LeadsYouGet />}
+      {tab === "profile" ? <Profile biz={biz} onSaved={onSaved} onStatus={onStatus} /> : <LeadsYouGet onStatus={onStatus} />}
     </div>
   );
 }
 
 function Saved({ on }: { on: boolean }) { return on ? <div className="bz-saved">{Icon.tick("#fff", 18)}Saved</div> : null; }
 
-function Profile({ biz, onSaved }: { biz: Biz | null; onSaved: (b: Biz) => void }) {
+function Profile({ biz, onSaved, onStatus }: { biz: Biz | null; onSaved: (b: Biz) => void; onStatus: () => void }) {
   const [b, setB] = useState({ kind: biz?.kind ?? "", abn: biz?.abn ?? "", acn: "", gst: false, name: biz?.name ?? "", address: biz?.address ?? "", dial: biz?.dial ?? "61", phone: biz?.phone ?? "", email: biz?.email ?? "", website: biz?.website ?? "", established: biz?.established ? String(biz.established) : "" });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
@@ -556,6 +560,9 @@ function Profile({ biz, onSaved }: { biz: Biz | null; onSaved: (b: Biz) => void 
   const save = async () => {
     setBusy(true); setErr("");
     try {
+      // A business that picked "Get jobs for my trade business" in the console has no worker record yet (that used to be made
+      // only by the phone app), so saving said "Finish your sign-up first" with no way to do it. Make it here; it's safe to repeat.
+      await rpc("become_worker");
       await rpc("trade_save_business", { p: { ...b, kind: b.kind || null } });
       const x = await rpc<Biz>("trade_business"); onSaved(x);
       setSaved(true); setTimeout(() => setSaved(false), 4000);
@@ -598,12 +605,12 @@ function Profile({ biz, onSaved }: { biz: Biz | null; onSaved: (b: Biz) => void 
         </section>
       </div>
       <div className="bz-savebar">{err && <span className="err">{err}</span>}<button className="btn primary" disabled={busy} onClick={save}>{Icon.tick("#fff")}{busy ? "Saving" : "Save"}</button></div>
-      {add && cat && <div className="bz-overlay"><AddCredential types={cat.creds} initial={null} onBack={() => setAdd(false)} onSaved={() => { setAdd(false); load(); }} /></div>}
+      {add && cat && <div className="bz-overlay"><AddCredential types={cat.creds} initial={null} onBack={() => setAdd(false)} onSaved={() => { setAdd(false); load(); onStatus(); }} /></div>}
     </>
   );
 }
 
-function LeadsYouGet() {
+function LeadsYouGet({ onStatus }: { onStatus: () => void }) {
   const cat = useCatalog();
   const { mine, load } = useMine();
   const [types, setTypes] = useState<{ id: number; skill_id: number; name: string; sort: number }[]>([]);
@@ -648,7 +655,7 @@ function LeadsYouGet() {
       }
       if (areas?.base && radius !== areas.radius_km) await api("worker_save", { base_suburb_id: areas.base.id, radius_km: radius });
       await rpc("save_extra_areas", { p_suburbs: extra.map((a) => a.id) });
-      await load();
+      await load(); onStatus();
       setSaved(true); setTimeout(() => setSaved(false), 4000);
     } catch (e) { setErr(errText(e)); }
     setBusy(false);
@@ -666,6 +673,8 @@ function LeadsYouGet() {
             return (
               <div key={k.id} className="bz-trade">
                 <div className="h"><i style={photo ? { backgroundImage: `url(${photo})` } : undefined} /><span><b>{k.name}</b><small>{list.length ? `${list.filter((t) => picked.includes(t.id)).length} of ${list.length} jobs ticked` : `All ${k.name.toLowerCase()} jobs come to you`}</small></span>
+                  {list.length > 1 && (() => { const all = list.every((t) => picked.includes(t.id)); return (
+                    <button className="btn stone small" onClick={() => { setErr(""); setPicked(all ? picked.filter((id) => !list.some((t) => t.id === id)) : [...new Set([...picked, ...list.map((t) => t.id)])]); }}>{all ? "Clear all" : "Tick all"}</button>); })()}
                   <button className="btn stone small" onClick={() => setTrades(trades.filter((x) => x !== k.id))}>Remove</button></div>
                 {list.length > 0 && <div className="bz-ticks2">{list.map((t) => {
                   const on = picked.includes(t.id);
@@ -694,7 +703,12 @@ function LeadsYouGet() {
       </div>
       <div className="bz-savebar">{err && <span className="err">{err}</span>}<button className="btn primary" disabled={busy} onClick={save}>{Icon.tick("#fff")}{busy ? "Saving" : "Save"}</button></div>
       {addTrade && <SearchPicker title="Add a trade" placeholder="Search trades" value={trades} multi options={tradeSkills.map((k) => ({ id: k.id, label: k.name }))}
-        onClose={() => setAddTrade(false)} onChange={(v) => setTrades(v.map(Number))} />}
+        onClose={() => setAddTrade(false)} onChange={(v) => {
+          // A newly added trade starts with all its jobs ticked: most trades do them all, and unticking the odd one is quicker.
+          const next = v.map(Number); const added = next.filter((id) => !(trades ?? []).includes(id));
+          setTrades(next);
+          if (added.length) setPicked([...new Set([...(picked ?? []), ...types.filter((t) => added.includes(t.skill_id)).map((t) => t.id)])]);
+        }} />}
     </>
   );
 }
@@ -885,7 +899,7 @@ function CxShell<K extends string>({ who, sub, status, nav, page, onNav, title, 
         <span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span>
         <nav>
           {nav.map(([k, l, ic, n]) => (
-            <button key={k} className={page === k ? "on" : ""} onClick={() => onNav(k)}>{ic(page === k ? "#fff" : "#b7c9c1")}<span>{l}</span>{!!n && <i>{n}</i>}</button>
+            <button key={k} className={page === k ? "on" : ""} onClick={() => onNav(k)}>{ic(page === k ? "#0d6b4a" : "#e7efeb")}<span>{l}</span>{!!n && <i>{n}</i>}</button>
           ))}
         </nav>
         <div className="cx-foot">
@@ -963,7 +977,7 @@ export function TradieConsole({ biz, profileName, steps, done, ts, onReload, biz
       {page === "jobs" && (live ? <TradieJobs fresh={fresh} quotes={quotes} ts={ts} focus={focus} onChanged={load} /> : <SetupPanel steps={steps} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />)}
       {page === "customers" && <Customers />}
       {page === "billing" && <FeesBilling ts={ts} onChanged={onReload} />}
-      {page === "business" && <div className="cx-panel cx-pad"><Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={(b) => { setBiz(b); onReload(); }} /></div>}
+      {page === "business" && <div className="cx-panel cx-pad"><Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={(b) => { setBiz(b); onReload(); }} onStatus={onReload} /></div>}
     </CxShell>
   );
 }

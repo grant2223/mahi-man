@@ -5153,25 +5153,29 @@ button.p5-panel { cursor: pointer; }
 /* Sign in: "We sent a new code" after Send a new code. */
 .ok-note { color: var(--emerald); margin: 8px 0 0; }
 
-/* ===== Admin side menu, segmented (10 Dec): each group is its own soft panel with a clear white heading,
-   every item has a plain icon, and the page you are on is a solid white bar. Phone keeps its scrolling tab row. */
+/* ===== Admin side menu (10 Dec): each section starts with a full-width green band carrying a bold white heading,
+   so the sections are clearly apart without boxes around them. Every item has a plain icon, and the page you are on
+   is a solid white bar. Phone keeps its scrolling tab row. */
 @media (min-width: 861px) {
   .adm-side { gap: 18px; padding: 22px 12px 18px; }
-  .adm-side nav { gap: 10px; }
-  .adm-group { gap: 2px; padding: 8px 6px; border-radius: 10px; background: rgba(255,255,255,0.07); }
-  .adm-group:first-child { padding: 0; background: none; }
-  .adm-label { padding: 4px 10px 8px; font-size: 12.5px; font-weight: 800; letter-spacing: .09em; color: #fff; }
-  .adm-link { justify-content: flex-start; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.92); }
+  .adm-side nav { gap: 16px; }
+  .adm-group { gap: 2px; }
+  .adm-label { margin: 0 -12px 6px; padding: 10px 22px; background: rgba(160, 235, 195, 0.16); font-size: 13.5px; font-weight: 800; letter-spacing: .09em; color: #fff; }
+  .adm-link { justify-content: flex-start; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.94); }
   .adm-link > span:not(.adm-count) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .adm-link:hover { background: rgba(255,255,255,0.12); }
   .adm-link.on { background: #fff; color: var(--emerald); font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,0.14); }
-  .adm-group:first-child .adm-link { height: 44px; background: rgba(255,255,255,0.07); }
-  .adm-group:first-child .adm-link.on { background: #fff; }
   .adm-ic { width: 20px; height: 20px; flex: none; display: inline-flex; align-items: center; justify-content: center; opacity: .9; }
   .adm-ic svg { width: 19px; height: 19px; }
   .adm-link.on .adm-ic { opacity: 1; }
   .adm-count { margin-left: auto; }
 }
+/* Business console side menu, stronger to match: white labels, bigger targets, the page you are on as a solid white bar. */
+.cx-side nav { gap: 4px; }
+.cx-side nav button { height: 46px; font-size: 15px; font-weight: 600; color: #fff; }
+.cx-side nav button svg { width: 21px; height: 21px; }
+.cx-side nav button:hover { background: rgba(255,255,255,.10); }
+.cx-side nav button.on { background: #fff; color: #0d6b4a; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
 @media (max-width: 860px) { .adm-ic { display: inline-flex; } .adm-ic svg { width: 17px; height: 17px; } }
 .bz-name { max-width: 460px; margin: 0 auto; padding: 48px 24px; }
 .bz-name h1 { margin: 0 0 6px; font-size: 30px; font-weight: 800; letter-spacing: -0.6px; }
