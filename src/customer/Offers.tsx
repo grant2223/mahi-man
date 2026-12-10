@@ -190,7 +190,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
               <div key={o.worker_id} className="offer">
                 {o.rank === 1 && sortBy === "best" && <span className="qx-rec">{Icon.tick("currentColor", 16)}Recommended</span>}
                 <div className="row" style={{ gap: 14, alignItems: "flex-start" }}>
-                  <span className="ph">{avatarUrl(o.photo_path) ? <img src={avatarUrl(o.photo_path)!} alt="" /> : null}</span>
+                  <span className="ph">{avatarUrl(o.photo_path) ? <img src={avatarUrl(o.photo_path)!} alt="" /> : (o.business_name ?? o.full_name ?? "").trim().charAt(0).toUpperCase()}</span>
                   <span className="t">
                     <span className="row between" style={{ alignItems: "baseline", gap: 8 }}>
                       <button className="name-link" onClick={() => setProfile(o.worker_id)}>{o.business_name ?? o.full_name}{Icon.chevron("var(--muted)")}</button>
