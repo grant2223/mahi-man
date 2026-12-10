@@ -601,7 +601,8 @@ td input, td select { height: 40px; border: 0; border-radius: var(--r-control); 
 .trip-me { width: 34px; height: 34px; transform: translate(-50%, -50%); border-radius: 4px; background: var(--emerald); border: 3px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 13px; font-weight: 600; box-sizing: border-box; }
 /* Brand header for the sign-up and set-up screens */
 .screen-head.brand { background: var(--hero); color: #fff; border-bottom: 0; padding: calc(var(--safe-top) + 14px) 16px 22px; }
-.screen-head.brand h3 { font-size: 24px; letter-spacing: -0.6px; }
+/* white-space: the logo's .brand rule (nowrap) also matches this header, so long titles ran off the screen on small phones. */
+.screen-head.brand h3 { font-size: 24px; letter-spacing: -0.6px; white-space: normal; min-width: 0; overflow-wrap: anywhere; }
 .screen-head.brand .btn.primary { background: var(--lime); color: var(--ink); box-shadow: none; }
 .screen-head.brand.danger { background: linear-gradient(180deg, #c8402f, #9e2a1d); }
 .screen-head.brand.ink { background: linear-gradient(180deg, #2c322f, #1d211f); }
