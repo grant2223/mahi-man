@@ -4,6 +4,8 @@ import { useSession } from "../lib/session";
 import { shrinkImage } from "../lib/format";
 import { Icon, SearchPicker, StepHero } from "./kit";
 
+// Admin's reason reads on after a colon: "Please retake: glare covers the ID."
+const lc = (s: string | null | undefined) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : undefined);
 const DOC_TYPES = ["Passport", "National ID card", "Australian driver licence"];
 const REGIONS = "AF AL DZ AD AO AR AM AU AT AZ BS BH BD BB BY BE BZ BJ BT BO BA BW BR BN BG BF BI KH CM CA CV CF TD CL CN CO KM CG CD CR CI HR CU CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FJ FI FR GA GM GE DE GH GR GD GT GN GW GY HT HN HK HU IS IN ID IR IQ IE IL IT JM JP JO KZ KE KI KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MR MU MX FM MD MC MN ME MA MZ MM NA NR NP NL NZ NI NE NG MK NO OM PK PW PS PA PG PY PE PH PL PT QA RO RU RW KN LC VC WS SM ST SA SN RS SC SL SG SK SI SB SO ZA SS ES LK SD SR SE CH SY TW TJ TZ TH TL TG TO TT TN TR TM TV UG UA AE GB US UY UZ VU VA VE VN YE ZM ZW".split(" ");
 
@@ -165,8 +167,8 @@ export function VerifyFlow({ onClose, onSubmitted }: { onClose: () => void; onSu
     <div className="screen vf" role="dialog" aria-label="Verify your ID">
       <div className="screen-body" style={{ paddingBottom: 0 }}>
         <StepHero title="Verify your ID" onBack={onClose}
-          sub={status === "retake" ? `Please retake: ${profile?.id_note ?? "the photo wasn't clear"}.`
-            : status === "rejected" ? `Not approved: ${profile?.id_note ?? "try a different ID"}. You can try again.`
+          sub={status === "retake" ? `Please retake: ${lc(profile?.id_note) ?? "the photo wasn't clear"}.`
+            : status === "rejected" ? `Not approved: ${lc(profile?.id_note) ?? "try a different ID"}. You can try again.`
             : status === "pending" ? "We're checking your last one. Sending again replaces it."
             : "People see an ID verified tick on your profile, so they know you're real. It's free."} />
         <div className="vf-body">

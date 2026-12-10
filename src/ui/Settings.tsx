@@ -373,7 +373,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
         <section className="p5-panel p5-me">
           <button className="pic" onClick={() => file.current?.click()} aria-label="Change photo" style={pic ? { backgroundImage: `url(${pic})` } : undefined}>{!pic && Icon.camera("var(--muted)")}</button>
           <span className="t"><b>{profile.full_name}</b>{since && <small>Member since {since}</small>}
-            {profile.id_status === "verified" ? <i className="p5-ok">{Icon.tick("var(--emerald)", 14)}ID verified</i> : <i className="p5-need">{profile.id_status === "pending" ? "ID being checked" : profile.id_status === "retake" ? "ID retake needed" : "ID not verified"}</i>}</span>
+            {profile.id_status === "verified" ? <i className="p5-ok">{Icon.tick("var(--emerald)", 14)}ID verified</i> : <i className="p5-need">{profile.id_status === "pending" ? "ID being checked" : profile.id_status === "retake" ? "ID retake needed" : profile.id_status === "rejected" ? "ID not approved" : "ID not verified"}</i>}</span>
           <button className="btn small primary" onClick={() => file.current?.click()}>Photo</button>
         </section>
 
