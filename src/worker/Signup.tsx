@@ -184,6 +184,7 @@ export function AbnStep({ onBack, onSaved }: { onBack: () => void; onSaved: () =
   useEffect(() => { myId().then((uid) => sb.from("workers").select("abn,payid,bsb,account_number").eq("id", uid).maybeSingle()).then(({ data }) => {
     if (data?.abn) setAbn(data.abn); if (data?.payid) setPayid(data.payid); if (data?.bsb) setBsb(data.bsb); if (data?.account_number) setAcct(data.account_number);
   }); }, []);
+  useEffect(() => { setErr(""); }, [abn, payid, bsb, acct]); // an old message goes once they change what it was about
   const digits = (v: string) => v.replace(/\D/g, "");
   return (
     <Screen title="Getting paid" onBack={onBack}>
