@@ -348,6 +348,7 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
   }, [got.type_id]);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
   useEffect(() => () => { if (backUrl) URL.revokeObjectURL(backUrl); }, [backUrl]);
+  const desk = typeof window !== "undefined" && !!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
   const t = types.find((x) => x.id === got.type_id);
   const insurance = t?.name === "Public liability insurance";
   const driver = t?.name === DRIVER;
@@ -375,6 +376,9 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
     if (driver && !back) return setErr("Add a photo of the back of your licence");
     if (driver && !cls) return setErr("Select your licence class");
     if (driver && !got.expiry) return setErr("Add the expiry date");
+    // A licence or insurance can't be checked without its number, and it has to have an end date so leads pause when it runs out.
+    if (!got.number.trim()) return setErr(insurance ? "Add the policy number" : "Add the number on it");
+    if (!got.expiry && (insurance || /licence/i.test(t?.name ?? ""))) return setErr("Add the expiry date");
     setErr(""); setBusy(true);
     try {
       const blob = file.type.startsWith("image/") ? await shrinkImage(file, 1800) : file;
@@ -469,7 +473,8 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
   return (
     <Screen title={t ? `Add ${lc(t.name)}` : "Add a licence"} onBack={onBack} why="Jobs that need it only go to people who have it. We check it, and customers just see Verified.">
       <div className="screen-body cs-snap">
-        <h2>{driver ? "Snap the front of your licence" : `Snap the ${insurance ? "certificate" : "card"}`}</h2>
+        {/* On a computer there's no camera to snap with: the same step says upload, and the buttons pick a file. */}
+        <h2>{desk ? (driver ? "Upload the front of your licence" : `Upload the ${insurance ? "certificate" : "card"}`) : driver ? "Snap the front of your licence" : `Snap the ${insurance ? "certificate" : "card"}`}</h2>
         <p>We read it for you.</p>
         <div className="cs-ex" aria-hidden="true">
           <i /><i /><i /><i />
@@ -485,8 +490,8 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
         </div>
         <div className="cs-go">
           <button className="cs-take" onClick={() => camera.current?.click()}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14211c" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>Take photo</button>
-          <button className="btn stone cs-pdf" onClick={() => pdf.current?.click()}>{Icon.doc("var(--emerald)")}Upload a PDF instead</button>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14211c" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>{desk ? "Upload a photo" : "Take photo"}</button>
+          <button className="btn stone cs-pdf" onClick={() => pdf.current?.click()}>{Icon.doc("var(--emerald)")}{desk ? "Upload a PDF" : "Upload a PDF instead"}</button>
         </div>
       </div>
       {inputs}

@@ -85,6 +85,13 @@ export function Admin() {
     { label: "Partners", items: [["partners", "Partners", counts.partners], ["tradies", "Worker fees", counts.invoices]] },
     { label: "Setup", items: [["areas", "Areas"], ["types", "Job types"], ["skills", "Skills"], ["prices", "Price guide"], ["settings", "Settings"], ["staff", "Staff"]] },
   ] as Group[]).map((g) => ({ ...g, items: g.items.filter(([k]) => allowed(k)) })).filter((g) => g.items.length);
+  // Every menu item has its own plain icon, so the menu can be scanned by shape as well as by word.
+  const TAB_ICON: Partial<Record<Tab, (c: string) => React.ReactElement>> = {
+    overview: Icon.home, ids: Icon.idcard, licences: Icon.shieldTick, top: Icon.star, media: Icon.frame, reports: Icon.flag, problems: Icon.warn,
+    jobs: Icon.doc, people: Icon.person, broadcast: Icon.bell, launch: Icon.spark, cancels: Icon.cancel, strikes: Icon.x, reviews: Icon.msg,
+    money: Icon.card, gifts: Icon.spark, ato: Icon.doc, partners: Icon.share, tradies: Icon.card, areas: Icon.pin, types: Icon.layers,
+    skills: Icon.tick, prices: Icon.filter, settings: Icon.filter, staff: Icon.lock,
+  };
   const TITLE = Object.fromEntries(GROUPS.flatMap((g) => g.items.map(([k, l]) => [k, l]))) as Record<Tab, string>;
   if (!ready) return null;
   if (!session) return <div className="admin"><AuthScreen title="Admin sign in" reason="Sign in with your admin account." askProfile={false} onBack={() => go("/")} onDone={() => {}} /></div>;
@@ -104,7 +111,7 @@ export function Admin() {
               {g.label && <span className="adm-label">{g.label}</span>}
               {g.items.map(([k, l, n]) => (
                 <button key={k} className={show === k ? "adm-link on" : "adm-link"} onClick={() => { setJobsDay(null); setTab(k); }}>
-                  <span>{l}</span>{!!n && <span className="adm-count">{n}</span>}
+                  <i className="adm-ic" aria-hidden="true">{(TAB_ICON[k] ?? Icon.doc)("currentColor")}</i><span>{l}</span>{!!n && <span className="adm-count">{n}</span>}
                 </button>
               ))}
             </div>
@@ -813,11 +820,16 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
   const [backUrl, setBackUrl] = useState<string | null>(null);
   const [pick, setPick] = useState<null | "retake" | "rejected">(null);
   const [busy, setBusy] = useState(false);
+  const [bizNames, setBizNames] = useState<Record<string, string>>({});
+  const who = (r: CredCheck) => r.profiles.full_name?.trim() || bizNames[r.worker_id] || "No name yet";
   const load = useCallback(() => {
     sb.from("worker_credentials").select("id,worker_id,number,expiry,photo_path,photo_back_path,class,created_at,credential_types(name,short),profiles!worker_credentials_profile_fkey(full_name,photo_path,id_status)")
       .eq("status", "pending").order("created_at").then(({ data }) => {
         const list = (data ?? []) as unknown as CredCheck[];
         setRows(list);
+        // A business that signed up in the console may have a business name but no personal name yet: show that instead of a blank.
+        const ids = [...new Set(list.map((r) => r.worker_id))];
+        if (ids.length) sb.from("workers").select("id,business_name").in("id", ids).then(({ data: w }) => setBizNames(Object.fromEntries(((w ?? []) as { id: string; business_name: string | null }[]).map((x) => [x.id, x.business_name ?? ""]))));
         setSel((cur) => (cur && list.some((r) => r.id === cur) ? cur : list[0]?.id ?? null));
       });
   }, []);
@@ -833,7 +845,7 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
     setBusy(true);
     try {
       await rpc("admin_credential_decide", { p_id: cur.id, p_decision: decision, p_reason: reason });
-      toast(decision === "verified" ? `${cur.credential_types.name} verified for ${cur.profiles.full_name}` : "Sent. They'll see what to fix.");
+      toast(decision === "verified" ? `${cur.credential_types.name} verified for ${who(cur)}` : "Sent. They'll see what to fix.");
       load(); onChanged();
     } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
   }
@@ -850,14 +862,14 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
         {rows.map((r) => (
           <button key={r.id} className="li" style={r.id === sel ? { background: "var(--emerald-tint)" } : undefined} onClick={() => setSel(r.id)}>
             {r.profiles.photo_path ? <img src={avatarUrl(r.profiles.photo_path)!} alt="" style={{ width: 44, height: 44, borderRadius: 4, objectFit: "cover" }} /> : <span className="tile" style={{ width: 44, height: 44 }} />}
-            <span className="t"><b style={{ fontSize: 16 }}>{r.profiles.full_name}</b><span>{r.credential_types.name}, {ago(r.created_at)}</span></span>
+            <span className="t"><b style={{ fontSize: 16 }}>{who(r)}</b><span>{r.credential_types.name}, {ago(r.created_at)}</span></span>
           </button>
         ))}
       </div>
       {cur && (
         <div className="stack" style={{ flex: "999 1 560px", minWidth: 0, background: "var(--card)", borderRadius: 6, padding: "20px 22px", gap: 16 }}>
           <span className="stack" style={{ gap: 2 }}>
-            <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: -0.6 }}>{cur.profiles.full_name}</span>
+            <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: -0.6 }}>{who(cur)}</span>
             <span className="t15 light muted">{cur.credential_types.name}, sent {ago(cur.created_at)}</span>
           </span>
           <div className="row" style={{ gap: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
@@ -870,7 +882,7 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
               {cur.class && <span className="stack" style={{ gap: 2 }}><span className="small muted">Class</span><span className="t17">{LICENCE_CLASSES.find(([c]) => c === cur.class)?.[1] ?? cur.class}</span></span>}
               <span className="stack" style={{ gap: 2 }}><span className="small muted">Number</span><span className="t17">{cur.number || "Not given"}</span></span>
               <span className="stack" style={{ gap: 2 }}><span className="small muted">Expires</span><span className="t17">{cur.expiry ? new Date(cur.expiry + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "No expiry given"}</span></span>
-              <span className="stack" style={{ gap: 2 }}><span className="small muted">Name on account</span><span className="t17">{cur.profiles.full_name}{cur.profiles.id_status === "verified" ? ", ID verified" : ", ID not verified yet"}</span></span>
+              <span className="stack" style={{ gap: 2 }}><span className="small muted">Name on account</span><span className="t17">{cur.profiles.full_name?.trim() || "No name on the account yet"}{cur.profiles.id_status === "verified" ? ", ID verified" : ", ID not verified yet"}</span></span>
               <a className="btn stone small" style={{ alignSelf: "flex-start" }} target="_blank" rel="noreferrer"
                 href={`https://www.google.com/search?q=${encodeURIComponent(`${cur.credential_types.name} register check Australia`)}`}>Find the register to check it</a>
             </div>
@@ -879,7 +891,9 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
             <span className="t15 light muted" style={{ flex: 1, minWidth: 240 }}>Check: the name matches their ID, the number is on the register, it isn't expired. The photo is kept while it's valid.</span>
             <button className="btn stone" disabled={busy} onClick={() => setPick("retake")}>Ask to retake</button>
             <button className="btn danger" disabled={busy} onClick={() => setPick("rejected")}>Reject</button>
-            <button className="btn primary" disabled={busy} onClick={() => decide("verified")}>Approve</button>
+            {/* A licence or policy with no number can't be checked against a register, so it can't be approved: ask them to retake it. */}
+            {!cur.number?.trim() && <span className="small" style={{ color: "var(--danger)" }}>No number given. Ask them to retake it with the number showing.</span>}
+            <button className="btn primary" disabled={busy || !cur.number?.trim()} onClick={() => decide("verified")}>Approve</button>
           </div>
         </div>
       )}
@@ -1710,7 +1724,7 @@ function Cancellations({ onChanged }: { onChanged: () => void }) {
                   : <span className="badge g">{f.payment_ref === "direct" ? "Paid direct" : f.payment_ref === "admin" ? "Marked paid" : f.paid_out_at || !f.payee_id ? "Paid by card" : "Card, not paid out"}</span>}</td>
                 <td><span className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
                   {f.status === "open" && <>
-                    <button className="btn stone small" onClick={() => act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "paid" }), "Marked paid")}>Mark paid</button>
+                    <button className="btn stone small" onClick={() => { if (confirm(`Mark this ${money2(f.amount_cents)} fee as paid?`)) act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "paid" }), "Marked paid"); }}>Mark paid</button>
                     <button className="btn stone small" onClick={() => act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "waived" }), "Waived")}>Waive</button>
                   </>}
                   {f.status === "paid" && f.payee_id && !f.paid_out_at && f.payment_ref !== "direct" && f.payment_ref !== "admin" &&
@@ -1955,7 +1969,7 @@ function Tradies({ onChanged }: { onChanged: () => void }) {
               <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                 {(o.status === "requested" || o.status === "claimed") && <>
                   <button className="btn stone small" onClick={() => act(() => rpc("admin_trade_order_cancel", { p_id: o.id }), "Cancelled")}>Cancel</button>{" "}
-                  <button className="btn primary small" onClick={() => act(() => rpc("admin_trade_order_paid", { p_id: o.id }), o.kind === "plan" ? "Paid. Premium is on." : "Paid")}>Mark paid</button>
+                  <button className="btn primary small" onClick={() => { if (confirm(`Mark ${money2(o.amount_cents)} as paid?${o.kind === "plan" ? " This switches Premium on." : ""}`)) act(() => rpc("admin_trade_order_paid", { p_id: o.id }), o.kind === "plan" ? "Paid. Premium is on." : "Paid"); }}>Mark paid</button>
                 </>}
               </td>
             </tr>))}</tbody>
@@ -2131,7 +2145,7 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
               <tr key={i.id}>
                 <td className="light">{dayTime(i.created_at)}</td><td>{day(i.period_start)}</td><td className="w5">{money2(i.amount_cents)}</td>
                 <td>{i.status === "paid" ? <span className="badge g">Paid {i.paid_at ? day(i.paid_at) : ""}</span> : i.status === "cancelled" ? <span className="badge">Cancelled</span> : <span className="badge y">To be paid</span>}</td>
-                <td style={{ textAlign: "right" }}>{i.status === "requested" && <button className="btn primary small" disabled={busy} onClick={() => act(() => rpc("admin_partner_paid", { p_invoice: i.id }), "Paid. The offer is live.")}>Mark paid</button>}</td>
+                <td style={{ textAlign: "right" }}>{i.status === "requested" && <button className="btn primary small" disabled={busy} onClick={() => { if (confirm(`Mark ${money2(i.amount_cents)} as paid? This puts their offer live.`)) act(() => rpc("admin_partner_paid", { p_invoice: i.id }), "Paid. The offer is live."); }}>Mark paid</button>}</td>
               </tr>
             ))}
             {inv.length === 0 && <tr><td colSpan={5} className="muted">No invoices yet. Approving raises the first one.</td></tr>}
@@ -2162,6 +2176,8 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
   const load = useCallback(() => rpc<MoneyData>("admin_money", { p_view: view }).then(setD).catch((e) => toast(plain(e.message), "err")), [view, toast]);
   useEffect(() => { load(); }, [load]);
   const paid = async (r: MoneyRow) => {
+    // Marking money paid switches things on and sends a receipt, so it is confirmed first, with the amount and who it's from.
+    if (!confirm(`Mark ${r.ref} paid? ${money2(r.amount)} from ${r.who}. This switches on what they paid for and emails their receipt.`)) return;
     setBusy(`${r.kind}${r.id}`);
     try {
       if (r.kind === "invoice") await rpc("admin_invoice_set", { p_id: r.id, p_status: "paid" });
@@ -2280,6 +2296,7 @@ function GiftCardsAdmin({ onChanged }: { onChanged: () => void }) {
   const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T02:00:00Z` : iso).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "short", timeZone: "Australia/Brisbane" }).replace(",", "");
   const n = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
   const paid = async (r: PayoutRow) => {
+    if (!confirm(`Mark ${r.worker}'s payout as paid? Only do this once the money has left your account.`)) return;
     setBusy(r.id);
     try { await rpc("admin_payout_paid", { p_id: r.id }); toast(`${r.worker} marked paid`); load(); onChanged(); }
     catch (e) { toast(errText(e), "err"); } finally { setBusy(null); }

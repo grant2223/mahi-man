@@ -3,13 +3,14 @@ import { rpc, sb, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { Icon, SearchPicker, useToast } from "../ui/kit";
 import { lc } from "../worker/Skills";
+import { useJobNames } from "../lib/jobNames";
 
 /* Post a job from the computer, on one screen: who you need, what, photos, when, where and the price, with the job
    summed up on the right and one Post button. Built for speed: the last address is filled in, photos drop straight in,
    and Book again fills the whole job in from the last one, with that worker asked first. Same job as the app posts. */
 
 interface Cat { id: number; name: string }
-interface JT { id: number; category_id: number; range_lo_cents: number | null; range_mid_cents: number | null; range_hi_cents: number | null }
+interface JT { id: number; category_id: number; range_lo_cents: number | null; range_mid_cents: number | null; range_hi_cents: number | null; hour_lo_cents: number | null; hour_hi_cents: number | null }
 interface Skill { id: number; category_id: number; name: string; trade: boolean; needs: string | null }
 interface Kind { id: number; skill_id: number; name: string; price_lo_cents: number | null; price_mid_cents: number | null; price_hi_cents: number | null }
 interface Sub { id: number; name: string; area: string; state: string }
@@ -31,7 +32,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
   const [kinds, setKinds] = useState<Kind[]>([]);
   useEffect(() => {
     sb.from("categories").select("id,name").eq("active", true).order("sort").then(({ data }) => setCats((data ?? []) as Cat[]));
-    sb.from("job_types").select("id,category_id,range_lo_cents,range_mid_cents,range_hi_cents").eq("active", true).eq("custom_price", true).order("sort").then(({ data }) => setTypes((data ?? []) as JT[]));
+    sb.from("job_types").select("id,category_id,range_lo_cents,range_mid_cents,range_hi_cents,hour_lo_cents,hour_hi_cents").eq("active", true).eq("custom_price", true).order("sort").then(({ data }) => setTypes((data ?? []) as JT[]));
     sb.from("skills").select("id,category_id,name,trade,credential_types(name)").eq("kind", "skill").eq("active", true).order("sort")
       .then(({ data }) => setSkills(((data ?? []) as unknown as (Omit<Skill, "needs"> & { credential_types: { name: string } | null })[])
         .map((k) => ({ id: k.id, category_id: k.category_id, name: k.name, trade: !!k.trade, needs: k.credential_types?.name ?? null }))));
@@ -100,12 +101,20 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
   const skill = skills.find((k) => k.id === skillId) ?? null;
   const kindList = kinds.filter((k) => k.skill_id === skillId);
   const kind = kinds.find((k) => k.id === kindId) ?? null;
+  const jobNames = useJobNames();
+  // Businesses mostly book staff and labour, so those kinds of work come first. Search also finds everyday job names
+  // and skill names ("barista", "kitchen hand", "stocktake"), not just the kind of work's own name.
+  const BIZ_FIRST = ["Hospitality staff", "Cleaning", "General labour", "Warehouse and stocktake", "Retail and sales help", "Reception and customer service", "Promo and event staff", "Event set-up and AV", "Pick-up and delivery", "Admin and data entry"];
+  const bizRank = (n: string) => { const i = BIZ_FIRST.indexOf(n); return i < 0 ? BIZ_FIRST.length : i; };
   const helpCats = cats.filter((c) => !skills.some((k) => k.category_id === c.id && k.trade) || skills.some((k) => k.category_id === c.id && !k.trade));
   const cat = cats.find((c) => c.id === (trade ? skill?.category_id : catId)) ?? null;
   const jt = types.find((t) => t.category_id === cat?.id) ?? null;
   const cents = Math.round(Number(price.replace(/[^\d.]/g, "") || 0) * 100);
   const jobCents = unit === "hour" ? cents * hours : cents;
-  const guide = !trade && jt?.range_lo_cents && jt.range_hi_cents ? `Most pay ${$(jt.range_lo_cents)} to ${$(jt.range_hi_cents)}` : "";
+  // The price guide follows how they pay: an hourly range when paying by the hour, the job range when paying for the job.
+  const guide = trade ? "" : unit === "hour"
+    ? (jt?.hour_lo_cents && jt.hour_hi_cents ? `Most pay ${$(jt.hour_lo_cents)} to ${$(jt.hour_hi_cents)} an hour for this kind of work.` : "")
+    : (jt?.range_lo_cents && jt.range_hi_cents ? `Most pay ${$(jt.range_lo_cents)} to ${$(jt.range_hi_cents)} for this kind of job.` : "");
   // The three levels, priced from the kind of job's price guide, as on the phone.
   const bands = kind?.price_lo_cents && kind.price_mid_cents && kind.price_hi_cents
     ? [[kind.price_lo_cents, kind.price_mid_cents], [kind.price_mid_cents, Math.round((kind.price_mid_cents + kind.price_hi_cents) / 2)], [Math.round((kind.price_mid_cents + kind.price_hi_cents) / 2), kind.price_hi_cents]] : null;
@@ -238,7 +247,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
                 {unit === "hour" && <label className="field big"><span className="k">Hours</span><input type="number" min={1} max={12} value={hours} onChange={(e) => setHours(Math.max(1, Math.min(12, Number(e.target.value) || 1)))} /></label>}
               </div>
             </div>
-            {guide && <p className="cp-note">{guide} for this kind of job.</p>}
+            {guide && <p className="cp-note">{guide}</p>}
             <div className="cp-seg small"><button className={pay === "cash" ? "on" : ""} onClick={() => setPay("cash")}><b>Cash</b></button><button className={pay === "bank" ? "on" : ""} onClick={() => setPay("bank")}><b>Bank transfer</b></button></div>
           </>}
         </section>
@@ -262,7 +271,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
         <button className="cx-link" onClick={onCancel}>Cancel</button>
       </aside>
 
-      {pick === "cat" && <SearchPicker title="Type of work" value={catId ? [catId] : []} options={helpCats.map((c) => ({ id: c.id, label: c.name }))} onClose={() => setPick(null)} onChange={(v) => { const id = Number(v[0]); if (id !== catId) setHelpSkills([]); setCatId(id); setPick(null); }} />}
+      {pick === "cat" && <SearchPicker title="Type of work" value={catId ? [catId] : []} options={[...helpCats].sort((x, y) => bizRank(x.name) - bizRank(y.name)).map((c) => ({ id: c.id, label: c.name, keywords: [...(jobNames[c.id] ?? []), ...skills.filter((k) => k.category_id === c.id && !k.trade).map((k) => k.name)] }))} onClose={() => setPick(null)} onChange={(v) => { const id = Number(v[0]); if (id !== catId) setHelpSkills([]); setCatId(id); setPick(null); }} />}
       {pick === "skills" && <SearchPicker title="Skills needed" multi placeholder="Search skills" value={chosenSkills.map((k) => k.id)}
         options={catSkills.map((k) => ({ id: k.id, label: k.name, hint: k.needs ? `Only workers with a verified ${lc(k.needs)}` : undefined }))}
         onClose={() => setPick(null)} onChange={(v) => setHelpSkills(v.map(Number))} />}

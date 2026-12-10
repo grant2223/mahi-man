@@ -4760,12 +4760,12 @@ button.p5-panel { cursor: pointer; }
 .cx-tj > span { display:flex; flex-direction:column; min-width:0; }
 .cx-money { display:flex; flex-direction:column; gap:2px; padding:0 22px; }
 .cx-money b { font-size:32px; font-weight:700; letter-spacing:-.02em; } .cx-money span { font-size:13px; color:#667085; }
-.cx-bars { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:8px; align-items:end; height:170px; padding:18px 22px 6px; }
+.cx-bars { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:8px; align-items:end; height:170px; padding:18px 22px 6px; }
 .cx-bar { height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:stretch; gap:6px; }
 .cx-bar > span { position:relative; display:block; border-radius:6px 6px 3px 3px; background:#cfe9dc; min-height:3px; }
 .cx-bar > span.now { background:#0d8a5f; }
 .cx-bar > span em { position:absolute; left:50%; bottom:100%; transform:translate(-50%,-4px); font-style:normal; font-size:10.5px; font-weight:600; color:#475467; white-space:nowrap; }
-.cx-bar small { font-size:10.5px; color:#98a2b3; text-align:center; white-space:nowrap; }
+.cx-bar small { font-size:10.5px; line-height:1.15; color:#98a2b3; text-align:center; white-space:normal; overflow-wrap:anywhere; } /* "19 Oct" goes onto two lines in a narrow card, never past its edge */
 .cx-save { display:flex; gap:12px; align-items:center; margin:8px 16px 16px; padding:12px 14px; border-radius:10px; background:#f0f9f4; }
 .cx-save span { display:flex; flex-direction:column; gap:1px; } .cx-save b { font-size:13.5px; font-weight:650; } .cx-save small { font-size:12px; color:#667085; }
 .cx-save svg { width:22px; height:22px; flex:none; }
@@ -4907,6 +4907,12 @@ button.p5-panel { cursor: pointer; }
 .cp-left { margin:-4px 0 0; font-size:12.5px; color:#b54708; text-align:center; }
 .cp-sum .cx-link { align-self:center; }
 .cp-sum .btn.block { height:46px; font-size:15px; }
+/* Fields in a two-up row never spill out of their box: long values end in an ellipsis. */
+.cp .cp-row > * { min-width:0; }
+.cp .field.sel .v { display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+/* Smaller laptops and iPads: the form takes the full width and the summary with Post job follows it,
+   so no field or button gets squeezed into a sliver. */
+@media (max-width:1180px) { .cp { grid-template-columns:minmax(0,1fr); } .cp-sum { position:static; } }
 /* Business hero: the photo is the message. Full width, changes every 2.5 seconds, big words on it. */
 .bz-hero3 { position:relative; height:min(78vh,680px); min-height:460px; overflow:hidden; background:#0e2a21; }
 .bz-hero3 > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; opacity:0; transform:scale(1.04); transition:opacity .8s ease, transform 3.2s ease; }
@@ -5162,3 +5168,354 @@ button.p5-panel { cursor: pointer; }
 h2.sh.sh, h3.sh.sh { text-transform: uppercase; font-weight: 800; letter-spacing: .04em; font-size: 19px; line-height: 1.2; }
 h3.sh.sh { font-size: 16px; }
 h2.sh.sh:not(.wk-h) { margin-bottom: 14px; }
+/* ===== Admin side menu (10 Dec): each section starts with a full-width green band carrying a bold white heading,
+   so the sections are clearly apart without boxes around them. Every item has a plain icon, and the page you are on
+   is a solid white bar. Phone keeps its scrolling tab row. */
+@media (min-width: 861px) {
+  .adm-side { gap: 18px; padding: 22px 12px 18px; }
+  .adm-side nav { gap: 16px; }
+  .adm-group { gap: 2px; }
+  .adm-label { margin: 0 -12px 6px; padding: 10px 22px; background: rgba(160, 235, 195, 0.16); font-size: 13.5px; font-weight: 800; letter-spacing: .09em; color: #fff; }
+  .adm-link { justify-content: flex-start; gap: 12px; height: 40px; padding: 0 10px; border-radius: 8px; font-size: 15px; font-weight: 500; color: rgba(255,255,255,0.94); }
+  .adm-link > span:not(.adm-count) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .adm-link:hover { background: rgba(255,255,255,0.12); }
+  .adm-link.on { background: #fff; color: var(--emerald); font-weight: 700; box-shadow: 0 2px 8px rgba(0,0,0,0.14); }
+  .adm-ic { width: 20px; height: 20px; flex: none; display: inline-flex; align-items: center; justify-content: center; opacity: .9; }
+  .adm-ic svg { width: 19px; height: 19px; }
+  .adm-link.on .adm-ic { opacity: 1; }
+  .adm-count { margin-left: auto; }
+}
+/* Business console side menu, stronger to match: white labels, bigger targets, the page you are on as a solid white bar. */
+.cx-side nav { gap: 4px; }
+.cx-side nav button { height: 46px; font-size: 15px; font-weight: 600; color: #fff; }
+.cx-side nav button svg { width: 21px; height: 21px; }
+.cx-side nav button:hover { background: rgba(255,255,255,.10); }
+.cx-side nav button.on { background: #fff; color: #0d6b4a; box-shadow: 0 2px 8px rgba(0,0,0,.18); }
+@media (max-width: 860px) { .adm-ic { display: inline-flex; } .adm-ic svg { width: 17px; height: 17px; } }
+.bz-name { max-width: 460px; margin: 0 auto; padding: 48px 24px; }
+.bz-name h1 { margin: 0 0 6px; font-size: 30px; font-weight: 800; letter-spacing: -0.6px; }
+.bz-name > p { margin: 0 0 20px; color: #475467; }
+/* Console tables on smaller laptops and iPads: tighter cells so the last column (the price) is never cut off. */
+@media (max-width:1180px) { .cx-table th, .cx-table td { padding-left:12px; padding-right:12px; } }
+/* A job opened from the console in a browser: the phone job page in a centred column, with the way back on top. */
+.web-job { min-height: 100dvh; background: #eef1f4; }
+.web-job-back { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 8px; height: 52px; padding: 0 24px; background: #12382b; color: #fff; font-size: 15px; font-weight: 600; text-decoration: none; }
+.web-job-in { max-width: 560px; margin: 0 auto; height: calc(100dvh - 52px); overflow: auto; transform: translateZ(0); background: var(--card, #fff); box-shadow: 0 0 40px rgba(16,24,40,.08); }
+
+/* ===== Console without boxes (10 Dec). No white cards on grey, no box inside a box, no outlines.
+   Everything sits on one white ground; sections are set apart by space and a bold capital heading.
+   Fields and buttons stay solid filled shapes; photos keep their rounded corners. */
+.bzc { background:#fff; }
+.bzc .cx-top { box-shadow:none; }
+.bzc .cx-body { gap:48px; padding-top:20px; }
+.bzc .cx-panel, .bzc .cx-flow, .bzc .cx-kpi, .bzc .bz-card, .bzc .bz-pn, .bzc .cx-win, .bzc .cx-card, .bzc .cx-kinds button, .bzc .cp-sum, .bzc .cp .cp-sec {
+  background:transparent; box-shadow:none; border:0; border-radius:0; overflow:visible; }
+.bzc .cx-card:hover, .bzc .cx-kinds button:hover { box-shadow:none; transform:none; }
+.bzc .cx-panel > header { padding:0 0 16px; }
+.bzc .cx-pad, .bzc .bz-card, .bzc .cp .cp-sec, .bzc .cp-sum { padding:0; }
+.bzc .cx-panel h2, .bzc .bz-card h2, .bzc .cp .cp-sec h2, .bzc .cp-sum h2, .bzc .bz-h2 { font-size:17px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:#101828; }
+.bzc .cx-panel > header small { font-size:14px; }
+.bzc .cx-grid, .bzc .bz-cols, .bzc .cp { gap:56px; }
+.bzc .cp-form { gap:44px; }
+/* Tables line up with the headings instead of sitting inset in a card. */
+.bzc .cx-table th { background:transparent; border-bottom:0; }
+.bzc .cx-table th:first-child, .bzc .cx-table td:first-child { padding-left:0; }
+.bzc .cx-table tbody tr:nth-child(even) td { background:transparent; }
+.bzc .cx-table tbody tr:hover td { background:#f2f7f5; }
+/* The status row: big numbers side by side, no frame, no divider lines, no arrow circles. */
+.bzc .cx-flow { gap:40px; }
+.bzc .cx-step { padding:0; background:transparent; box-shadow:none !important; }
+.bzc .cx-step b { font-size:34px; }
+.bzc .cx-step.act small { color:#b54708; font-weight:700; }
+.bzc .cx-arrow { display:none; }
+/* Job and kind cards: the photo carries the shape, the words sit under it. */
+.bzc .cx-card .ph, .bzc .cx-card > img, .bzc .cx-kinds button img { border-radius:14px; overflow:hidden; }
+.bzc .cx-card > span, .bzc .cx-card .t { padding:10px 0 0; }
+.bzc .cx-kinds button > span { padding:16px 0 0; }
+/* Photo drop: one soft filled area, no outline. */
+.bzc .cp-drop { box-shadow:none; background:#f2f7f5; }
+.bzc .cx-save { margin:16px 0 0; }
+/* Console side menu: the same green ground and padding as the admin menu, so both read as one system.
+   The business name is plain text, not a card. Menu items use the admin classes (.adm-group, .adm-label, .adm-link). */
+.cx-side { background: var(--hero); padding: 22px 12px 18px; gap: 18px; }
+.cx-brand { padding: 0 10px; font-size: 20px; font-weight: 600; }
+.cx-brand em { color: rgba(255,255,255,.7); }
+.cx-org { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0 10px; border-radius: 0; background: none; }
+.cx-org b { font-size: 16px; font-weight: 700; color: #fff; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-org small { font-size: 13px; color: rgba(255,255,255,.75); }
+.cx-org .cx-status { padding: 6px 0 0; }
+.cx-nav { display: flex; flex-direction: column; gap: 16px; }
+.cx-foot a, .cx-foot button { color: rgba(255,255,255,.9); }
+@media (max-width: 860px) {
+  .cx-nav .adm-label { display: block; }
+}
+.cx-brand { white-space: nowrap; font-size: 18px; }
+.cx-org span.cx-status:last-child { flex-direction: row; align-items: center; gap: 8px; }
+/* Inside a section, content lines up with its heading: no leftover card padding. */
+.bzc .cx-panel > *:not(header):not(.field):not(label):not(button):not(textarea):not(input):not(.cp-drop):not(.btn) { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0; margin-right: 0; }
+/* Regulars: a row per person, no grey tile; the avatar is a round photo or initial, never a stretched block. */
+.bzc .cx-reg { background: transparent; padding: 10px 0; }
+.cx-reg > span.cx-face { flex: none; }
+.cx-face { border-radius: 50% !important; flex: none; object-fit: cover; }
+.cx-face.init { display: inline-flex; align-items: center; justify-content: center; background: #0d8a5f; color: #fff; font-weight: 700; }
+.bzc .cp-drop .cp-add { background: transparent; }
+
+/* ===== Separation by colour, not by boxes or plain text (10 Dec).
+   Side menus: the business name sits on its own darker band; the page you're on is larger gold text, no white bar.
+   Console pages: every section heading sits on a full-width soft green band, and the status numbers sit on a soft
+   cool band, so each part of the page is clearly its own without cards around it. */
+@media (min-width: 861px) {
+  .adm-link.on, .adm-group:first-child .adm-link.on { background: transparent; box-shadow: none; color: #f5c518; font-weight: 800; font-size: 16.5px; }
+  .adm-link.on .adm-ic svg { width: 21px; height: 21px; }
+  .adm-group:first-child .adm-link { background: transparent; }
+}
+.cx-org { margin: 0 -12px; padding: 14px 22px; background: rgba(0,0,0,0.22); }
+.bzc .cx-panel > header, .bzc .cp .cp-sec > h2, .bzc .cp-sum > h2 {
+  margin: 0 0 18px; padding: 12px 16px !important; border-radius: 6px; background: #e3f2ea; }
+.bzc .cx-panel > header h2, .bzc .cp .cp-sec > h2, .bzc .cp-sum > h2 { color: #0b5d43; }
+.bzc .cx-panel > header small { color: #3d5f52; }
+.bzc .cx-flow { padding: 20px 24px; border-radius: 6px; background: #eef3f8; }
+.bzc .cx-step small { color: #475467; font-weight: 600; }
+/* ===== Business overview board (10 Dec): five lanes side by side, each its own colour, so where every job is up to
+   reads at a glance. Solid colour header with the count; a soft tint of the same colour behind the jobs. */
+.cx-board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.cx-lane { display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; min-height: 300px; }
+.cx-lane-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border: 0; color: #fff; font: inherit; cursor: pointer; text-align: left; }
+.cx-lane-h span { font-size: 13.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.cx-lane-h b { font-size: 26px; font-weight: 800; line-height: 1; }
+.cx-lane-b { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 10px; }
+.cx-lane-e { margin: 6px 6px; font-size: 14px; color: #475467; }
+.cx-li { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "ph tx" "bt bt"; gap: 6px 10px; align-items: center; padding: 8px 6px; border-radius: 8px; cursor: pointer; }
+.cx-li:hover { background: rgba(255,255,255,.6); }
+.cx-li > i { grid-area: ph; width: 44px; height: 44px; border-radius: 50%; background: #d0d5dd center/cover; }
+.cx-li > span { grid-area: tx; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cx-li b { font-size: 14px; font-weight: 700; color: #101828; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-li small { font-size: 12.5px; color: #475467; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-li em { align-self: flex-start; margin-top: 2px; padding: 2px 8px; border-radius: 99px; font-style: normal; font-size: 11.5px; font-weight: 700; color: #fff; background: #2f6fec; }
+.cx-li em.ok { background: #0d8a5f; }
+.cx-li > .btn { grid-area: bt; justify-self: stretch; height: 36px; }
+.cx-lane.blue .cx-lane-h { background: #2f6fec; } .cx-lane.blue .cx-lane-b { background: #e8f0ff; }
+.cx-lane.gold .cx-lane-h { background: #e9a800; } .cx-lane.gold .cx-lane-b { background: #fff5d9; }
+.cx-lane.green .cx-lane-h { background: #0d8a5f; } .cx-lane.green .cx-lane-b { background: #e2f5ec; }
+.cx-lane.orange .cx-lane-h { background: #e8711c; } .cx-lane.orange .cx-lane-b { background: #ffeddf; }
+.cx-lane.slate .cx-lane-h { background: #475569; } .cx-lane.slate .cx-lane-b { background: #eef1f5; }
+.cx-lane.gold .cx-li > .btn { background: #101828; color: #fff; }
+.cx-lane.orange .cx-li > .btn { background: #e8711c; color: #fff; }
+.bzc .cx-grid.one { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1180px) { .cx-board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.cx-li b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+.cx-lane-h span { font-size: 12.5px; }
+.bzc .cx-grid.one .cx-bars { height: 130px; }
+.bzc .cx-grid.one .cx-panel { max-width: 860px; }
+/* Sections are told apart by zones, not boxes: headings are plain bold capitals; a "soft" zone runs edge to edge across
+   the page on a light cool tint, so the page reads in clear bands from top to bottom. */
+.bzc .cx-panel > header, .bzc .cp .cp-sec > h2, .bzc .cp-sum > h2 { background: transparent; padding: 0 !important; border-radius: 0; margin: 0 0 16px; }
+.bzc .cx-panel > header h2, .bzc .cp .cp-sec > h2, .bzc .cp-sum > h2, .cx-zh { color: #101828; }
+.cx-zh { margin: 0 0 16px; font-size: 17px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.bzc .cx-zone.soft { margin: 0 -32px; padding: 32px; background: #f3f6f9; }
+.bzc .cx-zone.soft .cx-panel { max-width: none; }
+.bzc .cx-zone.soft .cx-bars { height: 140px; }
+/* Overview rows. Needs you: each action is a coloured strip with the job photo, a plain sentence and the button.
+   Coming up: one row per job with time, job, who and a status chip. This month: four figures on the tinted zone. */
+.cx-quiet { display: flex; align-items: center; gap: 16px; margin: 0; font-size: 15px; color: #475467; }
+.cx-acts2 { display: flex; flex-direction: column; gap: 10px; }
+.cx-act2 { display: grid; grid-template-columns: 52px minmax(0,1fr) auto; align-items: center; gap: 16px; padding: 12px 16px; border-radius: 12px; cursor: pointer; }
+.cx-act2.gold { background: #fff2cc; } .cx-act2.orange { background: #ffe6d3; }
+.cx-act2 b { display: block; font-size: 16px; font-weight: 700; } .cx-act2 small { font-size: 14px; color: #475467; }
+.cx-act2 .btn { height: 42px; padding: 0 20px; color: #fff; font-weight: 700; }
+.cx-act2.gold .btn { background: #101828; } .cx-act2.orange .btn { background: #e8711c; }
+.cx-ph { width: 52px; height: 52px; border-radius: 50%; background: #d0d5dd center/cover; flex: none; }
+.cx-rows { display: flex; flex-direction: column; gap: 4px; margin-bottom: 16px; }
+.cx-row2 { display: grid; grid-template-columns: 170px 44px minmax(0,1.4fr) minmax(0,1fr) 130px; align-items: center; gap: 14px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+.cx-row2:nth-child(odd) { background: #f6f8fa; }
+.cx-row2:hover { background: #e9f5ef; }
+.cx-row2 .cx-ph { width: 44px; height: 44px; }
+.cx-row2 .t { font-size: 14px; font-weight: 700; color: #0b5d43; }
+.cx-row2 .j b { display: block; font-size: 15px; } .cx-row2 .j small { font-size: 13px; color: #667085; }
+.cx-row2 .w { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; }
+.cx-chip { justify-self: end; padding: 5px 12px; border-radius: 99px; font-style: normal; font-size: 12.5px; font-weight: 700; color: #fff; background: #475569; }
+.cx-chip.ok { background: #0d8a5f; } .cx-chip.go { background: #2f6fec; } .cx-chip.set { background: #0d8a5f; } .cx-chip.wait { background: #94a3b8; }
+.cx-stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 24px; margin-bottom: 24px; }
+.cx-stats > div { display: flex; flex-direction: column; gap: 4px; }
+.cx-stats small { font-size: 13px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #475467; }
+.cx-stats b { font-size: 34px; font-weight: 800; color: #101828; line-height: 1.1; }
+.cx-stats span { font-size: 14px; color: #475467; }
+.cx-li-acts { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.cx-li-acts em { padding: 4px 10px; border-radius: 99px; font-style: normal; font-size: 12px; font-weight: 700; color: #fff; background: #0d8a5f; }
+.cx-lane-h { cursor: default; }
+.cx-row2 em.cx-chip { color: #fff !important; }
+/* The two sides as two big tabs at the top of the menu: the side you're on is solid gold, the other a quiet tint. */
+.cx-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+.cx-sides button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 12px; border: 0; border-radius: 12px; background: rgba(255,255,255,.12); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.cx-sides button b { font-size: 16px; font-weight: 800; } .cx-sides button small { font-size: 12px; opacity: .85; }
+.cx-sides button.on { background: #f5c518; color: #1c1400; }
+.cx-sides button:not(.on):hover { background: rgba(255,255,255,.2); }
+.cx-nav { gap: 24px; }
+.cx-side { gap: 22px; }
+/* Tabs on a page: one question per tab. Big, clear, the open one solid. */
+.cx-tabs { display: flex; gap: 10px; margin: 0 0 8px; }
+.cx-tabs button { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 22px; border: 0; border-radius: 99px; background: #eef1f5; color: #344054; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.cx-tabs button.on { background: #0d6b4a; color: #fff; }
+.cx-tabs i { min-width: 26px; height: 26px; padding: 0 8px; border-radius: 99px; background: rgba(16,24,40,.08); font-style: normal; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+.cx-tabs button.on i { background: rgba(255,255,255,.22); }
+.cx-tabs i.hot { background: #f5c518; color: #1c1400; }
+.cx-tabsub { margin: 0 0 14px; font-size: 15px; color: #475467; }
+
+/* ===== Console finish (10 Dec), one system for each kind of element, the way professional dashboards do it:
+   - Tabs are words with a bar under the open one (never pills or boxes).
+   - Status is a small badge with a tight corner: soft colour behind, strong colour text.
+   - Buttons keep the platform's one button shape.
+   - Key figures sit together on a slight cool background so the numbers read in seconds.
+   - Lists are rows with a round photo, the words, and the action at the end; no lines between rows. */
+.cx-tabs, .bz-seg2, .cx-seg { display: flex; gap: 28px; padding: 0; margin: 0 0 22px; background: transparent !important; border-radius: 0; box-shadow: none; }
+.cx-tabs button, .bz-seg2 button, .cx-seg button { height: auto; padding: 0 0 10px; border: 0; border-radius: 0; background: transparent !important; box-shadow: none !important;
+  color: #667085; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; }
+.cx-tabs button.on, .bz-seg2 button.on, .cx-seg button.on { color: #101828; font-weight: 800; border-bottom-color: #0d8a5f; }
+.cx-sides { display: flex; gap: 24px; margin: 4px 10px 6px; grid-template-columns: none; }
+.cx-sides button { padding: 0 0 8px; border-radius: 0; background: transparent !important; color: rgba(255,255,255,.7); border-bottom: 3px solid transparent; }
+.cx-sides button b { font-size: 17px; } .cx-sides button small { display: none; }
+.cx-sides button.on { color: #fff; border-bottom-color: #f5c518; }
+.cx-pill, .cx-stat, .cx-chip, .cx-li em, .cx-li-acts em { display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 6px; font-style: normal; font-size: 12.5px; font-weight: 700; }
+.cx-stat, .cx-pill { background: #eef1f5; color: #344054; }
+.cx-stat.ok, .cx-stat.set, .cx-pill.ok, .cx-li em.ok, .cx-li-acts em { background: #dcf3e7; color: #0b6b4a; }
+.cx-stat.go, .cx-li em.go, .cx-li em { background: #e1ebff; color: #1d4ed8; }
+.cx-stat.wait, .cx-pill.wait { background: #eef1f5; color: #475467; }
+.cx-pill.act { background: #fff1c7; color: #8a5a00; }
+.bzc .btn { border-radius: var(--r-control); }
+.cx-kfig { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0; margin: 0 0 8px; padding: 22px 0; border-radius: 12px; background: #f3f6f9; }
+.cx-kfig > div { display: flex; flex-direction: column; gap: 4px; padding: 0 24px; }
+.cx-kfig > div + div { box-shadow: none; }
+.cx-kfig small { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #475467; }
+.cx-kfig b { font-size: 32px; font-weight: 800; color: #101828; line-height: 1.1; }
+.cx-kfig b.hot { color: #c2410c; }
+.cx-kfig span { font-size: 13.5px; color: #475467; }
+.cx-two { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 48px; align-items: start; }
+.cx-h3 { margin: 0 0 14px; font-size: 16px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #101828; }
+.cx-list { display: flex; flex-direction: column; gap: 2px; margin-bottom: 14px; }
+.cx-lrow { display: grid; grid-template-columns: 44px minmax(0,1fr) auto; align-items: center; gap: 14px; padding: 10px 10px; border-radius: 10px; cursor: pointer; }
+.cx-lrow:hover { background: #f2f7f5; }
+.cx-lrow .cx-ph { width: 44px; height: 44px; }
+.cx-lrow b { display: block; font-size: 15px; font-weight: 700; color: #101828; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-lrow small { display: block; font-size: 13.5px; color: #475467; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 1180px) { .cx-two { grid-template-columns: minmax(0,1fr); } .cx-kfig { grid-template-columns: repeat(2, minmax(0,1fr)); row-gap: 18px; } }
+/* Last of the grey tiles in the console: facts, licences, statement and staff rows, the quote form. Words sit on the page;
+   rows are told apart by space and a hover tint, never a grey block each. */
+.bzc .bz-facts span, .bzc .bz-lic, .bzc .ba-staff li, .bzc .ba-jobs li, .bzc .bz-quoteform, .bzc .ba-switch { background: transparent !important; padding-left: 0; padding-right: 0; }
+.bzc .bz-facts { gap: 28px; }
+.bzc .ba-staff li:hover, .bzc .ba-jobs li:hover { background: #f2f7f5 !important; }
+.bzc .ba-av { border-radius: 50%; }
+/* Done lane: the words, then Book again and Repeat weekly on their own row. */
+.cx-li { grid-template-areas: "ph tx" "bt bt" "ac ac"; }
+.cx-li-acts { grid-area: ac; }
+.cx-kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); padding: 22px 0; border-radius: 12px; background: #f3f6f9; }
+.cx-kpis > * { background: transparent !important; box-shadow: none !important; padding: 0 24px !important; }
+.cx-li > .cx-li-acts { grid-area: ac; display: flex; }
+/* The page title already says Business details: no second heading under it. */
+.bzc .bz-business > h1, .bzc .bz-business > .bz-sub { display: none; }
+.cx-li > .cx-li-acts { gap: 6px; flex-wrap: nowrap; align-items: center; }
+.cx-li-acts .btn { flex: 1; height: 34px; padding: 0 8px; font-size: 13px; font-weight: 600; background: #fff; color: #101828; }
+.cx-li-acts em { flex: 1; justify-content: center; height: 34px; }
+.cx-li > span.cx-li-acts { flex-direction: row; }
+.cx-li-acts .btn.stone { background: #fff; }
+.cx-li > span.cx-li-acts { flex-direction: column; align-items: stretch; }
+.cx-li-acts .btn, .cx-li-acts em { flex: none; width: 100%; }
+/* The side you're on, spelled out in every page title and coloured: Get help in green, Get work in blue. */
+.cx-top h1 { display: flex; align-items: baseline; gap: 10px; font-size: 26px; font-weight: 800; }
+.cx-sidelbl { font-weight: 800; }
+.cx-top.side-help .cx-sidelbl { color: #0d8a5f; }
+
+.cx-top.side-help { box-shadow: inset 0 -4px 0 #0d8a5f; }
+.cx-top.side-work { box-shadow: inset 0 -4px 0 #2f6fec; }
+.cx-sides button.on b { font-size: 18px; }
+/* ===== Console modes (10 Dec), like Airbnb hosting and Stripe test mode: the whole console takes the mode's colour.
+   Get help is green, Get work is blue: the menu, the strip across the top, and the page title all change together. */
+.cx-brand { font-size: 22px; font-weight: 800; padding: 2px 10px 0; }
+.cx-brand img { width: 40px; height: 40px; }
+.cx-mode { display: flex; flex-direction: column; gap: 2px; margin: 0 -12px; padding: 16px 22px; background: rgba(255,255,255,.14); }
+.cx-mode small { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.8); }
+.cx-mode b { font-size: 26px; font-weight: 800; color: #fff; line-height: 1.1; }
+.cx-mode span { font-size: 14px; color: rgba(255,255,255,.85); }
+
+
+.cx-modebar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 32px; color: #fff; }
+.cx-modebar.help { background: #0d8a5f; }
+.cx-modebar span { display: flex; align-items: baseline; gap: 12px; font-size: 15px; }
+.cx-modebar b { font-size: 18px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
+.cx-modebar .btn { height: 40px; padding: 0 18px; font-size: 15px; font-weight: 700; background: #fff; }
+.cx-modebar.help .btn { color: #0b5d43; }
+.bzc .cx-top { top: 64px; }
+.cx-top.side-help, .cx-top.side-work { box-shadow: none; }
+.cx-brand em { display: none; }
+
+
+/* ===== Get work mode in the brand gold (10 Dec, approved): the brand reversed. Get help is green with white text and
+   gold highlights; Get work is gold with dark green text and green highlights. Buttons stay the brand green in both. */
+.bzc.mode-work .cx-side { background: radial-gradient(120% 90% at 85% 0%, #ffe066 0%, #f5c518 55%, #e2ad00 100%); color: #10241b; }
+.bzc.mode-work .cx-brand, .bzc.mode-work .cx-org b, .bzc.mode-work .cx-mode b { color: #10241b; }
+.bzc.mode-work .cx-org small, .bzc.mode-work .cx-mode small, .bzc.mode-work .cx-mode span { color: rgba(16,36,27,.75); }
+.bzc.mode-work .cx-org, .bzc.mode-work .cx-mode { background: rgba(16,36,27,.08); }
+.bzc.mode-work .cx-status { color: #0b5d43; } .bzc.mode-work .cx-status i { background: #0d8a5f; }
+.bzc.mode-work .adm-label { background: rgba(16,36,27,.10); color: #10241b; }
+.bzc.mode-work .adm-link { color: #10241b; }
+.bzc.mode-work .adm-link:hover { background: rgba(16,36,27,.08); }
+.bzc.mode-work .adm-link.on { color: #0b5d43; }
+.bzc.mode-work .adm-count { background: #0d8a5f; color: #fff; }
+.bzc.mode-work .cx-foot a, .bzc.mode-work .cx-foot button { color: #10241b; }
+.bzc.mode-work .cx-foot svg { stroke: #10241b; }
+.cx-modebar.work { background: #f5c518; color: #10241b; }
+.cx-modebar.work .btn { background: #0d6b4a; color: #fff; }
+.cx-top.side-work .cx-sidelbl { color: #a37800; }
+.bzc.mode-work .cx-bar > span { background: #fbe6a2; } .bzc.mode-work .cx-bar > span.now { background: #e2ad00; }
+.bzc.mode-work .cx-tabs button.on, .bzc.mode-work .bz-seg2 button.on { border-bottom-color: #e2ad00; }
+.bzc.mode-work .cx-lrow:hover { background: #fff7d6; }
+
+/* ---- Get work: Your results, Premium and Best quality (no boxes: one ground, colour bands, bold capital headings) ---- */
+.cx-kfig.five { grid-template-columns: repeat(5, minmax(0,1fr)); }
+.cx-band { display: flex; align-items: center; gap: 24px; margin: 0 0 8px; padding: 22px 26px; border-radius: 14px; }
+.cx-band > span { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cx-band b { font-size: 19px; font-weight: 800; color: #101828; }
+.cx-band small { font-size: 14.5px; color: #3b3f45; }
+.cx-band em { font-style: normal; font-size: 14px; font-weight: 700; color: #7a5a00; white-space: nowrap; }
+.cx-band.gold { background: linear-gradient(180deg, #fff3c4, #ffe993); }
+.cx-band.green { background: linear-gradient(180deg, #e3f6ec, #d2efe0); }
+.cx-zone + .cx-zone { margin-top: 8px; }
+.cx-plan { display: flex; align-items: center; gap: 24px; padding: 4px 0 8px; }
+.cx-plan > span:first-child { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cx-plan b { font-size: 18px; font-weight: 800; color: #101828; } .cx-plan small { font-size: 14.5px; color: #475467; }
+.cx-plan.on b { color: #0b6b4a; } .cx-plan.wait b { color: #8a6100; }
+.cx-btns { display: flex; gap: 12px; } .cx-btns .btn { min-width: 150px; }
+.cx-sure { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+.cx-sure small { flex-basis: 100%; text-align: right; font-size: 14px; font-weight: 700; color: #101828; }
+.cx-sure .btn { min-width: 150px; }
+.cx-ktab { display: flex; flex-direction: column; margin: 0 0 16px; }
+.cx-rh, .cx-rr { display: grid; grid-template-columns: minmax(0,2fr) repeat(3, minmax(0,.8fr)) minmax(0,1fr); gap: 12px; align-items: center; padding: 11px 10px; }
+.cx-rh { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #475467; }
+.cx-rr { font-size: 15px; color: #344054; }
+.cx-rr > b { font-weight: 700; color: #101828; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-rr small { font-size: 13px; color: #667085; } .cx-rh span:last-child, .cx-rr span:last-child { text-align: right; }
+.cx-facts { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 26px 32px; padding: 6px 10px; }
+.cx-facts > div { display: flex; flex-direction: column; gap: 4px; }
+.cx-facts small { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #475467; }
+.cx-facts b { font-size: 24px; font-weight: 800; color: #101828; } .cx-facts span { font-size: 13.5px; color: #475467; }
+.cx-check { display: grid; grid-template-columns: 36px minmax(0,1fr) auto; align-items: center; gap: 16px; padding: 12px 10px; }
+.cx-check > i { width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-style: normal; font-weight: 800; font-size: 15px; background: #e4e7ec; color: #344054; }
+.cx-check.ok > i { background: #0d8a5f; }
+.cx-check b { display: block; font-size: 16px; font-weight: 700; color: #101828; } .cx-check small { display: block; font-size: 14px; color: #475467; }
+.cx-check .btn { min-width: 190px; }
+.cx-sheet { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; padding: 28px max(32px, calc(50vw - 460px)); background: #fff; overflow-y: auto; scrollbar-width: none; }
+.cx-sheet::-webkit-scrollbar { display: none; }
+.cx-sheet > header { display: flex; align-items: center; gap: 20px; margin-bottom: 8px; } .cx-sheet > header h2 { margin: 0; font-size: 26px; font-weight: 800; color: #101828; }
+.cx-sheet-b { flex: 1; display: flex; flex-direction: column; gap: 18px; padding: 10px 0 24px; }
+.cx-sheet > footer { position: sticky; bottom: 0; display: flex; justify-content: flex-end; padding: 16px 0 4px; background: #fff; }
+.cx-sheet > footer .btn { min-width: 220px; }
+.cx-two.tight { gap: 18px; }
+.cx-three { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; }
+.cx-ref .cx-h3 { margin: 0 0 8px; }
+.cx-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 18px; }
+.cx-photos figure { margin: 0; display: flex; flex-direction: column; gap: 8px; }
+.cx-photos img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 14px; background: #eef1f5; }
+.cx-photos figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bzc.mode-work .cx-check.ok > i { background: #e2ad00; color: #10241b; }
+@media (max-width: 1180px) { .cx-kfig.five { grid-template-columns: repeat(2, minmax(0,1fr)); } .cx-three { grid-template-columns: minmax(0,1fr); } .cx-band, .cx-plan { flex-wrap: wrap; } }
+.cx-tabs + .cx-kfig, .cx-tabs + section { margin-top: -14px; }
+.cx-photos .cx-stat { white-space: nowrap; }
