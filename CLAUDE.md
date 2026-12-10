@@ -1,6 +1,6 @@
 # Mahi Man: standing rules for every chat (Code on the Mac and the cloud chat)
 
-Read this first, every time.
+Read this first, every time. Then read BRAND.md: the brand guidelines every screen is checked against before any build.
 
 ## Fix it, don't report it
 - When you find a problem, fix it. Don't list problems for Grant, don't ask him what to do about them, and don't offer warnings or alerts in place of a fix.
