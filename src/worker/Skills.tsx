@@ -336,6 +336,7 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
   const [back, setBack] = useState<File | null>(null);
   const [backUrl, setBackUrl] = useState<string | null>(null);
   const [cls, setCls] = useState<string | null>(null);
+  useEffect(() => { setErr(""); }, [got, back, cls]); // a fixed field clears the old message ("That one has expired" next to "In date")
   const camera = useRef<HTMLInputElement>(null);
   const backCam = useRef<HTMLInputElement>(null);
   const pdf = useRef<HTMLInputElement>(null);
