@@ -5408,7 +5408,7 @@ button.p5-panel { cursor: pointer; }
 .cx-top h1 { display: flex; align-items: baseline; gap: 10px; font-size: 26px; font-weight: 800; }
 .cx-sidelbl { font-weight: 800; }
 .cx-top.side-help .cx-sidelbl { color: #0d8a5f; }
-.cx-top.side-work .cx-sidelbl { color: #2f6fec; }
+
 .cx-top.side-help { box-shadow: inset 0 -4px 0 #0d8a5f; }
 .cx-top.side-work { box-shadow: inset 0 -4px 0 #2f6fec; }
 .cx-sides button.on b { font-size: 18px; }
@@ -5420,19 +5420,36 @@ button.p5-panel { cursor: pointer; }
 .cx-mode small { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.8); }
 .cx-mode b { font-size: 26px; font-weight: 800; color: #fff; line-height: 1.1; }
 .cx-mode span { font-size: 14px; color: rgba(255,255,255,.85); }
-.bzc.mode-work .cx-side { background: radial-gradient(120% 90% at 85% 0%, #3b82f6 0%, #1d4ed8 55%, #1e40af 100%); }
-.bzc.mode-work .adm-label { background: rgba(255,255,255,.16); }
+
+
 .cx-modebar { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 32px; color: #fff; }
-.cx-modebar.help { background: #0d8a5f; } .cx-modebar.work { background: #2563eb; }
+.cx-modebar.help { background: #0d8a5f; }
 .cx-modebar span { display: flex; align-items: baseline; gap: 12px; font-size: 15px; }
 .cx-modebar b { font-size: 18px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; }
 .cx-modebar .btn { height: 40px; padding: 0 18px; font-size: 15px; font-weight: 700; background: #fff; }
-.cx-modebar.help .btn { color: #0b5d43; } .cx-modebar.work .btn { color: #1d4ed8; }
+.cx-modebar.help .btn { color: #0b5d43; }
 .bzc .cx-top { top: 64px; }
 .cx-top.side-help, .cx-top.side-work { box-shadow: none; }
 .cx-brand em { display: none; }
-/* In Get work everything that was green is blue: buttons, chart bars, open tabs, selected rows. */
-.bzc.mode-work .btn.primary, .bzc.mode-work .cx-top .btn.primary { background: #2563eb; }
-.bzc.mode-work .cx-bar > span { background: #d6e4ff; } .bzc.mode-work .cx-bar > span.now { background: #2563eb; }
-.bzc.mode-work .cx-tabs button.on, .bzc.mode-work .bz-seg2 button.on, .bzc.mode-work .cx-seg button.on { border-bottom-color: #2563eb; }
-.bzc.mode-work .cx-lrow:hover { background: #eef4ff; }
+
+
+/* ===== Get work mode in the brand gold (10 Dec, approved): the brand reversed. Get help is green with white text and
+   gold highlights; Get work is gold with dark green text and green highlights. Buttons stay the brand green in both. */
+.bzc.mode-work .cx-side { background: radial-gradient(120% 90% at 85% 0%, #ffe066 0%, #f5c518 55%, #e2ad00 100%); color: #10241b; }
+.bzc.mode-work .cx-brand, .bzc.mode-work .cx-org b, .bzc.mode-work .cx-mode b { color: #10241b; }
+.bzc.mode-work .cx-org small, .bzc.mode-work .cx-mode small, .bzc.mode-work .cx-mode span { color: rgba(16,36,27,.75); }
+.bzc.mode-work .cx-org, .bzc.mode-work .cx-mode { background: rgba(16,36,27,.08); }
+.bzc.mode-work .cx-status { color: #0b5d43; } .bzc.mode-work .cx-status i { background: #0d8a5f; }
+.bzc.mode-work .adm-label { background: rgba(16,36,27,.10); color: #10241b; }
+.bzc.mode-work .adm-link { color: #10241b; }
+.bzc.mode-work .adm-link:hover { background: rgba(16,36,27,.08); }
+.bzc.mode-work .adm-link.on { color: #0b5d43; }
+.bzc.mode-work .adm-count { background: #0d8a5f; color: #fff; }
+.bzc.mode-work .cx-foot a, .bzc.mode-work .cx-foot button { color: #10241b; }
+.bzc.mode-work .cx-foot svg { stroke: #10241b; }
+.cx-modebar.work { background: #f5c518; color: #10241b; }
+.cx-modebar.work .btn { background: #0d6b4a; color: #fff; }
+.cx-top.side-work .cx-sidelbl { color: #a37800; }
+.bzc.mode-work .cx-bar > span { background: #fbe6a2; } .bzc.mode-work .cx-bar > span.now { background: #e2ad00; }
+.bzc.mode-work .cx-tabs button.on, .bzc.mode-work .bz-seg2 button.on { border-bottom-color: #e2ad00; }
+.bzc.mode-work .cx-lrow:hover { background: #fff7d6; }

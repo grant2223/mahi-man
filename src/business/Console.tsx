@@ -948,8 +948,8 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
             <div key={label} className="adm-group"><span className="adm-label">{label}</span>{shown.map(item)}</div>) : null; })}
         </div>
         <div className="cx-foot">
-          <a href="mailto:hello@mahiman.app">{Icon.help("#b7c9c1")}<span>Help</span></a>
-          <button onClick={() => sb.auth.signOut()}>{outIcon("#b7c9c1")}<span>Sign out</span></button>
+          <a href="mailto:hello@mahiman.app">{Icon.help("currentColor")}<span>Help</span></a>
+          <button onClick={() => sb.auth.signOut()}>{outIcon("currentColor")}<span>Sign out</span></button>
         </div>
       </aside>
       <div className="cx-main">
