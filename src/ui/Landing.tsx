@@ -30,8 +30,8 @@ const HERO: [string, string][] = [
   ["Flat-pack", "/hero/assembly.jpg"], ["Personal training", "/hero/training.jpg"], ["Barber", "/hero/barber.jpg"], ["Baker", "/hero/baker.jpg"],
 ];
 const USES: [string, string, string][] = [
-  ["Moving", "Get an extra pair of hands to lift, carry and move your things. You can also ask for someone with a ute, van or trailer.", "1769972557854-7eae6f95585b"],
-  ["Cleaning", "Find the right cleaner for a bond clean, a regular clean or an Airbnb turnover.", "1758273238415-01ec03d9ef27"],
+  ["Moving", "Ask for an extra pair of hands to help you lift, carry and move the load. Or request a ute, van or trailer to help with the move.", "1769972557854-7eae6f95585b"],
+  ["Cleaning", "Get the right cleaner for your job: bond cleans, regular cleans and Airbnb turnovers.", "1758273238415-01ec03d9ef27"],
   ["Rubbish removal", "Get someone to help you with tip runs, green waste and clean-outs.", "1670175035057-eec020c03eb9"],
 ];
 
