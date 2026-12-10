@@ -576,7 +576,7 @@ function Profile({ biz, onSaved }: { biz: Biz | null; onSaved: (b: Biz) => void 
             <label className="bz-f"><span>Code</span><input value={"+" + b.dial} onChange={(e) => set({ dial: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></label>
             <label className="bz-f"><span>Phone</span><input value={b.phone} inputMode="tel" onChange={(e) => set({ phone: e.target.value })} /></label>
           </div>
-          <label className="bz-f"><span>Email</span><input value={b.email} inputMode="email" onChange={(e) => set({ email: e.target.value })} /></label>
+          <label className="bz-f"><span>Email</span><input value={b.email} type="email" inputMode="email" onChange={(e) => set({ email: e.target.value })} /></label>
           <label className="bz-f"><span>Address</span><input value={b.address} onChange={(e) => set({ address: e.target.value })} /></label>
           <label className="bz-f"><span>Website</span><input value={b.website} onChange={(e) => set({ website: e.target.value })} placeholder="Optional" /></label>
           <label className="bz-f"><span>Year started</span><input value={b.established} inputMode="numeric" onChange={(e) => set({ established: e.target.value.replace(/\D/g, "").slice(0, 4) })} placeholder="Optional" /></label>

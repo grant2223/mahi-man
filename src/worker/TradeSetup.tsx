@@ -67,10 +67,11 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
 
   const set = (x: Partial<Business>) => { setErr(""); setB({ ...b, ...x }); };
   const back = () => { setErr(""); if (step === 4) setStep(6); else if (step > 1 && step < 6) setStep(step - 1); else onBack(); };
-  const bar = (label: string, ok: boolean, go: () => void) => (
+  // A greyed Next still answers a tap: it says what's missing instead of doing nothing.
+  const bar = (label: string, ok: boolean, go: () => void, why?: string) => (
     <div className="bottombar" style={{ justifyContent: "flex-end" }}>
       {err && <span className="err ts-err">{err}</span>}
-      <button className="btn primary" disabled={busy} style={ok ? undefined : { opacity: 0.45 }} onClick={() => ok && go()}>{busy ? "Saving…" : label} {!busy && Icon.arrow("#fff")}</button>
+      <button className="btn primary" disabled={busy} style={ok ? undefined : { opacity: 0.45 }} onClick={() => (ok ? go() : why && setErr(why))}>{busy ? "Saving…" : label} {!busy && Icon.arrow("#fff")}</button>
     </div>
   );
   const dc = DIAL_CODES.find(([c]) => c === b.dial) ?? DIAL_CODES[0];
@@ -91,8 +92,14 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
 
   if (step === 2) {
     const company = b.kind === "company";
-    const ok = abnOk(b.abn ?? "") && (!company || (b.acn ?? "").replace(/\D/g, "").length === 9) && b.gst != null && (b.name ?? "").trim().length > 1
-      && (b.address ?? "").trim().length > 7 && (b.phone ?? "").replace(/\D/g, "").length >= 8 && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((b.email ?? "").trim());
+    const why = !abnOk(b.abn ?? "") ? "Add your ABN"
+      : company && (b.acn ?? "").replace(/\D/g, "").length !== 9 ? "Add your ACN"
+      : b.gst == null ? "Say if you're registered for GST"
+      : (b.name ?? "").trim().length < 2 ? "Add your business name"
+      : (b.address ?? "").trim().length < 8 ? "Add your business address"
+      : (b.phone ?? "").replace(/\D/g, "").length < 8 ? "Add your business phone"
+      : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((b.email ?? "").trim()) ? "Check your business email" : "";
+    const ok = !why;
     const save = async () => {
       setBusy(true); setErr("");
       try {
@@ -122,11 +129,11 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
               <button className="field sel" onClick={() => setPick("dial")}><span className="k">Code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
               <label className="field"><span className="k">Business phone</span><input inputMode="tel" autoComplete="tel-national" value={b.phone ?? ""} placeholder="Mobile or landline" onChange={(e) => set({ phone: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
             </div>
-            <label className="field"><span className="k">Business email</span><input inputMode="email" autoComplete="email" value={b.email ?? ""} placeholder="Email for customers" onChange={(e) => set({ email: e.target.value.trim() })} /></label>
+            <label className="field"><span className="k">Business email</span><input type="email" inputMode="email" autoComplete="email" value={b.email ?? ""} placeholder="Email for customers" onChange={(e) => set({ email: e.target.value.trim() })} /></label>
             <label className="field"><span className="k">Website <span className="ts-opt">optional</span></span><input inputMode="url" value={b.website ?? ""} placeholder="Your website" onChange={(e) => set({ website: e.target.value.trim() })} /></label>
           </div>
         </div>
-        {bar("Next", ok, save)}
+        {bar("Next", ok, save, why)}
         {pick === "gst" && <SearchPicker title="Registered for GST" value={b.gst == null ? [] : [b.gst ? 1 : 0]} options={[{ id: 1, label: "Yes" }, { id: 0, label: "No" }]}
           onClose={() => setPick(null)} onChange={(v) => set({ gst: v[0] === 1 })} />}
         {pick === "dial" && <SearchPicker title="Country code" placeholder="Search countries" value={[b.dial ?? "AU"]}
@@ -224,7 +231,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
             );
           })}
         </div>
-        {bar("Next", insOk && allOk, () => setStep(5))}
+        {bar("Next", insOk && allOk, () => setStep(5), !insOk ? "Upload your public liability insurance" : "Upload proof for each licence you picked")}
         {pick === "doc" && <SearchPicker title="What do you have?" multi placeholder="Search" value={list}
           options={types.map((t) => ({ id: t.id, label: t.name }))}
           onClose={() => setPick(null)} onChange={(v) => setHave([...new Set([...(insurance ? [insurance.id] : []), ...v.map(Number)])])} />}
