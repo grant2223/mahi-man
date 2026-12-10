@@ -4,6 +4,7 @@ import { api, avatarUrl, mediaUrls, rpc, sb, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { AuthScreen } from "../ui/Auth";
+import { QuickProfileForm } from "../ui/Profile";
 import { Icon, Loading, SearchPicker, useToast } from "../ui/kit";
 import { loadMapKit } from "../ui/LiveMap";
 import { AddCredential, latestCreds, useCatalog, useMine } from "../worker/Skills";
@@ -45,7 +46,7 @@ const nextMonth = () => { const d = new Date(); return new Date(d.getFullYear(),
 const thisMonth = () => new Date().toLocaleString("en-AU", { month: "long" });
 
 export function Console() {
-  const { session, profile, ready } = useSession();
+  const { session, profile, ready, reload } = useSession();
   const [page, setPage] = useState<Page>(() => (new URLSearchParams(location.search).get("p") as Page) || "home");
   const [biz, setBiz] = useState<Biz | null>(null);
   const [isWorker, setIsWorker] = useState<boolean | null>(null);
@@ -80,7 +81,9 @@ export function Console() {
     f(); const t = setInterval(f, 60000); return () => clearInterval(t);
   }, [live0]);
   if (!ready) return null;
-  if (!session) return <div className="bz-auth"><AuthScreen title="Business sign in" reason="Sign in with your Mahi Man business account." askProfile={false} onBack={() => go("/")} onDone={() => {}} /></div>;
+  if (!session) return <div className="bz-auth"><AuthScreen title="Business sign in" reason="Sign in with your Mahi Man business account." quick="business" nameTitle="About you" onBack={() => go("/")} onDone={() => {}} /></div>;
+  // Signed in but no name yet (an account made before the console asked): name and mobile first, so workers know who they're working for.
+  if (profile && !profile.first_name?.trim()) return <div className="bz-auth"><div className="bz-name"><h1>About you</h1><p>So workers know who they're working for.</p><QuickProfileForm button="Continue" onSaved={() => { void reload(); }} /></div></div>;
   if (isWorker === null || leadsOn === null) return <div className="bz-auth"><Loading /></div>;
   // A business that books work (a cafe, an office) and doesn't quote as a tradie: their own console.
   if (bm?.account && !biz?.name) return <BookerConsole2 m={bm} name={profile?.full_name ?? ""} onChanged={loadStatus} />;
@@ -1063,7 +1066,7 @@ export function BookerConsole2({ m, name, onChanged }: { m: Mine; name: string; 
       <thead><tr><th>Job</th><th>Posted by</th><th>Who's doing it</th><th>When</th><th>Status</th><th className="r">Price</th><th /></tr></thead>
       <tbody>{rows.map((j) => { const [st, tone] = BSTATE(j); return (
         <tr key={j.id} onClick={() => { location.href = `/job/${j.id}`; }}>
-          <td><span className="cx-tj"><i style={covers[j.cover_path ?? ""] ? { backgroundImage: `url("${covers[j.cover_path ?? ""]}")` } : undefined} /><span><b>{j.job}</b><small>{j.suburb}</small></span></span></td><td>{j.posted_by}</td>
+          <td><span className="cx-tj"><i style={covers[j.cover_path ?? ""] ? { backgroundImage: `url("${covers[j.cover_path ?? ""]}")` } : undefined} /><span><b>{j.job}</b><small>{j.suburb}</small></span></span></td><td>{j.mine ? "You" : j.posted_by}</td>
           <td>{j.worker ? <span className="cx-who"><Face name={j.worker} path={j.worker_photo} size={28} />{j.worker}</span> : <span className="cx-dim">Not yet</span>}</td>
           <td>{shortWhen(j.when, j.asap)}</td><td><span className={`cx-pill ${tone}`}>{st}</span></td><td className="r">{j.cents ? <b>{$(j.cents)}</b> : <span className="cx-dim">{j.trade ? "By quote" : ""}</span>}</td>
           <td className="r cx-rowact" onClick={(e) => e.stopPropagation()}>{j.mine && ["confirmed", "finished", "cancelled"].includes(j.status) && <span className="cx-acts">

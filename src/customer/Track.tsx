@@ -5,6 +5,9 @@ import { api, isDirectPay, payWay, rpc, sb, type Job, type JobType, type PersonC
 import { useSession } from "../lib/session";
 import { useRules } from "../lib/rules";
 import { go } from "../lib/router";
+import { Capacitor } from "@capacitor/core";
+// In the app, Home is the app's home. In a browser (a business opening its job from the console) it is the console.
+const HOME = Capacitor.isNativePlatform() ? "/" : "/console";
 import { elapsed, firstName, initials, money, money2 } from "../lib/format";
 import { Icon, Loading, Logo, Perf, Screen, SearchPicker, Tile, useNow, useToast } from "../ui/kit";
 import { JobLine, postedAgo, useJobLook } from "./Posted";
@@ -117,7 +120,7 @@ export function Track({ id }: { id: string }) {
     return () => { sb.removeChannel(ch); };
   }, [id, load]);
 
-  if (!job || !jt || !session) return <div className="app"><section className="hero short"><button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button></section><Loading /></div>;
+  if (!job || !jt || !session) return <div className="app"><section className="hero short"><button className="brand" onClick={() => go(HOME)}><Logo /> Mahi Man</button></section><Loading /></div>;
 
   const eta = job.eta_at;
   const jobName = job.title || jt.name;
@@ -247,7 +250,7 @@ export function Track({ id }: { id: string }) {
     return (
       <div className="app ps cx" style={{ background: "var(--card)" }}>
         <section className="hero ps-hero">
-          <div className="hero-top"><button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button><HelpButton onClick={() => setScreen("help")} /></div>
+          <div className="hero-top"><button className="brand" onClick={() => go(HOME)}><Logo /> Mahi Man</button><HelpButton onClick={() => setScreen("help")} /></div>
           <h1 className="ps-h">Job cancelled.</h1>
           <JobLine photo={look.photo} title={jobName} parts={[priceWords(job), suburb, job.asap ? "As soon as possible" : longWhen(job.start_at)]} />
         </section>
@@ -272,8 +275,8 @@ export function Track({ id }: { id: string }) {
         <div style={{ flex: 1 }} />
         <div className="ps-foot">
           <div className="ps-btns">
-            <button className="btn stone" onClick={() => { try { sessionStorage.setItem("mm-again", job.id); } catch { /* private mode */ } go("/", true); }}>{Icon.repeat("currentColor", 22)}Post again</button>
-            <button className="btn primary" onClick={() => go("/", true)}>{Icon.home("currentColor")}Home</button>
+            <button className="btn stone" onClick={() => { try { sessionStorage.setItem("mm-again", job.id); } catch { /* private mode */ } go(HOME, true); }}>{Icon.repeat("currentColor", 22)}Post again</button>
+            <button className="btn primary" onClick={() => go(HOME, true)}>{Icon.home("currentColor")}Home</button>
           </div>
         </div>
         {overlays}
@@ -314,7 +317,7 @@ export function Track({ id }: { id: string }) {
     <div className="app">
       <section className="hero short">
         <div className="hero-top">
-          <button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button>
+          <button className="brand" onClick={() => go(HOME)}><Logo /> Mahi Man</button>
           <HelpButton onClick={() => setScreen("help")} />
         </div>
         <span className="label">{label}</span>
@@ -664,7 +667,7 @@ function CancelScreen({ job, title, onBack, onDone }: { job: Job; title: string;
 
 // After cancelling: when, why, what it cost, and where they stand.
 function CancelledView({ line, d, onDone }: { title: string; line: ReactNode; d: CancelDone; onDone: () => void }) {
-  const again = () => { try { sessionStorage.setItem("mm-again", "1"); } catch { /* private mode */ } go("/", true); };
+  const again = () => { try { sessionStorage.setItem("mm-again", "1"); } catch { /* private mode */ } go(HOME, true); };
   return (
     <div className="screen cx" role="dialog" aria-label="Job cancelled">
       <div className="screen-body" style={{ display: "flex", flexDirection: "column", background: "var(--card)" }}>
@@ -689,7 +692,7 @@ function CancelledView({ line, d, onDone }: { title: string; line: ReactNode; d:
         <div className="ps-foot">
           <div className={d.paused_until ? "ps-btns one" : "ps-btns"}>
             {!d.paused_until && <button className="btn stone" onClick={again}>{Icon.repeat("currentColor", 22)}Post again</button>}
-            <button className="btn primary" onClick={() => go("/", true)}>{Icon.home("currentColor")}Home</button>
+            <button className="btn primary" onClick={() => go(HOME, true)}>{Icon.home("currentColor")}Home</button>
           </div>
         </div>
       </div>

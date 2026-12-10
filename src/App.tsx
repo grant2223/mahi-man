@@ -5,7 +5,7 @@ import { OfferDetail, OffersPage } from "./ui/LocalOffers";
 import { Capacitor } from "@capacitor/core";
 import { usePath, go } from "./lib/router";
 import { SessionProvider, useSession } from "./lib/session";
-import { ToastProvider } from "./ui/kit";
+import { Icon, ToastProvider } from "./ui/kit";
 import { ResetPassword } from "./ui/Auth";
 import { Book } from "./customer/Book";
 import { Feed } from "./customer/Feed";
@@ -91,6 +91,14 @@ function Routes() {
   // (Book starts a job sent to them); in a browser it goes straight to the App Store or Google Play.
   const wk = path.match(/^\/w\/([A-Za-z0-9-]{2,60})$/);
   if (wk) return Capacitor.isNativePlatform() ? <WorkerPage id={wk[1]} /> : <GetRedirect />;
+  // A business on a computer opens its jobs from the console: the job page (replies, select who, messages, pay) works in
+  // the browser too, in a phone-width column with a way back to the console. Signed out, it goes to the console sign-in.
+  const wj = path.match(/^\/job\/([0-9a-f-]{36})$/);
+  if (wj && !Capacitor.isNativePlatform()) {
+    if (ready && !session) { go("/console", true); return null; }
+    if (!session) return null;
+    return <div className="web-job"><a className="web-job-back" href="/console">{Icon.back("currentColor")}Back to console</a><div className="web-job-in"><Track id={wj[1]} /></div></div>;
+  }
   // Mahi Man is an app. The website is the landing page only; any app screen opened in a browser points to the app.
   if (!Capacitor.isNativePlatform()) return path === "/" ? <Landing /> : <GetAppPage />;
   if (path === "/settings") {

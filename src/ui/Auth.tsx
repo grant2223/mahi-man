@@ -32,17 +32,17 @@ async function nameIfBlank(first: string, last: string) {
 }
 
 // Signed in: carry on if the profile is complete, otherwise fill it in first.
-async function hasProfile(quick?: "customer" | "worker") {
+async function hasProfile(quick?: "customer" | "worker" | "business") {
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return false;
   const { data: p } = await sb.from("profiles").select("*").eq("id", u.user.id).single();
   if (!quick) return profileComplete(p as Profile | null);
   const x = p as (Profile & { home_suburb_id?: number | null }) | null;
   const { data: c } = await sb.from("profile_contact").select("phone").eq("id", u.user.id).maybeSingle();
-  return !!x?.first_name?.trim() && !!x?.last_name?.trim() && !!c?.phone && (quick === "customer" || !!x?.home_suburb_id);
+  return !!x?.first_name?.trim() && !!x?.last_name?.trim() && !!c?.phone && (quick !== "worker" || !!x?.home_suburb_id);
 }
 
-export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker"; nameTitle?: string }) {
+export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker" | "business"; nameTitle?: string }) {
   const [step, setStep] = useState<"start" | "code" | "name">("start");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -170,8 +170,8 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
         </>}
 
         {step === "name" && <>
-          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{quick === "worker" ? "So customers know who's coming." : quick ? "Three things, then your job." : "So people know who they're dealing with."}</p>
-          {quick ? <QuickProfileForm worker={quick === "worker"} button={quick === "worker" ? "Done" : "Continue to your job"} onSaved={onDone} /> : <ProfileForm button="Continue" onSaved={onDone} />}
+          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{quick === "worker" ? "So customers know who's coming." : quick === "business" ? "So workers know who they're working for." : quick ? "Three things, then your job." : "So people know who they're dealing with."}</p>
+          {quick ? <QuickProfileForm worker={quick === "worker"} button={quick === "worker" ? "Done" : quick === "business" ? "Continue" : "Continue to your job"} onSaved={onDone} /> : <ProfileForm button="Continue" onSaved={onDone} />}
         </>}
 
     </>
