@@ -142,6 +142,8 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
     : !sub || address.trim().length < 3 ? "Add the address" : !asap && !day ? "Select a day" : !trade && (jobCents < LO || jobCents > HI) ? `Set a price from ${$(LO)} to ${$(HI)}` : "";
 
   // A missing step is named plainly and scrolled into view (Post used to look like it did nothing).
+  // Fixing what was missing clears its message straight away (it used to stay after the photo was added).
+  useEffect(() => { setErr(""); setFlag(""); }, [missing]);
   const stepOf = (m: string) => m === "Add a photo" ? "photo" : m.startsWith("Select what") || m.startsWith("Say a little") ? "what" : m.startsWith("Set a price") ? "price" : "when";
   const post = async () => {
     if (missing) {
