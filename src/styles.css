@@ -5535,3 +5535,51 @@ h2.sh.sh:not(.wk-h) { margin-bottom: 14px; }
 .cx-top .cx-act .cx-search { width: 320px; min-width: 120px; flex: 0 1 320px; }
 .cx-top .cx-act .cx-search input { min-width: 0; width: 100%; }
 .cx-top .cx-act .btn { flex: none; white-space: nowrap; }
+
+/* ---------- Admin: NO BOXES, the console's system (11 Dec) ----------
+   One white ground. Figures sit on the console's light strip (cx-kfig), sections are set apart by space and a bold
+   capital heading (as cx-h3), lists and tables sit on the ground with no card, and nothing is cut off. */
+.adm-main { background: #fff; }
+.adm-main .ov { background: #fff; }
+.cx-kfig.auto { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); row-gap: 18px; margin-bottom: 28px; }
+.cx-kfig b { overflow-wrap: anywhere; }
+.adm-main .ov-sec, .adm-main .ov-now { border-top: 0; padding: 0; margin-top: 40px; }
+.adm-main .ov-now { margin-top: 8px; }
+.adm-main .ov-h { margin-bottom: 14px; }
+.adm-main .ov-h h2, .adm-main .ov-h h2.sh { margin: 0; font-size: 16px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #101828; }
+.adm-main .ov-h > span { font-size: 13.5px; color: #475467; }
+.ov-live { width: 9px; height: 9px; border-radius: 50%; background: #12b76a; display: inline-block; }
+/* Health: four figures on the ground, no tiles. */
+.adm-main .ov-kpis { gap: 0; }
+.adm-main .ov-kpi { background: transparent; border-radius: 0; padding: 0 24px 0 0; }
+.adm-main .ov-kpi .t { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #475467; }
+.adm-main .ov-kpi b { font-size: 32px; font-weight: 800; letter-spacing: 0; white-space: nowrap; }
+.adm-main .ov-row4 b { font-size: 32px; font-weight: 800; letter-spacing: 0; }
+/* The chart's picked day sits on the ground too. */
+.adm-main .dc-day { background: transparent !important; padding-left: 0 !important; }
+/* Tables: on the ground, rows split by space, actions never cut off. */
+.adm-main .table-wrap { background: transparent; border-radius: 0; box-shadow: none; overflow-x: auto; }
+.adm-main table.rows { width: 100%; }
+.adm-main table.rows th { background: transparent; font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #475467; }
+.adm-main table.rows td:last-child { white-space: nowrap; }
+.adm-main table.rows .for { min-width: 200px; }
+.adm-main table.rows .for { min-width: 170px; }
+.adm-main table.rows .who { max-width: 210px; overflow-wrap: anywhere; }
+.adm-main table.rows td.acts { white-space: normal; width: 1%; }
+.adm-main table.rows td.acts > .btn { display: flex; width: 116px; justify-content: center; }
+.adm-main table.rows td.acts > .btn + .btn { margin-top: 6px; }
+/* Secondary buttons are solid fills, never a white button with an outline or shadow. */
+.adm-main .btn.stone { background: #eef2f6; color: #101828; box-shadow: none; border: 0; }
+/* Health: the number on its own line, the trend line and notes under it, so nothing is squeezed. */
+.adm-main .ov-kpi .row.between { flex-direction: column; align-items: flex-start !important; gap: 6px; }
+.adm-main .ov-kpi .row.between > * { max-width: 100%; }
+/* Period and Jobs/Money switches: words with a bar under the open one, like the console's tabs. */
+.adm-main .ov-period { background: transparent; padding: 0; border-radius: 0; gap: 18px; }
+.adm-main .ov-period button { height: 34px; padding: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 14px; font-weight: 600; color: #667085; border-bottom: 3px solid transparent; }
+.adm-main .ov-period button.on { background: transparent; box-shadow: none; color: #101828; border-bottom-color: #0b6b4f; }
+@media (max-width: 1200px) {
+  .adm-main table.rows td, .adm-main table.rows th { padding-left: 9px; padding-right: 9px; }
+  .adm-main table.rows .for { min-width: 120px; }
+  .adm-main table.rows .who { max-width: 150px; }
+  .adm-main table.rows td.acts > .btn { width: 100px; }
+}
