@@ -1,4 +1,5 @@
 import { WebDoc } from "./Landing";
+import { Sym } from "./Sym";
 import { pctLabel } from "../lib/fee";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
@@ -102,31 +103,38 @@ export function HowYouPay() {
   const web = !Capacitor.isNativePlatform();
   const body = (
     <>
-      {/* Who gets paid, how and when. The plans below only change the Mahi Man part. */}
-      <div className="hp-who">
-        <section>
-          <h2 className="sh">Your worker</h2><p className="amt">The job price</p>
-          <div className="hp-row"><i>How</i><span>Cash or bank transfer, whichever you picked when you posted</span></div>
-          <div className="hp-row"><i>When</i><span>When the job's done, straight to them. It never goes through us.</span></div>
-        </section>
-        <section>
-          <h2 className="sh">Mahi Man</h2><p className="amt">The booking fee</p>
-          <div className="hp-row"><i>How</i><span>An invoice, paid by bank transfer. If you have credit, it comes off your credit instead.</span></div>
-          <div className="hp-row"><i>When</i><span>When you select a worker. Pay within 3 days, or weekly or every 2 weeks on your payday. If the job doesn't go ahead, you get it back.</span></div>
-        </section>
-      </div>
-      <h2 className="hp-plans sh">Use it a lot? Get Plus</h2>
+      {/* Each section is the question a customer asks, answered in plain sentences. Sections are set apart by space and a line. */}
+      <section className="hp-q">
+        <h2 className="sh">How do I pay my worker?</h2>
+        <div className="hp-a"><Sym name="payments" /><p>You pay your worker by cash or bank transfer. You choose the payment method when you post the job.</p></div>
+        <div className="hp-a"><Sym name="handshake" /><p>You pay your worker directly after the job is done. The payment does not go through Mahi Man.</p></div>
+      </section>
+      <section className="hp-q">
+        <h2 className="sh">Is there a booking fee?</h2>
+        <div className="hp-a"><Sym name="percent" /><p>Yes. Every job has a booking fee of {pctLabel(r.pct)} of the job price. The fee is at least {dollars(r.min)} and no more than {dollars(r.max)}.</p></div>
+      </section>
+      <section className="hp-q">
+        <h2 className="sh">How do I pay the booking fee?</h2>
+        <div className="hp-a"><Sym name="receipt_long" /><p>You pay the booking fee by invoice. We send you the invoice when you book a worker. You can pay it by bank transfer within 3 days, or on your weekly or fortnightly payday.</p></div>
+        <div className="hp-a"><Sym name="account_balance_wallet" /><p>If you have credit with Mahi Man, we take the booking fee from your credit first.</p></div>
+      </section>
+      <section className="hp-q">
+        <h2 className="sh">Can I avoid the booking fee?</h2>
+        <div className="hp-a"><Sym name="verified_user" /><p>Yes. Plus members pay no booking fee. Plus costs {dollars(r.year)} a year, and it is free if you are 60 or over.</p></div>
+      </section>
+      <section className="hp-q">
+        <h2 className="sh">What if the job doesn't go ahead?</h2>
+        <div className="hp-a"><Sym name="undo" /><p>If the job doesn't go ahead, we refund your booking fee in full.</p></div>
+      </section>
+      <section className="hp-q hp-plus"><h2 className="sh">Get the best. Go Plus.</h2></section>
       <div className="pl-table pl-two">
         <div className="pl-row pl-head"><span /><b>Pay as you go</b><b><span className="pl-badge">Plus</span></b></div>
         <div className="pl-row"><span>Booking fee</span><b>{dollars(r.min)} to {dollars(r.max)}</b><b className="pl-plus">None</b></div>
-        <div className="pl-row"><span>To join</span><span>Free</span><span className="pl-plus">{dollars(r.year)} a year</span></div>
+        <div className="pl-row"><span>Cost</span><span>Free</span><span className="pl-plus">{dollars(r.year)} a year</span></div>
         <div className="pl-row"><span>Everyone nearby alerted</span><span className="pl-plus">{Icon.tick("var(--emerald)", 20)}</span><span className="pl-plus">{Icon.tick("var(--emerald)", 20)}</span></div>
         <div className="pl-row"><span>Best quality tradies</span><span>—</span><span className="pl-plus">{Icon.tick("var(--emerald)", 20)}</span></div>
       </div>
-      <div className="cp-sec" style={{ paddingBottom: Capacitor.isNativePlatform() ? 18 : "calc(var(--safe-bottom) + 32px)" }}>
-        <Li b="Pay as you go" s={`${pctLabel(r.pct)} of the job price, ${dollars(r.min)} to ${dollars(r.max)}, only when you select someone. Paid by bank transfer.`} />
-        <Li b="Plus" s={`${dollars(r.year)} a year. No booking fees on any job. 60 and over? It's free.`} />
-      </div>
+      <div style={{ height: Capacitor.isNativePlatform() ? 18 : "calc(var(--safe-bottom) + 32px)" }} />
       {Capacitor.isNativePlatform() && (
         <ActionBar>
           <button className="btn primary" style={{ flex: 1 }} onClick={() => open("/plus")}>Get Plus</button>
@@ -136,10 +144,10 @@ export function HowYouPay() {
     </>
   );
   // On the website it's a web page in the site's frame; in the app it keeps the app look.
-  if (web) return <WebDoc title="How payment works" sub="Two payments: one to your worker, one to us."><div className="wd-pay">{body}</div></WebDoc>;
+  if (web) return <WebDoc title="How payment works" sub={`You pay your worker for the job. You pay Mahi Man a ${pctLabel(r.pct)} booking fee.`}><div className="wd-pay">{body}</div></WebDoc>;
   return (
     <div className="app" style={{ background: "var(--card)" }}>
-      <StepHero title="How payment works" sub="Two payments: one to your worker, one to us." onBack={back("/")} />
+      <StepHero title="How payment works" sub={`You pay your worker for the job. You pay Mahi Man a ${pctLabel(r.pct)} booking fee.`} onBack={back("/")} />
       {body}
     </div>
   );
@@ -155,7 +163,6 @@ export function useBookingPrices() {
   }, []);
   return r;
 }
-const Li = ({ b, s }: { b: string; s: string }) => <div className="price-li">{Icon.tick("var(--emerald)", 20)}<span><b>{b}</b>{s}</span></div>;
 
 /* ---------- Payments (Settings) ---------- */
 const PLAN_OPTS = [

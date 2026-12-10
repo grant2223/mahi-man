@@ -227,6 +227,18 @@ export function WhyScreen({ text, onBack }: { text: string; onBack: () => void }
   return <Screen title="Why we ask" onBack={onBack}><div className="screen-body of-info"><p>{text}</p></div></Screen>;
 }
 
+/* ---------- Info button: a small (i) beside a label. Tapping it opens the full explanation on its own screen.
+   Use it when a detail would crowd the page: keep one short line on the page, put the rest here. ---------- */
+export function InfoButton({ title, text, color = "var(--muted)" }: { title: string; text: string; color?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="of-i" onClick={(e) => { e.stopPropagation(); setOpen(true); }} aria-label={title}>{Icon.info(color, 20)}</button>
+      {open && <Screen title={title} onBack={() => setOpen(false)}><div className="screen-body of-info">{text.split("\n\n").map((t, i) => <p key={i}>{t}</p>)}</div></Screen>}
+    </>
+  );
+}
+
 /* ---------- Date field: looks like every other field, opens the phone's date wheel ---------- */
 export function DateField({ label, value, onChange, min, max }: { label: string; value: string; onChange: (v: string) => void; min?: string; max?: string }) {
   const shown = value ? new Date(`${value}T00:00`).toLocaleDateString("en-AU", { day: "numeric", month: "long", year: "numeric" }) : "";

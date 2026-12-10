@@ -5,8 +5,15 @@ import payments from "@material-symbols/svg-500/rounded/payments-fill.svg?raw";
 import verified_user from "@material-symbols/svg-500/rounded/verified_user-fill.svg?raw";
 import credit_card from "@material-symbols/svg-500/rounded/credit_card-fill.svg?raw";
 import lock from "@material-symbols/svg-500/rounded/lock-fill.svg?raw";
+import schedule from "@material-symbols/svg-500/rounded/schedule-fill.svg?raw";
+import percent from "@material-symbols/svg-500/rounded/percent-fill.svg?raw";
+import receipt_long from "@material-symbols/svg-500/rounded/receipt_long-fill.svg?raw";
+import event_available from "@material-symbols/svg-500/rounded/event_available-fill.svg?raw";
+import undo from "@material-symbols/svg-500/rounded/undo-fill.svg?raw";
+import account_balance_wallet from "@material-symbols/svg-500/rounded/account_balance_wallet-fill.svg?raw";
+import handshake from "@material-symbols/svg-500/rounded/handshake-fill.svg?raw";
 
-const ICONS = { key, payments, verified_user, credit_card, lock };
+const ICONS = { key, payments, verified_user, credit_card, lock, schedule, percent, receipt_long, event_available, undo, account_balance_wallet, handshake };
 export type SymName = keyof typeof ICONS;
 
 const inner = (svg: string) => svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");

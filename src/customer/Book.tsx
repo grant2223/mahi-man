@@ -1,4 +1,5 @@
-import { connFee } from "../lib/fee";
+import { connFee, pctLabel } from "../lib/fee";
+import { Sym } from "../ui/Sym";
 import { AlertsBell } from "../ui/Alerts";
 import { areaSuburbs } from "../lib/suburbs";
 import { FeePayScreen, OwedBanner, useOwed, type OwedFee } from "./Fees";
@@ -677,8 +678,10 @@ export function Book() {
         <h2 className="wk-h sh">How will you pay your worker?</h2>
         <div className="seg-s seg-full">{PAY_METHODS.map((m) => <button key={m.id} className={(d.payMethod ?? "cash") === m.id ? "on" : ""} onClick={() => setD({ ...d, payMethod: m.id })}>{m.short}</button>)}</div>
         {/* The booking fee, the same figure Check and post showed: only charged when they select someone. */}
-        <div className="pr-fee"><span>Booking fee <b>{invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow ? "Free" : (invoiceFee ? true : bookingFee > 0) ? money2(invoiceFee ? invoiceFee.cents : bookingFee) : "Free"}</b>, only when you select someone</span>
-          <button className="ck-i" onClick={() => go("/pricing")} aria-label="How the booking fee works">{Icon.help("currentColor", 20)}</button></div>
+        {(() => {
+          const free = invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow || !(invoiceFee ? invoiceFee.cents > 0 : bookingFee > 0);
+          return <FeeRow free={free} cents={invoiceFee ? invoiceFee.cents : bookingFee} />;
+        })()}
         {postOverlays}
       </WalkShell>
     );
@@ -807,10 +810,7 @@ export function Book() {
                   return past.length > 0 && <button className="qk-row" onClick={() => setPickWho("people")}>{Icon.person("var(--emerald)")}<span>Who</span><b>{first ? `${chosen.map((p) => p.full_name.split(" ")[0]).join(", ")} first` : "Anyone nearby"}</b>{Icon.chevron("var(--muted)")}</button>;
                 })()}
                 <button className="qk-row" onClick={() => setPickRepeat(true)}>{Icon.repeat("var(--emerald)")}<span>Repeat</span><b className={d.repeatWeeks ? "" : "ph"}>{REPEATS.find((r) => r.v === (d.repeatWeeks ?? 0))!.label}</b>{Icon.chevron("var(--muted)")}</button>
-                <div className="cp2-fee">
-                  <span>Booking fee <b>{invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow ? "Free" : connCharged ? money2(connCents) : "Free"}</b>, only when you select someone</span>
-                  <button className="ck-i" onClick={() => go("/pricing")} aria-label="How the fee works">{Icon.help("currentColor", 20)}</button>
-                </div>
+                <FeeRow free={invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow || !connCharged} cents={connCents} />
                 {bookingFee > 0 && session && <button className="qk-row" onClick={() => setCardScreen(true)}>{Icon.card("var(--emerald)")}<span>Card</span><b>{profile?.card_last4 ? cardLabel(profile) : "Add a card"}</b>{Icon.chevron("var(--muted)")}</button>}
               </>)}
             </section>
@@ -1107,7 +1107,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
           const live = (recent ?? []).filter((r) => LIVE[r.status]);
           return live.length > 0 && (
             <div className="stack" style={{ gap: 0, marginBottom: 6 }}>
-              <span className="post-h">Your live jobs</span>
+              <h2 className="sh" style={{ margin: "0 0 4px" }}>Your live jobs</h2>
               {live.map((r) => {
                 const c = cats.find((x) => x.id === r.job_types?.category_id);
                 const p = firstPhoto(r.job_media);
@@ -1127,7 +1127,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
         })()}
         {recent && recent.some((r) => !LIVE[r.status]) ? (
           <div className="stack" style={{ gap: 0 }}>
-            <span className="row between" style={{ alignItems: "baseline" }}><span className="post-h">Your recent jobs</span><button className="btn stone small" onClick={() => go("/jobs")}>All your jobs</button></span>
+            <span className="row between" style={{ alignItems: "baseline" }}><h2 className="sh" style={{ margin: "0 0 4px" }}>Your recent jobs</h2><button className="arrow-link" onClick={() => go("/jobs")}>All your jobs {Icon.arrow("currentColor")}</button></span>
             {recent.filter((r) => !LIVE[r.status]).map((r) => {
               const c = cats.find((x) => x.id === r.job_types?.category_id);
               return (
@@ -1142,7 +1142,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
                       <span>{priceWords(r)}, {r.suburbs?.name ?? ""}, {new Date(r.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</span>
                     </span>
                   </button>
-                  <button className="btn stone small" onClick={() => again(r)}>Post again</button>
+                  <button className="btn primary small" onClick={() => again(r)}>Post again</button>
                 </div>
               );
             })}
@@ -1933,3 +1933,18 @@ const PAY_METHODS = [
   { id: "cash", label: "Pay by cash", short: "Cash", hint: "Have it ready when they finish" },
   { id: "bank", label: "Pay via bank transfer", short: "Bank transfer", hint: "Their PayID or account shows when the job's done" },
 ] as const;
+
+// The booking fee in plain words, as one row: what it is, and when it is charged. Tap ? for How payment works.
+function FeeRow({ free, cents }: { free: boolean; cents: number }) {
+  const r = useBookingPrices();
+  return (
+    <div className="tk-row fee-row">
+      <Sym name="receipt_long" />
+      <span className="t">
+        <b>{free ? "No booking fee" : `Booking fee: ${money2(cents)}`}</b>
+        <span>{free ? "Your plan covers the booking fee." : `This is ${pctLabel(r.pct)} of the job price. Plus members pay none.`}</span>
+      </span>
+      <button className="ck-i" onClick={() => go("/pricing")} aria-label="How payment works">{Icon.help("currentColor", 22)}</button>
+    </div>
+  );
+}
