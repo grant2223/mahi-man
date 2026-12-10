@@ -98,6 +98,12 @@ export function VerifyFlow({ onClose, onSubmitted }: { onClose: () => void; onSu
   }, []);
 
   const status: IdStatus = profile?.id_status ?? "none";
+  // Asked to retake: same ID as last time, so start from its type and country rather than blank.
+  useEffect(() => {
+    if (status !== "retake" || !session) return;
+    sb.from("id_checks").select("doc_type,country").eq("user_id", session.user.id).order("created_at", { ascending: false }).limit(1).maybeSingle()
+      .then(({ data }) => { if (data) { setDocType((t) => t || data.doc_type || ""); setCountry((c) => c || data.country || ""); } });
+  }, [status, session]);
 
   async function send() {
     if (!session) return;
