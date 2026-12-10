@@ -746,7 +746,8 @@ export function Book() {
       <div className="app wk">
         {(() => {
           // A tradie job is named by its trade and the kind of job picked, never by the category the trade sits under.
-          const jobName = isTrade && tradeSkill ? [tradeSkill.name, pickedType?.name].filter(Boolean).join(", ") : d.title?.trim() || jobSkills.map((k) => k.name).join(", ") || cat?.name || "The job";
+          // The job's own title comes first (a re-posted "Kitchen tap repair" showed as "Plumbing work").
+          const jobName = d.title?.trim() || (isTrade && tradeSkill ? [tradeSkill.name, pickedType?.name].filter(Boolean).join(", ") : "") || jobSkills.map((k) => k.name).join(", ") || cat?.name || "The job";
           const when = d.asap ? "Now" : new Date(d.startAt).toLocaleString("en-AU", { weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
           // The booking fee Mahi Man charges. Invoiced (bank transfer) in the pilot, by card after it.
           const connCents = invoiceFee ? invoiceFee.cents : bookingFee > 0 ? bookingFee : connFee(jobCents, feePct, feeMin, feeMax);

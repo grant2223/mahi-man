@@ -4,7 +4,7 @@ import { money } from "../lib/format";
 import { Icon } from "./kit";
 
 /* The two upsells, once a month each, from upsell_status() (every number is a setting Admin edits).
-   Customers: on posting their 2nd job in a month, what they've paid in booking fees, and Plus.
+   Customers: on posting their 2nd job in a month, Plus ("Get the best. Go Plus."; the totals count fees charged, paid or not).
    Workers and businesses: once this month's jobs pass the Premium line, what they've paid in fees, and Premium. */
 
 export interface UpsellStatus {
@@ -38,8 +38,8 @@ export function UpsellScreen({ kind, s, onSelect, onLater }: { kind: "plus" | "p
       </div>
       <p className="up-line">
         {plus
-          ? <>You've paid {money(paid)} in booking fees this month. Plus is {money(s.plus_year_cents ?? 9900)} a year with no fees.</>
-          : <>You've paid {money(paid)} in fees this month. Premium is {money(s.premium_cents)} a year and you keep 100%.</>}
+          ? <>Get the best. Go Plus.</>
+          : <>Your Mahi Man fees this month come to {money(paid)}. Premium is {money(s.premium_cents)} a year and you keep 100%.</>}
       </p>
       <div className="up-btns">
         <button className="btn stone" onClick={() => { markSeen(kind, s.month); onLater(); }}>{Icon.x("currentColor", 18)}Not now</button>

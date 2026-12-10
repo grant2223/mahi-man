@@ -288,12 +288,14 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
 }
 
 // Times a business can offer: the next 7 days, every two hours from 7 am, at least an hour from now.
-export function comeTimes() {
+// skip: the customer's own time, already listed first, so it isn't shown twice.
+export function comeTimes(skip?: string | null) {
   const out: { id: string; label: string }[] = [];
+  const skipMs = skip ? new Date(skip).getTime() : NaN;
   const min = Date.now() + 3600e3;
   for (let d = 0; d < 7; d++) for (const h of [7, 9, 11, 13, 15, 17]) {
     const t = new Date(); t.setDate(t.getDate() + d); t.setHours(h, 0, 0, 0);
-    if (t.getTime() >= min) out.push({ id: t.toISOString(), label: dayTime(t.toISOString()).replace(/^./, (c) => c.toUpperCase()) });
+    if (t.getTime() >= min && t.getTime() !== skipMs) out.push({ id: t.toISOString(), label: dayTime(t.toISOString()).replace(/^./, (c) => c.toUpperCase()) });
   }
   return out;
 }
@@ -315,7 +317,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
   const [confirmLead, setConfirmLead] = useState(false);
   const billMonth = new Date().toLocaleString("en-AU", { month: "long" });
   // The customer's own time is selected already.
-  const times = [...(o.start_at && !o.asap && new Date(o.start_at).getTime() > Date.now() ? [{ id: o.start_at, label: dayTime(o.start_at).replace(/^./, (c) => c.toUpperCase()) }] : []), ...comeTimes()];
+  const times = [...(o.start_at && !o.asap && new Date(o.start_at).getTime() > Date.now() ? [{ id: o.start_at, label: dayTime(o.start_at).replace(/^./, (c) => c.toUpperCase()) }] : []), ...comeTimes(o.asap ? null : o.start_at)];
   useEffect(() => { if (!at && times[0]) setAt(times[0].id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     sb.from("job_media").select("path,kind,sort").eq("job_id", o.id).eq("kind", "photo").order("sort").then(async ({ data }) => {
@@ -418,7 +420,7 @@ export function TradeQuotes({ quotes, covers, onOpen }: { quotes: MyOffer[]; cov
               <span className="tq-amt">{dollars(m.pay_cents)}</span>
               {live
                 ? <span className="tq-st wait">{Icon.clock("currentColor", 16)} Waiting for {m.customer_name}, {left} h left</span>
-                : <span className="tq-st lost">{m.status === "expired" || (m.status === "pending" && !left) ? `Closed, ${m.customer_name} didn't choose anyone` : `${m.customer_name} went with someone else`}</span>}
+                : <span className="tq-st lost">{closedWords(m, left)}</span>}
             </span>
             {live && Icon.chevron("var(--faint)")}
           </button>
@@ -447,9 +449,18 @@ export function WithdrawBar({ name, label = "Withdraw quote", onWithdraw, childr
 }
 
 // After sending a quote: waiting for the customer.
+// Why a quote is no longer open, in words the worker can trust.
+export function closedWords(m: MyOffer, left = 0) {
+  if (m.status === "cancelled") return `${m.customer_name || "The customer"} cancelled the job`;
+  if (m.status === "expired" || (m.status === "pending" && !left)) return `Closed, ${m.customer_name || "the customer"} didn't choose anyone`;
+  return `${m.customer_name || "The customer"} went with someone else`;
+}
+
 export function TradeWaiting({ o, onWithdraw, onClose }: { o: MyOffer; onWithdraw: () => void; onClose: () => void }) {
   const now = useNow(30000);
   const hoursLeft = Math.max(0, Math.ceil((new Date(o.expires_at).getTime() - now) / 3600e3));
+  // Once the job is cancelled, taken or closed, say so (it kept saying "Waiting" after the customer cancelled).
+  if (o.status !== "pending" || !hoursLeft) return <QuoteClosed o={o} words={closedWords(o, hoursLeft)} onClose={onClose} />;
   return (
     <div className="screen" role="dialog" aria-label="Quote sent" style={{ background: "var(--card)" }}>
       <section className="hero cp-hero" style={{ paddingBottom: 26 }}>
@@ -468,6 +479,21 @@ export function TradeWaiting({ o, onWithdraw, onClose }: { o: MyOffer; onWithdra
       </div>
       <div style={{ flex: 1 }} />
       <WithdrawBar name={o.customer_name} onWithdraw={onWithdraw} />
+    </div>
+  );
+}
+
+export function QuoteClosed({ o, words, onClose }: { o: MyOffer; words: string; onClose: () => void }) {
+  return (
+    <div className="screen" role="dialog" aria-label="Quote closed" style={{ background: "var(--card)" }}>
+      <section className="hero cp-hero" style={{ paddingBottom: 26 }}>
+        <div className="hero-top cp-top"><button className="back" onClick={onClose} aria-label="Back">{Icon.back("#fff")}</button><span className="jn">{o.title}</span></div>
+        <span className="label" style={{ marginTop: 18 }}>{words}</span>
+        <span className="big lime">{money(o.pay_cents)}</span>
+        <span className="sub" style={{ marginTop: 6 }}>Nothing is charged. You're free for other jobs.</span>
+      </section>
+      <div style={{ flex: 1 }} />
+      <div className="ps-foot"><button className="btn primary" style={{ width: "100%" }} onClick={onClose}>See other jobs</button></div>
     </div>
   );
 }

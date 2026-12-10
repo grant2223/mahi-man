@@ -652,7 +652,9 @@ function CancelScreen({ job, title, onBack, onDone }: { job: Job; title: string;
         <div className="ps-foot">
           <div className="ps-btns">
             <button className="btn stone" onClick={onBack}>Keep job</button>
-            <button className="btn danger" disabled={busy || !said} onClick={() => said && doCancel(said)}>{Icon.cancel("currentColor")}{busy ? "Cancelling…" : t.kind === "fee" ? `Cancel, pay ${money(t.fee_cents ?? 0)}` : "Cancel job"}</button>
+            {/* With no reason yet, the button opens the reasons (it used to do nothing). */}
+            <button className="btn danger" disabled={busy} style={said ? undefined : { opacity: 0.55 }}
+              onClick={() => (said ? doCancel(said) : reason === OTHER ? (document.querySelector(".cx-other") as HTMLTextAreaElement | null)?.focus() : setPicking(true))}>{Icon.cancel("currentColor")}{busy ? "Cancelling…" : t.kind === "fee" ? `Cancel, pay ${money(t.fee_cents ?? 0)}` : "Cancel job"}</button>
           </div>
         </div>
       </div>

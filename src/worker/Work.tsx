@@ -24,7 +24,7 @@ import { Offline } from "./Offline";
 import { Feed } from "../customer/Feed";
 import { FeedOfferCard, useFeedOffer } from "../ui/LocalOffers";
 import { TopApply } from "./TopTradie";
-import { feesBlocked, joined, PayFees, premium, winFee, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, useTrade, WithdrawBar } from "./Trade";
+import { feesBlocked, joined, PayFees, premium, winFee, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, useTrade, WithdrawBar, QuoteClosed, closedWords } from "./Trade";
 import { UpsellScreen, upsellStatus, wantsPremiumUpsell, type UpsellStatus } from "../ui/Upsell";
 
 
@@ -527,6 +527,7 @@ function WaitingScreen({ o, onWithdraw, onClose }: { o: MyOffer; onWithdraw: () 
   const left = Math.max(0, new Date(o.expires_at).getTime() - now);
   const mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
   useEffect(() => { if (left <= 0) onClose(); }, [left, onClose]);
+  if (o.status !== "pending") return <QuoteClosed o={o} words={closedWords(o, 1)} onClose={onClose} />;
   return (
     <div className="screen" role="dialog" aria-label="Waiting to be chosen" style={{ background: "var(--card)" }}>
       <section className="hero cp-hero" style={{ paddingBottom: 26 }}>

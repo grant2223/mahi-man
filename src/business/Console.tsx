@@ -742,7 +742,7 @@ function QuoteForm({ o, ts, onSent, onGone }: { o: Offer; ts: TradeStatus | null
   const toast = useToast();
   // Fast and right: the customer's own time is selected, their usual quote for this kind of job is filled in,
   // and the price that wins here sits under the price as they type. One click sends it.
-  const times = useMemo(() => [...(o.start_at && !o.asap && new Date(o.start_at).getTime() > Date.now() ? [{ id: o.start_at, label: "Their time: " + new Date(o.start_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) }] : []), ...comeTimes()], [o.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const times = useMemo(() => [...(o.start_at && !o.asap && new Date(o.start_at).getTime() > Date.now() ? [{ id: o.start_at, label: "Their time: " + new Date(o.start_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) }] : []), ...comeTimes(o.asap ? null : o.start_at)], [o.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [price, setPrice] = useState("");
   const [at, setAt] = useState(times[0]?.id ?? "");
   const [note, setNote] = useState("");
