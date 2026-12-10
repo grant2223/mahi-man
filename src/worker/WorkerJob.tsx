@@ -89,7 +89,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
 
   async function finish() {
     setBusy(true);
-    try { await rpc("finish_job", { p_job: j.id }); toast("Done. The customer has been asked to confirm."); await load(); }
+    try { await rpc("finish_job", { p_job: j.id }); toast(`Done. ${cName} has been asked to confirm.`); await load(); }
     catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   }
 
@@ -331,7 +331,8 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         {j.status === "in_progress" && photos.after > 0 && (
           <>
             <button className="btn stone" onClick={() => setScreen("after")}>More photos</button>
-            <button className="btn primary" disabled={busy || !!pending || !allTicked} onClick={finish}>Finish job {Icon.arrow("var(--lime)")}</button>
+            <button className="btn primary" disabled={busy} style={pending || !allTicked ? { opacity: 0.55 } : undefined}
+              onClick={() => (pending ? toast(`Waiting on ${cName} to answer the extra cost first.`, "err") : !allTicked ? toast("Tick off everything that's included first.", "err") : finish())}>Finish job {Icon.arrow("var(--lime)")}</button>
           </>
         )}
         {j.status === "finished" && <button className="btn stone" onClick={onChanged}>Back to jobs</button>}
@@ -494,12 +495,13 @@ function PhotoScreen({ jobId, kind, onBack, onDone }: { jobId: string; kind: "be
           {kind === "before" ? "Show how it looks before you start. These protect you." : "Show the finished job, the same spots as before. The customer sees these before confirming."}
         </p>
         <label className="btn stone" style={{ cursor: "pointer" }}>{Icon.camera()} Take or add photos
-          <input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => setFiles([...files, ...Array.from(e.target.files ?? [])])} />
+          <input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => { setFiles([...files, ...Array.from(e.target.files ?? [])]); setErr(""); }} />
         </label>
         {files.length > 0 && <div className="photos" style={{ marginTop: 14 }}>{files.map((f, i) => <img key={i} src={URL.createObjectURL(f)} alt="" />)}</div>}
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
-          <button className="btn primary" disabled={!files.length || busy} onClick={async () => {
+          <button className="btn primary" disabled={busy} style={files.length ? undefined : { opacity: 0.55 }} onClick={async () => {
+            if (!files.length) return setErr("Add at least one photo first.");
             setBusy(true); setErr("");
             try {
               for (const f of files) {
