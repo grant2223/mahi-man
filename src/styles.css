@@ -5329,3 +5329,19 @@ button.p5-panel { cursor: pointer; }
 .cx-li-acts em { padding: 4px 10px; border-radius: 99px; font-style: normal; font-size: 12px; font-weight: 700; color: #fff; background: #0d8a5f; }
 .cx-lane-h { cursor: default; }
 .cx-row2 em.cx-chip { color: #fff !important; }
+/* The two sides as two big tabs at the top of the menu: the side you're on is solid gold, the other a quiet tint. */
+.cx-sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+.cx-sides button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 12px 12px; border: 0; border-radius: 12px; background: rgba(255,255,255,.12); color: #fff; font: inherit; text-align: left; cursor: pointer; }
+.cx-sides button b { font-size: 16px; font-weight: 800; } .cx-sides button small { font-size: 12px; opacity: .85; }
+.cx-sides button.on { background: #f5c518; color: #1c1400; }
+.cx-sides button:not(.on):hover { background: rgba(255,255,255,.2); }
+.cx-nav { gap: 24px; }
+.cx-side { gap: 22px; }
+/* Tabs on a page: one question per tab. Big, clear, the open one solid. */
+.cx-tabs { display: flex; gap: 10px; margin: 0 0 8px; }
+.cx-tabs button { display: inline-flex; align-items: center; gap: 10px; height: 48px; padding: 0 22px; border: 0; border-radius: 99px; background: #eef1f5; color: #344054; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.cx-tabs button.on { background: #0d6b4a; color: #fff; }
+.cx-tabs i { min-width: 26px; height: 26px; padding: 0 8px; border-radius: 99px; background: rgba(16,24,40,.08); font-style: normal; font-size: 13px; display: inline-flex; align-items: center; justify-content: center; }
+.cx-tabs button.on i { background: rgba(255,255,255,.22); }
+.cx-tabs i.hot { background: #f5c518; color: #1c1400; }
+.cx-tabsub { margin: 0 0 14px; font-size: 15px; color: #475467; }

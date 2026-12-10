@@ -929,8 +929,8 @@ function FeesBilling({ ts, onChanged }: { ts: TradeStatus | null; onChanged: () 
 type CxNav<K extends string> = [K, string, (c: string) => React.ReactNode, number?][];
 // The side menu is built exactly like the admin menu (same classes, same look): the first item on its own, then sections,
 // each opening with a full-width green band and a bold heading, an icon on every item, the page you're on as a white bar.
-function CxShell<K extends string>({ who, sub, status, nav, groups, page, onNav, title, action, children }: {
-  who: string; sub: string; status: { text: string; ok: boolean }; nav: CxNav<K>; groups?: [string, K[]][]; page: K; onNav: (k: K) => void; title: string; action?: React.ReactNode; children: React.ReactNode;
+function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, onNav, title, action, children }: {
+  who: string; sub: string; status: { text: string; ok: boolean }; nav: CxNav<K>; groups?: [string, K[]][]; side?: { on: "help" | "work"; go: (s: "help" | "work") => void }; page: K; onNav: (k: K) => void; title: string; action?: React.ReactNode; children: React.ReactNode;
 }) {
   const item = (k: K) => { const e = nav.find((x) => x[0] === k); if (!e) return null; const [, l, ic, n] = e;
     return <button key={k} className={page === k ? "adm-link on" : "adm-link"} onClick={() => onNav(k)}><i className="adm-ic" aria-hidden="true">{ic("currentColor")}</i><span>{l}</span>{!!n && <span className="adm-count">{n}</span>}</button>; };
@@ -941,6 +941,11 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, page, onNav,
       <aside className="cx-side">
         <span className="cx-brand"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
         <div className="cx-org"><b>{who}</b><small>{sub}</small><span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span></div>
+        {/* The two sides of the console, as two big tabs: everything under them belongs to that side only. */}
+        {side && <div className="cx-sides" role="tablist">
+          <button role="tab" aria-selected={side.on === "help"} className={side.on === "help" ? "on" : ""} onClick={() => side.on !== "help" && side.go("help")}><b>Get help</b><small>Hire workers</small></button>
+          <button role="tab" aria-selected={side.on === "work"} className={side.on === "work" ? "on" : ""} onClick={() => side.on !== "work" && side.go("work")}><b>Get work</b><small>Quote on jobs</small></button>
+        </div>}
         <div className="cx-nav">
           {loose.length > 0 && <div className="adm-group">{loose.map(item)}</div>}
           {(groups ?? []).map(([label, ks]) => { const shown = ks.filter((k) => nav.some((x) => x[0] === k)); return shown.length ? (
@@ -1008,11 +1013,11 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, onRe
   };
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
   const go2 = (p: TPage, id?: string) => { setPage(p); if (id !== undefined) setFocus(id); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
-  const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs to quote", (c) => Icon.msg(c), fresh?.length], ["customers", "Your customers", (c) => Icon.person(c)], ["help", "Post a job", (c) => Icon.plus(c)], ["billing", "Fees and billing", (c) => Icon.card(c)], ["business", "Business details", (c) => bizIcon(c)]];
+  const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs to quote", (c) => Icon.msg(c), fresh?.length], ["customers", "Your customers", (c) => Icon.person(c)], ["billing", "Fees and billing", (c) => Icon.card(c)], ["business", "Business details", (c) => bizIcon(c)]];
   const titles: Record<TPage, string> = { overview: `${greet()}${profileName ? `, ${profileName.split(" ")[0]}` : ""}`, jobs: "Jobs to quote", customers: "Your customers", help: "Post a job", billing: "Fees and billing", business: "Business details" };
   return (
     <CxShell who={biz?.name || profileName || "Your business"} sub={biz?.address?.split(",").slice(-1)[0]?.trim() || "Tradie business"} status={live ? { text: "Getting jobs", ok: true } : { text: `Setting up, ${done} of ${SETUP_TOTAL}`, ok: false }}
-      nav={nav} groups={[["Get work", ["jobs", "customers"]], ["Get help", ["help"]], ["Money", ["billing"]], ["Account", ["business"]]]} page={page} onNav={(k) => (k === "help" ? onSwitch() : go2(k))} title={titles[page]}
+      nav={nav} groups={[["Jobs", ["jobs", "customers"]], ["Money", ["billing"]], ["Account", ["business"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
       action={page === "jobs" || page === "business" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
       {page === "overview" && <>
         {!live && <SetupPanel steps={steps} idState={idState} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />}
@@ -1109,7 +1114,7 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
   const all = jobs ?? [];
   const needs = all.filter((j) => BSTATE(j)[1] === "act");
   // The menu follows what a business does here: get help (post, follow jobs, book people again), see the money, run the account.
-  const nav: CxNav<BPage> = [["overview", "Overview", (c) => Icon.home(c)], ["post", "Post a job", (c) => Icon.plus(c)], ["jobs", "Jobs you posted", (c) => Icon.msg(c), needs.length], ["people", "People you've booked", (c) => Icon.person(c)], ["work", "Jobs to quote", (c) => Icon.spark(c)],
+  const nav: CxNav<BPage> = [["overview", "Overview", (c) => Icon.home(c)], ["post", "Post a job", (c) => Icon.plus(c)], ["jobs", "Jobs you posted", (c) => Icon.msg(c), needs.length], ["people", "People you've booked", (c) => Icon.person(c)],
     ...(a.owner ? [["statement", "Spending", (c: string) => Icon.card(c)], ["staff", "Team", (c: string) => Icon.person(c)], ["business", "Business details", (c: string) => bizIcon(c)]] as CxNav<BPage> : [])];
   const titles: Record<BPage, string> = { overview: "Overview", post: "Post a job", jobs: "Jobs you posted", people: "People you've booked", work: "Jobs to quote", statement: "Spending", staff: "Team", business: "Business details" };
   // Repeat weekly: the same job posts itself every week, with the same person asked first.
@@ -1122,7 +1127,7 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
   const post = <><label className="cx-search">{Icon.search("#667085")}<input value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value && page !== "jobs") setPage("jobs"); }} placeholder="Search jobs, people, suburbs" /></label><button className="btn primary" onClick={() => postJob()}>{Icon.plus("#fff")}Post a job</button></>;
   return (
     <CxShell who={a.name || name || "Your business"} sub={a.owner ? "Business plan, owner" : `Staff, ${a.owner_name ?? "business account"}`} status={a.active ? { text: a.until ? `Business plan until ${new Date(a.until).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : "Business plan", ok: true } : { text: "Plan not active", ok: false }}
-      nav={nav} groups={[["Get help", ["post", "jobs", "people"]], ["Get work", ["work"]], ["Money", ["statement"]], ["Account", ["staff", "business"]]]} page={page} onNav={(k) => (k === "post" ? postJob(null) : k === "work" ? onSwitch() : setPage(k))} title={titles[page]} action={post}>
+      nav={nav} groups={[["Jobs", ["post", "jobs", "people"]], ["Money", ["statement"]], ["Account", ["staff", "business"]]]} side={{ on: "help", go: () => onSwitch() }} page={page} onNav={(k) => (k === "post" ? postJob(null) : setPage(k))} title={titles[page]} action={post}>
       {page === "overview" && <>
         {!a.active && !paying && <Panel title={m.order?.status === "claimed" ? "We're checking your payment" : "Your Business plan isn't on yet"} sub={m.order?.status === "claimed" ? "It's on while we check, usually within 24 hours." : "Jobs still post, but with a booking fee until it's on."} className="cx-warn"
           right={a.owner && m.order?.status !== "claimed" ? <button className="btn primary" onClick={payNow}>Pay {money2(m.price)} for the year</button> : undefined}><span /></Panel>}
@@ -1210,10 +1215,16 @@ function BusinessHome({ jobs, a, onPost, onJobs, onBudget }: { jobs: BJob[] | nu
   const coming = all.filter((j) => ["accepted", "in_progress"].includes(j.status) || (j.status === "searching" && !j.replies))
     .filter((j) => j.asap || new Date(j.when) <= week).sort((x, y) => +new Date(x.when) - +new Date(y.when));
   const ph = (j: BJob) => <i className="cx-ph" style={covers[j.cover_path ?? ""] ? { backgroundImage: `url("${covers[j.cover_path ?? ""]}")` } : undefined} />;
+  // One thing at a time: three tabs, each answering one question. It opens on what needs them, if anything does.
+  const [tab, setTab] = useState<"needs" | "coming" | "month">(() => "needs");
   if (!jobs) return <Loading />;
+  const nNeeds = choose.length + check.length;
   return <>
-    <section className="cx-zone">
-      <h2 className="cx-zh">Needs you</h2>
+    <div className="cx-tabs" role="tablist">
+      {([["needs", "Needs you", nNeeds], ["coming", "Coming up", coming.length], ["month", "This month", null]] as const).map(([k, l, n]) => (
+        <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}{n != null && <i className={k === "needs" && n ? "hot" : ""}>{n}</i>}</button>))}
+    </div>
+    {tab === "needs" && <section className="cx-zone">
       {!choose.length && !check.length ? <p className="cx-quiet">Nothing needs you right now.</p> : <div className="cx-acts2">
         {choose.map((j) => (
           <div key={j.id} className="cx-act2 gold" onClick={() => open(j.id)} role="button">{ph(j)}
@@ -1224,9 +1235,9 @@ function BusinessHome({ jobs, a, onPost, onJobs, onBudget }: { jobs: BJob[] | nu
             <span><b>{j.worker ? `${j.worker} has finished ${j.job}` : `${j.job} is finished`}</b><small>Check the photos, then pay</small></span>
             <button className="btn" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Check and pay</button></div>))}
       </div>}
-    </section>
-    <section className="cx-zone">
-      <h2 className="cx-zh">Coming up, next 7 days</h2>
+    </section>}
+    {tab === "coming" && <section className="cx-zone">
+      <p className="cx-tabsub">The next 7 days</p>
       {!coming.length ? <div className="cx-quiet">No one booked this week. <button className="btn primary small" onClick={onPost}>{Icon.plus("#fff")}Post a job</button></div> : <div className="cx-rows">
         {coming.map((j) => { const [st] = BSTATE(j); return (
           <div key={j.id} className="cx-row2" onClick={() => open(j.id)} role="button">
@@ -1237,9 +1248,8 @@ function BusinessHome({ jobs, a, onPost, onJobs, onBudget }: { jobs: BJob[] | nu
           </div>); })}
       </div>}
       <button className="btn stone" onClick={onJobs}>See every job</button>
-    </section>
-    <section className="cx-zone soft">
-      <h2 className="cx-zh">This month</h2>
+    </section>}
+    {tab === "month" && <section className="cx-zone">
       <div className="cx-stats">
         <div><small>Spent</small><b>{$(spend)}</b><span>{a.budget_cents ? `of your ${$(a.budget_cents)} budget` : a.owner ? <button className="cx-link" onClick={onBudget}>Set a monthly budget</button> : ""}</span></div>
         <div><small>Jobs done</small><b>{doneMonth.length}</b><span>{month.length} posted</span></div>
@@ -1247,7 +1257,7 @@ function BusinessHome({ jobs, a, onPost, onJobs, onBudget }: { jobs: BJob[] | nu
         <div><small>Booking fees saved</small><b>{$(month.reduce((t, j) => t + j.fee_saved_cents, 0))}</b><span>on your Business plan</span></div>
       </div>
       <Bars weeks={byWeek(live, (j) => j.posted_at, (j) => j.cents || 0)} label="Spend by week" />
-    </section>
+    </section>}
   </>;
 }
 
