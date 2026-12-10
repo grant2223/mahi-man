@@ -99,13 +99,13 @@ export function PaymentMethods({ onBack }: { onBack: () => void }) {
         {p?.card_last4 ? (
           <div className="opt">
             <span className="row" style={{ gap: 12 }}><CardMark brand={p.card_brand} />
-              <span className="stack" style={{ gap: 2 }}><b>{cardLabel(p)}</b><span className="small muted light">Expires {p.card_exp}. It pays your booking fees.</span></span></span>
+              <span className="stack" style={{ gap: 2 }}><b>{cardLabel(p)}</b><span className="small muted light">{p.card_exp ? `Expires ${p.card_exp}. ` : ""}It pays your booking fees.</span></span></span>
             <button className="btn stone small" disabled={busy} onClick={async () => {
               setBusy(true);
               try { await api("card_remove"); await reload(); toast("Card removed"); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
             }}>Remove</button>
           </div>
-        ) : <p className="t17 light" style={{ padding: "20px 16px 0", margin: 0 }}>No card saved.</p>}
+        ) : <p className="t17 light" style={{ padding: "20px 16px 0", margin: 0 }}>No card saved. Add one to pay your booking fees.</p>}
         <div style={{ padding: 16 }}><button className="btn stone" onClick={() => setAdd(true)}>{Icon.plus("var(--ink)")} {p?.card_last4 ? "Use a different card" : "Add a card"}</button></div>
         <p className="t15 light muted" style={{ padding: "0 16px", margin: 0, lineHeight: 1.45 }}>Stripe stores your card. Mahi Man never sees your full card number.</p>
       </div>

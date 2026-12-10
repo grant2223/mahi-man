@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { rpc, errText } from "../lib/supabase";
 import { go } from "../lib/router";
-import { Icon, Screen } from "../ui/kit";
+import { Icon, Loading, Screen } from "../ui/kit";
 
 /* Your level: Top quality jobs go to Premium tradies whose numbers are there. Nobody applies and nobody at Mahi Man decides:
    rating from Mahi Man and Google reviews, jobs done in the last 12 months, and how often they answer a lead within 24 hours.
@@ -34,9 +34,10 @@ const ORDER: CheckKey[] = ["id", "abn", "licence", "insurance", "google", "photo
 export function TopApply({ onBack }: { onBack: () => void }) {
   const [m, setM] = useState<MyLevel | null>(null);
   const [edit, setEdit] = useState(false);
-  const load = () => rpc<MyLevel>("my_level").then(setM).catch(() => {});
+  const [failed, setFailed] = useState(false);
+  const load = () => { setFailed(false); return rpc<MyLevel>("my_level").then(setM).catch(() => setFailed(true)); };
   useEffect(() => { load(); }, []);
-  if (!m) return <div className="screen tt" role="dialog" aria-label="Your level" />;
+  if (!m) return <Screen title="Your level" onBack={onBack}><Loading failed={failed} onRetry={load} /></Screen>;
   const s = m.stats, n = m.need;
   const rows: { k: string; ok: boolean; big: string; label: string; sub: string; go?: () => void }[] = [
     { k: "premium", ok: s.premium, big: s.premium ? "On" : "Off", label: "Premium", sub: s.premium ? "You're on Premium" : "You need it for Best quality jobs", go: s.premium ? undefined : () => go("/work?trade=premium") },
@@ -78,11 +79,13 @@ function GoogleEdit({ s, onBack, onSaved }: { s: TopStatus; onBack: () => void; 
   const [rating, setRating] = useState(s.google_rating ? String(s.google_rating) : "");
   const [reviews, setReviews] = useState(s.google_reviews ? String(s.google_reviews) : "");
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   async function save() {
     if (!/^https?:\/\/\S+\.\S+/.test(link.trim())) return setErr("Add the link to your Google Business profile.");
     if (!Number(rating) || !Number(reviews)) return setErr("Add your rating and your number of reviews.");
+    setBusy(true);
     try { onSaved(await rpc<TopStatus>("top_save_google", { p_link: link.trim(), p_rating: Number(rating), p_reviews: Number(reviews) })); }
-    catch (e) { setErr(errText(e)); }
+    catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   }
   return (
     <Screen title="Google reviews" onBack={onBack}>
@@ -94,7 +97,7 @@ function GoogleEdit({ s, onBack, onSaved }: { s: TopStatus; onBack: () => void; 
         </div>
         {err && <p className="err">{err}</p>}
       </div>
-      <div className="bottombar"><button className="btn primary" style={{ width: "100%" }} onClick={save}>Save</button></div>
+      <div className="bottombar"><button className="btn primary" style={{ width: "100%" }} disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</button></div>
     </Screen>
   );
 }

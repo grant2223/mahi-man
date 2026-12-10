@@ -160,7 +160,7 @@ export function VerifyFlow({ onClose, onSubmitted }: { onClose: () => void; onSu
 
   const PhotoCard = ({ title, art, shot, open, tip }: { title: string; art: ReactNode; shot: Shot | null; open: () => void; tip: string }) => (
     <div className="vf-col">
-      <span className="vf-k">{title}</span>
+      <h3 className="sh vf-k">{title}</h3>
       <div className="vf-card">
         {shot ? <span className="vf-shot"><img src={shot.url} alt="" /><span className="vf-ok">{Icon.tick("#fff", 16)} Added</span></span>
           : <span className="vf-ex-wrap"><span className="vf-ex">Example</span>{art}</span>}
@@ -429,7 +429,7 @@ export function WorkerSetup({ need, onClose, onDone }: { need: { photo: boolean;
               <label className="field big"><input inputMode="numeric" value={acct} onChange={(e) => setAcct(e.target.value)} placeholder="Account number" /></label>
             </div>
           )}
-          <button className="btn stone small ws-switch" onClick={() => { setBank(!bank); setErr(""); }}>{bank ? "Use PayID instead" : "Use a bank account instead"}</button>
+          <button className="arrow-link ws-switch" onClick={() => { setBank(!bank); setErr(""); }}>{bank ? "Use PayID instead" : "Use a bank account instead"}</button>
         </>)}
         {err && <p className="err">{err}</p>}
       </div>

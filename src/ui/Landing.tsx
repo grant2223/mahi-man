@@ -22,7 +22,7 @@ function Photo({ src, alt, className }: { src: string; alt: string; className: s
 }
 
 // Free photos from Unsplash (Unsplash License), served by Unsplash at the size each frame needs.
-// The three most booked kinds of odd job in Australia (Airtasker's own numbers: removals, cleaning, rubbish removal).
+// The three most booked kinds of job in Australia (Airtasker's own numbers: removals, cleaning, rubbish removal).
 // People helping people: one photo at a time in the hero, each a real job on Mahi Man. Photos live in public/hero (Pexels and Pixabay, free to use).
 const HERO: [string, string][] = [
   ["Errands", "/hero/errands.jpg"], ["Home help", "/hero/home-help.jpg"], ["Deliveries", "/hero/delivery.jpg"], ["Moving", "/hero/moving.jpg"],
@@ -94,7 +94,7 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
     ["How do I get a quote?", "To get a quote, post the job with photos. Every business available nearby is alerted at once. Each one can send a fixed quote that says what it includes and when they can come. You can select one, or say no to all of them."],
     ["What does it cost me?", "A tradie job has no booking fee. You pay the business their quote directly when the job is done."],
     ["I'm a business. How does it work?", <>{workerLine(fee)}{" "}
-      <a href="/tradies" onClick={(e) => { e.preventDefault(); go("/tradies"); }} style={{ color: "var(--emerald)", fontWeight: 500 }}>See the business page</a></>],
+      <a className="arrow-link" href="/tradies" onClick={(e) => { e.preventDefault(); go("/tradies"); }}>See the business page {Icon.arrow("var(--emerald)")}</a></>],
     ["What if the customer goes quiet?", `Your quote stays open for ${fee.tquiet} hours. Sending a quote is free, and there's no contract.`],
   ]],
   ["Cancelling as a customer", [
@@ -197,7 +197,7 @@ export function Landing() {
       <section className="ld-sec">
         <div className="ld-wrap">
           <h2>Whatever's on your list</h2>
-          <span className="ld-kicker">Most booked</span>
+          <h3 className="sh ld-sub">Most booked</h3>
           <div className="ld-uses">
             {USES.map(([t, d, id]) => (
               <a key={t} className="ld-use" href="/post" onClick={link("/post")}>
@@ -207,7 +207,7 @@ export function Landing() {
               </a>
             ))}
           </div>
-          <span className="ld-kicker">And plenty more</span>
+          <h3 className="sh ld-sub ld-sub-more">More services</h3>
           <div className="ld-more">
             {cats.filter((c) => !USES.some(([t]) => t === c.name) && CAT_PHOTO[c.icon ?? ""]).slice(0, 8).map((c) => (
               <a key={c.id} href="/services" onClick={(e) => { e.preventDefault(); go("/services"); }}>
@@ -215,12 +215,11 @@ export function Landing() {
               </a>
             ))}
           </div>
-          <a className="btn stone ld-allbtn" href="/services" onClick={(e) => { e.preventDefault(); go("/services"); }}>See all {cats.length} services {Icon.arrow("currentColor")}</a>
+          <a className="btn stone ld-allbtn" href="/services" onClick={(e) => { e.preventDefault(); go("/services"); }}>{cats.length ? `See all ${cats.length} services` : "See all services"} {Icon.arrow("currentColor")}</a>
         </div>
       </section>
 
       <HowItWorks link={link} />
-
 
       <section className="ld-earn" id="earn">
         <div className="ld-wrap ld-earn-in">
@@ -236,10 +235,10 @@ export function Landing() {
           </div>
           {open.length > 0 ? (
             <div className="ld-jobs">
-              <span className="ld-jobs-k">Open now</span>
+              <h3 className="sh ld-jobs-k">Open now</h3>
               {open.map((j) => (
                 <a key={j.id} className="ld-job" href="/find" onClick={link("/find")}>
-                  <CatIcon name={j.icon} size={26} color="var(--emerald)" />
+                  <CatIcon name={j.icon} size={26} color="var(--lime)" />
                   <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}><b>{j.job_name}</b><span>{j.category}, {j.suburb}{j.asap ? ", needed now" : ""}</span></span>
                   <span className="p">{jobPay(j.pay_cents)}</span>
                 </a>
@@ -255,7 +254,7 @@ export function Landing() {
           <div className="ld-faq-groups">
             {faq(fee).map(([group, items]) => (
               <div key={group} className="ld-faq-group">
-                <h3>{group}</h3>
+                <h3 className="sh">{group}</h3>
                 {items.map(([q, a]) => <details key={q}><summary>{q}{Icon.down("var(--muted)")}</summary><p>{a}</p></details>)}
               </div>
             ))}

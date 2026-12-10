@@ -24,10 +24,10 @@ function Preview() {
       <div style={{ padding: "14px 16px", background: "#0b6b4f", color: "#fff", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
         <span className="brand" style={{ color: "#fff" }}><Logo /> Mahi Man</span><TagIcon s={22} />
       </div>
-      <div style={{ padding: "16px 16px 6px" }}><span className="small muted">Featured</span></div>
-      <div style={{ margin: "0 16px", background: "var(--ground)", borderRadius: 4, overflow: "hidden" }}>
-        <img src={UNS(CAT_PHOTO.rubbish, 800)} alt="" style={{ display: "block", width: "100%", height: 130, objectFit: "cover" }} />
-        <div className="row between" style={{ padding: "12px 14px", alignItems: "flex-end" }}>
+      <div style={{ padding: "16px 16px 10px" }}><h3 className="sh" style={{ margin: 0 }}>Featured</h3></div>
+      <div style={{ margin: "0 16px" }}>
+        <img src={UNS(CAT_PHOTO.rubbish, 800)} alt="" style={{ display: "block", width: "100%", height: 130, objectFit: "cover", borderRadius: 4 }} />
+        <div className="row between" style={{ padding: "12px 0 0", alignItems: "flex-end" }}>
           <span className="stack" style={{ gap: 2 }}><span style={{ fontSize: 20, fontWeight: 800, letterSpacing: -0.14 }}>10% off any skip bin</span><span className="t15 light muted">Your business, 3 km</span></span>
           <span className="btn primary small">See offer</span>
         </div>
@@ -110,10 +110,10 @@ export function PartnerPage() {
       <section className="ld-sec alt" id="plans">
         <div className="ld-wrap">
           <h2>Plans</h2>
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 24 }}>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "36px 64px" }}>
             {[{ n: "Partner", p: price.partner, l: ["Your offer on the Offers page", "Shown after matching jobs, like skip bins after a tip run", "A monthly report of your offer's views, taps and uses"] },
               { n: "Featured", p: price.featured, l: ["Everything in Partner", "A spot at the top of the Offers page", "A card in the jobs feed for workers or customers", "A push alert when your offer launches"] }].map((x) => (
-              <div key={x.n} style={{ background: "var(--card)", borderRadius: 6, padding: "28px 28px 30px" }}>
+              <div key={x.n}>
                 <span className="row between" style={{ alignItems: "baseline" }}>
                   <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: -0.17 }}>{x.n}</span>
                   <span><span style={{ fontSize: 40, fontWeight: 800, letterSpacing: -0.49 }}>{money(x.p)}</span><span className="t15 light muted"> a month</span></span>
@@ -131,8 +131,8 @@ export function PartnerPage() {
           <h2>Apply</h2>
           {sent ? (
             <div className="stack" style={{ gap: 10 }}>
-              <span className="row" style={{ gap: 10, fontSize: 22, fontWeight: 500 }}>{Icon.tick("var(--emerald)", 26)} Thanks, {f.name.split(" ")[0]}. We've received your application.</span>
-              <p className="light muted" style={{ margin: 0, fontSize: 17, lineHeight: 1.5 }}>We'll check your ABN and your offer, then email {f.email} within a day. You don't pay anything until you're approved.</p>
+              <span className="row" style={{ gap: 10, fontSize: 22, fontWeight: 500 }}>{Icon.tick("var(--emerald)", 26)} {f.name.trim() ? `Thanks, ${f.name.trim().split(" ")[0]}.` : "Thanks."} We've received your application.</span>
+              <p className="light muted" style={{ margin: 0, fontSize: 17, lineHeight: 1.5 }}>We'll check your ABN and your offer, then email {f.email.trim() || "you"} within a day. You don't pay anything until you're approved.</p>
             </div>
           ) : (
             <>

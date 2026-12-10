@@ -16,7 +16,6 @@ const onPhone = !Capacitor.isNativePlatform() && /iPhone|iPad|iPod|Android/.test
 const nav = (to: string) => (e: React.MouseEvent) => { e.preventDefault(); go(to); };
 const EMAIL = "hello@mahiman.app";
 
-// Who books odd jobs every week, and what they book. [who, typical jobs, photo]
 // The jobs businesses book most, shown one at a time in the hero. [use, photo, booking line, worker first name]
 const USES: [string, string, string, string][] = [
   ["Cleaning", "/hero/cleaning.jpg", "Clean up after closing at 9 pm", "Ava"],
@@ -29,6 +28,7 @@ const USES: [string, string, string, string][] = [
   ["Mobile mechanic", "/hero/mechanic.jpg", "Flat tyre on the work ute", "Noah"],
 ];
 
+// Who uses it: [who, typical jobs, photo].
 const WHO: [string, string, string][] = [
   ["Cafés and restaurants", "Kitchen hands, waiting staff, deliveries", CAT_PHOTO.cooking],
   ["Pubs, bars and venues", "Bar staff, glassies, set-up and pack-down", CAT_PHOTO.events],
@@ -94,7 +94,7 @@ export function BusinessPage() {
           <div>
             <h2>Run it from your desk</h2>
             <p>See who's coming today, which jobs need you, what you've spent and how much you've saved on fees. Book your regular workers again in one click.</p>
-            <a className="btn stone" href="/console">Open the console {Icon.arrow("currentColor")}</a>
+            <a className="btn stone" href="/console" onClick={nav("/console")}>Open the console {Icon.arrow("currentColor")}</a>
           </div>
           <img src="/business/console.jpg" alt="The Mahi Man console: jobs that need you, who's coming today, spend by week" loading="lazy" />
         </div>
@@ -114,7 +114,7 @@ export function BusinessPage() {
           ))}
         </div>
         <a className="btn primary bz-get-btn" href={onPhone ? "/get" : "/console"} onClick={onPhone ? undefined : nav("/console")}>{onPhone ? "Get the app" : "Set up your business"} {Icon.arrow("#fff")}</a>
-        <p className="bz-desk-line">On your computer at <a href="/console">mahiman.app/console</a>, and in the Mahi Man app on your phone.</p>
+        <p className="bz-desk-line">On your computer at <a href="/console" onClick={nav("/console")}>mahiman.app/console</a>, and in the Mahi Man app on your phone.</p>
       </section>
 
       <section className="bz-calc">

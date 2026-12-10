@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { rpc, sb, errText } from "../lib/supabase";
 import { areaSuburbs } from "../lib/suburbs";
-import { Icon, Screen, SearchPicker, useToast, WhyScreen } from "./kit";
+import { Icon, Loading, Screen, SearchPicker, useToast, WhyScreen } from "./kit";
 
 /* Tax details for workers and tradies. Mahi Man reports what they earn to the ATO twice a year (Sharing Economy Reporting Regime).
    Name and date of birth come from the ID check; bank details from Getting paid. Only the home address and ABN are asked for here. Never a TFN. */
@@ -27,11 +27,11 @@ export function TaxDetails({ onBack, onBank }: { onBack: () => void; onBank: () 
   const [info, setInfo] = useState(false);
   const [addr, setAddr] = useState(false);
   const [busy, setBusy] = useState(false);
-  if (!t) return <Screen title="Tax details" onBack={onBack}><div className="screen-body tx" /></Screen>;
+  if (!t) return <Screen title="Tax details" onBack={onBack}><Loading /></Screen>;
   const abnNow = abn ?? (t.abn ? fmtAbn(t.abn) : "");
   const name = [t.first_name, t.last_name].filter(Boolean).join(" ");
   const address = t.street && t.suburb ? `${t.street}, ${t.suburb}${t.postcode ? ` ${t.postcode}` : ""}` : null;
-  const bank = t.bsb ? `${t.bsb.replace(/^(\d{3})(\d{3})$/, "$1-$2")}, ending ${t.account_end}` : t.payid ? `PayID ${t.payid}` : null;
+  const bank = t.bsb ? `${t.bsb.replace(/^(\d{3})(\d{3})$/, "$1-$2")}${t.account_end ? `, ending ${t.account_end}` : ""}` : t.payid ? `PayID ${t.payid}` : null;
   const row = (k: string, v: string | null, empty: string, opts: { go?: () => void; lock?: boolean } = {}) => (
     <button className={`of-r tx-r${opts.lock ? " lock" : ""}`} onClick={opts.go} disabled={!opts.go}>
       <span className="of-k">{k}</span>
@@ -60,7 +60,7 @@ export function TaxDetails({ onBack, onBank }: { onBack: () => void; onBank: () 
           {!changed && t.abn && t.abn_name && <div className={`tx-abn${t.abn_status === "active" ? "" : " off"}`}>{t.abn_status === "active" ? Icon.tick("var(--emerald)", 18) : Icon.x("currentColor")}<span>{t.abn_name}, {t.abn_status === "active" ? "active" : "cancelled"}</span></div>}
           {row("Bank account", bank, "Add your bank account", { go: onBank })}
         </div>
-        {!abnNow && <button className="btn stone small tx-get" onClick={() => window.open("https://www.abr.gov.au/business-super-funds-charities/applying-abn", "_blank")}>{Icon.arrow("currentColor")}Get a free ABN</button>}
+        {!abnNow && <button className="arrow-link tx-get" onClick={() => window.open("https://www.abr.gov.au/business-super-funds-charities/applying-abn", "_blank")}>Get a free ABN {Icon.arrow("currentColor")}</button>}
       </div>
       <div className="mn-foot ps-btns one"><button className="btn primary" disabled={busy || !changed} onClick={save}>{Icon.tick("currentColor", 20)}Save</button></div>
       {info && <Screen title="Why we ask" onBack={() => setInfo(false)}><div className="screen-body of-info">

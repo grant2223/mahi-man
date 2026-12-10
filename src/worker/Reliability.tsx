@@ -17,8 +17,10 @@ const day = (d: string) => new Date(d).toLocaleDateString("en-AU", { day: "numer
 
 export function Reliability({ onBack }: { onBack: () => void }) {
   const [r, setR] = useState<Rel | null>(null);
-  useEffect(() => { rpc<Rel>("my_reliability").then(setR).catch(() => {}); }, []);
-  if (!r) return <Screen title="Reliability" onBack={onBack}><Loading /></Screen>;
+  const [failed, setFailed] = useState(false);
+  const load = () => { setFailed(false); rpc<Rel>("my_reliability").then(setR).catch(() => setFailed(true)); };
+  useEffect(load, []);
+  if (!r) return <Screen title="Reliability" onBack={onBack}><Loading failed={failed} onRetry={load} /></Screen>;
   const Row = ({ k, v, strong }: { k: string; v: string; strong?: boolean }) => (
     <div className="row between" style={{ padding: "7px 0" }}><span className="t16 light">{k}</span><span className={strong ? "t17 w5" : "t16"}>{v}</span></div>
   );

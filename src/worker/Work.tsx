@@ -282,8 +282,8 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
 
       {tq.length > 0 && (
         <div className="wk-tabs" role="tablist">
-          <button role="tab" aria-selected={view === "jobs"} className={view === "jobs" ? "on" : ""} onClick={() => setView("jobs")}>{Icon.pin(view === "jobs" ? "#fff" : "var(--ink)")} Jobs</button>
-          <button role="tab" aria-selected={view === "quotes"} className={view === "quotes" ? "on" : ""} onClick={() => setView("quotes")}>{Icon.doc(view === "quotes" ? "#fff" : "var(--ink)")} My quotes{tqWaiting > 0 && <span className="n">{tqWaiting}</span>}</button>
+          <button role="tab" aria-selected={view === "jobs"} className={view === "jobs" ? "on" : ""} onClick={() => setView("jobs")}>{Icon.pin(view === "jobs" ? "var(--emerald)" : "var(--muted)")} Jobs</button>
+          <button role="tab" aria-selected={view === "quotes"} className={view === "quotes" ? "on" : ""} onClick={() => setView("quotes")}>{Icon.doc(view === "quotes" ? "var(--emerald)" : "var(--muted)")} My quotes{tqWaiting > 0 && <span className="n">{tqWaiting}</span>}</button>
         </div>
       )}
       {view === "quotes" && tq.length > 0 ? <TradeQuotes quotes={tq} covers={covers} onOpen={setWaiting} /> : (<>
@@ -297,7 +297,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
         <div className="wrap-list">
           {wrapups.map((j) => (
             <button key={j.id} className="wrap-row" onClick={() => onOpen(j)}>
-              <span className="t"><b>{WRAP_LABEL[j.status] ?? "Open"}</b><span>{j.title || (j as Job & { job_types?: { name: string } }).job_types?.name || "Job"}, {money(j.price_cents + j.extra_cents)}, {new Date(j.finished_at ?? j.created_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}</span></span>
+              <span className="t"><b>{WRAP_LABEL[j.status] ?? "Open"}</b><span>{j.title || (j as Job & { job_types?: { name: string } }).job_types?.name || "Job"}, {money(j.price_cents + (j.extra_cents ?? 0))}, {new Date(j.finished_at ?? j.created_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}</span></span>
               {Icon.chevron("var(--faint)")}
             </button>
           ))}
@@ -324,7 +324,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
           <span className="t">
             {o.invited_me ? <span className="ver" style={{ fontWeight: 500 }}>Sent to you</span> : o.priority === "best" ? <span className="ver" style={{ fontWeight: 600 }}>{Icon.star("var(--emerald)", true)}$$$$ The best</span> : null}
             <b>{o.job_name}</b>
-            <span>{o.suburb}, {o.distance_km} km away</span>
+            <span>{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}</span>
             <span>{startLabel(o)}, {quotesLine(o.quotes_in ?? o.others_keen, o.quote_cap ?? 5, "replies")}</span>
             {o.customer_verified ? <span className="ver">{Icon.shieldTick("var(--emerald)", 15)}{o.customer_name}</span> : <span className="unver">{o.customer_name} (not verified)</span>}
           </span>
@@ -340,7 +340,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       <History />
       <TabBar on="work" />
       {open && <OfferScreen o={open} pilot={pilot} trade={trade} onBack={() => setOpen(null)} onOwing={() => { setOpen(null); reloadTrade(); setTradeScreen("fees"); }}
-        onPass={async () => { await rpc("pass_job", { p_job: open.id }); setOpen(null); poll(); }}
+        onPass={async () => { try { await rpc("pass_job", { p_job: open.id }); setOpen(null); poll(); } catch (e) { toast(errText(e), "err"); } }}
         onOffered={() => { const id = open.id; setOpen(null); setWaiting(id); poll(); }} onGone={() => { setOpen(null); poll(); }} />}
       {ask && <AlertsAsk role="work" onDone={() => setAsk(false)} />}
       {trade && tradeScreen === "join" && <TradeJoin trade={trade} onBack={() => (isTradie ? setTradeScreen("plan") : tradeLeave())}
@@ -480,7 +480,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
         {o.customer_scores?.reviewed ? <div style={{ background: "var(--card)", padding: "0 20px 4px" }}><ScoreStrip scores={o.customer_scores} worker={false} /></div> : null}
         <div className="stack" style={{ background: "var(--card)", padding: "20px 20px 24px", gap: 22 }}>
           <div className="stack" style={{ gap: 8 }}>
-            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>What they want done</h2>
+            <h3 className="sh" style={{ margin: 0 }}>What they want done</h3>
             <p className="light" style={{ margin: 0, fontSize: 16, lineHeight: 1.5 }}>{o.details}</p>
             {(o.size || o.access || o.gear) && <div className="cp2-facts">
               {o.size && <span>{Icon.layers("var(--emerald)")}{o.size}</span>}
@@ -490,13 +490,13 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
           </div>
           {skills.length > 0 && (
             <div className="stack" style={{ gap: 6 }}>
-              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>Skills needed</h2>
+              <h3 className="sh" style={{ margin: 0 }}>Skills needed</h3>
               <p className="light" style={{ margin: 0, fontSize: 16, lineHeight: 1.5 }}>{skills.map((k) => k.name).join(", ")}</p>
             </div>
           )}
           {(o.included.length > 0 || o.excluded.length > 0) && (
             <div className="stack" style={{ gap: 8 }}>
-              <h2 style={{ margin: "0 0 2px", fontSize: 17, fontWeight: 700 }}>Included</h2>
+              <h3 className="sh" style={{ margin: "0 0 2px" }}>Included</h3>
               <div className="ticks">{o.included.map((x) => <span key={x} style={{ fontSize: 15 }}>{Icon.tick("var(--emerald)", 20)}{x}</span>)}</div>
               {o.excluded.length > 0 && <div className="ticks no"><h3 className="sh">Not included</h3>{o.excluded.map((x) => <span key={x}>{Icon.cross("var(--faint)")}{x}</span>)}</div>}
             </div>
@@ -552,7 +552,7 @@ function WaitingScreen({ o, onWithdraw, onClose }: { o: MyOffer; onWithdraw: () 
         <span className="t15 light muted" style={{ lineHeight: 1.5 }}>If {o.customer_name} picks you, the job and your chat with them open straight away. If they pick someone else, or time runs out, you're free for the next one.</span>
       </div>
       <div className="cp-sec">
-        <span className="t17 w5">Your reply</span>
+        <span className="cp-title" style={{ marginBottom: 2 }}>Your reply</span>
         <span className="t15 light muted">You can be there in {o.eta_minutes} minutes for {money(o.pay_cents)}.</span>
       </div>
       <div style={{ flex: 1 }} />
@@ -577,12 +577,12 @@ function History() {
   return (
     <section className="section">
       <h2 className="sh">Past jobs</h2>
-      <div style={{ background: "var(--card)", borderRadius: 6 }}>
+      <div>
         {jobs.map((j) => (
-          <div key={j.id} className="li" style={{ cursor: "default" }}>
+          <div key={j.id} className="li" style={{ cursor: "default", paddingLeft: 0, paddingRight: 0 }}>
             {(() => { const p = firstPhoto(j.job_media); return p && pics[p] ? <span className="li-pic" style={{ backgroundImage: `url("${pics[p]}")` }} /> : null; })()}
-            <span className="t"><b>{j.title || j.job_types.name}</b><span>{whenLabel(j.asap, j.start_at)}</span></span>
-            <span className={j.status === "confirmed" ? "t15 w5 em" : "small muted"}>{j.status === "confirmed" ? money(j.price_cents + j.extra_cents) : j.status === "finished" ? "Waiting for confirmation" : j.status === "disputed" ? "Under review" : j.status === "cancelled" ? "Cancelled" : "Refunded"}</span>
+            <span className="t"><b>{j.title || j.job_types?.name || "Job"}</b><span>{whenLabel(j.asap, j.start_at)}</span></span>
+            <span className={j.status === "confirmed" ? "t15 w5 em" : "small muted"}>{j.status === "confirmed" ? money(j.price_cents + (j.extra_cents ?? 0)) : j.status === "finished" ? "Waiting for confirmation" : j.status === "disputed" ? "Under review" : j.status === "cancelled" ? "Cancelled" : "Refunded"}</span>
           </div>
         ))}
       </div>

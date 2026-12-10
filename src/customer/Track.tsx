@@ -189,7 +189,7 @@ export function Track({ id }: { id: string }) {
             : giftAll ? "Check the photos, then tell us the job is done." : `Check the photos and pay ${wName}. Then tell us you've paid.`} />
         {(job.included?.length ?? 0) > 0 && (
           <div className="cp-sec" style={{ gap: 8 }}>
-            <span className="cp-title" style={{ marginBottom: 0 }}>What {wName} did</span>
+            <h2 className="sh cp-title">What {wName} did</h2>
             <div className="ticks">{job.included!.map((x) => (
               <span key={x} style={{ fontSize: 15 }}>{(job.done_items ?? []).includes(x) ? Icon.tick("var(--emerald)", 20) : Icon.cross("var(--faint)")}{x}</span>
             ))}</div>
@@ -197,7 +197,7 @@ export function Track({ id }: { id: string }) {
         )}
         {(before.length > 0 || after.length > 0) && (
           <div className="cp-sec" style={{ gap: 10 }}>
-            <span className="cp-title" style={{ marginBottom: 0 }}>Before and after</span>
+            <h2 className="sh cp-title">Before and after</h2>
             {[["Before", before], ["After", after]].map(([k, list]) => (list as typeof photos).length > 0 && (
               <div key={k as string} className="stack" style={{ gap: 6 }}>
                 <span className="t14 light muted">{k as string}</span>
@@ -309,7 +309,7 @@ export function Track({ id }: { id: string }) {
       else { label = `${wName} is booked for`; big = new Date(job.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }); sub = `${new Date(job.start_at).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}. You'll see ${wName} on a map once they leave.`; }
       break;
     }
-    case "in_progress": label = `${wName} is working`; big = elapsed(job.started_at!, now); sub = `Up to ${Number(jt.max_hours)} hours`; break;
+    case "in_progress": label = `${wName} is working`; big = elapsed(job.started_at!, now); sub = Number(jt.max_hours) > 0 ? `Up to ${Number(jt.max_hours)} hour${Number(jt.max_hours) === 1 ? "" : "s"}` : ""; break;
     case "finished": label = "Job done"; big = money2(total); sub = direct ? `Check the photos and pay ${wName} directly. Then confirm the job is done.` : "Check the photos, then confirm the job to release the payment."; break;
     case "confirmed": label = direct ? "Done" : "Paid and done"; big = money2(total); sub = "Thanks for using Mahi Man"; break;
   }
@@ -365,7 +365,7 @@ export function Track({ id }: { id: string }) {
                 <Perf />
                 <div className="stack" style={{ padding: "8px 16px 18px", gap: 10 }}>
                   <span className="t17 w5" style={{ color: "#8a5a10" }}>
-                    {terms.kind === "new_time" ? `${wName} is running late` : terms.kind === "late" ? `${wName} is ${terms.minutes_late} minutes late` : `${wName} hasn't set off`}
+                    {terms.kind === "new_time" ? `${wName} is running late` : terms.kind === "late" ? `${wName} is ${mins(terms.minutes_late)} late` : `${wName} hasn't set off`}
                   </span>
                   <span className="t15 light muted" style={{ lineHeight: 1.45 }}>
                     {terms.kind === "new_time" ? `New arrival time: ${hm(terms.eta_at)}${terms.eta_reason ? ` (${terms.eta_reason})` : ""}. Accept the new time, or cancel for free.`
@@ -374,8 +374,9 @@ export function Track({ id }: { id: string }) {
                   </span>
                   <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
                     <button className="btn stone small" onClick={() => setScreen("cancel")}>Cancel for free</button>
-                    {terms.kind === "new_time" && <button className="btn primary small" onClick={async () => {
-                      try { await rpc("accept_new_time", { p_job: id }); toast(`We've told ${wName} the new time suits you.`); load(); } catch (e) { toast(errText(e), "err"); }
+                    {terms.kind === "new_time" && <button className="btn primary small" disabled={busy} onClick={async () => {
+                      setBusy(true);
+                      try { await rpc("accept_new_time", { p_job: id }); toast(`We've told ${wName} the new time suits you.`); load(); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
                     }}>Accept {hm(terms.eta_at)}</button>}
                   </div>
                 </div>
@@ -424,10 +425,14 @@ export function Track({ id }: { id: string }) {
               <span className="t17 w5">{wName} is asking for {money2(pendingExtra.amount_cents)} more</span>
               <span className="t15 light muted" style={{ lineHeight: 1.45 }}>"{pendingExtra.reason}"</span>
               <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
-                <button className="btn stone small" onClick={async () => { await rpc("decline_extra", { p_request: pendingExtra.id }); load(); }}>Decline</button>
-                <button className="btn primary small" onClick={async () => {
+                <button className="btn stone small" disabled={busy} onClick={async () => {
+                  setBusy(true);
+                  try { await rpc("decline_extra", { p_request: pendingExtra.id }); load(); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
+                }}>Decline</button>
+                <button className="btn primary small" disabled={busy} onClick={async () => {
                   if (!direct) return setScreen({ extra: pendingExtra });
-                  try { await rpc("approve_extra_pilot", { p_request: pendingExtra.id }); toast("Approved"); load(); } catch (e) { toast(errText(e), "err"); }
+                  setBusy(true);
+                  try { await rpc("approve_extra_pilot", { p_request: pendingExtra.id }); toast("Approved"); load(); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
                 }}>Approve</button>
               </div>
             </div>
@@ -517,7 +522,6 @@ export function Track({ id }: { id: string }) {
       {screen === "help" && <JobHelp job={job} wName={job.worker_id ? wName : null} onBack={() => setScreen(null)}
         onPick={(k) => { if (k === "support") { setScreen(null); go("/support"); } else setScreen(k); }} />}
       {screen === "reportUser" && job.worker_id && <ReportUser name={wName} userId={job.worker_id} jobId={id} onBack={() => setScreen(null)} onDone={() => setScreen(null)} />}
-      {screen === "reportUser" && job.worker_id && <ReportUser name={wName} userId={job.worker_id} jobId={id} onBack={() => setScreen(null)} onDone={() => setScreen(null)} />}
       {screen === "cancel" && <CancelScreen job={job} title={jobName} onBack={() => setScreen(null)} onDone={() => { setScreen(null); load(); reloadOwed(); }} />}
       {paying && owedHere && <FeePayScreen fee={owedHere} onBack={() => setPaying(false)} onPaid={() => { setPaying(false); reloadOwed(); }} />}
     </div>
@@ -530,6 +534,7 @@ interface CancelTerms {
   booking_fee_cents: number; card: string | null; payments_live: boolean;
   posted_at?: string; cancels_30?: number; cancel_limit?: number; pause_days?: number;
 }
+const mins = (n: number | null | undefined) => `${n ?? 0} minute${n === 1 ? "" : "s"}`;
 const hm = (d: string | null | undefined) => d ? new Date(d).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase() : "";
 
 // Cancelling: free until the worker is on the way; then a fee that goes to them. Free again if they're late.
@@ -551,7 +556,7 @@ function CancelScreen({ job, title, onBack, onDone }: { job: Job; title: string;
   const [done, setDone] = useState<CancelDone | null>(null);
   const rules = useRules();
   const { suburb, photo } = useJobLook(job.id);
-  useEffect(() => { rpc<CancelTerms>("cancel_preview", { p_job: job.id }).then(setT).catch((e) => toast(errText(e), "err")); }, [job.id]);
+  useEffect(() => { rpc<CancelTerms>("cancel_preview", { p_job: job.id }).then(setT).catch((e) => { toast(errText(e), "err"); onBack(); }); }, [job.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const w = t?.worker ?? "your worker";
   const W = t?.worker ?? "Your worker";
   const when = job.asap ? "As soon as possible" : job.start_at ? longWhen(job.start_at) : "";
@@ -582,18 +587,18 @@ function CancelScreen({ job, title, onBack, onDone }: { job: Job; title: string;
   if (!t) return <Screen title="Cancel booking" onBack={onBack}><Loading /></Screen>;
 
   if (t.kind === "late" || t.kind === "no_show") {
-    const why = t.kind === "late" ? `${W} was ${t.minutes_late} minutes late` : `${W} didn't turn up`;
+    const why = t.kind === "late" ? `${W} was ${mins(t.minutes_late)} late` : `${W} didn't turn up`;
     return (
       <div className="screen" role="dialog" aria-label="Cancel booking">
         <div className="screen-body" style={{ background: "var(--card)", display: "flex", flexDirection: "column" }}>
           <section className="step-hero late-hero" style={{ paddingBottom: 28 }}>
             <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button></div>
             <span style={{ color: "rgba(255,255,255,.85)", fontSize: 15 }}>{W} said they would arrive at {hm(t.eta_at)}</span>
-            <h1>{t.minutes_late} minutes late</h1>
+            <h1>{mins(t.minutes_late)} late</h1>
             <p>{t.kind === "late" ? `${W} is on the way but running late.` : `${W} hasn't set off.`}</p>
           </section>
           <div className="cp-sec">
-            <span className="cp-title">Your choice</span>
+            <h2 className="sh cp-title">Your choice</h2>
             <div className="price-li">{Icon.tick("var(--emerald)", 20)}<span><b>Keep waiting.</b> {t.kind === "late" ? `${W} is still coming.` : `${W} may still turn up.`}</span></div>
             <div className="price-li">{Icon.tick("var(--emerald)", 20)}<span><b>Cancel for free.</b> {t.kind === "no_show" ? `You get ${money(rules.fee)} credit, and ${w} gets a strike.` : `${W} gets a strike.`} This cancellation doesn't count against you.</span></div>
           </div>
@@ -688,12 +693,12 @@ function CancelledView({ line, d, onDone }: { title: string; line: ReactNode; d:
             <dt>Cancelled</dt><dd>{longWhen(d.cancelled_at)}</dd>
             <dt>Reason</dt><dd>{d.reason}</dd>
             <dt>Charged</dt><dd>{d.charged ? money(d.charged) : "Nothing"}</dd>
-            <dt>Cancellations</dt><dd>{d.cancels_30} of {d.cancel_limit} in 30 days</dd>
+            {d.cancels_30 != null && d.cancel_limit != null && <><dt>Cancellations</dt><dd>{d.cancels_30} of {d.cancel_limit} in 30 days</dd></>}
           </dl>
         </div>
         <div className="cx-sec">
           <div className="cx-li">{Icon.bell("var(--emerald)")}<span>{d.told ? <><b>We've told {d.told}</b>They won't come to the job.</> : <><b>It's removed from everyone's alerts</b>Nobody will turn up.</>}</span></div>
-          {d.paused_until && <div className="cx-li warn">{Icon.warn("#b8860b")}<span><b>Posting is paused until {longWhen(d.paused_until)}</b>You've cancelled {d.cancel_limit} jobs in 30 days.</span></div>}
+          {d.paused_until && <div className="cx-li warn">{Icon.warn("#b8860b")}<span><b>Posting is paused until {longWhen(d.paused_until)}</b>You've cancelled {d.cancel_limit ?? "too many"} jobs in 30 days.</span></div>}
         </div>
         <div style={{ flex: 1 }} />
         <div className="ps-foot">
@@ -712,13 +717,12 @@ export function HelpButton({ onClick }: { onClick: () => void }) {
   return <button className="wj-safety" onClick={onClick} aria-label="Help">{Icon.help("#fff")}<span>Help</span></button>;
 }
 function JobHelp({ job, wName, onBack, onPick }: { job: Job; wName: string | null; onBack: () => void; onPick: (k: "cancel" | "report" | "reportUser" | "support") => void }) {
-  const rules = useRules();
   const items: { k: "cancel" | "report" | "reportUser" | "support"; icon: ReactNode; t: string; s: string }[] = [];
   if (["awaiting_payment", "searching", "accepted"].includes(job.status))
     items.push({ k: "cancel", icon: Icon.cancel("var(--danger)", 24), t: "Cancel booking", s: job.worker_id ? `It's free until ${wName} is on the way.` : "It's free because nobody has taken it yet." });
   if (job.status === "finished") items.push({ k: "report", icon: Icon.flag("var(--emerald)"), t: "Report a problem with the job", s: "Something wasn't done or went wrong." });
   if (wName) items.push({ k: "reportUser", icon: Icon.person("var(--emerald)", 24), t: `Report ${wName}`, s: "Report their behaviour or a safety concern." });
-  items.push({ k: "support", icon: Icon.msg("var(--emerald)"), t: "Talk to Mahi Man", s: rules.late ? "We reply within a few hours" : "We reply within a few hours" });
+  items.push({ k: "support", icon: Icon.msg("var(--emerald)"), t: "Talk to Mahi Man", s: "We reply within a few hours" });
   return (
     <Screen title="Help with this job" onBack={onBack}>
       <div className="screen-body" style={{ background: "var(--card)" }}>

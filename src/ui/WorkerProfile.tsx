@@ -1,7 +1,7 @@
 import { TopChecked, type TopCheck } from "../worker/TopTradie";
 import { useEffect, useRef, useState } from "react";
 import { avatarUrl, mediaUrls, rpc, type Work, type WorkPhoto, workPhotoUrls, plain } from "../lib/supabase";
-import { CatIcon, Icon, Screen } from "./kit";
+import { CatIcon, Icon, Loading, Screen } from "./kit";
 import { GoldTick, TopBadge } from "../customer/Offers";
 import type { Scores } from "./Ratings";
 import { useSession } from "../lib/session";
@@ -57,6 +57,7 @@ export function WorkerProfile({ workerId, category = null, onBack, onBook }: { w
       right={onBook && session ? <button className={saved ? "pf-save on" : "pf-save"} onClick={toggle}>{heart(saved, "var(--gold)")}{saved ? "Saved" : "Save"}</button> : undefined}>
       <div className="screen-body pf">
         {err && <p className="t15 muted" style={{ padding: 16 }}>{err}</p>}
+        {!p && !err && <Loading />}
         {p && <>
           {biz ? (<>
             {biz.video && urls[biz.video] ? (
@@ -78,7 +79,7 @@ export function WorkerProfile({ workerId, category = null, onBack, onBook }: { w
           <div className={face ? "pf-top" : "pf-top noface"} style={face ? { backgroundImage: `url(${face})` } : { background: "var(--hero)" }}>
             <div className="w">
               <div className="n"><span>{cardName(p.name)}{p.age != null && <i> {p.age}</i>}</span>{p.verified && <GoldTick s={26} />}</div>
-              <div className="s">{[p.suburb, `Since ${monthYear(p.since)}`].filter(Boolean).join(", ")}</div>
+              <div className="s">{[p.suburb, p.since ? `Since ${monthYear(p.since)}` : ""].filter(Boolean).join(", ")}</div>
             </div>
           </div>)}
           {onBook && <div className={p.online ? "wp-now on" : "wp-now"}>{p.online ? <><i />Available now</> : "Offline now. You can book for later."}</div>}
@@ -99,13 +100,13 @@ export function WorkerProfile({ workerId, category = null, onBack, onBook }: { w
             ].filter(Boolean).join(", ");
             return (
               <section key={s.category_id} className={big ? "pf-sec" : "pf-sec small"}>
-                <h2><CatIcon name={s.icon} size={big ? 24 : 22} color="var(--emerald)" />{s.category}{s.category_id === category && <em>Your job</em>}</h2>
+                <h2 className="sh"><CatIcon name={s.icon} size={big ? 24 : 22} color="var(--emerald)" />{s.category}{s.category_id === category && <em>Your job</em>}</h2>
                 {s.top && !p.top_checks?.length && <TopBadge />}
                 <div className="pf-line">{line}</div>
                 {own && <span className="pf-added">{Icon.camera("var(--ink)")}Added by {first}. These photos aren't from Mahi Man jobs.</span>}
                 {pics.length > 0 && <Swipe pics={pics} urls={urls} small={!big} />}
                 {big && s.reviews.map((r) => (
-                  <div key={r.at} className="pf-rv"><q>{r.comment}</q><span>{r.who}{r.job ? `, ${lcFirst(r.job)}` : ""} in {r.suburb}</span></div>
+                  <div key={r.at} className="pf-rv"><q>{r.comment}</q><span>{r.who}{r.job ? `, ${lcFirst(r.job)}` : ""}{r.suburb ? ` in ${r.suburb}` : ""}</span></div>
                 ))}
                 {big && (s.skills.length > 0 || s.gear.length > 0) && (
                   <div className="pf-kv">

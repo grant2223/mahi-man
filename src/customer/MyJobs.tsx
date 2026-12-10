@@ -8,7 +8,7 @@ import { TabBar } from "../ui/TabBar";
 
 const STATUS: Record<string, string> = {
   awaiting_payment: "Not booked yet", searching: "Finding someone", accepted: "On the way", in_progress: "In progress",
-  finished: "Confirm it's done", confirmed: "Done", disputed: "Under review", cancelled: "Cancelled", refunded: "Refunded",
+  finished: "Confirm it's done", confirmed: "Done", disputed: "Under review", cancelled: "Cancelled", refunded: "Refunded", expired: "Closed",
 };
 
 export function MyJobs() {
@@ -33,12 +33,12 @@ export function MyJobs() {
       </section>
       <div className="ticket">
         {!jobs && <Loading />}
-        {jobs?.length === 0 && <div className="pad muted">You haven't posted any jobs yet.</div>}
+        {jobs?.length === 0 && <div className="feed-empty"><b>No jobs yet</b><span>Jobs you post show here, so you can follow them and post them again.</span></div>}
         {jobs?.map((j) => (
           <button key={j.id} className="li" onClick={() => go(`/job/${j.id}`)}>
             {(() => { const p = firstPhoto(j.job_media); return p && pics[p] ? <span className="li-pic" style={{ backgroundImage: `url("${pics[p]}")` }} /> : null; })()}
             <span className="t">
-              <b>{j.title || j.job_types.name}</b>
+              <b>{j.title || j.job_types?.name || "Job"}</b>
               <span>{whenLabel(j.asap, j.start_at)}, {money(j.price_cents + j.extra_cents + (j.payment_intent_id ? j.fee_cents : 0))}</span>
             </span>
             <span className={j.status === "finished" ? "t15 w5 em" : "small muted"}>{STATUS[j.status]}</span>

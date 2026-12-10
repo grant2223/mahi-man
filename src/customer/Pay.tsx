@@ -71,7 +71,7 @@ function PayForm({ jobId, requestId, onPaid }: { jobId?: string; requestId?: str
   }
   return (
     <div className="stack" style={{ gap: 16 }}>
-      <div style={{ background: "var(--card)", padding: 16, borderRadius: 6 }}><PaymentElement options={{ layout: "tabs" }} /></div>
+      <PaymentElement options={{ layout: "tabs" }} />
       {err && <p className="err">{err}</p>}
       <div className="row" style={{ justifyContent: "flex-end" }}>
         <button className="btn primary" disabled={!stripe || busy} onClick={pay}>{busy ? "Holding…" : "Hold and book"} {Icon.arrow("#fff")}</button>

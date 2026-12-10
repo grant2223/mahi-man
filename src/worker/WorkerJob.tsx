@@ -64,7 +64,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   useEffect(() => {
     sb.from("job_types").select("*").eq("id", job.job_type_id).single().then(({ data }) => setJt(data as JobType));
     sb.from("suburbs").select("name").eq("id", job.suburb_id).single().then(({ data }) => setSuburb(data?.name ?? ""));
-    rpc<PersonCard[]>("person_card", { p_person: job.customer_id }).then((c) => setCust(c[0] ?? null));
+    rpc<PersonCard[]>("person_card", { p_person: job.customer_id }).then((c) => setCust(c?.[0] ?? null)).catch(() => {});
     rpc<string | null>("job_business_name", { p_job: job.id }).then((n) => setBiz(n ?? null)).catch(() => setBiz(null));
     myId().then((uid) => sb.from("workers").select("payid,bsb,account_number").eq("id", uid).maybeSingle()).then(({ data }) => {
       setPayid(data?.payid ?? null);
@@ -201,11 +201,11 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         <span className="label">{heroLabel}</span>
         <div className="row" style={{ alignItems: "baseline", gap: 10, marginTop: 4 }}>
           <span className={j.status === "in_progress" ? "big" : "big lime"}>{heroBig}</span>
-          {j.status === "in_progress" && <span className="t15 light" style={{ color: "rgba(255,255,255,0.85)" }}>of up to {Number(jt.max_hours)} hrs</span>}
+          {j.status === "in_progress" && Number(jt.max_hours) > 0 && <span className="t15 light" style={{ color: "rgba(255,255,255,0.85)" }}>of up to {Number(jt.max_hours)} hrs</span>}
         </div>
         <span className="sub">
-          {j.status === "in_progress" ? <>You earn <span style={{ color: "var(--lime)", fontWeight: 500 }}>{money(earn)}</span> when the customer confirms</>
-            : j.status === "finished" ? (isDirectPay(j) ? `The customer pays you ${money(earn)} ${payWay(j)}. Collect it now.` : "They have 48 hours to confirm. After that, you're paid automatically.")
+          {j.status === "in_progress" ? (isDirectPay(j) ? <>{cName} pays you <span style={{ color: "var(--lime)", fontWeight: 500 }}>{money(earn)}</span> {payWay(j)} when the job is done.</> : <>You earn <span style={{ color: "var(--lime)", fontWeight: 500 }}>{money(earn)}</span> when {cName} confirms the job is done.</>)
+            : j.status === "finished" ? (isDirectPay(j) ? `${cName} pays you ${money(earn)} ${payWay(j)}. Collect it now.` : `${cName} has 48 hours to confirm. After that, you're paid automatically.`)
               : "Ask for their 4-digit start code when you arrive"}
         </span>
         {j.status === "accepted" && (onWay || j.arrived_at) && <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => setScreen("code")}>Enter start code {Icon.arrow("var(--ink)")}</button></div>}
@@ -224,7 +224,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         <div className="row" style={{ gap: 12, padding: 16, background: "var(--card)", alignItems: "center", position: "relative", zIndex: 1 }}>
           <span style={{ width: 10, height: 10, borderRadius: 5, background: "var(--emerald)", flexShrink: 0 }} />
           <span className="t15 light" style={{ flex: 1 }}>You're sharing your location with {cName}. Sharing stops when you enter the start code.</span>
-          <button className="btn stone small" onClick={async () => { await stopTrip(j.id); setOnWay(false); }}>Stop</button>
+          <button className="btn stone small" onClick={async () => { try { await stopTrip(j.id); setOnWay(false); } catch (e) { toast(errText(e), "err"); } }}>Stop</button>
         </div>
       )}
 
@@ -288,13 +288,13 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           <button className="btn stone" style={{ background: "var(--ground)", fontSize: 15, height: 46 }} onClick={() => setScreen("chat")}>{Icon.msg()} Message</button>
           <a className="btn stone" style={{ background: "var(--ground)", fontSize: 15, height: 46 }} href={maps} target="_blank" rel="noreferrer">{Icon.pin()} Directions</a>
         </div>
-        {j.details && <div className="stack" style={{ padding: "0 16px 14px", gap: 4 }}><span className="t15 w5">What they want done</span><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.details}</span></div>}
+        {j.details && <div className="stack" style={{ padding: "0 16px 14px", gap: 4 }}><h3 className="sh" style={{ margin: 0 }}>What they want done</h3><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.details}</span></div>}
         {(j.included?.length ?? 0) > 0 && (
           <div className="stack" style={{ padding: "0 16px 14px", gap: 6 }}>
-            <span className="t15 w5">What's included</span>
+            <h3 className="sh" style={{ margin: 0 }}>What's included</h3>
             {j.status === "in_progress" ? (
               <div className="tick-list">
-                <span className="small light muted">Tick each one off as you finish it. The customer sees this list.</span>
+                <span className="small light muted">Tick each one off as you finish it. {cName} sees this list.</span>
                 {j.included!.map((x) => {
                   const on = done.includes(x);
                   return (
@@ -313,7 +313,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         {brief.length > 0 && <div className="photos" style={{ padding: "0 16px 14px" }}>{brief.map((b) => b.kind === "video"
           ? <video key={b.url} src={b.url} controls playsInline style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 4 }} />
           : <a key={b.url} href={b.url} target="_blank" rel="noreferrer"><img src={b.url} alt="Customer photo" /></a>)}</div>}
-        {j.notes && <div className="stack" style={{ padding: "0 16px 16px", gap: 4 }}><span className="t15 w5">How to get in</span><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.notes}</span></div>}
+        {j.notes && <div className="stack" style={{ padding: "0 16px 16px", gap: 4 }}><h3 className="sh" style={{ margin: 0 }}>How to get in</h3><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.notes}</span></div>}
         <Perf />
         <CheckRow done={j.status !== "accepted"} n={1} title="Start with the customer's code" />
         <CheckRow done={photos.before > 0} n={2} title="Before photos" note={photos.before ? `${photos.before} added` : "take them before you start"} />
@@ -469,6 +469,7 @@ function CheckRow({ done, n, title, note, last }: { done: boolean; n: number; ti
 function CodeScreen({ jobId, name, onBack, onDone }: { jobId: string; name: string; onBack: () => void; onDone: () => void }) {
   const [code, setCode] = useState("");
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   return (
     <Screen title="Start code" onBack={onBack}>
       <div className="screen-body" style={{ padding: 16 }}>
@@ -477,10 +478,11 @@ function CodeScreen({ jobId, name, onBack, onDone }: { jobId: string; name: stri
           <input inputMode="numeric" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} style={{ fontSize: 36, letterSpacing: 10, fontWeight: 800 }} /></label>
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
-          <button className="btn primary" disabled={code.length !== 4} onClick={async () => {
+          <button className="btn primary" disabled={code.length !== 4 || busy} onClick={async () => {
             // A wrong code comes back as a message (and counts towards the 5-try lockout); "ok" means started.
-            try { const r = await rpc<string>("start_job_code", { p_job: jobId, p_code: code }); if (r === "ok") onDone(); else { setErr(r); setCode(""); } } catch (e) { setErr(errText(e)); }
-          }}>Start job</button>
+            setBusy(true);
+            try { const r = await rpc<string>("start_job_code", { p_job: jobId, p_code: code }); if (r === "ok") onDone(); else { setErr(r); setCode(""); } } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+          }}>{busy ? "Starting…" : "Start job"}</button>
         </div>
       </div>
     </Screen>
@@ -517,7 +519,7 @@ function PhotoScreen({ jobId, kind, onBack, onDone }: { jobId: string; kind: "be
               }
               onDone();
             } catch (e) { setErr(errText(e)); setBusy(false); }
-          }}>{busy ? "Uploading…" : `Save ${files.length || ""} photo${files.length === 1 ? "" : "s"}`}</button>
+          }}>{busy ? "Uploading…" : files.length ? `Save ${files.length} photo${files.length === 1 ? "" : "s"}` : "Save photos"}</button>
         </div>
       </div>
     </Screen>
@@ -528,6 +530,7 @@ function ExtraScreen({ jobId, onBack, onDone }: { jobId: string; onBack: () => v
   const [amount, setAmount] = useState("");
   const [reason, setReason] = useState("");
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   return (
     <Screen title="Ask for more" onBack={onBack}>
       <div className="screen-body" style={{ padding: 16 }}>
@@ -538,10 +541,11 @@ function ExtraScreen({ jobId, onBack, onDone }: { jobId: string; onBack: () => v
         </div>
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
-          <button className="btn primary" disabled={!amount || reason.trim().length < 4} onClick={async () => {
+          <button className="btn primary" disabled={!amount || reason.trim().length < 4 || busy} onClick={async () => {
+            setBusy(true);
             try { await rpc("request_extra", { p_job: jobId, p_amount_cents: Math.round(Number(amount) * 100), p_reason: reason }); onDone(); }
-            catch (e) { setErr(errText(e)); }
-          }}>Send request</button>
+            catch (e) { setErr(errText(e)); setBusy(false); }
+          }}>{busy ? "Sending…" : "Send request"}</button>
         </div>
       </div>
     </Screen>
@@ -568,14 +572,17 @@ function ProblemScreen({ jobId, onBack }: { jobId: string; onBack: () => void })
   const { session } = useSession();
   const toast = useToast();
   const [details, setDetails] = useState("");
+  const [busy, setBusy] = useState(false);
   return (
     <Screen tone="ink" title="Report a problem" onBack={onBack}>
       <div className="screen-body" style={{ padding: 16 }}>
         <label className="field"><span className="k">What's happening?</span><textarea value={details} onChange={(e) => setDetails(e.target.value)} style={{ minHeight: 120 }} /></label>
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
-          <button className="btn primary" disabled={details.trim().length < 5} onClick={async () => {
+          <button className="btn primary" disabled={details.trim().length < 5 || busy} onClick={async () => {
             if (!session) return;
+            setBusy(true);
             const { error } = await sb.from("incidents").insert({ job_id: jobId, reporter_id: session.user.id, kind: "problem", details: details.trim() });
+            setBusy(false);
             if (error) { toast(plain(error.message), "err"); return; }
             toast("Sent. We'll be in touch shortly."); onBack();
           }}>Send</button>

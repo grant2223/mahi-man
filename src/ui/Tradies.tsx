@@ -174,7 +174,7 @@ function Faq({ t }: { t: T }) {
         <div className="td-faq">
           {groups.map(([g, items]) => (
             <div key={g} className="td-faq-g">
-              <h3>{g}</h3>
+              <h3 className="sh">{g}</h3>
               {items.map(([q, a]) => <details key={q} className="td-q"><summary>{q}{Icon.down("var(--emerald)")}</summary><p>{a}</p></details>)}
             </div>
           ))}

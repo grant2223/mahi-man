@@ -153,11 +153,11 @@ export function PayFees({ trade, onBack, onChanged }: { trade: TradeStatus; onBa
           <div key={x.id} className="pf-row"><span><b>{x.job}</b><small>{x.reference}{x.status === "claimed" ? " (we're checking your payment)" : ""}</small></span><b>{cents2(x.amount_cents)}</b></div>
         ))}
       </div>
-      <p className="up-line">{blocked ? `If you owe ${dollars(trade.block_cents!)} or more, you can't take new jobs or send quotes until it's paid.` : "Pay within 7 days of each invoice."}</p>
+      <p className="up-line">{due === 0 && owed > 0 ? "We're checking your payment. This usually takes less than 24 hours." : blocked ? `If you owe ${dollars(trade.block_cents!)} or more, you can't take new jobs or send quotes until it's paid.` : "Pay within 7 days of each invoice."}</p>
       <div className="up-btns">
         {due > 0
           ? <button className="pq-gold" onClick={() => setPaying(true)}><span>Pay {cents2(due)} now</span></button>
-          : <button className="btn stone" onClick={onBack}>We're checking your payment</button>}
+          : <button className="btn stone" onClick={onBack}>Done</button>}
       </div>
     </div>
     {paying && <div className="app pq tp-paying">
@@ -192,7 +192,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
         <div className="cp-sec">
           <span className="cp-title">{pl?.premium ? "Premium" : "Pay per job"}</span>
           {pl?.premium
-            ? <span className="t15 light muted">{pl.status === "stopped" ? `You've stopped Premium. It runs until ${day(pl.renews_at!)}, then you move to pay per job.` : `You pay ${pl.billing === "year" ? "yearly" : "monthly"}. Premium renews on ${day(pl.renews_at!)}. You keep 100% of every job.`}</span>
+            ? <span className="t15 light muted">{pl.status === "stopped" ? (pl.renews_at ? `You've stopped Premium. It runs until ${day(pl.renews_at)}, then you move to pay per job.` : "You've stopped Premium. You move to pay per job when it ends.") : `You pay ${pl.billing === "year" ? "yearly" : "monthly"}.${pl.renews_at ? ` Premium renews on ${day(pl.renews_at)}.` : ""} You keep 100% of every job.`}</span>
             : <span className="t15 light muted">When a customer selects you, Mahi Man takes {feeRule(trade.prices)} of the job. We send you an invoice for it.</span>}
         </div>
         {owed > 0 && (
@@ -255,8 +255,8 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
         {missing(trade).length > 0 && <div className="tj-sec" style={{ background: "var(--card)" }}><TradeReady trade={trade} /></div>}
         {quotes.length > 0 && (
           <div className="wk-tabs" role="tablist">
-            <button role="tab" aria-selected={view === "jobs"} className={view === "jobs" ? "on" : ""} onClick={() => setView("jobs")}>{Icon.pin(view === "jobs" ? "#fff" : "var(--ink)")} Jobs</button>
-            <button role="tab" aria-selected={view === "quotes"} className={view === "quotes" ? "on" : ""} onClick={() => setView("quotes")}>{Icon.doc(view === "quotes" ? "#fff" : "var(--ink)")} My quotes{waitingN > 0 && <span className="n">{waitingN}</span>}</button>
+            <button role="tab" aria-selected={view === "jobs"} className={view === "jobs" ? "on" : ""} onClick={() => setView("jobs")}>{Icon.pin(view === "jobs" ? "var(--emerald)" : "var(--muted)")} Jobs</button>
+            <button role="tab" aria-selected={view === "quotes"} className={view === "quotes" ? "on" : ""} onClick={() => setView("quotes")}>{Icon.doc(view === "quotes" ? "var(--emerald)" : "var(--muted)")} My quotes{waitingN > 0 && <span className="n">{waitingN}</span>}</button>
           </div>
         )}
         {view === "quotes" && quotes.length > 0 ? <TradeQuotes quotes={quotes} covers={covers} onOpen={(id) => onQuote?.(id)} /> : (<>
@@ -270,7 +270,7 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
             </div>
             <div className="fa-body">
               <b>{o.job_name}</b>
-              <span className="fa-meta">{o.suburb}, {o.distance_km} km away, {when(o)}</span>
+              <span className="fa-meta">{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}, {when(o)}</span>
               <div className="fa-foot">
                 {locked
                   ? <><span className="fa-lock">{Icon.lock("var(--muted)")}<span>Best quality job</span><span className="fa-need">For Premium tradies who meet the targets</span></span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); go("/work/top"); }}>See your level</button></>
@@ -356,7 +356,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
           {/* The job type is left out when it only repeats the title, as in "Leaking tap" twice. */}
           {o.priority && <span className={`fa-lv fq-lv lv-${o.priority}`}>{LEVEL_NAME[o.priority]}</span>}
           <h1 className="fq-t">{o.job_name}</h1>
-          <span className="fa-meta">{o.suburb}, {o.distance_km} km away, {when(o)}</span>
+          <span className="fa-meta">{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}, {when(o)}</span>
           {(showTypes || o.band) && (
             <div className="fq-facts">
               {showTypes ? <span><small>Job</small><b>{o.types?.join(", ")}</b></span> : null}
@@ -431,7 +431,8 @@ export function TradeQuotes({ quotes, covers, onOpen }: { quotes: MyOffer[]; cov
 }
 
 // Withdrawing can't be undone and sat right where Send was, so a double tap withdrew a quote just sent. It asks first.
-export function WithdrawBar({ name, label = "Withdraw quote", onWithdraw, children }: { name: string; label?: string; onWithdraw: () => void; children?: React.ReactNode }) {
+export function WithdrawBar({ name, label = "Withdraw quote", onWithdraw, children }: { name: string; label?: string; onWithdraw: () => void | Promise<void>; children?: React.ReactNode }) {
+  const toast = useToast();
   const [sure, setSure] = useState(false);
   const [busy, setBusy] = useState(false);
   if (!sure) return <ActionBar><button className="btn stone" style={{ flex: 1 }} onClick={() => setSure(true)}>{label}</button>{children}</ActionBar>;
@@ -441,7 +442,7 @@ export function WithdrawBar({ name, label = "Withdraw quote", onWithdraw, childr
         <span className="t15 light" style={{ lineHeight: 1.4 }}>{name ? `${name} won't see your quote any more.` : "The customer won't see your quote any more."} You can't send another quote for this job.</span>
         <div className="two-btn" style={{ display: "flex", gap: 10 }}>
           <button className="btn stone" onClick={() => setSure(false)}>Keep it</button>
-          <button className="btn danger" disabled={busy} onClick={async () => { setBusy(true); try { await onWithdraw(); } finally { setBusy(false); } }}>Withdraw</button>
+          <button className="btn danger" disabled={busy} onClick={async () => { setBusy(true); try { await onWithdraw(); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); } }}>Withdraw</button>
         </div>
       </div>
     </ActionBar>
@@ -470,8 +471,8 @@ export function TradeWaiting({ o, onWithdraw, onClose }: { o: MyOffer; onWithdra
         <span className="sub" style={{ marginTop: 6 }}>Your quote is open for {hoursLeft} more hour{hoursLeft === 1 ? "" : "s"}.</span>
       </section>
       <div className="cp-sec">
-        <span className="t17 w5">Your quote</span>
-        <span className="t15 light muted">You can come {o.can_come_at ? dayTime(o.can_come_at) : ""}.{o.included ? ` ${o.included}` : ""}</span>
+        <span className="cp-title" style={{ marginBottom: 2 }}>Your quote</span>
+        <span className="t15 light muted">{[o.can_come_at ? `You can come ${dayTime(o.can_come_at)}.` : "", o.included ?? ""].filter(Boolean).join(" ") || `${money(o.pay_cents)} for the job.`}</span>
       </div>
       <div className="cp-sec">
         <span className="cp-title" style={{ marginBottom: 2 }}>What happens next</span>

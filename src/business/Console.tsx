@@ -39,7 +39,7 @@ const $k = (c: number) => (c >= 100000 ? "$" + Math.round(c / 100000) + "k" : $(
 const ago = (iso: string | null | undefined) => {
   if (!iso) return "";
   const m = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
-  return m < 60 ? `${m} minute${m === 1 ? "" : "s"} ago` : m < 1440 ? `${Math.round(m / 60)} hour${Math.round(m / 60) === 1 ? "" : "s"} ago` : `${Math.round(m / 1440)} days ago`;
+  return m < 60 ? `${m} minute${m === 1 ? "" : "s"} ago` : m < 1440 ? `${Math.round(m / 60)} hour${Math.round(m / 60) === 1 ? "" : "s"} ago` : `${Math.round(m / 1440)} day${Math.round(m / 1440) === 1 ? "" : "s"} ago`;
 };
 const dayLabel = (iso: string) => {
   const d = new Date(iso), t = new Date();
@@ -483,6 +483,7 @@ function Messages({ jobId, first }: { jobId: string; first: string }) {
   const [msgs, setMsgs] = useState<{ id: string; sender_id: string; body: string; created_at: string }[]>([]);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const load = () => sb.from("messages").select("id,sender_id,body,created_at").eq("job_id", jobId).eq("thread_worker", me).order("created_at").then(({ data }) => setMsgs((data ?? []) as typeof msgs));
   useEffect(() => {
@@ -494,10 +495,11 @@ function Messages({ jobId, first }: { jobId: string; first: string }) {
   const send = async () => {
     const body = text.trim();
     if (!body) return;
-    setBusy(true);
+    if (busy) return;
+    setBusy(true); setErr("");
     const { error } = await sb.from("messages").insert({ job_id: jobId, sender_id: me, body, thread_worker: me });
     setBusy(false);
-    if (!error) { setText(""); load(); }
+    if (!error) { setText(""); load(); } else setErr(errText(error));
   };
   return (
     <div className="bz-detail bz-msgs">
@@ -512,9 +514,10 @@ function Messages({ jobId, first }: { jobId: string; first: string }) {
         <div ref={end} />
       </div>
       <div className="bz-send">
-        <input value={text} placeholder="Write a message" onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} />
-        <button className="btn primary" disabled={busy || !text.trim()} onClick={send}>{Icon.arrow("#fff")}Send</button>
+        <input value={text} placeholder="Write a message" onChange={(e) => { setText(e.target.value); setErr(""); }} onKeyDown={(e) => e.key === "Enter" && send()} />
+        <button className="btn primary" disabled={busy || !text.trim()} onClick={send}>{Icon.arrow("#fff")}{busy ? "Sending" : "Send"}</button>
       </div>
+      {err && <p className="err">{err}</p>}
     </div>
   );
 }
@@ -545,7 +548,7 @@ function Billing() {
         <section className="bz-pn bz-box">
           <h2 className="bz-h2 sh">Lead prices</h2><p className="bz-meta">The price depends on the size of the job</p>
           <Prices prices={l.prices} />
-          <h2 className="bz-h2" style={{ marginTop: 22 }}>Past bills</h2>
+          <h2 className="bz-h2 sh" style={{ marginTop: 22 }}>Past bills</h2>
           {l.bills.length ? <div className="bz-prices">{l.bills.map((b) => <div key={b.id}><span>{b.note ?? "Leads"}</span><b>{$(b.cents)}, {b.status === "paid" ? "paid" : b.status === "claimed" ? "payment being checked" : "to pay"}</b></div>)}</div>
             : <div className="bz-none">Your bills show here</div>}
         </section>
@@ -1435,7 +1438,7 @@ function TradieJobs({ fresh, quotes, ts, focus, onChanged }: { fresh: Offer[] | 
   type Tab = "new" | "waiting" | "won" | "lost";
   const q = quotes ?? [];
   const lists: Record<Tab, { id: string; title: string; sub: string; right: string }[]> = {
-    new: (fresh ?? []).map((o) => ({ id: o.id, title: o.job_name, sub: `${o.suburb}. ${shortWhen(o.start_at, o.asap)}`, right: range(o.band) })),
+    new: (fresh ?? []).map((o) => ({ id: o.id, title: o.job_name, sub: [o.suburb, shortWhen(o.start_at, o.asap)].filter(Boolean).join(". "), right: range(o.band) })),
     waiting: q.filter((x) => x.status === "pending").map((x) => ({ id: x.job_id, title: x.title, sub: `${x.suburb}. Closes ${shortDay(x.expires_at)}`, right: $(x.pay_cents) })),
     won: q.filter((x) => x.status === "accepted").map((x) => ({ id: x.job_id, title: x.title, sub: `${x.customer_name}, ${x.suburb}`, right: $(x.pay_cents) })),
     lost: q.filter((x) => !["pending", "accepted"].includes(x.status)).map((x) => ({ id: x.job_id, title: x.title, sub: `${x.suburb}. ${QUOTE_STATE[x.status] ?? x.status}`, right: $(x.pay_cents) })),
@@ -1771,16 +1774,16 @@ interface Regular { worker_id: string; name: string; photo_path: string | null; 
 function Regulars({ onBook }: { onBook: (r: Regular) => void }) {
   const [list, setList] = useState<Regular[] | null>(null);
   useEffect(() => { rpc<Regular[]>("business_regulars").then((x) => setList(x ?? [])).catch(() => setList([])); }, []);
-  if (!list || !list.length) return null;
+  if (!list) return <Loading />;
   return (
     <Panel title="Everyone who has worked for you" sub="Book again sends the job to them first.">
-      <div className="cx-regs">{list.map((r) => (
+      {!list.length ? <p className="cx-empty">People who do a job for you show here. Then you can book them again in one click.</p> : <div className="cx-regs">{list.map((r) => (
         <div key={r.worker_id} className="cx-reg">
           <Face name={r.name} path={r.photo_path} size={44} />
           <span><b>{r.name}</b><small>{r.jobs} job{r.jobs === 1 ? "" : "s"}{r.rating ? `, ${r.rating.toFixed(1)} stars` : ""}</small><small className={r.online ? "on" : ""}>{r.online ? "Available now" : r.last_job}</small></span>
           <button className="btn stone small" onClick={() => onBook(r)}>Book again</button>
         </div>
-      ))}</div>
+      ))}</div>}
     </Panel>
   );
 }

@@ -36,7 +36,7 @@ export function PriceRows({ title, jobName, priceCents, extras, totalLabel, rate
   const total = priceCents + extras.reduce((a, e) => a + e.amount_cents, 0);
   return (
     <div className="cp-sec">
-      {title && <span className="cp-title">{title}</span>}
+      {title && <h2 className="sh cp-title">{title}</h2>}
       <div className="cp-row"><span>{jobName}{rate && <small className="cp-rate">{rate}</small>}</span><span>{money(priceCents)}</span></div>
       {extras.map((e, i) => <div key={i} className="cp-row"><span>Extra approved: {e.reason}</span><span>{money(e.amount_cents)}</span></div>)}
       <div className="cp-total"><span>{totalLabel}</span><span>{money(total)}</span></div>
@@ -230,8 +230,8 @@ export function ProblemScreen({ job, jobName, otherName, isWorker, onBack, onDon
             )}
           </div>
         </div>
-        <div className="stack" style={{ gap: 8, padding: "16px 0", borderTop: "1px solid var(--line)" }}>
-          <span className="cp-label">What happens next</span>
+        <div className="stack" style={{ gap: 8, padding: "16px 0" }}>
+          <h3 className="sh" style={{ margin: 0 }}>What happens next</h3>
           <span className="t15 light muted" style={{ lineHeight: 1.5 }}>
             {otherName} is told straight away and has 24 hours to give their side. {isWorker ? "" : "Don't pay until it's sorted. "}We look at the photos, the messages and both sides, and decide within 2 business days.
           </span>
@@ -291,7 +291,7 @@ export function DisputeView({ job, jobName, otherName, isWorker, onChanged, onBa
 
       {d.resolved && d.decision_note && (
         <div className="cp-sec">
-          <span className="cp-title">From Mahi Man</span>
+          <h2 className="sh cp-title">From Mahi Man</h2>
           <span className="t16 light" style={{ lineHeight: 1.5 }}>{d.decision_note}</span>
         </div>
       )}
@@ -306,12 +306,12 @@ export function DisputeView({ job, jobName, otherName, isWorker, onChanged, onBa
       </div>
 
       <div className="cp-plain">
-        <span className="cp-label">{mine ? "What you said" : `What ${d.reporter_name} said`}</span>
+        <h3 className="sh" style={{ margin: 0 }}>{mine ? "What you said" : `What ${d.reporter_name} said`}</h3>
         <span className="t15 light muted" style={{ lineHeight: 1.45 }}>{d.fix ? `${d.fix}. ` : ""}"{d.details}"</span>
       </div>
       {d.response && (
         <div className="cp-plain">
-          <span className="cp-label">{mine ? `${otherName}'s side` : "Your side"}</span>
+          <h3 className="sh" style={{ margin: 0 }}>{mine ? `${otherName}'s side` : "Your side"}</h3>
           <span className="t15 light muted" style={{ lineHeight: 1.45 }}>"{d.response}"</span>
         </div>
       )}

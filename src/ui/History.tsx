@@ -79,7 +79,7 @@ export function HistList({ rows }: { rows: HistRow[] }) {
     for (const r of rows) { const m = month(r.at); if (g[g.length - 1]?.m !== m) g.push({ m, rows: [] }); g[g.length - 1].rows.push(r); }
     return g;
   }, [rows]);
-  return <>{groups.map((g) => <div key={g.m} className="ph-month"><span className="ph-m">{g.m}</span>{g.rows.map((r) => <HistRowView key={`${r.kind}-${r.id}`} r={r} />)}</div>)}</>;
+  return <>{groups.map((g) => <div key={g.m} className="ph-month"><h3 className="sh ph-m">{g.m}</h3>{g.rows.map((r) => <HistRowView key={`${r.kind}-${r.id}`} r={r} />)}</div>)}</>;
 }
 
 export function useHistory(kind: string, period: string, limit: number) {
