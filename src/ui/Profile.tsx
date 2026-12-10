@@ -6,6 +6,8 @@ import { currentPosition } from "../lib/trip";
 import { DIAL_CODES, GENDERS, HEARD, NATIONALITIES, flag } from "../lib/people";
 import { loadMapKit } from "./LiveMap";
 import { Icon, NameFields, Screen, SearchPicker, useToast, type NameParts } from "./kit";
+// The latest birthday that is 18 today. The server checks the same rule (save_profile); this says it before the rest of the form.
+const adultCutoff = () => { const n = new Date(); return new Date(Date.UTC(n.getFullYear() - 18, n.getMonth(), n.getDate())); };
 
 /* Your profile: name, date of birth, gender, nationality, suburb and how they heard about us.
    Asked at sign-up, editable under Your account. Verifying an ID is its own step. */
@@ -65,7 +67,9 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
     if (!f.name.last.trim()) return setErr("Add your last name");
     const d = Number(f.day), m = Number(f.month), y = Number(f.year);
     const dt = new Date(Date.UTC(y, m - 1, d));
+    if (!f.day && !f.month && !f.year) return setErr("Add your date of birth");
     if (!d || !m || f.year.length !== 4 || dt.getUTCDate() !== d || dt.getUTCMonth() !== m - 1) return setErr("Check your date of birth");
+    if (dt > adultCutoff()) return setErr("You need to be 18 or over to use Mahi Man");
     if (!f.gender) return setErr("Select your gender, or Prefer not to say");
     if (!f.nationality) return setErr("Select your nationality");
     if (!f.suburb) return setErr("Select your suburb");
@@ -266,7 +270,9 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
     if (!d) return;
     const dd = Number(f.day), m = Number(f.month), y = Number(f.year);
     const dt = new Date(Date.UTC(y, m - 1, dd));
+    if (!f.day && !f.month && !f.year) return setErr("Add your date of birth");
     if (!dd || !m || f.year.length !== 4 || dt.getUTCDate() !== dd || dt.getUTCMonth() !== m - 1) return setErr("Check your date of birth");
+    if (dt > adultCutoff()) return setErr("You need to be 18 or over to use Mahi Man");
     if (!f.gender) return setErr("Select your gender, or Prefer not to say");
     if (!f.nationality) return setErr("Select your nationality");
     setBusy(true);
