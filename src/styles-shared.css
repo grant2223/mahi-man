@@ -163,3 +163,21 @@
 dl.cx-sum dt { font-size: 13px !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: .04em; color: #8a8f98 !important; }
 dl.cx-sum dd { font-size: 16px !important; font-weight: 600 !important; color: var(--ink) !important; }
 dl.cx-sum { align-items: baseline; }
+/* Profile: the tradie section lines up with every other section (no double inset). */
+.p5-panel.p5-tradie .p5-h, .p5-panel.p5-tradie .p5-tx { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; }
+.p5-panel.p5-tradie .ph { margin-left: 0 !important; margin-right: 0 !important; border-radius: 14px; }
+.p5-panel .p5-h.sh { margin-top: 0 !important; }
+/* Profile sections: the section has no side padding; everything inside lines up at 20px like the rest of the app. */
+.p5-panel { padding: 20px 0 !important; }
+.p5-panel .p5-h, .p5-panel .p5-li, .p5-panel .p5-facts > *, .p5-panel .p5-chk .h, .p5-panel .p5-tx, .p5-panel .p5-lead,
+.p5-panel.p5-tradie .p5-h, .p5-panel.p5-tradie .p5-tx { padding-left: 20px !important; padding-right: 20px !important; }
+.p5-panel.p5-tradie .ph { margin: 0 20px !important; }
+.p5-panel .p5-h.sh { padding-top: 0 !important; }
+.p5-panel.p5-me, .p5-me { padding: 20px !important; }
+.p5-panel.p5-chart, .p5-panel.p5-empty, .p5-panel.p5-lv, .p5-panel.p5-num, .p5-panel.p5-past, .p5-panel.p5-qr, .p5-panel.p5-tight { padding: 20px !important; }
+.p5-panel.p5-map { padding: 20px !important; } .p5-panel.p5-map .p5-tx { padding-left: 0 !important; padding-right: 0 !important; }
+/* A heading that sits outside its section carries the section's line; the section under it has none. */
+.screen-body.p5 > .p5-h.sh { border-top: 1px solid #e6e9ed; padding-top: 24px !important; margin-top: 0 !important; }
+.screen-body.p5 > .p5-h.sh + .p5-panel, .screen-body.p5 > .p5-h.sh + div, .screen-body.p5 > .p5-h.sh + section { border-top: 0 !important; padding-top: 4px !important; }
+.p5-skills { padding-left: 20px !important; }
+.p5-lv .bar { grid-template-columns: 128px 1fr 48px !important; }

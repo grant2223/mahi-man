@@ -658,7 +658,7 @@ export function Book() {
     return (
       <WalkShell n={4} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} busyLabel="Posting…" onNext={postPrice} next="Post my job">
         {/* One question at a time: how they pay, how much, then the guide. Upwork asks hourly or fixed first; Airtasker shows one big budget. */}
-        <h2 className="wk-h first sh">How do you want to pay?</h2>
+        <h2 className="wk-h first sh">Price</h2>
         <div className="seg-s seg-full">
           <button className={unit === "fixed" ? "on" : ""} onClick={() => { setPriceText(null); setD({ ...d, priceUnit: "fixed", unitQty: 1, priceCents: startAt("fixed"), priceSet: true }); }}>For the job</button>
           <button className={unit === "hour" ? "on" : ""} onClick={() => { setPriceText(null); setD({ ...d, priceUnit: "hour", unitQty: 2, priceCents: startAt("hour"), priceSet: true }); }}>By the hour</button>
@@ -697,7 +697,7 @@ export function Book() {
           <input className="mm-range" type="range" min={0} max={100} step={0.5} value={pct(d.priceCents)} aria-label="Price"
             onChange={(e) => set(fromPct(Number(e.target.value)))} />
         </div>
-        <h2 className="wk-h sh">How will you pay your worker?</h2>
+        <h2 className="wk-h sh">Paying your worker</h2>
         <div className="seg-s seg-full">{PAY_METHODS.map((m) => <button key={m.id} className={(d.payMethod ?? "cash") === m.id ? "on" : ""} onClick={() => setD({ ...d, payMethod: m.id })}>{m.short}</button>)}</div>
         {/* The booking fee, the same figure Check and post showed: only charged when they select someone. */}
         {(() => {
@@ -739,11 +739,11 @@ export function Book() {
             {needNumber && <small className="em">{needNumber === "number" ? "Add your street number" : "Type your street address"}</small>}</label>
           <button className="field big sel" onClick={() => setPickSuburb(true)}><span className={suburb ? "v" : "v ph"}>{suburb?.name ?? "Suburb"}</span></button>
         </div>
-        {/* Privacy, said where they type it: people looking at the job see only the suburb. */}
-        <p className="ww-private">{Icon.lock("var(--emerald)")}<span>Workers looking at your job only see your suburb. Your street address and how to get in are shared only with the person you choose.</span></p>
         {addrSug.length > 0 && (
           <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw, x.line1)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
         )}
+        {/* Privacy, said where they type it: people looking at the job see only the suburb. */}
+        <p className="ww-private">{Icon.lock("var(--emerald)")}<span>Workers looking at your job only see your suburb. Your street address and how to get in are shared only with the person you choose.</span></p>
 
         {pickSuburb && <SearchPicker title="Suburb" value={suburb ? [suburb.id] : []} options={suburbs.map((x) => ({ id: x.id, label: x.name }))}
           onClose={() => setPickSuburb(false)} onChange={(v) => { setPickSuburb(false); setD({ ...d, suburbId: Number(v[0]) }); setErr(""); }} />}

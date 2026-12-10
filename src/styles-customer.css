@@ -104,3 +104,5 @@
 /* Address privacy note under the address fields. */
 .ww-private { display: flex; align-items: flex-start; gap: 8px; margin: 12px 2px 0; font-size: 14px; line-height: 1.4; color: var(--muted); }
 .ww-private svg { flex: none; margin-top: 1px; }
+/* Street and suburb each get the full width, so "Cairns North" is never cut off. */
+.ww-addr { display: grid !important; grid-template-columns: 1fr !important; gap: 10px !important; }
