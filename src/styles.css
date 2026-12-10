@@ -45,7 +45,7 @@ a { color: inherit; }
 .hero h1.mid { font-size: 44px; letter-spacing: -1.8px; line-height: 0.92; }
 .hero .lede { margin: 0; font-size: 16px; font-weight: 400; line-height: 1.35; max-width: 280px; color: rgba(255,255,255,0.9); }
 .hero .label { display: block; margin-top: 28px; font-size: 15px; color: rgba(255,255,255,0.85); }
-.hero .big { font-size: 88px; font-weight: 600; letter-spacing: -4px; line-height: 0.85; font-variant-numeric: tabular-nums; }
+.hero .big { font-size: min(88px, 20vw); white-space: nowrap; font-weight: 600; letter-spacing: -4px; line-height: 0.85; font-variant-numeric: tabular-nums; }
 .hero .big.lime { color: var(--lime); }
 .hero .sub { display: block; margin-top: 12px; font-size: 15px; font-weight: 400; color: rgba(255,255,255,0.88); }
 .hero .deco { position: absolute; right: -18px; top: 70px; font-size: 230px; font-weight: 600; letter-spacing: -12px; line-height: 0.8; color: rgba(255,255,255,0.06); pointer-events: none; }
