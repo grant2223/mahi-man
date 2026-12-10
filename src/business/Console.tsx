@@ -1214,40 +1214,41 @@ function Face({ name, path, size = 36 }: { name: string | null; path?: string | 
 function BookerOverview({ jobs, a, onFilter, onBudget }: { jobs: BJob[] | null; a: NonNullable<Mine["account"]> & { budget_cents?: number | null }; onFilter: (f: "all" | "act" | "open" | "done") => void; onBudget: () => void }) {
   const all = jobs ?? [];
   const covers = useCovers(all.map((j) => j.cover_path));
-  const [span, setSpan] = useState<"today" | "week">("today");
   const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
   const p0 = new Date(m0); p0.setMonth(p0.getMonth() - 1);
   const live = all.filter((j) => j.status !== "cancelled");
   const month = live.filter((j) => new Date(j.posted_at) >= m0);
   const last = live.filter((j) => new Date(j.posted_at) >= p0 && new Date(j.posted_at) < m0);
   const spend = month.reduce((t, j) => t + (j.cents || 0), 0), lastSpend = last.reduce((t, j) => t + (j.cents || 0), 0);
-  const sum = (r: BJob[]) => $(r.reduce((t, j) => t + (j.cents || 0), 0));
   const finding = all.filter((j) => j.status === "searching" && !j.replies), choose = all.filter((j) => j.status === "searching" && j.replies);
   const booked = all.filter((j) => ["accepted", "in_progress"].includes(j.status)), check = all.filter((j) => j.status === "finished"), done = month.filter((j) => j.status === "confirmed");
-  const end = new Date(); end.setHours(23, 59, 59, 999); if (span === "week") end.setDate(end.getDate() + 6);
-  const coming = booked.filter((j) => new Date(j.when) <= end).sort((x, y) => +new Date(x.when) - +new Date(y.when));
   const open = (id: string) => { location.href = `/job/${id}`; };
+  // The overview is a board: every job sits in the lane for where it's up to, each lane its own colour, and the lanes
+  // that need the business (Choose who, Check and confirm) carry the button to do it right there.
+  const lanes: { k: string; tone: string; rows: BJob[]; empty: string; act?: string; filter: "all" | "act" | "open" | "done" }[] = [
+    { k: "Finding someone", tone: "blue", rows: finding, empty: "Nothing waiting", filter: "open" },
+    { k: "Choose who", tone: "gold", rows: choose, empty: "No one to pick yet", act: "Select", filter: "act" },
+    { k: "Booked", tone: "green", rows: booked, empty: "Nothing booked", filter: "open" },
+    { k: "Check and confirm", tone: "orange", rows: check, empty: "All confirmed", act: "Confirm", filter: "act" },
+    { k: "Done this month", tone: "slate", rows: done, empty: "Nothing yet", filter: "done" },
+  ];
   return <>
-    <Flow steps={[
-      { k: "Finding someone", n: finding.length, sub: finding.length ? "Posted, waiting for replies" : "Nothing waiting", onClick: () => onFilter("open") },
-      { k: "Choose who", n: choose.length, sub: choose.length ? `${choose.reduce((t, j) => t + j.replies, 0)} people replied` : "No one to pick yet", tone: choose.length ? "act" : undefined, onClick: () => onFilter("act") },
-      { k: "Booked", n: booked.length, sub: booked.length ? sum(booked) : "Nothing booked", tone: booked.length ? "ok" : undefined, onClick: () => onFilter("open") },
-      { k: "Check and confirm", n: check.length, sub: check.length ? "Look at the photos, then pay" : "All confirmed", tone: check.length ? "act" : undefined, onClick: () => onFilter("act") },
-      { k: "Done this month", n: done.length, sub: sum(done), onClick: () => onFilter("done") },
-    ]} />
-    <div className="cx-grid">
-      <Panel title={span === "today" ? "Today" : "This week"} sub="Who's coming, and when" right={<div className="cx-seg small"><button className={span === "today" ? "on" : ""} onClick={() => setSpan("today")}>Today</button><button className={span === "week" ? "on" : ""} onClick={() => setSpan("week")}>This week</button></div>}>
-        {!jobs ? <Loading /> : !coming.length ? <p className="cx-empty">No one booked {span === "today" ? "today" : "this week"}. Booked jobs show here with who's coming and when.</p> : (
-          <div className="cx-cards">{coming.slice(0, 6).map((j) => (
-            <button key={j.id} className="cx-card" onClick={() => open(j.id)}>
-              <span className="ph" style={covers[j.cover_path ?? ""] ? { backgroundImage: `url("${covers[j.cover_path ?? ""]}")` } : undefined}>
-                <em className={`cx-pill ${j.arrived ? "ok" : j.on_way ? "wait" : "done"}`}>{j.arrived ? "Arrived" : j.on_way ? "On the way" : shortWhen(j.when, j.asap).split(" ").slice(-2).join(" ")}</em>
-              </span>
-              <span className="bd"><b>{j.job}</b><span className="who"><Face name={j.worker} path={j.worker_photo} size={28} /><span>{j.worker}<small>{shortWhen(j.when, j.asap)}</small></span></span></span>
-            </button>
-          ))}</div>
-        )}
-      </Panel>
+    <section className="cx-board">{lanes.map((l) => (
+      <div key={l.k} className={`cx-lane ${l.tone}`}>
+        <button className="cx-lane-h" onClick={() => onFilter(l.filter)}><span>{l.k}</span><b>{l.rows.length}</b></button>
+        <div className="cx-lane-b">
+          {!jobs ? <Loading /> : !l.rows.length ? <p className="cx-lane-e">{l.empty}</p> : l.rows.map((j) => (
+            <div key={j.id} className="cx-li" onClick={() => open(j.id)} role="button">
+              <i style={covers[j.cover_path ?? ""] ? { backgroundImage: `url("${covers[j.cover_path ?? ""]}")` } : undefined} />
+              <span><b>{j.job}</b><small>{l.tone === "gold" ? `${j.replies} replied` : j.worker ? `${j.worker}, ${shortWhen(j.when, j.asap)}` : shortWhen(j.when, j.asap)}</small>
+                {(j.on_way || j.arrived) && <em className={j.arrived ? "ok" : "go"}>{j.arrived ? "Arrived" : "On the way"}</em>}</span>
+              {l.act && <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>{l.act}</button>}
+            </div>
+          ))}
+        </div>
+      </div>
+    ))}</section>
+    <div className="cx-grid one">
       <Panel title="Spend" sub="What your business booked">
         <div className="cx-money">
           <b>{$(spend)}</b><span>this month{lastSpend ? `, ${spend >= lastSpend ? "up" : "down"} ${Math.abs(Math.round(((spend - lastSpend) / lastSpend) * 100))}% on last month` : ""}</span>

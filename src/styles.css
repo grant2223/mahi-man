@@ -5244,3 +5244,51 @@ button.p5-panel { cursor: pointer; }
 .cx-face { border-radius: 50% !important; flex: none; object-fit: cover; }
 .cx-face.init { display: inline-flex; align-items: center; justify-content: center; background: #0d8a5f; color: #fff; font-weight: 700; }
 .bzc .cp-drop .cp-add { background: transparent; }
+
+/* ===== Separation by colour, not by boxes or plain text (10 Dec).
+   Side menus: the business name sits on its own darker band; the page you're on is larger gold text, no white bar.
+   Console pages: every section heading sits on a full-width soft green band, and the status numbers sit on a soft
+   cool band, so each part of the page is clearly its own without cards around it. */
+@media (min-width: 861px) {
+  .adm-link.on, .adm-group:first-child .adm-link.on { background: transparent; box-shadow: none; color: #f5c518; font-weight: 800; font-size: 16.5px; }
+  .adm-link.on .adm-ic svg { width: 21px; height: 21px; }
+  .adm-group:first-child .adm-link { background: transparent; }
+}
+.cx-org { margin: 0 -12px; padding: 14px 22px; background: rgba(0,0,0,0.22); }
+.bzc .cx-panel > header, .bzc .cp .cp-sec > h2, .bzc .cp-sum > h2 {
+  margin: 0 0 18px; padding: 12px 16px !important; border-radius: 6px; background: #e3f2ea; }
+.bzc .cx-panel > header h2, .bzc .cp .cp-sec > h2, .bzc .cp-sum > h2 { color: #0b5d43; }
+.bzc .cx-panel > header small { color: #3d5f52; }
+.bzc .cx-flow { padding: 20px 24px; border-radius: 6px; background: #eef3f8; }
+.bzc .cx-step small { color: #475467; font-weight: 600; }
+/* ===== Business overview board (10 Dec): five lanes side by side, each its own colour, so where every job is up to
+   reads at a glance. Solid colour header with the count; a soft tint of the same colour behind the jobs. */
+.cx-board { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; align-items: stretch; }
+.cx-lane { display: flex; flex-direction: column; border-radius: 10px; overflow: hidden; min-height: 300px; }
+.cx-lane-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 16px; border: 0; color: #fff; font: inherit; cursor: pointer; text-align: left; }
+.cx-lane-h span { font-size: 13.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; }
+.cx-lane-h b { font-size: 26px; font-weight: 800; line-height: 1; }
+.cx-lane-b { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 10px; }
+.cx-lane-e { margin: 6px 6px; font-size: 14px; color: #475467; }
+.cx-li { display: grid; grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: "ph tx" "bt bt"; gap: 6px 10px; align-items: center; padding: 8px 6px; border-radius: 8px; cursor: pointer; }
+.cx-li:hover { background: rgba(255,255,255,.6); }
+.cx-li > i { grid-area: ph; width: 44px; height: 44px; border-radius: 50%; background: #d0d5dd center/cover; }
+.cx-li > span { grid-area: tx; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cx-li b { font-size: 14px; font-weight: 700; color: #101828; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-li small { font-size: 12.5px; color: #475467; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cx-li em { align-self: flex-start; margin-top: 2px; padding: 2px 8px; border-radius: 99px; font-style: normal; font-size: 11.5px; font-weight: 700; color: #fff; background: #2f6fec; }
+.cx-li em.ok { background: #0d8a5f; }
+.cx-li > .btn { grid-area: bt; justify-self: stretch; height: 36px; border-radius: 99px; }
+.cx-lane.blue .cx-lane-h { background: #2f6fec; } .cx-lane.blue .cx-lane-b { background: #e8f0ff; }
+.cx-lane.gold .cx-lane-h { background: #e9a800; } .cx-lane.gold .cx-lane-b { background: #fff5d9; }
+.cx-lane.green .cx-lane-h { background: #0d8a5f; } .cx-lane.green .cx-lane-b { background: #e2f5ec; }
+.cx-lane.orange .cx-lane-h { background: #e8711c; } .cx-lane.orange .cx-lane-b { background: #ffeddf; }
+.cx-lane.slate .cx-lane-h { background: #475569; } .cx-lane.slate .cx-lane-b { background: #eef1f5; }
+.cx-lane.gold .cx-li > .btn { background: #101828; color: #fff; }
+.cx-lane.orange .cx-li > .btn { background: #e8711c; color: #fff; }
+.bzc .cx-grid.one { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1180px) { .cx-board { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.cx-li b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.25; }
+.cx-lane-h span { font-size: 12.5px; }
+.bzc .cx-grid.one .cx-bars { height: 130px; }
+.bzc .cx-grid.one .cx-panel { max-width: 860px; }
