@@ -252,8 +252,11 @@ export function ContactEdit({ onBack, onDone }: { onBack: () => void; onDone: (m
 export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
   const { session, reload } = useSession();
   const [d, setD] = useState<Record<string, unknown> | null>(null);
-  const [f, setF] = useState({ day: "", month: "", year: "", gender: "", nationality: "" });
-  const [pick, setPick] = useState<"gender" | "nationality" | null>(null);
+  const [f, setF] = useState({ day: "", month: "", year: "", gender: "", nationality: "", heard: "", suburb: null as number | null, subName: "" });
+  const [pick, setPick] = useState<"gender" | "nationality" | "heard" | "suburb" | null>(null);
+  // The short sign-up skips suburb (customers) and how they heard about us, but the server needs both to save this,
+  // so they're asked here, only while they're missing.
+  const [ask, setAsk] = useState({ heard: false, suburb: false });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   useEffect(() => {
@@ -262,7 +265,9 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
       const x = (data ?? {}) as Record<string, unknown>;
       const [y, m, dd] = String(x.birth_date ?? "").split("-");
       setD(x);
-      setF({ day: dd ? pad(String(Number(dd))) : "", month: m ? pad(String(Number(m))) : "", year: y ?? "", gender: String(x.gender ?? ""), nationality: String(x.nationality ?? "") });
+      setF({ day: dd ? pad(String(Number(dd))) : "", month: m ? pad(String(Number(m))) : "", year: y ?? "", gender: String(x.gender ?? ""), nationality: String(x.nationality ?? ""),
+        heard: String(x.heard_from ?? ""), suburb: (x.home_suburb_id as number | null) ?? null, subName: "" });
+      setAsk({ heard: !x.heard_from, suburb: !x.home_suburb_id });
     });
   }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (x: Partial<typeof f>) => { setErr(""); setF((v) => ({ ...v, ...x })); };
@@ -275,10 +280,12 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
     if (dt > adultCutoff()) return setErr("You need to be 18 or over to use Mahi Man");
     if (!f.gender) return setErr("Select your gender, or Prefer not to say");
     if (!f.nationality) return setErr("Select your nationality");
+    if (!f.suburb) return setErr("Select your suburb");
+    if (!f.heard) return setErr("Tell us how you heard about us");
     setBusy(true);
     try {
       await rpc("save_profile", { p_first: d.first_name ?? "", p_middle: d.middle_names ?? "", p_last: d.last_name ?? "", p_birth: `${f.year}-${pad(f.month)}-${pad(f.day)}`,
-        p_gender: f.gender, p_nationality: f.nationality, p_suburb: d.home_suburb_id ?? null, p_heard: d.heard_from ?? "" });
+        p_gender: f.gender, p_nationality: f.nationality, p_suburb: f.suburb, p_heard: f.heard });
       await reload();
       onDone();
     } catch (e) { setErr(errText(e)); setBusy(false); }
@@ -290,12 +297,16 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
           <DobField day={f.day} month={f.month} year={f.year} onChange={set} />
           <button className="field sel pe-gap" onClick={() => setPick("gender")}><span className="k">Gender</span><span className={f.gender ? "v" : "v ph"}>{GENDERS.find(([k]) => k === f.gender)?.[1] ?? "Select"}</span></button>
           <button className="field sel pe-gap" onClick={() => setPick("nationality")}><span className="k">Nationality</span><span className={f.nationality ? "v" : "v ph"}>{f.nationality || "Select"}</span></button>
+          {ask.suburb && <button className="field sel pe-gap" onClick={() => setPick("suburb")}><span className="k">Your suburb</span><span className={f.subName ? "v" : "v ph"}>{f.subName || "Select"}</span></button>}
+          {ask.heard && <button className="field sel pe-gap" onClick={() => setPick("heard")}><span className="k">Heard about us</span><span className={f.heard ? "v" : "v ph"}>{f.heard || "Select"}</span></button>}
           {err && <p className="err">{err}</p>}
         </>)}
       </div>
       <div className="pe-foot"><button className="btn primary block" disabled={!d || busy} onClick={save}>{busy ? "Saving…" : "Save"}</button></div>
       {pick === "gender" && <SearchPicker title="Gender" placeholder="Search" value={[f.gender]} options={GENDERS.map(([id, label]) => ({ id, label }))} onClose={() => setPick(null)} onChange={(v) => set({ gender: String(v[0]) })} />}
       {pick === "nationality" && <SearchPicker title="Nationality" placeholder="Search nationalities" value={[f.nationality]} options={NATIONALITIES.map((n) => ({ id: n, label: n }))} onClose={() => setPick(null)} onChange={(v) => set({ nationality: String(v[0]) })} />}
+      {pick === "heard" && <SearchPicker title="How did you hear about us?" placeholder="Search" value={[f.heard]} options={HEARD.map((h) => ({ id: h, label: h }))} onClose={() => setPick(null)} onChange={(v) => set({ heard: String(v[0]) })} />}
+      {pick === "suburb" && <SuburbPicker value={f.suburb} onClose={() => setPick(null)} onPick={(s) => { set({ suburb: s.id, subName: s.name }); setPick(null); }} />}
     </Screen>
   );
 }
@@ -306,11 +317,12 @@ export function SuburbEdit({ value, onBack, onDone }: { value: number | null; on
   const toast = useToast();
   return <SuburbPicker value={value} onClose={onBack} onPick={async (sub) => {
     if (!session) return;
-    const { data } = await sb.from("profiles").select("first_name,middle_names,last_name,birth_date,gender,nationality,heard_from").eq("id", session.user.id).single();
+    const { data } = await sb.from("profiles").select("first_name,last_name").eq("id", session.user.id).single();
     const x = (data ?? {}) as Record<string, unknown>;
     try {
-      await rpc("save_profile", { p_first: x.first_name ?? "", p_middle: x.middle_names ?? "", p_last: x.last_name ?? "", p_birth: x.birth_date ?? null,
-        p_gender: x.gender ?? "", p_nationality: x.nationality ?? "", p_suburb: sub.id, p_heard: x.heard_from ?? "" });
+      // save_basics changes only the name and suburb. save_profile also needs birthday, gender and how they heard,
+      // which the short sign-up never asks, so it refused the change for those accounts.
+      await rpc("save_basics", { p_first: x.first_name ?? "", p_last: x.last_name ?? "", p_suburb: sub.id });
       await reload();
       onDone();
     } catch (e) { toast(errText(e), "err"); }
