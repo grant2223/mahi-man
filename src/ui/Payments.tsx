@@ -229,7 +229,7 @@ export function PaymentsPage() {
             <button key={u.key} className="ph-row" onClick={u.open} disabled={!u.open}>
               <span className="ph-ic">{u.icon}</span>
               <span className="ph-t"><span className="ph-name">{u.title}</span><span className="ph-sub">{u.sub}</span></span>
-              <span className="ph-r"><span className="ph-amt">{money2(u.amount)}</span>{u.tag}</span>
+              <span className="ph-r"><span className="ph-amt">{money(u.amount)}</span>{u.tag}</span>
             </button>
           ))}
         </div>
@@ -395,7 +395,7 @@ export function BankPay({ title, sub, amount, pay, reference, note, onConfirm, o
     <div className="pq-sum">
       <img src="/mahi-head.png" alt="" />
       <span><b>{title}</b><small>{sub}</small></span>
-      <strong>{money2(amount)}</strong>
+      <strong>{money(amount)}</strong>
     </div>
     <h2 className="pq-sh sh">Pay by bank transfer</h2>
     <div className="pq-tbl">
@@ -421,8 +421,8 @@ export function BankPay({ title, sub, amount, pay, reference, note, onConfirm, o
       </label>
       <h2 className="pq-sh sh">When you sent the payment</h2>
       <div className="pq-when">
-        <button className="pq-sel" onClick={() => setPick("day")}><span><small>Day</small><b>{days.find((d) => d.id === paidOn)?.label}</b></span>{Icon.chevron("rgba(255,255,255,0.6)")}</button>
-        <button className="pq-sel" onClick={() => setPick("part")}><span><small>Time</small><b>{PARTS.find((x) => x.id === part)?.label}</b></span>{Icon.chevron("rgba(255,255,255,0.6)")}</button>
+        <button className="pq-sel" onClick={() => setPick("day")}><span><small>Day</small><b>{days.find((d) => d.id === paidOn)?.label}</b></span>{Icon.chevron("var(--faint)")}</button>
+        <button className="pq-sel" onClick={() => setPick("part")}><span><small>Time</small><b>{PARTS.find((x) => x.id === part)?.label}</b></span>{Icon.chevron("var(--faint)")}</button>
       </div>
       <label className="pq-from"><small>Name on the account you paid from</small>
         <input value={from} onChange={(e) => setFrom(e.target.value)} autoComplete="name" placeholder="As it shows in your bank account" /></label>
@@ -430,7 +430,11 @@ export function BankPay({ title, sub, amount, pay, reference, note, onConfirm, o
         <i className={agree ? "on" : ""}>{agree && Icon.tick("#1c1400", 16)}</i>
         <span>I declare this payment has been sent. False confirmations may lead to account suspension.</span>
       </button>
-      <button className="pq-gold" disabled={busy || uploading || !agree || !proof || from.trim().length < 2} onClick={async () => {
+      <button className="pq-gold" disabled={busy || uploading} onClick={async () => {
+        // Say what's missing instead of a button that silently does nothing.
+        if (!proof) { document.querySelector(".pq-proof")?.scrollIntoView({ block: "center", behavior: "smooth" }); return toast("Add your transfer receipt first", "err"); }
+        if (from.trim().length < 2) return toast("Add the name on the account you paid from", "err");
+        if (!agree) return toast("Tick the box to confirm you've sent it", "err");
         setBusy(true);
         try { await onConfirm({ proof: proof!.path, paid_on: paidOn, paid_part: part, paid_from: from.trim() }); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
       }}><span>{busy ? "Confirming…" : "Confirm payment"}</span></button>
@@ -464,7 +468,7 @@ export function PaidThanks({ first, amount, reference, what, last, claim }: { fi
         <defs><linearGradient id="ptg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fde68a" /><stop offset=".5" stopColor="#f5c518" /><stop offset="1" stopColor="#c9971a" /></linearGradient></defs></svg>
     </div>
     <h1 className="pt-h">Thank you{first ? `, ${first}` : ""}.</h1>
-    <p className="pt-amt">{money2(amount)}<span>{what}, {reference}</span></p>
+    <p className="pt-amt">{money(amount)}<span>{what}, {reference}</span></p>
     <ol className="pt-track">
       <li className="done"><i>{Icon.tick("#1c1400", 14)}</i><span><b>Payment sent</b><small>{sent}</small></span></li>
       <li className="now"><i /><span><b>We check it with our bank</b><small>This takes up to 24 hours, and is usually faster</small></span></li>
@@ -626,7 +630,7 @@ export function JobFeeSection({ fee }: { fee: JobFee }) {
       {title}
       {(used > 0 || hadCredit) && <span className="t15 light">{used > 0 ? `${money2(used)} came from your credit. You have ${money2(owed)} left to pay.` : "Your credit is $0, so this fee is on an invoice."}</span>}
       <span className="t14 light muted">Invoice {inv.number}, due {dayLong(inv.due_at)}.</span>
-      {fee.invoice_id && <button className="btn primary" style={{ marginTop: 10 }} onClick={() => go(`/invoice/${fee.invoice_id}`)}>Pay {money2(owed)}</button>}
+      {fee.invoice_id && <button className="btn primary" style={{ marginTop: 10 }} onClick={() => go(`/invoice/${fee.invoice_id}`)}>Pay {money(owed)}</button>}
     </div>
   );
   if (!p) return null;
