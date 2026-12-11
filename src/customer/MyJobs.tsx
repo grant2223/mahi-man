@@ -3,7 +3,7 @@ import { firstPhoto, mediaUrls, sb, type Job } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { money, whenLabel } from "../lib/format";
-import { Icon, Loading } from "../ui/kit";
+import { Empty, Icon, Loading } from "../ui/kit";
 import { TabBar } from "../ui/TabBar";
 
 const STATUS: Record<string, string> = {
@@ -40,10 +40,7 @@ export function MyJobs() {
       </section>
       {!jobs && <Loading failed={failed} onRetry={load} />}
       {jobs?.length === 0 && (
-        <div className="seg seg-pad myj-first">
-          <h2 className="sh">No jobs yet</h2>
-          <span className="t15 light muted" style={{ lineHeight: 1.45, paddingBottom: 10 }}>Jobs you post show here, so you can follow them and post them again.</span>
-        </div>
+        <Empty title="No jobs yet" line="Jobs you post show here, so you can follow them and post them again." />
       )}
       {jobs && jobs.length > 0 && (() => {
         const live = jobs.filter((j) => LIVE.includes(j.status)), past = jobs.filter((j) => !LIVE.includes(j.status));

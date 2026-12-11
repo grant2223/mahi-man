@@ -3,7 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { brandUrl, rpc, errText } from "../lib/supabase";
 import { go } from "../lib/router";
 import { useArea } from "../lib/area";
-import { Icon, Loading, useToast } from "./kit";
+import { Empty, Icon, Loading, useToast } from "./kit";
 import { useSession } from "../lib/session";
 import { inviteText, shareLink, SITE } from "../lib/share";
 import { TabBar } from "./TabBar";
@@ -77,7 +77,7 @@ export function OffersPage() {
           <button className="btn primary pr-go lo-go" onClick={() => go("/plus")}>Go Plus</button>
         </section>
       ) : !list ? <Loading failed={failed} onRetry={() => setTries((n) => n + 1)} /> : !list.length ? (
-        <section className="lo-empty"><h2 className="sh">Offers near you</h2><p className="t16 light muted">Local businesses near you will thank you here. There are none yet.</p></section>
+        <Empty title="No offers near you yet" line="Local businesses near you will thank you here." />
       ) : (
         <>
           <div style={{ paddingTop: 16 }}><label className="search"><span>{Icon.search("var(--muted)")}</span><input autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Search offers" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>

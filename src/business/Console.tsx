@@ -614,9 +614,12 @@ function Profile({ biz, onSaved, onStatus }: { biz: Biz | null; onSaved: (b: Biz
           <label className="bz-f"><span>ABN</span><input value={b.abn} inputMode="numeric" onChange={(e) => set({ abn: e.target.value })} /></label>
           {b.kind === "company" && <label className="bz-f"><span>ACN</span><input value={b.acn} inputMode="numeric" onChange={(e) => set({ acn: e.target.value })} /></label>}
           <div className="bz-seg">{([true, false] as const).map((g) => <button key={String(g)} className={b.gst === g ? "on" : ""} onClick={() => set({ gst: g })}>{g ? "Registered for GST" : "Not registered for GST"}</button>)}</div>
-          <div className="bz-phone">
-            <label className="bz-f"><span>Code</span><input value={"+" + String(b.dial ?? "").replace(/\D/g, "")} onChange={(e) => set({ dial: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></label>
-            <label className="bz-f"><span>Phone</span><input value={b.phone} inputMode="tel" onChange={(e) => set({ phone: e.target.value })} /></label>
+          {/* One phone field with the country code inside it (brand rule), not two boxes */}
+          <div className="bz-f"><span>Phone</span>
+            <div className="bz-phone1">
+              <input className="cc" aria-label="Country code" value={"+" + String(b.dial ?? "").replace(/\D/g, "")} inputMode="tel" onChange={(e) => set({ dial: e.target.value.replace(/\D/g, "").slice(0, 4) })} />
+              <input aria-label="Phone" value={b.phone} inputMode="tel" onChange={(e) => set({ phone: e.target.value })} />
+            </div>
           </div>
           <label className="bz-f"><span>Email</span><input value={b.email} type="email" inputMode="email" onChange={(e) => set({ email: e.target.value })} /></label>
           <label className="bz-f"><span>Address</span><input value={b.address} onChange={(e) => set({ address: e.target.value })} /></label>

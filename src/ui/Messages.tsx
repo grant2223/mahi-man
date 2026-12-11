@@ -3,7 +3,7 @@ import { avatarUrl, rpc, sb } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { ChatScreen } from "./Chat";
-import { Loading, StepHero } from "./kit";
+import { Empty, Loading, StepHero } from "./kit";
 import { TabBar } from "./TabBar";
 
 export interface Thread {
@@ -78,10 +78,7 @@ export function MessagesPage({ jobId }: { jobId?: string }) {
         ))}
       </div>}
       {shown && shown.length === 0 && (
-        <div className="seg seg-pad msg-seg">
-          <h2 className="sh">No messages yet</h2>
-          <span className="t15 light muted" style={{ lineHeight: 1.45, paddingBottom: 10 }}>Once you choose someone for a job, or someone chooses you, you can message each other here.</span>
-        </div>
+        <Empty title="No messages yet" line="Once you choose someone for a job, or someone chooses you, you can message each other here." />
       )}
       <TabBar on="messages" />
       {open && (

@@ -331,6 +331,20 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 }
 export const useToast = () => useContext(ToastCtx);
 
+/* ---------- Empty screen ---------- */
+// When a list has nothing in it yet: the mascot, one bold line, one line on what will show here, centred.
+// Never a heading with a grey sentence under it on an empty page.
+export function Empty({ title, line, children }: { title: string; line: string; children?: ReactNode }) {
+  return (
+    <div className="mm-empty">
+      <img className="sure-face" src="/mascot.png" alt="" />
+      <b>{title}</b>
+      <span>{line}</span>
+      {children}
+    </div>
+  );
+}
+
 /* ---------- Are you sure? ---------- */
 // One check before anything that cancels, removes, stops or can't be undone, the same full screen everywhere
 // (app, console, admin): what it is, what happens, then "Keep" or the red "Yes" button. `await sure({...})` gives true or false.
