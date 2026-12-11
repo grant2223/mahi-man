@@ -182,7 +182,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
             const kinds = typesOf(k.id);
             return (
               <div key={k.id}>
-                <button className="opt" onClick={() => setTrades(on ? sel.filter((x) => x !== k.id) : [...sel, k.id])}>
+                <button className="opt" onClick={() => { setErr(""); setTrades(on ? sel.filter((x) => x !== k.id) : [...sel, k.id]); }}>
                   <span className="stack" style={{ gap: 2 }}><b>{k.name}</b>{needs && <span className="small muted light">Needs your {lc(needs)}</span>}</span>
                   <span className="on" style={{ width: 22, display: "flex" }}>{on && Icon.tick("var(--emerald)")}</span>
                 </button>
@@ -205,7 +205,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
         </div>
         <div className="bottombar">
           <span className="small muted">{err ? <span className="err">{err}</span> : sel.length ? `${sel.length} selected` : ""}</span>
-          <button className="btn primary" disabled={busy} style={sel.length ? undefined : { opacity: 0.45 }} onClick={() => sel.length && save()}>{busy ? "Saving…" : "Next"} {!busy && Icon.arrow("#fff")}</button>
+          <button className="btn primary" disabled={busy} style={sel.length ? undefined : { opacity: 0.45 }} onClick={() => (sel.length ? save() : setErr("Select at least one service."))}>{busy ? "Saving…" : "Next"} {!busy && Icon.arrow("#fff")}</button>
         </div>
       </div>
     );

@@ -1,6 +1,6 @@
 # Mahi Man: standing rules for every chat (Code on the Mac and the cloud chat)
 
-Read this first, every time.
+Read this first, every time. Then read BRAND.md: the brand guidelines every screen is checked against before any build.
 
 ## Fix it, don't report it
 - When you find a problem, fix it. Don't list problems for Grant, don't ask him what to do about them, and don't offer warnings or alerts in place of a fix.
@@ -17,15 +17,16 @@ Read this first, every time.
 
 ## Designs
 - New looks are mocked and shown first. Once Grant approves, they are locked: build exactly what was approved.
-- NO BOXES. No white cards on a grey page, no box inside a box, no outlines or thin strokes, no grey tiles around list items.
-  Content sits on one ground; sections are set apart by space and a bold capital heading. Fields and buttons are solid
+- NO BOXES. No white cards on a grey page, no box inside a box, no rounded tinted blocks around sections, no outlines,
+  no grey tiles around list items. Content sits on one white ground; each section runs full width with a bold capital
+  heading, and one thin line (#e6e9ed) separates sections (11 Dec). Labels are small grey capitals; values are dark and heavier. Fields and buttons are solid
   filled shapes. Photos carry their own rounded shape. Avatars are round. This applies to the app, console, admin and website.
 - One system everywhere: if a pattern works in one place (like the admin side menu), use the same one in the others
   (the business console uses the admin menu's exact classes). Never invent a second style for the same thing.
 
 ## Business console (locked 10 Dec, approved by Grant)
 - Two modes, like Airbnb hosting and Stripe test mode: **Get help** (businesses hiring workers: cafes, gyms, offices) in green,
-  **Get work** (businesses quoting on jobs: tradies) in the brand gold. The menu, a full-width strip across the top with the
+  **Get work** (businesses quoting on jobs: tradies) in lime green `#d2e34a` (changed from gold 11 Dec: gold was too loud). The menu, a full-width strip across the top with the
   one switch button, and every page title ("Get help: Overview") take the mode's colour.
 - Each mode has only its own menu. Overview = key figures on a light strip, then the two lists that matter, then one chart.
 - Tabs are words with a bar under the open one. Never pills as tabs or menus.

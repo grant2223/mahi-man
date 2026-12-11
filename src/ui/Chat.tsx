@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { PhotoLink } from "./PhotoView";
 import { avatarUrl, mediaUrls, rpc, sb } from "../lib/supabase";
 import { shrinkImage } from "../lib/format";
-import { Icon } from "./kit";
+import { Icon, Loading } from "./kit";
 
 interface Msg { id: string; sender_id: string; body: string; created_at: string; photo_path: string | null; thread_worker: string | null }
 
@@ -24,6 +25,9 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  // The messages couldn't load: Try again, never an empty chat.
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   const end = useRef<HTMLDivElement>(null);
   const photoIn = useRef<HTMLInputElement>(null);
 
@@ -34,15 +38,22 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
   }, []);
 
   // Without a worker given, the thread is the booked worker's.
+  // Messages close once a job is done or called off (the database stops them), so say so instead of a box that can't send.
+  const [closed, setClosed] = useState<string | null>(null);
   useEffect(() => {
-    if (workerId) { setThread(workerId); return; }
-    sb.from("jobs").select("worker_id").eq("id", jobId).single().then(({ data }) => setThread((data?.worker_id as string | null) ?? null));
+    sb.from("jobs").select("worker_id,status").eq("id", jobId).single().then(({ data }) => {
+      if (!workerId) setThread((data?.worker_id as string | null) ?? null);
+      const st = String(data?.status ?? "");
+      setClosed(["confirmed", "refunded"].includes(st) ? "This job is done, so messages are closed."
+        : ["cancelled", "expired"].includes(st) ? "This job was called off, so messages are closed." : null);
+    });
+    if (workerId) setThread(workerId);
   }, [jobId, workerId]);
 
   useEffect(() => {
     if (!thread) return;
     sb.from("messages").select("id,sender_id,body,created_at,photo_path,thread_worker").eq("job_id", jobId).eq("thread_worker", thread).order("created_at")
-      .then(({ data }) => setMsgs((data ?? []) as Msg[]));
+      .then(({ data, error }) => { if (error) { setLoadFailed(true); return; } setLoadFailed(false); setMsgs((data ?? []) as Msg[]); }, () => setLoadFailed(true));
     rpc("mark_read", { p_job: jobId }).catch(() => {});
     const ch = sb.channel(`msgs-${jobId}-${thread}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `job_id=eq.${jobId}` }, (p) => {
@@ -53,7 +64,7 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
       })
       .subscribe();
     return () => { sb.removeChannel(ch); };
-  }, [jobId, thread]);
+  }, [jobId, thread, tries]);
 
   useEffect(() => {
     const need = msgs.map((m) => m.photo_path).filter((p): p is string => !!p && !urls[p]);
@@ -95,7 +106,8 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
         {onViewJob && <button className="btn stone small" onClick={onViewJob}>View job</button>}
       </div>
       <div className="chat-body">
-        {msgs.length === 0 && <p className="muted small" style={{ textAlign: "center", margin: "24px 0" }}>Messages stay in the app. Your number is never shared.</p>}
+        {loadFailed && msgs.length === 0 && <Loading failed onRetry={() => setTries((n) => n + 1)} />}
+        {!loadFailed && msgs.length === 0 && <p className="muted small" style={{ textAlign: "center", margin: "24px 0" }}>Messages stay in the app. Your number is never shared.</p>}
         {msgs.map((m) => {
           const dd = day(m.created_at);
           const showDay = dd !== lastDay;
@@ -105,7 +117,7 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
             <div key={m.id} className="chat-item" style={{ alignSelf: mine ? "flex-end" : "flex-start" }}>
               {showDay && <span className="chat-day">{dd}</span>}
               {m.photo_path
-                ? <a className={mine ? "bubble me pic" : "bubble pic"} href={urls[m.photo_path]} target="_blank" rel="noreferrer">{urls[m.photo_path] ? <img src={urls[m.photo_path]} alt="Photo" /> : "Photo"}</a>
+                ? <PhotoLink className={mine ? "bubble me pic" : "bubble pic"} url={urls[m.photo_path]}>{urls[m.photo_path] ? <img src={urls[m.photo_path]} alt="Photo" /> : "Photo"}</PhotoLink>
                 : <div className={mine ? "bubble me" : "bubble"}>{m.body}</div>}
               <span className="chat-time" style={{ alignSelf: mine ? "flex-end" : "flex-start" }}>{time(m.created_at)}</span>
             </div>
@@ -114,12 +126,12 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
         <div ref={end} />
       </div>
       {err && <p className="err" style={{ margin: 0, padding: "8px 16px 0" }}>{err}</p>}
-      <div className="chat-compose">
+      {closed ? <p className="chat-closed">{closed}</p> : <div className="chat-compose">
         <button className="sq" onClick={() => photoIn.current?.click()} disabled={busy} aria-label="Send a photo">{Icon.camera("var(--emerald)")}</button>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message ${otherName.split(" ")[0]}`} onKeyDown={(e) => e.key === "Enter" && send()} />
+        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message ${otherName.trim().replace(/ [A-Z]\.$/, "")}`} onKeyDown={(e) => e.key === "Enter" && send()} />
         <button className="sq go" onClick={() => send()} aria-label="Send">{Icon.arrow("#fff")}</button>
         <input ref={photoIn} type="file" accept="image/*" hidden onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ""; }} />
-      </div>
+      </div>}
     </div>
   );
 }

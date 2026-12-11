@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { mediaUrls, rpc, sb, errText } from "../lib/supabase";
 import { go } from "../lib/router";
 import { dayTime, money } from "../lib/format";
-import { Icon, Screen, SearchPicker, useNow, useToast } from "../ui/kit";
+import { Icon, Screen, SearchPicker, sure, useNow, useToast } from "../ui/kit";
 import { ActionBar, Note } from "../ui/Completion";
 import { BankPay, claimArgs } from "../ui/Payments";
 import type { Offer, MyOffer } from "./Work";
@@ -84,7 +84,7 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
     try {
       if (joining) await rpc("trade_join", { p_plan: plan, p_billing: "year", p_business: null });
       else await rpc("premium_request", { p_billing: "year" });
-      toast(plan === "premium" ? "Your invoice is on its way. Premium starts once it's paid." : "You're in. Jobs near you will show on your jobs page.");
+      toast(plan === "premium" ? "Your invoice is on its way. Premium starts once it's paid." : "You're in. We'll alert you when a job near you comes in.");
       onJoined(plan);
     } catch (e) {
       setBusy(false);
@@ -143,7 +143,7 @@ export function PayFees({ trade, onBack, onChanged }: { trade: TradeStatus; onBa
   return (
     <>
     <div className="app pq pf" role="dialog" aria-label="Pay your fees">
-      <button className="back pq-back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button>
+      <button className="back pq-back" onClick={onBack} aria-label="Back">{Icon.back("#101828")}</button>
       <div className="up-top">
         <span className="up-k">{blocked ? "Pay to keep taking jobs" : "Mahi Man fees to pay"}</span>
         <b className="up-big">{cents2(owed)}</b>
@@ -161,7 +161,7 @@ export function PayFees({ trade, onBack, onChanged }: { trade: TradeStatus; onBa
       </div>
     </div>
     {paying && <div className="app pq tp-paying">
-      <button className="back pq-back" onClick={() => setPaying(false)} aria-label="Back">{Icon.back("#fff")}</button>
+      <button className="back pq-back" onClick={() => setPaying(false)} aria-label="Back">{Icon.back("#101828")}</button>
       <BankPay title={open.length === 1 ? `Fee for ${open[0].job}` : `${open.length} Mahi Man fees`} sub={open.map((x) => x.reference).join(", ")} amount={due} pay={trade.pay} reference={ref}
         note="We check your payment within 24 hours, and usually sooner."
         onConfirm={async (c) => { for (const x of open) await rpc("trade_claim_paid", { p_id: x.id, ...claimArgs(c) }); setPaying(false); toast("Thanks. We're checking your payment."); onChanged(); }} />
@@ -213,7 +213,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
             </div>}
             {due && (!o.renewal
               ? <div className="ps-btns">
-                  <button className="btn stone" disabled={busy} onClick={() => run("trade_order_cancel", "Invoice cancelled.")}>{Icon.x("currentColor")}Cancel</button>
+                  <button className="btn stone" disabled={busy} onClick={async () => { if (await sure({ title: "Cancel this invoice?", body: "You won't get Premium from it. You can start again any time.", yes: "Yes, cancel it" })) run("trade_order_cancel", "Invoice cancelled."); }}>{Icon.x("currentColor")}Cancel</button>
                   <button className="btn primary" disabled={busy} onClick={() => setPaying(true)}>{Icon.tick("currentColor", 20)}I've paid</button>
                 </div>
               : <div className="ps-btns one"><button className="btn primary" disabled={busy} onClick={() => setPaying(true)}>{Icon.tick("currentColor", 20)}I've paid {money(due.amount)}</button></div>)}
@@ -223,13 +223,13 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
         {!pl?.premium && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year, and you keep 100% of every job.`}</Note>}
         <div style={{ flex: 1 }} />
         {pl?.premium && pl.status === "active" && (
-          <div style={{ padding: "0 16px 12px" }}><button className="btn stone" disabled={busy} onClick={() => run("trade_stop", "Premium is stopped and won't renew.")}>Stop Premium</button></div>
+          <div style={{ padding: "0 16px 12px" }}><button className="btn stone" disabled={busy} onClick={async () => { if (await sure({ title: "Stop Premium?", body: "It won't renew. You keep it until the end of what you've paid for.", yes: "Yes, stop it", no: "Keep Premium" })) run("trade_stop", "Premium is stopped and won't renew."); }}>Stop Premium</button></div>
         )}
         {!pl?.premium && !o && <ActionBar><button className="btn hx-go" style={{ flex: 1 }} onClick={onUpgrade}>Go Premium</button></ActionBar>}
       </div>
     </Screen>
       {paying && due && <div className="app pq tp-paying">
-          <button className="back pq-back" onClick={() => setPaying(false)} aria-label="Back">{Icon.back("#fff")}</button>
+          <button className="back pq-back" onClick={() => setPaying(false)} aria-label="Back">{Icon.back("#101828")}</button>
           <BankPay title={due.name} sub={`TR-${due.id}`} amount={due.amount} pay={pay} reference={`TR-${due.id}`}
             note="We check your payment within 24 hours, and usually sooner."
             onConfirm={async (c) => { await rpc("trade_claim_paid", { p_id: due.id, ...claimArgs(c) }); setPaying(false); toast("Thanks. We're checking your payment."); onChanged(); }} />
@@ -247,12 +247,12 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
   const waitingN = quotes.filter((m) => m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).length;
   return (
     <div className="screen tj" role="dialog" aria-label="Jobs">
-      <div className="screen-body" style={{ background: "var(--ground)" }}>
+      <div className="screen-body tf" style={{ background: "var(--card)" }}>
         <section className="step-hero" style={{ paddingBottom: 22 }}>
           <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button></div>
           <h1>Jobs</h1>
         </section>
-        {missing(trade).length > 0 && <div className="tj-sec" style={{ background: "var(--card)" }}><TradeReady trade={trade} /></div>}
+        {missing(trade).length > 0 && <div className="tj-sec"><TradeReady trade={trade} /></div>}
         {quotes.length > 0 && (
           <div className="wk-tabs" role="tablist">
             <button role="tab" aria-selected={view === "jobs"} className={view === "jobs" ? "on" : ""} onClick={() => setView("jobs")}>{Icon.pin(view === "jobs" ? "var(--emerald)" : "var(--muted)")} Jobs</button>
@@ -471,11 +471,11 @@ export function TradeWaiting({ o, onWithdraw, onClose }: { o: MyOffer; onWithdra
         <span className="sub" style={{ marginTop: 6 }}>Your quote is open for {hoursLeft} more hour{hoursLeft === 1 ? "" : "s"}.</span>
       </section>
       <div className="cp-sec">
-        <span className="cp-title" style={{ marginBottom: 2 }}>Your quote</span>
+        <h2 className="sh cp-title">Your quote</h2>
         <span className="t15 light muted">{[o.can_come_at ? `You can come ${dayTime(o.can_come_at)}.` : "", o.included ?? ""].filter(Boolean).join(" ") || `${money(o.pay_cents)} for the job.`}</span>
       </div>
       <div className="cp-sec">
-        <span className="cp-title" style={{ marginBottom: 2 }}>What happens next</span>
+        <h2 className="sh cp-title">What happens next</h2>
         <span className="t15 light muted" style={{ lineHeight: 1.5 }}>If {o.customer_name} picks you, the job opens straight away.</span>
       </div>
       <div style={{ flex: 1 }} />
@@ -491,7 +491,7 @@ export function QuoteClosed({ o, words, onClose }: { o: MyOffer; words: string; 
         <div className="hero-top cp-top"><button className="back" onClick={onClose} aria-label="Back">{Icon.back("#fff")}</button><span className="jn">{o.title}</span></div>
         <span className="label" style={{ marginTop: 18 }}>{words}</span>
         <span className="big lime">{money(o.pay_cents)}</span>
-        <span className="sub" style={{ marginTop: 6 }}>You haven't been charged anything. You're free to take other jobs.</span>
+        <span className="sub" style={{ marginTop: 6 }}>{o.trade ? "You're free to take other jobs." : "You haven't been charged anything. You're free to take other jobs."}</span>
       </section>
       <div style={{ flex: 1 }} />
       <div className="ps-foot"><button className="btn primary" style={{ width: "100%" }} onClick={onClose}>See other jobs</button></div>

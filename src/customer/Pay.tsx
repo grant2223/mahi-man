@@ -16,7 +16,7 @@ export function PayScreen(props: { jobId?: string; requestId?: string; amountLab
     const action = props.requestId ? "pay_extra" : "pay_job";
     api<{ client_secret: string; publishable_key: string }>(action, props.requestId ? { request_id: props.requestId } : { job_id: props.jobId })
       .then((r) => {
-        if (!r.publishable_key) throw new Error("Payments are being switched on. Try again in a few minutes.");
+        if (!r.publishable_key) throw new Error("Payments are being switched on. Please try again later.");
         setPk(r.publishable_key); setSecret(r.client_secret);
       })
       .catch((e) => setErr(plain(e.message)));

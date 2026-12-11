@@ -12,7 +12,7 @@ import { CAT_PHOTO, UNS } from "../lib/catPhotos";
 
 const TYPES = ["Skip bin hire", "Hardware", "Tool hire", "Removalists", "Storage", "Cleaning supplies", "Garden centre", "Landscape supplies", "Auto parts",
   "Car wash", "Workwear", "Pet shop", "Vet", "Cafe", "Bakery", "Takeaway", "Gym", "Hairdresser", "Printing", "Phone repairs", "Other"];
-const WHO: [string, string][] = [["customers", "Customers"], ["workers", "Workers"], ["both", "Customers and workers"]];
+const WHO: [string, string][] = [["customers", "Plus members"], ["workers", "Workers"], ["both", "Plus members and workers"]];
 
 const Tick = ({ children }: { children: ReactNode }) => <li style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 16, fontWeight: 400, lineHeight: 1.45 }}>{Icon.tick("var(--emerald)", 20)}<span>{children}</span></li>;
 const scrollTo = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
@@ -48,11 +48,13 @@ export function PartnerPage() {
   const [err, setErr] = useState("");
   const [sent, setSent] = useState(false);
   useEffect(() => {
+    const prevTitle = document.title;
     document.title = "Partner with Mahi Man";
     sb.from("settings").select("key,value").in("key", ["partner_cents", "partner_featured_cents"]).then(({ data }) => {
       const m = Object.fromEntries((data ?? []).map((r) => [r.key, Number(r.value)]));
       setPrice((p) => ({ partner: m.partner_cents || p.partner, featured: m.partner_featured_cents || p.featured }));
     });
+    return () => { document.title = prevTitle; };
   }, []);
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) => { setF({ ...f, [k]: e.target.value }); setErr(""); };
   const planLabel = (k: string) => k === "featured" ? `Featured, ${money(price.featured)} a month` : `Partner, ${money(price.partner)} a month`;
@@ -83,8 +85,8 @@ export function PartnerPage() {
         <div className="ld-wrap ld-hero-in pa-hero">
           <div className="ld-hero-text">
             <span className="ld-pin"><TagIcon c="#d4f04c" s={18} /> For local businesses</span>
-            <h1 className="pp-h1">Put your offer in front of locals</h1>
-            <p>Mahi Man customers and workers near you see your offer every time they open the app. Plans run month to month.</p>
+            <h1 className="pp-h1">Thank the locals who help each other</h1>
+            <p>Your offer goes to Mahi Man Plus members and local workers near you: people helping people. Plans run month to month.</p>
             <div className="row ld-ctas">
               <a className="btn lime" href="#apply" onClick={scrollTo("apply")}>Apply {Icon.arrow("var(--ink)")}</a>
               <a className="btn ghost" href="#plans" onClick={scrollTo("plans")}>See plans</a>
@@ -98,7 +100,7 @@ export function PartnerPage() {
         <div className="ld-wrap">
           <h2>How it works</h2>
           <div className="ld-steps">
-            {[["Apply", "Tell us about your business and the offer you want to run. It takes two minutes."],
+            {[["Apply", "Tell us about your business and the offer you want to run."],
               ["We check you", "We confirm your ABN and the offer, usually within a day."],
               ["Go live", "Pay for the first month and your offer goes live straight away. You can stop at any time."]].map(([b, t], i) => (
               <div key={b} className="ld-step"><span className="ld-n">{i + 1}</span><b>{b}</b><span>{t}</span></div>
@@ -122,7 +124,7 @@ export function PartnerPage() {
               </div>
             ))}
           </div>
-          <p className="light muted" style={{ margin: "20px 0 0", fontSize: 16 }}>Prices are plus GST. There's no contract and no setup fee. You run one offer at a time, and you can change it whenever you like.</p>
+          <p className="light muted" style={{ margin: "20px 0 0", fontSize: 16 }}>No GST is charged. There's no contract and no setup fee. You run one offer at a time, and you can change it whenever you like.</p>
         </div>
       </section>
 

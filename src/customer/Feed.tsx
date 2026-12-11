@@ -38,6 +38,9 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
   const setJobs = (j: FeedJob[]) => { lastJobs = j; setJobsState(j); };
   const [cat, setCat] = useState<number | "all">("all");
   const setupNeed = setup?.need ?? (session && !profile?.is_worker ? { photo: !profile?.photo_path, id: profile?.id_status !== "verified" && profile?.id_status !== "pending", pay: false } : undefined);
+  // Only open the setup run when something is still to do. With the ID sent and waiting, say so instead.
+  const needsSetup = !!setupNeed && (setupNeed.photo || setupNeed.id || setupNeed.pay);
+  const idPending = !!setupNeed && !needsSetup && profile?.id_status === "pending";
   const [pick, setPick] = useState(false);
   const [urls, setUrls] = useState<Record<string, string>>({});
 
@@ -74,7 +77,7 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
   const catName = cat === "all" ? "All jobs" : cats.find((c) => c.id === cat)?.name ?? "All jobs";
 
   return (
-    <div className="app">
+    <div className="app wk-feed">
       <section className="hero" style={{ paddingBottom: 24 }}>
         <div className="hero-top" style={{ position: "relative", zIndex: 1 }}>
           <button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button>
@@ -135,12 +138,13 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
       </div>
       <TabBar on="work" />
       {auth && <AuthScreen title={auth === "join" ? "Join Mahi Man" : "Sign in"} quick="worker" nameTitle="Your details"
-        reason={auth === "join" ? "Join to find work near you. It only takes a minute." : typeof auth === "object" ? "Sign in to see this job." : "Sign in, or create an account with your email. It only takes a minute."}
+        reason={auth === "join" ? "Join to find work near you." : typeof auth === "object" ? "Sign in to see this job." : "Sign in, or create an account with your email."}
         onBack={() => setAuth(null)}
         onDone={async () => { const a = auth; setAuth(null); await rpc("become_worker").catch(() => {}); await reload(); if (typeof a === "object" && a) openJob(a.job); else go("/work", true); }} />}
       {open && <OfferScreen o={open} pilot trade={null} onBack={() => setOpen(null)} onPass={() => setOpen(null)} onOffered={() => setOpen(null)} onGone={() => setOpen(null)} onOwing={() => setOpen(null)}
-        beforeFirst={setupNeed ? () => { setSetupFor(open); setOpen(null); } : undefined} />}
-      {setupFor && setupNeed && <WorkerSetup need={setupNeed} onClose={() => setSetupFor(null)} onDone={() => { const o = setupFor; setSetupFor(null); setup?.onChanged?.(); setOpen(o); }} />}
+        beforeFirst={needsSetup ? () => { setSetupFor(open); setOpen(null); }
+          : idPending ? () => toast("We're checking your ID. You can say you're available once it's verified.") : undefined} />}
+      {setupFor && setupNeed && needsSetup && <WorkerSetup need={setupNeed} onClose={() => setSetupFor(null)} onDone={() => { const o = setupFor; setSetupFor(null); setup?.onChanged?.(); setOpen(o); }} />}
 
       {pick && (
         <SearchPicker title="Show jobs in" placeholder="Search categories" value={[cat]}

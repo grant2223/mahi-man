@@ -8,7 +8,7 @@ import { api, avatarUrl, rpc, sb, type PersonCard, confirmWrite, errText } from 
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { money, shrinkImage } from "../lib/format";
-import { Icon, Screen, StepHero, useToast, Loading } from "./kit";
+import { Icon, Screen, StepHero, sure, useToast, Loading } from "./kit";
 import { VerifyFlow } from "./Verify";
 import { sellsBusiness, type Mine } from "./BusinessAccount";
 import { AbnStep, AreaStep } from "../worker/Signup";
@@ -48,7 +48,7 @@ export function Settings() {
   const { session, profile, reload, ready } = useSession();
   const toast = useToast();
   const [hub, setHub] = useState<Hub | null>(null);
-  const [sub, setSub] = useState<Sub>(() => { const q = new URLSearchParams(location.search); return q.has("tax") ? "tax" : q.has("skills") ? "skills" : null; });
+  const [sub, setSub] = useState<Sub>(() => { const q = new URLSearchParams(location.search); return q.has("tax") ? "tax" : q.has("skills") ? "skills" : q.has("money") ? "money" : null; });
   // One level of memory: a screen opened from Money, Work or Account goes back there, not to the Profile tab.
   const [from, setFrom] = useState<Sub>(null);
   const open = (x: Sub) => { setFrom(sub); setSub(x); };
@@ -152,7 +152,7 @@ export function Settings() {
         <Door icon={P.money} name="Money" line={`${money(bal)} credit`} onClick={() => setSub("money")} />
         {worker ? <Door icon={P.work} name="Work" line={!wh ? "" : workLeft ? `${workLeft} thing${workLeft === 1 ? "" : "s"} to finish` : `${wh.does.length} skill${wh.does.length === 1 ? "" : "s"}`} tone={workLeft ? "red" : undefined} onClick={() => setSub("work")} />
           : <Door icon={P.jobs} name="Your jobs" line={hub?.jobs_total ? `${hub.jobs_total} posted` : "None yet"} onClick={() => go("/jobs")} />}
-        <Door icon={P.me} name="Account" line={idLabel} tone={profile.id_status === "verified" ? "ok" : "red"} onClick={() => setSub("account")} />
+        <Door icon={P.me} name="Account" line={idLabel} tone={profile.id_status === "verified" ? "ok" : worker || profile.id_status === "retake" || profile.id_status === "rejected" ? "red" : undefined} onClick={() => setSub("account")} />
         <Door icon={P.help} name="Help" line="We reply within hours" onClick={() => go("/support")} />
       </div>
 
@@ -160,10 +160,10 @@ export function Settings() {
       {worker && wh && wh.done === 0 && <Step n={stepsDone} of={4} title="Get your first job" line={nextLine} onClick={nextAct} img="/tradies/crew.webp" />}
 
       {worker && tw && !tw.tradie && (<>
-        <h2 className="p5-h sh">Are you a tradie?</h2>
         <section className="p5-panel p5-tradie">
+          <h2 className="p5-h sh">Are you a tradie?</h2>
           <div className="ph" style={{ backgroundImage: "url(/tradies/electrical.jpg)" }} />
-          <div className="p5-tx"><b>Register as a tradie</b><small>Quote your own price on trade jobs. You'll need your ABN, insurance, and the licence or card for each trade.</small>
+          <div className="p5-tx"><small>Quote your own price on trade jobs. You'll need your ABN, insurance, and the licence or card for each trade.</small>
             <button className="btn primary" onClick={() => setSub("tradie")}>Register as a tradie</button></div>
         </section>
       </>)}
@@ -225,10 +225,12 @@ export function BusinessRow() {
 
 /* Mahi Man Plus, in gold: on a customer's Profile and in Settings. */
 export function PlusRow() {
+  // Sold properly: the gold Plus card itself, the locked line, and one green button.
   return (
     <button className="pr-plus" onClick={() => go("/plus")}>
-      <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 1.9 3.2-.1 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2.1z" fill="#f5c518" /><path d="M12 7.5v9M7.5 12h9" stroke="#14211c" strokeWidth="2.4" strokeLinecap="round" /></svg>
-      <span><b>Mahi Man Plus</b><small>Get the best. Go Plus.</small></span>{Icon.chevron("var(--faint)")}
+      <span className="pr-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i>Plus</i></span>
+      <span><b>Mahi Man Plus</b><small>Get the best. Go Plus.</small></span>
+      <span className="btn primary small pr-go">Go Plus</span>
     </button>
   );
 }
@@ -251,6 +253,8 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
   useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const saved = useMemo(() => ({ jobs: true, messages: true, offers: false, ...(prefs ?? {}) }), [prefs]);
   const [busy, setBusy] = useState(false);
+  const [outBusy, setOutBusy] = useState(false);
+  const [unblocking, setUnblocking] = useState<string | null>(null);
   const [phone, setPhone] = useState<"granted" | "prompt" | "denied" | "unsupported">("unsupported");
   const file = useRef<HTMLInputElement>(null);
 
@@ -334,11 +338,15 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
           <div className="screen-body p5">
             {blocked && blocked.length > 0 ? <section className="p5-panel">{blocked.map((b) => (
               <div key={b.id} className="p5-li"><span>{b.name}</span>
-                <button className="btn small primary" onClick={async () => {
+                <button className="btn small primary" disabled={unblocking === b.id} onClick={async () => {
+                  if (unblocking) return;
+                  if (!(await sure({ title: `Unblock ${b.name}?`, body: "You could be matched on jobs and message each other again.", yes: "Yes, unblock", no: "Keep blocked" }))) return;
+                  setUnblocking(b.id);
                   try { await confirmWrite(sb.from("blocks").delete().eq("blocker_id", session.user.id).eq("blocked_id", b.id).select("blocked_id")); }
                   catch (e) { toast(errText(e), "err"); return; }
+                  finally { setUnblocking(null); }
                   setBlocked((x) => (x ?? []).filter((y) => y.id !== b.id)); toast("Unblocked");
-                }}>Unblock</button></div>
+                }}>{unblocking === b.id ? "Unblocking…" : "Unblock"}</button></div>
             ))}</section> : <section className="p5-panel p5-empty"><b>You haven't blocked anyone</b><small>You can block someone from a chat or from their profile.</small></section>}
           </div>
         </Screen>
@@ -348,7 +356,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
           <div className="screen-body p5">
             {phone !== "granted" && (
               <section className="p5-panel"><div className="p5-li"><span>{phone === "denied" ? `Alerts are off in ${settingsName}` : phone === "unsupported" ? "Alerts only work in the app on your phone" : "Alerts are off on this phone"}</span>
-                {phone === "prompt" && <button className="btn small primary" onClick={async () => setPhone(await turnOnAlerts())}>Turn on</button>}</div></section>
+                {phone === "prompt" && <button className="btn small primary" onClick={async () => { try { setPhone(await turnOnAlerts()); } catch { setPhone("denied"); } }}>Turn on</button>}</div></section>
             )}
             <section className="p5-panel">
               {rows.map(([k, label]) => (<Fragment key={k}>
@@ -377,7 +385,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
         <section className="p5-panel p5-me">
           <button className="pic" onClick={() => file.current?.click()} aria-label="Change photo" style={pic ? { backgroundImage: `url(${pic})` } : undefined}>{!pic && Icon.camera("var(--muted)")}</button>
           <span className="t"><b>{profile.full_name}</b>{since && <small>Member since {since}</small>}
-            {profile.id_status === "verified" ? <i className="p5-ok">{Icon.tick("var(--emerald)", 14)}ID verified</i> : <i className="p5-need">{profile.id_status === "pending" ? "ID being checked" : profile.id_status === "retake" ? "ID retake needed" : profile.id_status === "rejected" ? "ID not approved" : "ID not verified"}</i>}</span>
+            {profile.id_status === "verified" ? <i className="p5-ok">{Icon.tick("var(--emerald)", 14)}ID verified</i> : <i className={worker || profile.id_status === "retake" || profile.id_status === "rejected" ? "p5-need" : "p5-need soft"}>{profile.id_status === "pending" ? "ID being checked" : profile.id_status === "retake" ? "ID retake needed" : profile.id_status === "rejected" ? "ID not approved" : "ID not verified"}</i>}</span>
           <button className="btn small primary" onClick={() => file.current?.click()}>Change photo</button>
         </section>
 
@@ -388,30 +396,37 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
           </section>
         )}
 
-        <h2 className="p5-h sh">Your details</h2>
-        <section className="p5-panel p5-facts">
+        <section className="p5-panel">
+          <h2 className="p5-h sh">Your details</h2>
+          <div className="p5-facts">
           <button onClick={() => setEditing("contact")}><small>Mobile</small><b>{contact ? showPhone(contact.phone, contact.dial) : contact === null ? "Add" : ""}</b>{contact?.whatsapp && <span className="ax-wa">{waMark(16)}</span>}</button>
           <div><small>Email</small><b>{session.user.email ?? ""}</b></div>
-          <button onClick={() => setEditing("suburb")}><small>Home suburb</small><b>{subName ? [subName, area?.name].filter(Boolean).join(", ") : "Add"}</b></button>
+          <button onClick={() => setEditing("suburb")}><small>Home suburb</small><b>{me.home_suburb_id ? (subName ? [subName, area?.name].filter(Boolean).join(", ") : "") : "Add"}</b></button>
           <button onClick={() => setEditing("about")}><small>Birthday</small><b>{bday || "Add"}</b></button>
           <button onClick={() => setEditing("about")}><small>Gender</small><b>{gender || "Add"}</b></button>
           <button onClick={() => setEditing("about")}><small>Nationality</small><b>{me.nationality || "Add"}</b></button>
+          </div>
         </section>
 
-        <h2 className="p5-h sh">Settings</h2>
         <section className="p5-panel">
+          <h2 className="p5-h sh">Settings</h2>
           {pushSupported() && <button className="p5-li" onClick={() => setAlerts(true)}>{A.bell}<span>Alerts</span><small>{[saved.jobs && worker && "Jobs", saved.messages && "Messages", saved.offers && "Offers"].filter(Boolean).join(", ") || "Off"}</small>{chev}</button>}
           <button className="p5-li" onClick={() => go("/terms")}>{A.doc}<span>Terms of use</span>{chev}</button>
           <button className="p5-li" onClick={() => go("/privacy")}>{A.doc}<span>Privacy policy</span>{chev}</button>
         </section>
 
-        <h2 className="p5-h sh">Safety</h2>
         <section className="p5-panel">
+          <h2 className="p5-h sh">Safety</h2>
           <button className="p5-li" onClick={() => setShowBlocked(true)}>{A.block}<span>Blocked people</span><small>{blocked == null ? "" : blocked.length || "None"}</small>{chev}</button>
           <button className="p5-li" onClick={() => onOpen("delete")}>{A.bin}<span className="red">Delete account</span>{chev}</button>
         </section>
 
-        <div className="p5-pad"><button className="btn primary p5-wide" onClick={() => signOut().then(() => go("/"))}>{A.out}Sign out</button></div>
+        <div className="p5-pad"><button className="btn primary p5-wide" disabled={outBusy} onClick={async () => {
+          if (!(await sure({ title: "Sign out?", body: "You won't get job alerts on this phone until you sign in again.", yes: "Yes, sign out", no: "Stay signed in", danger: false }))) return;
+          setOutBusy(true);
+          try { await signOut(); go("/", true); }
+          catch (e) { toast(errText(e, "We couldn't sign you out. Try again."), "err"); setOutBusy(false); }
+        }}>{A.out}{outBusy ? "Signing out…" : "Sign out"}</button></div>
       </div>
     </Screen>
   );

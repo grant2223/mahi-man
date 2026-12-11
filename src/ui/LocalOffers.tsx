@@ -3,14 +3,16 @@ import { Capacitor } from "@capacitor/core";
 import { brandUrl, rpc, errText } from "../lib/supabase";
 import { go } from "../lib/router";
 import { useArea } from "../lib/area";
-import { Icon, Loading, useToast } from "./kit";
+import { Empty, Icon, Loading, useToast } from "./kit";
 import { useSession } from "../lib/session";
 import { inviteText, shareLink, SITE } from "../lib/share";
 import { TabBar } from "./TabBar";
 import { ActionBar } from "./Completion";
 
-/* Offers from local partner businesses. Customers and workers each see the offers meant for them.
-   Featured partners sit at the top, in the workers' job feed, and after a matching job. */
+/* Local offers: local businesses thanking the people who help each other. People helping people.
+   Customer offers are a Plus benefit; worker offers are open to every worker (they're the ones helping).
+   Featured partners sit at the top, in the workers' job feed, and after a matching job.
+   Offers are discounts on real-world goods and services, used in store or when booking. */
 
 export interface PartnerOffer {
   id: number; business: string; title: string; terms: string[]; until: string | null; audience: "customers" | "workers" | "both"; featured: boolean;
@@ -34,18 +36,25 @@ const Pic = ({ o, w, h }: { o: PartnerOffer; w: number | string; h: number }) =>
 export function OffersPage() {
   // Opened from Settings: workers see offers for both sides, everyone else the customer offers.
   const { profile } = useSession();
-  const param = new URLSearchParams(location.search).get("side") ?? (profile?.is_worker ? "all" : "help");
-  const side = param === "work" ? "work" : param === "all" ? "all" : "help";
+  const plus = !!profile?.plus_until && new Date(profile.plus_until) > new Date();
+  const worker = !!profile?.is_worker;
+  // Workers always get the worker offers, and the customer ones too if they're on Plus. Customers need Plus.
+  const side = worker ? (plus ? "all" : "work") : "help";
+  const locked = !worker && !plus;
   const toast = useToast();
   const { area } = useArea();
   const [list, setList] = useState<PartnerOffer[] | null>(null);
   const [q, setQ] = useState("");
+  const [failed, setFailed] = useState(false);
+  const [tries, setTries] = useState(0);
   useEffect(() => {
+    if (locked) return;
+    setFailed(false);
     const sides = side === "all" ? ["help", "work"] : [side];
     Promise.all(sides.map((p) => rpc<PartnerOffer[]>("partner_offers", { p_side: p, p_area: area?.id ?? null }).then((r) => r ?? [])))
       .then((rs) => { const seen = new Set<number>(); setList(rs.flat().filter((o) => !seen.has(o.id) && seen.add(o.id)).sort((a, b) => Number(b.featured) - Number(a.featured))); })
-      .catch(() => setList([]));
-  }, [side, area?.id]);
+      .catch(() => setFailed(true));
+  }, [side, area?.id, tries, locked]);
   const shown = (list ?? []).filter((o) => !q || `${o.title} ${o.business} ${o.type}`.toLowerCase().includes(q.toLowerCase()));
   const featured = shown.find((o) => o.featured);
   const rest = shown.filter((o) => o !== featured);
@@ -54,18 +63,26 @@ export function OffersPage() {
       <section className="hero" style={{ paddingBottom: 24 }}>
         <div className="hero-top" />
         <h1 className="mid" style={{ margin: "22px 0 0" }}>Local offers</h1>
+        {!locked && <p className="lo-sub">{worker ? "Thanks for helping people." : "Thanks for supporting local people."}</p>}
       </section>
       <div className="invite-band">
         <span className="t"><b>Invite a mate</b><span>Send a friend the link to Mahi Man</span></span>
-        <button className="btn primary small" onClick={async () => { const r = await shareLink(inviteText, SITE); if (r === "copied") toast("Link copied. Paste it in a message."); }}>Invite</button>
+        <button className="btn primary small" onClick={async () => { try { const r = await shareLink(inviteText, SITE); if (r === "copied") toast("Link copied. Paste it in a message."); } catch (e) { toast(errText(e), "err"); } }}>Invite</button>
       </div>
-      {!list ? <Loading /> : !list.length ? (
-        <p className="t17 light" style={{ padding: "24px 16px", margin: 0, lineHeight: 1.45 }}>There are no offers near you yet.</p>
+      {locked ? (
+        <section className="lo-plus">
+          <span className="pr-card lo-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i>Plus</i></span>
+          <h2>Local offers come with Plus</h2>
+          <p>Local businesses saying thanks to the people who help each other.</p>
+          <button className="btn primary pr-go lo-go" onClick={() => go("/plus")}>Go Plus</button>
+        </section>
+      ) : !list ? <Loading failed={failed} onRetry={() => setTries((n) => n + 1)} /> : !list.length ? (
+        <Empty title="No offers near you yet" line="Local businesses near you will thank you here." />
       ) : (
         <>
           <div style={{ paddingTop: 16 }}><label className="search"><span>{Icon.search("var(--muted)")}</span><input autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Search offers" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>
           {featured && (
-            <div style={{ padding: "4px 16px 16px" }}>
+            <div style={{ padding: "4px 20px 16px" }}>
               <h3 className="sh" style={{ margin: "0 0 10px" }}>Featured</h3>
               <button onClick={() => go(`/offers/${featured.id}`)} style={{ display: "block", width: "100%", padding: 0, border: 0, background: "none", textAlign: "left", cursor: "pointer" }}>
                 <Pic o={featured} w="100%" h={150} />
@@ -77,7 +94,7 @@ export function OffersPage() {
             </div>
           )}
           {rest.map((o) => (
-            <button key={o.id} className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "12px 16px", width: "100%", border: 0, background: "none", textAlign: "left", cursor: "pointer" }}>
+            <button key={o.id} className="row lo-row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "12px 20px", width: "100%", border: 0, background: "none", textAlign: "left", cursor: "pointer" }}>
               <Pic o={o} w={72} h={72} />
               <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
                 <span style={{ fontSize: 17, fontWeight: 500, color: "var(--ink)" }}>{o.title}</span>
@@ -86,7 +103,7 @@ export function OffersPage() {
               {Icon.chevron("var(--faint)")}
             </button>
           ))}
-          {!shown.length && <p className="t15 light muted" style={{ padding: "8px 16px" }}>No offers match your search.</p>}
+          {!shown.length && <p className="t15 light muted" style={{ padding: "8px 20px" }}>No offers match your search.</p>}
         </>
       )}
       <TabBar on="offers" />
@@ -164,7 +181,7 @@ export function useFeedOffer(enabled: boolean, side: "help" | "work" = "work") {
 }
 export function FeedOfferCard({ o, side = "work", style }: { o: PartnerOffer; side?: "help" | "work"; style?: CSSProperties }) {
   return (
-    <button className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "14px 16px", width: "100%", border: 0, background: "#f4f6ec", textAlign: "left", cursor: "pointer", ...style }}>
+    <button className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "14px 16px", width: "100%", border: 0, background: "none", textAlign: "left", cursor: "pointer", ...style }}>
       <Pic o={o} w={84} h={84} />
       <span className="stack" style={{ gap: 3, flex: 1, minWidth: 0 }}>
         <span className="small muted">Partner offer for {side === "work" ? "workers" : "customers"}</span>

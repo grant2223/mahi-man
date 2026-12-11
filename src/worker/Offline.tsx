@@ -22,13 +22,13 @@ const at = (dayOffset: number, hour: number) => {
   const n = local(new Date());
   return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + dayOffset, hour - 10));
 };
-const hourLabel = (h: number) => `${h % 12 || 12}${h < 12 ? "am" : "pm"}`;
+const hourLabel = (h: number) => `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
 const isoDow = (d: Date) => ((local(d).getUTCDay() + 6) % 7) + 1;
 const dayStart = (d: Date) => Math.floor(local(d).getTime() / 864e5);
 function label(d: Date) {
   const off = dayStart(d) - dayStart(new Date());
   const day = off === 0 ? "Today" : off === 1 ? "Tomorrow" : off === 7 ? `Next ${DAY[isoDow(d)]}` : DAY[isoDow(d)];
-  return `${day} ${hourLabel(local(d).getUTCHours())}`;
+  return `${day}, ${hourLabel(local(d).getUTCHours())}`;
 }
 
 // onOpen: a missed job is tapped. Quote jobs (no set price) open the trade jobs; the rest ask to go online.
@@ -40,7 +40,13 @@ export function Offline({ onOpen }: { onOpen?: (quote: boolean) => void } = {}) 
   const [when, setWhen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = () => rpc<Summary>("worker_offline_summary").then((r) => {
+  // "Missed" means gone: a job still open is already listed above as one they can take, so it isn't counted twice.
+  const load = () => Promise.all([rpc<Summary>("worker_offline_summary"), rpc<{ id: string }[]>("jobs_if_online").catch(() => [])]).then(([r0, open]) => {
+    const openIds = new Set((open ?? []).map((j) => j.id));
+    const missed = r0.missed.filter((m) => !openIds.has(m.id));
+    const gone = r0.missed.length - missed.length;
+    const goneCents = r0.missed.filter((m) => openIds.has(m.id)).reduce((a, m) => a + (m.pay_cents || 0), 0);
+    const r: Summary = { ...r0, missed, missed_count: Math.max(0, r0.missed_count - gone), missed_cents: Math.max(0, r0.missed_cents - goneCents) };
     setS(r);
     const need = r.missed.map((m) => m.cover_path).filter((p): p is string => !!p);
     if (need.length) mediaUrls(need).then(setPics);

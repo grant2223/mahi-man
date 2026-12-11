@@ -41,7 +41,7 @@ export function TopApply({ onBack }: { onBack: () => void }) {
   const s = m.stats, n = m.need;
   const rows: { k: string; ok: boolean; big: string; label: string; sub: string; go?: () => void }[] = [
     { k: "premium", ok: s.premium, big: s.premium ? "On" : "Off", label: "Premium", sub: s.premium ? "You're on Premium" : "You need it for Best quality jobs", go: s.premium ? undefined : () => go("/work?trade=premium") },
-    { k: "rating", ok: (s.rating ?? 0) >= n.rating, big: s.rating != null ? `${s.rating}★` : "–", label: `A rating of ${n.rating}★ or more`, sub: s.reviews ? `From ${s.reviews} reviews` : "No reviews yet" },
+    { k: "rating", ok: (s.rating ?? 0) >= n.rating, big: s.rating != null ? `${s.rating}★` : "–", label: `A rating of ${n.rating}★ or more`, sub: s.reviews ? `From ${s.reviews} review${s.reviews === 1 ? "" : "s"}` : "No reviews yet" },
     { k: "reviews", ok: s.reviews >= n.reviews, big: String(s.reviews), label: `${n.reviews} or more reviews`, sub: `${s.mm_reviews} on Mahi Man, ${s.google_reviews} on Google`, go: () => setEdit(true) },
     { k: "jobs", ok: s.jobs_12m >= n.jobs_12m, big: String(s.jobs_12m), label: `${n.jobs_12m} or more jobs done`, sub: "Mahi Man jobs in the last 12 months" },
     { k: "answer", ok: s.answered_pct == null || s.answered_pct >= n.answered_pct, big: s.answered_pct != null ? `${s.answered_pct}%` : "–", label: `${n.answered_pct}% or more of leads answered within 24 hours`, sub: s.answered_pct != null ? `A quote or a pass counts. Based on your last ${s.leads} leads.` : "This counts once you've had 5 leads." },
@@ -56,7 +56,7 @@ export function TopApply({ onBack }: { onBack: () => void }) {
           <h1>{m.top ? "You get Best quality jobs" : `${left} more to reach Best quality`}</h1>
           <span className="tt-sub">Your level updates live from your numbers. No person decides it.</span>
         </section>
-        <section className="tt-sec last">
+        <section className="tt-sec last seg tt-seg">
           <h2 className="sh">Best quality jobs</h2>
           {rows.map((r) => (
             <button key={r.k} className={`yl-row${r.ok ? " ok" : ""}`} disabled={!r.go} onClick={r.go}>
@@ -83,6 +83,7 @@ function GoogleEdit({ s, onBack, onSaved }: { s: TopStatus; onBack: () => void; 
   async function save() {
     if (!/^https?:\/\/\S+\.\S+/.test(link.trim())) return setErr("Add the link to your Google Business profile.");
     if (!Number(rating) || !Number(reviews)) return setErr("Add your rating and your number of reviews.");
+    if (Number(rating) > 5) return setErr("A Google rating is out of 5. Check your rating.");
     setBusy(true);
     try { onSaved(await rpc<TopStatus>("top_save_google", { p_link: link.trim(), p_rating: Number(rating), p_reviews: Number(reviews) })); }
     catch (e) { setErr(errText(e)); } finally { setBusy(false); }

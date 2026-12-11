@@ -57,6 +57,8 @@ export function rangeLabel(r: Range) {
 
 // ---------- Small pieces ----------
 export const fmt = (n: number | null | undefined) => (n == null ? "—" : Math.round(n).toLocaleString("en-AU"));
+// A count and its word, singular for one: "1 customer", "3 customers".
+export const nw = (k: number | null | undefined, one: string, many = `${one}s`) => `${fmt(k ?? 0)} ${(k ?? 0) === 1 ? one : many}`;
 export function Delta({ cur, prev, pct, good = "up" }: { cur: number | null; prev: number | null | undefined; pct?: boolean; good?: "up" | "down" }) {
   if (prev === undefined) return null;
   if (cur == null || prev == null) return <span className="mu-dl">No earlier figure</span>;
@@ -132,7 +134,7 @@ export function UsersPage({ detail }: { detail: (row: UserRow, back: () => void,
   useEffect(() => {
     setRep(null);
     rpc<Report>("admin_users_report", { p_from: range.from.toISOString(), p_to: range.to.toISOString(), p_cfrom: cmp?.from.toISOString() ?? null, p_cto: cmp?.to.toISOString() ?? null })
-      .then(setRep).catch((e) => toast((e as Error).message));
+      .then(setRep).catch((e) => toast((e as Error).message, "err"));
   }, [range, cmp, toast]);
   const pLabel = period === "custom" ? "Custom dates" : PERIODS.find(([k]) => k === period)![1];
   return (
@@ -192,20 +194,20 @@ function Summary({ rep, pLabel, cmpOn, cmpLabel }: { rep: Report | null; pLabel:
   const f = rep.funnel;
   return (
     <>
-      <section className="ov-now dark">
+      <section className="ov-now">
         <div className="ov-h"><h2><i className="ov-live" />Right now</h2><span>Live</span></div>
-        <div className="ov-now-grid">
-          <div><b>{n.online}</b><span>Workers online</span><small>of {n.approved} approved</small></div>
-          <div><b>{n.in_app}</b><span>Customers in the app</span><small>Opened in the last 15 min</small></div>
-          <div><b>{n.waiting}</b><span>Jobs waiting for a worker</span><small>{n.waiting ? `Longest ${n.longest} min` : "No one waiting"}</small></div>
-          <div><b>{n.today_c + n.today_w}</b><span>Signed up today</span><small>{n.today_c} customers, {n.today_w} workers</small></div>
+        <div className="cx-kfig">
+          <div><small>Workers online</small><b>{n.online}</b><span>of {n.approved} approved</span></div>
+          <div><small>Customers in the app</small><b>{n.in_app}</b><span>Opened in the last 15 min</span></div>
+          <div><small>Jobs waiting for a worker</small><b className={n.waiting ? "hot" : ""}>{n.waiting}</b><span>{n.waiting ? `Longest ${n.longest} min` : "No one waiting"}</span></div>
+          <div><small>Signed up today</small><b>{n.today_c + n.today_w}</b><span>{nw(n.today_c, "customer")}, {nw(n.today_w, "worker")}</span></div>
         </div>
       </section>
 
       <section className="ov-sec ov-first">
         <div className="ov-h"><h2>{pLabel}</h2><span>{cmpOn ? `Compared to ${cmpLabel}` : ""}</span></div>
         <div className="mu-kpis">
-          <div className="mu-kpi"><span className="t">Sign-ups</span><b>{fmt(c.signups)}</b><Delta cur={c.signups} prev={k("signups")} /><DeltaShort cur={c.signups} prev={k("signups")} /><small>{c.signups_c} customers, {c.signups_w} workers</small></div>
+          <div className="mu-kpi"><span className="t">Sign-ups</span><b>{fmt(c.signups)}</b><Delta cur={c.signups} prev={k("signups")} /><DeltaShort cur={c.signups} prev={k("signups")} /><small>{nw(c.signups_c, "customer")}, {nw(c.signups_w, "worker")}</small></div>
           <div className="mu-kpi"><span className="t">Opened the app</span><b>{fmt(c.opened)}</b><Delta cur={c.opened} prev={k("opened")} /><DeltaShort cur={c.opened} prev={k("opened")} /><small>Each person counted once</small></div>
           <div className="mu-kpi"><span className="t">Opened it most days</span><b>{c.most_days == null ? "—" : `${c.most_days}%`}</b><Delta cur={c.most_days} prev={k("most_days")} pct /><DeltaShort cur={c.most_days} prev={k("most_days")} /><small>Daily users out of all users</small></div>
           <div className="mu-kpi"><span className="t">Booked a job</span><b>{fmt(c.booked)}</b><Delta cur={c.booked} prev={k("booked")} /><DeltaShort cur={c.booked} prev={k("booked")} /><small>Customers who posted and got a worker</small></div>
@@ -268,7 +270,7 @@ function Growth({ g, bucket }: { g: { at: string; c: number; w: number }[]; buck
         <div className="mu-xax">{ticks(n, 7).map((i) => <span key={i}>{bucketLbl(g[i].at, bucket)}</span>)}</div>
       </div>
       <div />
-      <p className="mu-cap"><b className="w5">{fmt(last.c + last.w)} accounts</b>: {fmt(last.c)} customers and {fmt(last.w)} workers. {added > 0 ? `Up ${fmt(added)} this ${bucket}.` : ""}</p>
+      <p className="mu-cap"><b className="w5">{nw(last.c + last.w, "account")}</b>: {nw(last.c, "customer")} and {nw(last.w, "worker")}. {added > 0 ? `Up ${fmt(added)} ${bucket === "day" ? "today" : `this ${bucket}`}.` : ""}</p>
     </div>
   );
 }
@@ -305,7 +307,7 @@ function UsageTab({ range }: { range: Range }) {
   const [u, setU] = useState<Usage | null>(null);
   useEffect(() => {
     setU(null);
-    rpc<Usage>("admin_users_usage", { p_from: range.from.toISOString(), p_to: range.to.toISOString(), p_heat: heat }).then(setU).catch((e) => toast((e as Error).message));
+    rpc<Usage>("admin_users_usage", { p_from: range.from.toISOString(), p_to: range.to.toISOString(), p_heat: heat }).then(setU).catch((e) => toast((e as Error).message, "err"));
   }, [range, heat, toast]);
   const hrs = Array.from({ length: 17 }, (_, i) => i + 6);
   const cell = (d: number, h: number) => u?.heat.find((x) => x.d === d && x.h === h)?.n ?? 0;
@@ -366,12 +368,12 @@ function WhoTab({ range }: { range: Range }) {
   const toast = useToast();
   const [who, setWho] = useState<"customers" | "workers" | "everyone">("customers");
   const [w, setW] = useState<Who | null>(null);
-  useEffect(() => { setW(null); rpc<Who>("admin_users_who", { p_to: range.to.toISOString(), p_who: who }).then(setW).catch((e) => toast((e as Error).message)); }, [range, who, toast]);
+  useEffect(() => { setW(null); rpc<Who>("admin_users_who", { p_to: range.to.toISOString(), p_who: who }).then(setW).catch((e) => toast((e as Error).message, "err")); }, [range, who, toast]);
   const panels: [string, keyof Who][] = [["Age", "age"], ["Gender", "gender"], ["Nationality", "nationality"], ["City", "city"], ["Suburb", "suburb"], ["How they heard about us", "heard"], ["Phone", "phone"], ["Coming back", "back"]];
   return (
     <section className="ov-sec ov-first">
       <div className="ov-h"><h2 className="sh">Who they are</h2><Seg value={who} onChange={setWho} options={[["customers", "Customers"], ["workers", "Workers"], ["everyone", "Everyone"]]} /></div>
-      <p className="mu-sub">{w ? `${fmt(w.total)} ${who === "everyone" ? "people" : who} with an account on ${dmy(new Date(Math.min(range.to.getTime(), Date.now()) - 1))}` : "Loading…"}</p>
+      <p className="mu-sub">{w ? `${who === "everyone" ? nw(w.total, "person", "people") : who === "customers" ? nw(w.total, "customer") : nw(w.total, "worker")} with an account on ${dmy(new Date(Math.min(range.to.getTime(), Date.now()) - 1))}` : "Loading…"}</p>
       <div className="mu-demo">
         {panels.map(([t, k]) => <div key={k} className="mu-panel"><h3 className="sh">{t}</h3>{w ? <BarList rows={(w[k] as Row[]) ?? []} /> : null}</div>)}
       </div>
@@ -395,7 +397,7 @@ function Everyone({ detail }: { detail: (row: UserRow, back: () => void, reload:
   const [f, setF] = useState<Filters>({ role: "", online: "", phone: "", suburb: "", age: "" });
   const [pick, setPick] = useState<keyof Filters | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const load = () => rpc<UserRow[]>("admin_user_rows").then(setRows).catch((e) => toast((e as Error).message));
+  const load = () => rpc<UserRow[]>("admin_user_rows").then(setRows).catch((e) => toast((e as Error).message, "err"));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const role = (r: UserRow) => (r.is_worker ? (r.jobs_posted > 0 ? "Both" : "Worker") : "Customer");
   const shown = (rows ?? []).filter((r) => `${r.full_name} ${r.email}`.toLowerCase().includes(q.trim().toLowerCase())
@@ -417,7 +419,7 @@ function Everyone({ detail }: { detail: (row: UserRow, back: () => void, reload:
     const body = shown.map((r) => [r.full_name, r.email, role(r), PHONE[r.platform ?? ""] ?? "", r.city, r.suburb, r.age_band, GENDER[r.gender ?? ""] ?? "", r.nationality, r.heard_from,
       r.created_at.slice(0, 10), r.last_open?.slice(0, 10) ?? "", r.jobs_posted, r.jobs_worked].map(esc).join(","));
     const url = URL.createObjectURL(new Blob([[head.map(esc).join(","), ...body].join("\n")], { type: "text/csv" }));
-    const a = document.createElement("a"); a.href = url; a.download = `mahi-man-users-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); URL.revokeObjectURL(url);
+    const a = document.createElement("a"); a.href = url; a.download = `mahi-man-users-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); window.setTimeout(() => URL.revokeObjectURL(url), 2000);
   };
   return (
     <section className="ov-sec ov-first">

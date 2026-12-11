@@ -109,6 +109,8 @@ export function Book() {
   const [pickMethod, setPickMethod] = useState(false);
   const [pickWho, setPickWho] = useState<null | "people" | "after">(null);
   const [pickRepeat, setPickRepeat] = useState(false);
+  // The price box while it's being typed: the digits as typed, so a price isn't clamped to the lowest one on every keystroke.
+  const [priceText, setPriceText] = useState<string | null>(null);
   // A photo of real finished work for each level, from the best-rated worker at that level in this kind of work.
   const [levelShots, setLevelShots] = useState<(string | null)[]>([]);
   // How many tradies can take each level for this work (level_counts).
@@ -196,17 +198,19 @@ export function Book() {
     const r = payInfo?.rates ?? { payg: feePct, payg_min: feeMin, payg_max: feeMax, plus: 0, plus_min: 0, plus_max: 0 };
     const amt = (pct: number, min: number, max?: number) => connFee(jobCents, pct, min, max);
     const plan = (payInfo?.plan ?? "now") as "now" | "weekly" | "fortnightly";
-    if (payInfo?.senior) return { cents: 0, pct: 0, min: false, from: "senior" as const };
-    if (payInfo?.business) return { cents: 0, pct: 0, min: false, from: "business" as const };
+    if (payInfo?.senior) return { cents: 0, pct: 0, min: false, lo: 0, hi: 0, from: "senior" as const };
+    if (payInfo?.business) return { cents: 0, pct: 0, min: false, lo: 0, hi: 0, from: "business" as const };
     if (payInfo && payInfo.plus_until && new Date(payInfo.plus_until) > new Date()) {
       const c = amt(r.plus, r.plus_min, r.plus_max);
-      return { cents: c, pct: r.plus, min: c === r.plus_min && c > Math.round((jobCents * r.plus) / 100), from: payInfo.balance >= c ? "balance" as const : plan };
+      return { cents: c, pct: r.plus, min: c === r.plus_min && c > Math.round((jobCents * r.plus) / 100), lo: r.plus_min, hi: r.plus_max, from: payInfo.balance >= c ? "balance" as const : plan };
     }
     const c = amt(r.payg, r.payg_min, r.payg_max);
     const min = c === r.payg_min && c > Math.round((jobCents * r.payg) / 100);
-    if (payInfo && payInfo.balance >= c) return { cents: c, pct: r.payg, min, from: "balance" as const };
-    return { cents: c, pct: r.payg, min, from: plan };
+    if (payInfo && payInfo.balance >= c) return { cents: c, pct: r.payg, min, lo: r.payg_min, hi: r.payg_max, from: "balance" as const };
+    return { cents: c, pct: r.payg, min, lo: r.payg_min, hi: r.payg_max, from: plan };
   })();
+  // The rule the shown booking fee comes from: its share of the job, its lowest amount and its cap.
+  const feeRule = invoiceFee ? { pct: invoiceFee.pct, lo: invoiceFee.lo, hi: invoiceFee.hi ?? null } : { pct: feePct, lo: feeMin, hi: feeMax };
   const bookingFee = feeMode === "on_choose" && !isTrade ? connFee(jobCents, feePct, feeMin, feeMax) : 0;
   const plusNow = !!profile?.plus_until && new Date(profile.plus_until) > new Date();
   const photos = media.filter((m) => m.kind === "photo");
@@ -495,7 +499,8 @@ export function Book() {
   if (path === "/book/start") {
     const urls = [...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)];
     return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList.filter((k) => !d.kind || (d.kind === "trade" ? k.trade : !k.trade))} suggest={(id) => { const t = types.find((x) => x.category_id === id); return t?.range_lo_cents ? t.price_cents ?? null : null; }} of={steps}
-      trade={isTrade} photoUrls={urls} videoUrl={video?.url ?? null} onPhotos={(l) => addPicked(l)} onPost={() => setPostNow(true)} />;
+      trade={isTrade} photoUrls={urls} videoUrl={video?.url ?? null} onPhotos={(l) => addPicked(l)} onPost={() => { setErr(""); setPostNow(true); }}
+      postErr={err} posting={busy} overlays={postOverlays} />;
   }
 
   // Step 2: a photo, shown big. One tap adds one (camera or library, the phone asks). Adding the first moves on by itself.
@@ -635,7 +640,15 @@ export function Book() {
     const mid = hourly ? Math.round((lo + hi) / 2) : jt?.range_mid_cents ?? Math.round((lo + hi) / 2);
     const max = unit === "hour" ? 20000 : unit === "day" ? 150000 : 100000;
     const min = 2500;
-    const set = (c: number) => setD({ ...d, priceCents: Math.min(HI, Math.max(min, c)), priceSet: true });
+    const clamp = (c: number) => Math.min(HI, Math.max(min, c));
+    const set = (c: number) => { setPriceText(null); setD({ ...d, priceCents: clamp(c), priceSet: true }); };
+    const shownPrice = priceText ?? String(Math.round(d.priceCents / 100));
+    // Post: the typed price is brought into range first, then the job posts with it.
+    const postPrice = () => {
+      setErr(""); setPriceText(null);
+      const c = clamp(d.priceCents);
+      if (c !== d.priceCents) { setD({ ...d, priceCents: c, priceSet: true }); setPostNow(true); } else void book();
+    };
     // The scale runs far enough for big jobs but spreads out everyday prices: position is the square root of the share.
     const pct = (c: number) => Math.sqrt(Math.max(0, Math.min(1, (c - min) / (max - min)))) * 100;
     const fromPct = (p: number) => Math.round((min + (p / 100) ** 2 * (max - min)) / 500) * 500;
@@ -643,17 +656,19 @@ export function Book() {
     const startAt = (u: string) => !(u === "fixed" ? jt?.range_lo_cents && jt?.range_hi_cents : jt?.hour_lo_cents && jt?.hour_hi_cents) ? 2500 : u === "hour" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 / 500) * 500
       : u === "day" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 * 7 / 500) * 500 : jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
     return (
-      <WalkShell n={4} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} onNext={() => { setErr(""); void book(); }} next="Post my job">
+      <WalkShell n={4} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} busyLabel="Posting…" onNext={postPrice} next="Post my job">
         {/* One question at a time: how they pay, how much, then the guide. Upwork asks hourly or fixed first; Airtasker shows one big budget. */}
-        <h2 className="wk-h first sh">How do you want to pay?</h2>
+        <h2 className="wk-h first sh">Price</h2>
         <div className="seg-s seg-full">
-          <button className={unit === "fixed" ? "on" : ""} onClick={() => setD({ ...d, priceUnit: "fixed", unitQty: 1, priceCents: startAt("fixed"), priceSet: true })}>For the job</button>
-          <button className={unit === "hour" ? "on" : ""} onClick={() => setD({ ...d, priceUnit: "hour", unitQty: 2, priceCents: startAt("hour"), priceSet: true })}>By the hour</button>
+          <button className={unit === "fixed" ? "on" : ""} onClick={() => { setPriceText(null); setD({ ...d, priceUnit: "fixed", unitQty: 1, priceCents: startAt("fixed"), priceSet: true }); }}>For the job</button>
+          <button className={unit === "hour" ? "on" : ""} onClick={() => { setPriceText(null); setD({ ...d, priceUnit: "hour", unitQty: 2, priceCents: startAt("hour"), priceSet: true }); }}>By the hour</button>
         </div>
         <div className="pr-amt">
-          <button className="pr-step" onClick={() => set(d.priceCents - 500)} aria-label="Five dollars less">{Icon.minus("var(--ink)")}</button>
+          <button className="pr-step" onClick={() => set(d.priceCents - 500)} aria-label="Five dollars less">{Icon.minus("var(--ink)", 26)}</button>
           <div className="pr-mid">
-            <label className="pr-num">$<input inputMode="numeric" style={{ width: `${Math.max(1, String(Math.round(d.priceCents / 100)).length) * 0.72 + 0.1}em` }} value={Math.round(d.priceCents / 100)} onChange={(e) => set(Number(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)) * 100)} aria-label="Your price" /></label>
+            <label className="pr-num">$<input inputMode="numeric" style={{ width: `${Math.max(1, shownPrice.length) * 0.72 + 0.1}em` }} value={shownPrice}
+              onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 5); setPriceText(v); setD({ ...d, priceCents: Number(v || 0) * 100, priceSet: true }); }}
+              onBlur={() => set(d.priceCents)} aria-label="Your price" /></label>
             <span className="pr-per">{per}</span>
           </div>
           <button className="pr-step" onClick={() => set(d.priceCents + 500)} aria-label="Five dollars more">{Icon.plus("var(--ink)")}</button>
@@ -662,7 +677,7 @@ export function Book() {
           <div className="pr-hours">
             <span className="pr-hl">For about</span>
             <div className="pr-hs">
-              <button className="pr-step sm" onClick={() => setD({ ...d, unitQty: Math.max(unit === "hour" ? 0.5 : 1, qty - (unit === "hour" ? 0.5 : 1)) })} aria-label="Fewer">{Icon.minus("var(--ink)", 18)}</button>
+              <button className="pr-step sm" onClick={() => setD({ ...d, unitQty: Math.max(unit === "hour" ? 0.5 : 1, qty - (unit === "hour" ? 0.5 : 1)) })} aria-label="Fewer">{Icon.minus("var(--ink)", 26)}</button>
               <b>{qty} {UNIT_COUNT[unit][qty === 1 ? 0 : 1]}</b>
               <button className="pr-step sm" onClick={() => setD({ ...d, unitQty: Math.min(100, qty + (unit === "hour" ? 0.5 : 1)) })} aria-label="More">{Icon.plus("var(--ink)")}</button>
             </div>
@@ -682,12 +697,12 @@ export function Book() {
           <input className="mm-range" type="range" min={0} max={100} step={0.5} value={pct(d.priceCents)} aria-label="Price"
             onChange={(e) => set(fromPct(Number(e.target.value)))} />
         </div>
-        <h2 className="wk-h sh">How will you pay your worker?</h2>
+        <h2 className="wk-h sh">Paying your worker</h2>
         <div className="seg-s seg-full">{PAY_METHODS.map((m) => <button key={m.id} className={(d.payMethod ?? "cash") === m.id ? "on" : ""} onClick={() => setD({ ...d, payMethod: m.id })}>{m.short}</button>)}</div>
         {/* The booking fee, the same figure Check and post showed: only charged when they select someone. */}
         {(() => {
           const free = invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow || !(invoiceFee ? invoiceFee.cents > 0 : bookingFee > 0);
-          return <FeeRow free={free} cents={invoiceFee ? invoiceFee.cents : bookingFee} />;
+          return <FeeRow free={free} plan={invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow} cents={invoiceFee ? invoiceFee.cents : bookingFee} job={jobCents} rule={feeRule} />;
         })()}
         {postOverlays}
       </WalkShell>
@@ -709,9 +724,9 @@ export function Book() {
     return (
       <WalkShell n={2} of={steps} title="When and where?" onBack={() => history.back()} err={err} onNext={next}>
         <h2 className="wk-h first sh">When</h2>
-        <div className="ww-seg" role="tablist">
-          <button role="tab" aria-selected={!later} className={later ? "" : "on"} onClick={() => setD({ ...d, asap: true })}>{Icon.clock("currentColor", 20)}Now</button>
-          <button role="tab" aria-selected={later} className={later ? "on" : ""} onClick={() => setPickDay(true)}>{Icon.cal("currentColor", 20)}Pick a date</button>
+        <div className="ww-seg" role="radiogroup" aria-label="When">
+          <button role="radio" aria-checked={!later} className={later ? "" : "on"} onClick={() => setD({ ...d, asap: true })}>{Icon.clock("currentColor", 20)}Now</button>
+          <button role="radio" aria-checked={later} className={later ? "on" : ""} onClick={() => setPickDay(true)}>{Icon.cal("currentColor", 20)}Pick a date</button>
         </div>
         {/* What's locked in reads as a value, not as another button. */}
         <div className="ww-val">{Icon.tick("var(--emerald)", 20)}<span><small>Starts</small><b>{later && /T\d/.test(d.startAt) ? whenLabel : "As soon as possible"}</b></span></div>
@@ -727,6 +742,8 @@ export function Book() {
         {addrSug.length > 0 && (
           <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw, x.line1)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
         )}
+        {/* Privacy, said where they type it: people looking at the job see only the suburb. */}
+        <p className="ww-private">{Icon.lock("var(--emerald)")}<span>Workers looking at your job only see your suburb. Your street address and how to get in are shared only with the person you choose.</span></p>
 
         {pickSuburb && <SearchPicker title="Suburb" value={suburb ? [suburb.id] : []} options={suburbs.map((x) => ({ id: x.id, label: x.name }))}
           onClose={() => setPickSuburb(false)} onChange={(v) => { setPickSuburb(false); setD({ ...d, suburbId: Number(v[0]) }); setErr(""); }} />}
@@ -770,7 +787,8 @@ export function Book() {
               <h1>{isTrade ? "Confirm your job" : "Check and post"}</h1>
             </div>
             {/* The photos and video, straight under the job: a job needs at least one photo to post. */}
-            <section className="ck-media">
+            <section className="ck-media seg seg-pad">
+              <h2 className="sh">Photos and video</h2>
               {reusedPhotos.map((r) => reuseUrls[r.path] && (
                 <span key={r.path} className="ck-tile" style={{ backgroundImage: `url("${reuseUrls[r.path]}")` }}>
                   <button onClick={() => removeReused(r.path)} aria-label="Remove photo">{Icon.x("#fff", 14)}</button></span>
@@ -791,19 +809,21 @@ export function Book() {
               <input ref={mediaIn} type="file" accept="image/*,video/*" multiple hidden onChange={(e) => { addPicked(e.target.files); e.target.value = ""; }} />
             </section>
 
-            <section className="cp2-job">
+            <section className="cp2-job seg seg-pad">
+              <h2 className="sh">Your job</h2>
               <div className="cp2-jh"><b className="cp2-t">{jobName}</b><button className="btn stone small" onClick={() => go("/book/details")}>Edit</button></div>
               <p>{d.details}</p>
               {(d.size || d.access) && <div className="cp2-facts">{d.size && <span>{Icon.layers("var(--emerald)")}{d.size}</span>}{d.access && <span>{Icon.home("var(--emerald)")}{d.access}</span>}</div>}
             </section>
 
-            <section className="cp2-rows">
+            <section className="cp2-rows seg seg-pad">
+              <h2 className="sh">The details</h2>
               <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/when-where"); }}>{Icon.clock("var(--emerald)", 22)}<span>When</span><b>{when}</b>{Icon.chevron("var(--muted)")}</button>
               <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/when-where"); }}>{Icon.pin("var(--emerald)")}<span>Where</span><b className={d.address?.trim() ? "" : "ph"}>{[d.address?.trim(), suburb?.name].filter(Boolean).join(", ") || "Add the address"}</b>{Icon.chevron("var(--muted)")}</button>
-              <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/tier"); }}>{Icon.star("var(--emerald)")}<span>{isTrade ? "Priority" : "Level"}</span><b>{((isTrade ? TRADE_LEVELS : LEVELS).find((x) => x.id === d.priority) ?? (isTrade ? TRADE_LEVELS : LEVELS)[0]).label}</b>{Icon.chevron("var(--muted)")}</button>
+              {isTrade && <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/tier"); }}>{Icon.star("var(--emerald)")}<span>Priority</span><b>{(TRADE_LEVELS.find((x) => x.id === d.priority) ?? TRADE_LEVELS[0]).label}</b>{Icon.chevron("var(--muted)")}</button>}
               {womenAllowed && <WomenSwitch on={!!d.womenOnly} near={womenNear} onChange={(v) => setD({ ...d, womenOnly: v })} />}
               {isTrade ? (<>
-                <div className="cp2-pay">{Icon.card("var(--emerald)")}<span>Price</span><b className="cp2-q">Businesses send you quotes</b><small>Select a quote and pay the business directly.</small></div>
+                <div className="qk-row cp2-line">{Icon.card("var(--emerald)")}<span>Price</span><b>Businesses send you quotes<small className="cp2-sub">Select a quote and pay the business directly.</small></b></div>
                 <div className="cp2-fee">
                   {/* Tradie jobs carry no booking fee for anyone. */}
                   <span>Tradie jobs have <b>no booking fee</b>.</span>
@@ -817,7 +837,7 @@ export function Book() {
                   return past.length > 0 && <button className="qk-row" onClick={() => setPickWho("people")}>{Icon.person("var(--emerald)")}<span>Who</span><b>{first ? `Ask ${chosen.map((p) => p.full_name.split(" ")[0]).join(", ")} first` : "Anyone nearby"}</b>{Icon.chevron("var(--muted)")}</button>;
                 })()}
                 <button className="qk-row" onClick={() => setPickRepeat(true)}>{Icon.repeat("var(--emerald)")}<span>Repeat</span><b className={d.repeatWeeks ? "" : "ph"}>{REPEATS.find((r) => r.v === (d.repeatWeeks ?? 0))!.label}</b>{Icon.chevron("var(--muted)")}</button>
-                <FeeRow free={invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow || !connCharged} cents={connCents} />
+                <FeeRow free={invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow || !connCharged || connCents <= 0} plan={invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow} cents={connCents} job={jobCents} rule={feeRule} />
                 {bookingFee > 0 && session && <button className="qk-row" onClick={() => setCardScreen(true)}>{Icon.card("var(--emerald)")}<span>Card</span><b>{profile?.card_last4 ? cardLabel(profile) : "Add a card"}</b>{Icon.chevron("var(--muted)")}</button>}
               </>)}
             </section>
@@ -961,13 +981,11 @@ function VideoTile({ src, onRemove }: { src: string; onRemove: () => void }) {
 
 // ---------- Get help: one button, then your recent jobs ----------
 // Jobs still under way, and what the customer sees about each one.
-// A past job that didn't go ahead says so on Home, so it never looks like it was done.
-const ENDED: Record<string, string> = { cancelled: "Cancelled", expired: "Closed. Nobody was selected." };
 const LIVE: Record<string, string> = { searching: "Finding people near you", accepted: "Booked", in_progress: "Under way", finished: "Done. Check the job and confirm it.", disputed: "Problem reported" };
 
 interface Recent {
   id: string; title: string | null; extra_categories: number[] | null; details: string; skill_ids: number[] | null; included: string[] | null; excluded: string[] | null; price_cents: number; price_unit: "fixed" | "hour" | "day" | "visit" | null; unit_price_cents: number | null; unit_qty: number | null; suburb_id: number; address: string; notes: string; created_at: string;
-  status: string; worker_id: string | null; trade: boolean | null; job_type_id: number | null; priority: string | null; job_types: { category_id: number | null } | null; suburbs: { name: string } | null;
+  status: string; worker_id: string | null; trade: boolean | null; job_type_id: number | null; skill_type_ids: number[] | null; priority: string | null; job_types: { category_id: number | null } | null; suburbs: { name: string } | null;
   job_media: { path: string; kind: "photo" | "video"; sort: number }[];
 }
 
@@ -1005,10 +1023,10 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   const bp = useBookingPrices();
   const plusPrice = `${money(bp.year)} a year`;
   const [recent, setRecent] = useState<Recent[] | null>(null);
-  const feedOffer = useFeedOffer(true, "help");
+  const feedOffer = useFeedOffer(onPlus, "help"); // local offers for customers are a Plus thank-you
   useEffect(() => {
     if (!uid) { setRecent([]); return; }
-    sb.from("jobs").select("id,title,extra_categories,details,skill_ids,included,excluded,price_cents,price_unit,unit_price_cents,unit_qty,suburb_id,address,notes,created_at,status,worker_id,trade,job_type_id,priority,job_types(category_id),suburbs(name),job_media(path,kind,sort)")
+    sb.from("jobs").select("id,title,extra_categories,details,skill_ids,included,excluded,price_cents,price_unit,unit_price_cents,unit_qty,suburb_id,address,notes,created_at,status,worker_id,trade,job_type_id,skill_type_ids,priority,job_types(category_id),suburbs(name),job_media(path,kind,sort)")
       .eq("customer_id", uid).neq("status", "awaiting_payment").order("created_at", { ascending: false }).limit(5)
       .then(({ data }) => setRecent((data ?? []) as unknown as Recent[]));
   }, [uid]);
@@ -1040,7 +1058,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
 
   // A tradie job posts again as a tradie job: same trade, same kind of job, same priority.
   const again = (r: Recent) => onStart({ repeatWeeks: 0, kind: r.trade ? "trade" : "help",
-    ...(r.trade ? { workType: r.job_type_id, typeSet: true, priority: (r.priority ?? undefined) as Draft["priority"] } : {}),
+    ...(r.trade ? { workType: r.skill_type_ids?.[0] ?? null, typeSet: true, priority: (r.priority ?? undefined) as Draft["priority"] } : {}),
     categoryId: r.job_types?.category_id ?? null, extraCats: r.extra_categories ?? [], title: r.title ?? "", priceCents: r.price_unit && r.price_unit !== "fixed" && r.unit_price_cents != null ? r.unit_price_cents : r.price_cents, priceUnit: r.price_unit ?? "fixed", unitQty: Number(r.unit_qty ?? 1), suburbId: r.suburb_id, address: r.address, notes: r.notes,
     details: r.details, skills: r.skill_ids ?? [], included: r.included ?? [], excluded: r.excluded ?? [], reuse: [...r.job_media].sort((a, b) => a.sort - b.sort).map((m) => ({ path: m.path, kind: m.kind })),
     invited: r.worker_id && ["finished", "confirmed"].includes(r.status) ? [r.worker_id] : [],
@@ -1057,7 +1075,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   }, [recent]);
 
   return (
-    <div className="app" style={{ background: "var(--ground)" }}>
+    <div className="app" style={{ background: "var(--card)" }}>
       {/* Home top: your area and Sign in (or the bell), our line, and Post a job now. No logo, no explainer. */}
       <section className="hero home-top">
         <div className="hero-top" style={{ position: "relative", zIndex: 1 }}>
@@ -1091,7 +1109,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
         )}
 
         {repeats.length > 0 && (
-          <div className="stack" style={{ gap: 0, marginBottom: 4 }}>
+          <div className="stack seg" style={{ gap: 0 }}>
             <h2 className="sh" style={{ margin: "0 0 4px" }}>Repeats</h2>
             {repeats.map((r) => {
               const skipped = r.skips.includes(localDay(r.next_at));
@@ -1112,11 +1130,11 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
           </div>
         )}
 
-        {/* Live jobs first, tappable, with what's happening. Finished ones below, with Post again. */}
+        {/* Live jobs only, tappable, with what is happening. Past jobs are one tap away. */}
         {(() => {
           const live = (recent ?? []).filter((r) => LIVE[r.status]);
           return live.length > 0 && (
-            <div className="stack" style={{ gap: 0, marginBottom: 6 }}>
+            <div className="stack seg" style={{ gap: 0 }}>
               <h2 className="sh" style={{ margin: "0 0 4px" }}>Your live jobs</h2>
               {live.map((r) => {
                 const c = cats.find((x) => x.id === r.job_types?.category_id);
@@ -1126,7 +1144,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
                     {p && pics[p] ? <span className="sq pic" style={{ backgroundImage: `url("${pics[p]}")` }} /> : <span className="sq"><CatIcon name={c?.icon} size={28} /></span>}
                     <span className="t">
                       <b>{r.title || r.details}</b>
-                      <span className="live-st">{r.status === "searching" && <i className="live-dot" />}{LIVE[r.status]}</span>
+                      <span className="live-st">{r.status === "searching" && <i className="live-dot" />}{r.status === "searching" && r.trade ? "Getting quotes" : LIVE[r.status]}</span>
                     </span>
                     <span className="btn primary small">View</span>
                   </button>
@@ -1135,30 +1153,14 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
             </div>
           );
         })()}
+        {/* Past jobs live on their own page: the home shows only what's happening now. */}
         {recent && recent.some((r) => !LIVE[r.status]) ? (
-          <div className="stack" style={{ gap: 0 }}>
-            <span className="row between" style={{ alignItems: "baseline" }}><h2 className="sh" style={{ margin: "0 0 4px" }}>Your recent jobs</h2><button className="arrow-link" onClick={() => go("/jobs")}>All your jobs {Icon.arrow("currentColor")}</button></span>
-            {recent.filter((r) => !LIVE[r.status]).map((r) => {
-              const c = cats.find((x) => x.id === r.job_types?.category_id);
-              return (
-                <div key={r.id} className="recent-row">
-                  <button className="rp-open" onClick={() => go(`/job/${r.id}`)}>
-                    {(() => { const p = firstPhoto(r.job_media); return p && pics[p]
-                      ? <span className="sq pic" style={{ backgroundImage: `url("${pics[p]}")` }} />
-                      : <span className="sq"><CatIcon name={c?.icon} size={28} /></span>; })()}
-                    <span className="t">
-                      <b>{r.title || r.details}</b>
-                      {ENDED[r.status] && <span className="end-st">{ENDED[r.status]}</span>}
-                      <span>{[priceWords(r), r.suburbs?.name, new Date(r.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })].filter(Boolean).join(", ")}</span>
-                    </span>
-                  </button>
-                  <button className="btn primary small" onClick={() => again(r)}>Post again</button>
-                </div>
-              );
-            })}
-          </div>
+          <button className="seg seg-link" onClick={() => go("/jobs")}>
+            <span className="t"><b>Your past jobs</b><span>See them, or post one again</span></span>
+            {Icon.chevron("var(--muted)")}
+          </button>
         ) : recent && !recent.length ? (
-          <div className="stack" style={{ gap: 0 }}>
+          <div className="stack seg" style={{ gap: 0 }}>
             <h2 className="sh" style={{ margin: "0 0 4px" }}>How it works</h2>
             {[["1", "Show the job", "Describe it in a few words and add a photo."], ["2", "Set your price", "For trade jobs, tradies send you a quote instead."], ["3", "Select who does it", "You pay them directly when the job is done."]].map(([n, t, s]) => (
               <div key={n} className="how-row"><span className="n">{n}</span><span className="t"><b>{t}</b><span>{s}</span></span></div>
@@ -1168,8 +1170,8 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
 
         {feedOffer && <FeedOfferCard o={feedOffer} side="help" style={{ margin: "0 -16px", width: "calc(100% + 32px)" }} />}
       </div>
-      {signIn && <AuthScreen title="Sign in" reason="Sign in, or create an account with your email. It only takes a minute." onBack={() => setSignIn(false)} onDone={() => setSignIn(false)} />}
-      {signUp && <AuthScreen title="Post your first job" reason="Sign up or sign in first. It only takes a minute, and then you go straight to your job." quick="customer" nameTitle="About you"
+      {signIn && <AuthScreen title="Sign in" reason="Sign in, or create an account with your email." onBack={() => setSignIn(false)} onDone={() => setSignIn(false)} />}
+      {signUp && <AuthScreen title="Post your first job" reason="Sign up or sign in first, and then you go straight to your job." quick="customer" nameTitle="About you"
         onBack={() => setSignUp(false)} onDone={() => { setSignUp(false); onStart(); }} />}
       <TabBar on="help" />
       {openRepeat && <RepeatScreen r={openRepeat} pic={openRepeat.photo ? repPics[openRepeat.photo] : undefined} onClose={() => setOpenRepeat(null)} onSaved={() => { setOpenRepeat(null); loadRepeats(); }} />}
@@ -1180,6 +1182,15 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
 interface Repeat {
   id: string; title: string; every_weeks: 1 | 2 | 4; next_at: string; price_cents: number; skips: string[]; worker_id: string | null;
   worker_name: string | null; worker_photo: string | null; photo: string | null; held: boolean; dates: string[];
+}
+// A repeat asks the person first, then opens to anyone nearby after this many minutes (repeats_due on the server).
+const REPEAT_OPEN_AFTER = 10;
+// Repeat prices: $5 steps to $300, $10 steps to $1,000, $50 steps to the highest price, and always the price it has now.
+function repeatPrices(now: number) {
+  const out: number[] = [];
+  for (let c = LO; c <= HI; c += c < 30000 ? 500 : c < 100000 ? 1000 : 5000) out.push(c);
+  if (!out.includes(now)) out.push(now);
+  return out.sort((a, b) => a - b);
 }
 // The day a repeat falls on, in Queensland time (the same day the server skips).
 const localDay = (iso: string) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "Australia/Brisbane" });
@@ -1218,16 +1229,19 @@ function RepeatScreen({ r, pic, onClose, onSaved }: { r: Repeat; pic?: string; o
     <Screen title={r.title} onBack={onClose}>
       <div className="screen-body">
         {pic && <div className="rp-hero" style={{ backgroundImage: `url("${pic}")` }} />}
-        <div className="rp-body">
+        <div className="seg seg-pad rp-seg">
+          <h2 className="sh">This repeat</h2>
           <button className="ck-method rp-on" onClick={() => setPick("weeks")}>{Icon.repeat("#c99a06")}<span className="k">Repeat</span><span className="v">{REPEATS.find((x) => x.v === weeks)?.label}</span>{Icon.down("var(--muted)")}</button>
           <button className="ck-method" onClick={() => setPick("day")}><span className="k">Time</span><span className="v">{next.toLocaleDateString("en-AU", { weekday: "long" })}, {fmtTime(next)}</span>{Icon.down("var(--muted)")}</button>
           <button className="ck-method ck-who2" onClick={() => setPick("who")}>
-            {who ? <>{ph ? <i style={{ backgroundImage: `url("${ph}")` }} /> : <i className="no">{who.full_name.charAt(0)}</i>}<span className="v">{who.full_name} first<small>Then anyone nearby after 10 minutes</small></span></>
+            {who ? <>{ph ? <i style={{ backgroundImage: `url("${ph}")` }} /> : <i className="no">{who.full_name.charAt(0)}</i>}<span className="v">{who.full_name.split(" ")[0]} first<small>Then anyone nearby after {REPEAT_OPEN_AFTER} minutes</small></span></>
               : <><span className="k">Who</span><span className="v">Anyone nearby</span></>}
             {Icon.down("var(--muted)")}
           </button>
           <button className="ck-method" onClick={() => setPick("price")}><span className="k">Price</span><span className="v">{money(price)}</span>{Icon.down("var(--muted)")}</button>
-          <h2 className="rp-sec sh">Coming up</h2>
+        </div>
+        <div className="seg seg-pad rp-seg">
+          <h2 className="sh">Coming up</h2>
           {dates.map((t) => {
             const day = t.toLocaleDateString("en-CA", { timeZone: "Australia/Brisbane" }), off = skips.includes(day);
             return (
@@ -1238,6 +1252,8 @@ function RepeatScreen({ r, pic, onClose, onSaved }: { r: Repeat; pic?: string; o
               </div>
             );
           })}
+        </div>
+        <div className="rp-body">
           {stop
             ? <div className="rp-stopask"><span>Stop repeating this job?</span>
                 <div className="ps-btns"><button className="btn stone" onClick={() => setStop(false)}>{Icon.back("currentColor")}Keep it</button>
@@ -1254,7 +1270,7 @@ function RepeatScreen({ r, pic, onClose, onSaved }: { r: Repeat; pic?: string; o
       {pick === "who" && <SearchPicker title="Ask first" placeholder="Search by name" value={[worker ?? "any"]}
         options={[{ id: "any", label: "Anyone nearby" }, ...past.map((p) => ({ id: p.worker_id, label: p.full_name, hint: p.jobs_for_me ? `Did ${p.jobs_for_me} job${p.jobs_for_me === 1 ? "" : "s"} for you` : undefined }))]}
         onClose={() => setPick(null)} onChange={(v) => setWorker(v[0] === "any" ? null : String(v[0]))} />}
-      {pick === "price" && <SearchPicker title="Price" placeholder="Search prices" value={[price]} options={Array.from({ length: (SLIDER_MAX - LO) / 500 + 1 }, (_, i) => LO + i * 500).map((c) => ({ id: c, label: money(c) }))}
+      {pick === "price" && <SearchPicker title="Price" placeholder="Search prices" value={[price]} options={repeatPrices(price).map((c) => ({ id: c, label: money(c) }))}
         onClose={() => setPick(null)} onChange={(v) => setPrice(Number(v[0]))} />}
     </Screen>
   );
@@ -1282,7 +1298,7 @@ const nextLabel2 = () => "Done";
 const after = (def: string) => go(takeRet(def));
 
 // The posting steps (what, photo, price, then Check and post with the extras already filled in): a big question, one thing to do, Back and Next side by side. Tapping a choice moves on by itself.
-function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", busy = false, err, recap }: { n: number; of?: number; title: string; children: ReactNode; onBack: () => void; onNext?: () => void; next?: string; busy?: boolean; err?: string; recap?: ReactNode }) {
+function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", busy = false, busyLabel, err, recap }: { n: number; of?: number; title: string; children: ReactNode; onBack: () => void; onNext?: () => void; next?: string; busy?: boolean; busyLabel?: string; err?: string; recap?: ReactNode }) {
   // A message from Next sits at the end of the step, often under the Next bar: bring it into view.
   const errRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (err) errRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [err]);
@@ -1298,7 +1314,7 @@ function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", 
       </div>
       <div className="wk-body">{children}{err && <p ref={errRef} className="err" style={{ margin: "12px 0 0" }}>{err}</p>}</div>
       {/* One button, full width, at the bottom. Back lives top left (Airbnb, Uber, Airtasker). */}
-      {onNext && <div className="bottombar wk-bar1"><button className="btn primary block" disabled={busy} onClick={onNext}>{busy ? "One sec…" : next}</button></div>}
+      {onNext && <div className="bottombar wk-bar1"><button className="btn primary block" disabled={busy} onClick={onNext}>{busy ? busyLabel ?? "One sec…" : next}</button></div>}
     </div>
   );
 }
@@ -1407,9 +1423,11 @@ function TradeStep({ trades, workTypes, of, value, onPick, recap }: {
 }
 
 // Step 1: what needs doing, typed or said. Claude writes up the job and suggests a price.
-function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, videoUrl, onPhotos, recap, onPost }: {
+function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, videoUrl, onPhotos, recap, onPost, postErr = "", posting = false, overlays }: {
   of: number; d: Draft; setD: (d: Draft) => void; cats: Category[]; skillList: { id: number; category_id: number; name: string }[]; suggest: (catId: number) => number | null;
   trade: boolean; photoUrls: string[]; videoUrl: string | null; onPhotos: (files: FileList | null) => Promise<void>; recap?: ReactNode; onPost?: () => void;
+  // Posting a tradie job from this screen: its error, its busy state, and what posting can still ask for (sign in, Plus).
+  postErr?: string; posting?: boolean; overlays?: ReactNode;
 }) {
   const { fill, filling } = useFill(d, setD, cats, skillList, suggest);
   const [text, setText] = useState(d.details);
@@ -1427,7 +1445,7 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, vid
     if (trade && onPost) onPost(); else go("/book/w-price");
   };
   return (
-    <WalkShell n={trade ? 5 : 3} of={of} title={trade ? "Tell the tradies about it" : "What needs doing?"} onBack={() => history.back()} onNext={() => go2(text)} busy={filling} err={err} recap={recap} next={trade ? "Post my job" : "Next"}>
+    <WalkShell n={trade ? 5 : 3} of={of} title={trade ? "Tell the tradies about it" : "What needs doing?"} onBack={() => history.back()} onNext={() => go2(text)} busy={filling || posting} busyLabel={posting ? "Posting…" : undefined} err={err || (trade ? postErr : "")} recap={recap} next={trade ? "Post my job" : "Next"}>
       <label className="wk-say">
         <textarea autoFocus value={text} rows={4} placeholder={trade ? "Like: kitchen sink drains slowly and the outside drain gurgles" : "Like: move a bar fridge from Edge Hill to Manunda"} onChange={(e) => { setText(e.target.value); setErr(""); }} />
         {voiceSupported() && <button type="button" className="wk-mic" onClick={() => setVoice(true)} aria-label="Say it">{Icon.mic("#fff")}</button>}
@@ -1459,6 +1477,7 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, vid
       </>
       {trade && <p className="wk-terms">By posting, you agree to the <button onClick={() => go("/terms")}>terms</button>.</p>}
       {voice && <VoiceScreen jobName="Job" onBack={() => setVoice(false)} raw onDone={(t) => { setVoice(false); setText(t); go2(t); }} />}
+      {trade && overlays}
     </WalkShell>
   );
 }
@@ -1501,7 +1520,7 @@ function PriceStep({ value, catName, onChange }: { value: number; catName: strin
         </div>
         <div className="cp-note" style={{ padding: "22px 0 0" }}>
           {Icon.clockLine("var(--muted)")}
-          <span>Help usually costs about $45 an hour. Jobs with fair prices get taken faster.</span>
+          <span>Help usually costs about $45 an hour. Jobs with fair prices get more replies.</span>
         </div>
         {err && <p className="err" style={{ margin: "12px 0 0" }}>{err}</p>}
       </div>
@@ -1864,7 +1883,7 @@ function WhereStep({ d, setD, suburbs, suburb, past, bar, trade }: {
           </button>
           <label className="field" style={{ cursor: "text" }}><span className="k">Getting in <span className="h-opt" style={{ fontSize: 13, marginLeft: 2 }}>Optional</span></span>
             <textarea value={d.notes} onChange={(e) => setD({ ...d, notes: e.target.value })} placeholder="Gate code, parking, pets, where the key is" style={{ minHeight: 64 }} /></label>
-          <span className="small light muted">Only the worker you choose sees your street address.</span>
+          <span className="small light muted">Workers looking at your job only see your suburb. Your street address and how to get in are shared only with the person you choose.</span>
         </div>
 
         <div className="sec">
@@ -1949,15 +1968,20 @@ const PAY_METHODS = [
   { id: "bank", label: "Pay via bank transfer", short: "Bank transfer", hint: "Their PayID or bank account details appear when the job is done." },
 ] as const;
 
-// The booking fee in plain words, as one row: what it is, and when it is charged. Tap ? for How payment works.
-function FeeRow({ free, cents }: { free: boolean; cents: number }) {
-  const r = useBookingPrices();
+// The booking fee in plain words, as one row: what it is, and how it was worked out. Tap ? for How payment works.
+function FeeRow({ free, plan = false, cents, job, rule }: { free: boolean; plan?: boolean; cents: number; job: number; rule: { pct: number; lo: number; hi?: number | null } }) {
+  const none = free || cents <= 0;
+  const share = Math.round((job * rule.pct) / 100);
+  // The lowest fee or the cap decides the amount when the share of the job price is under or over them.
+  const how = cents === rule.lo && cents > share ? `The lowest booking fee is ${money2(rule.lo)}.`
+    : rule.hi != null && rule.hi > 0 && cents === rule.hi && cents < share ? `The booking fee is capped at ${money2(rule.hi)}.`
+    : `This is ${pctLabel(rule.pct)} of the job price.`;
   return (
     <div className="tk-row fee-row">
       <Sym name="receipt_long" />
       <span className="t">
-        <b>{free ? "No booking fee" : `Booking fee: ${money2(cents)}`}</b>
-        <span>{free ? "Your plan covers the booking fee." : `This is ${pctLabel(r.pct)} of the job price. Plus members pay none.`}</span>
+        <b>{none ? "No booking fee on this job" : `Booking fee: ${money2(cents)}`}</b>
+        {none ? plan && <span>Your plan covers the booking fee.</span> : <span>{how}</span>}
       </span>
       <button className="ck-i" onClick={() => go("/pricing")} aria-label="How payment works">{Icon.help("currentColor", 22)}</button>
     </div>

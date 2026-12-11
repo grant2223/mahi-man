@@ -1,0 +1,108 @@
+/* Customer screens: fixes and section blocks (11 Dec). Loaded after styles.css. */
+
+/* ---------- Inside a section block: white fields and secondary buttons, no inner boxes ---------- */
+.seg .btn.stone, .seg .cp-select, .seg .cx-sel, .seg .ck-method:not(.rp-on), .seg .field, .seg .gf2-ph { background: #fff; }
+.seg .cp-payid { background: transparent; padding: 0 0 12px; }
+.seg .ph-none { margin: 0 0 10px; }
+
+/* ---------- Price or quality (tradie level): filled shapes, never lifted cards ---------- */
+.lv4 button { background: var(--ground); box-shadow: none; }
+.lv4 button.on { background: var(--emerald); box-shadow: none; }
+.lv4 button.on .lv4-i, .lv4 button.on .lv4-t b, .lv4 button.on .lv4-p, .lv4 button.on .lv4-t small,
+.lv4 button.on .lv4-p i, .lv4 button.on .lv4-foot { color: #fff; }
+.lv4 button.on .lv4-bar { background: rgba(255, 255, 255, 0.25); }
+.lv4 button.on .lv4-bar span { background: #fff; }
+
+/* ---------- Selected segment: flat, no lift ---------- */
+.ww-seg button.on, .seg-s button.on { box-shadow: none !important; }
+
+/* ---------- Avatars are round ---------- */
+.ox-face, .yp-pic, .ck-who2 i, .offer .ph { border-radius: 50%; }
+
+/* ---------- Payment tracker: the step under way is a solid dot, no ring ---------- */
+.pt-track li.now i { background: #f5c518; box-shadow: none; }
+
+/* ---------- Gift card phone field: the country code sits in the field, no divider stroke ---------- */
+.gf2-ph .cc { box-shadow: none; padding-right: 4px; }
+
+/* ---------- Check and post: photos, the job and the details, each in its own block ---------- */
+.wk .wk-head + .seg { margin-top: 8px; }
+.wk .seg.ck-media { flex-direction: row; flex-wrap: wrap; gap: 8px; }
+.wk .seg.ck-media > h2.sh { width: 100%; }
+.wk .cp2-rows.seg .qk-row { padding: 0; }
+.cp2-line { cursor: default; }
+.cp2-line b small { display: block; }
+
+/* ---------- Repeat screen ---------- */
+.rp-hero + .rp-seg { margin-top: 16px; }
+.screen-body > .rp-seg:first-child { margin-top: 16px; }
+.rp-seg .ck-method:first-of-type { margin-top: 0; }
+.rp-seg .rp-up { padding: 10px 0; }
+
+/* ---------- Job screen (Track): one section per block on the white page ---------- */
+.ticket.tk-segs { padding-top: 16px; background: var(--card); }
+.tk-who { gap: 14px; align-items: flex-start; padding-bottom: 12px; }
+.tk-msg { margin: 2px 0 10px; }
+.tk-fee { align-items: baseline; gap: 12px; }
+.tk-fee h2.sh.sh { margin: 0 !important; }
+.tk-list.seg .tk-row { padding: 12px 0; }
+.cx-sec.seg .cx-sum { padding-bottom: 6px; }
+
+/* ---------- Replies and quotes: the list sits in one block, people's rows without tiles ---------- */
+.seg.of-list { padding: 18px 16px 6px; }
+.seg.of-list .cr, .seg.of-list .ox { background: transparent; margin-bottom: 18px; padding-bottom: 0; border-bottom: 0; }
+.seg.of-list .cr-ph, .seg.of-list .ow, .seg.of-list .ox-pic { border-radius: 14px; overflow: hidden; background-color: transparent; }
+.seg.of-list .cr-b, .seg.of-list .cr-btns, .seg.of-list .ox-who, .seg.of-list .ox-kind, .seg.of-list .ox-st, .seg.of-list .ox-eta,
+.seg.of-list .ox-btns, .seg.of-list .ox-does, .seg.of-list .ox-ver { padding-left: 0; padding-right: 0; }
+.seg.of-list .ox-q, .seg.of-list .ox-see, .seg.of-list .ox-added, .seg.of-list > .cr > .qx-rec { margin-left: 0; margin-right: 0; }
+.seg.of-list .offer { padding: 12px 0; }
+.seg.of-list .av-none { padding: 6px 0 14px; }
+.qx-bar + .seg.of-list, .of-sortbar + .seg.of-list { margin-top: 8px; }
+
+/* ---------- My jobs ---------- */
+.myj-first { margin-top: 16px; }
+.myj .li { padding: 12px 0; }
+.myj .li-pic { border-radius: 12px; }
+
+/* ---------- Messages ---------- */
+.msg-seg { margin-top: 16px; }
+.seg .thread { background: transparent; padding: 12px 0; }
+.seg .thread.unread { background: transparent; }
+.seg .thread.unread .t b { font-weight: 800; }
+
+/* ---------- Payments, invoices, history, receipts ---------- */
+.ph-sec.seg .ph-head { align-items: center; margin-bottom: 6px; }
+.ph-sec.seg .ph-head h2.sh.sh { margin: 0 !important; }
+.iv-fee.seg .iv-fee-top { align-items: center; }
+.iv-fee.seg .iv-fee-top h2.sh.sh { margin: 0 !important; }
+.iv-hero + .seg { margin-top: 2px; }
+.ph-list.ph-blocks { padding: 16px 0; }
+.ph-rc-rows.seg { border-top: 0; }
+.hp-q.seg { padding: 18px 18px 14px; }
+.hp-q.seg .sh { margin: 0 0 10px !important; }
+.step-hero + .hp-q.seg, .hp-q.seg:first-child { margin-top: 16px; }
+.wd-pay .hp-q.seg { margin-left: 0; margin-right: 0; }
+
+/* ---------- Gift cards ---------- */
+.gf2-body:has(> .gf2-seg) { padding-left: 16px; padding-right: 16px; gap: 14px; }
+.gf2-seg { padding-bottom: 18px; }
+.seg .gf2-note { background: #fff; border-radius: 14px; }
+.seg .gf2-note::before { display: none; }
+.gf2-rows .gf2-fine { margin: 6px 0 0; }
+.iv-pay.seg { gap: 6px; }
+.iv-pay.seg > h2.sh.sh { margin: 0 0 4px !important; }
+
+/* ---------- Your people, payment methods, fees ---------- */
+.yp.yp-segs { padding: 16px 0 24px; }
+.cd-row { gap: 12px; align-items: center; padding-bottom: 12px; }
+.cd-add { align-self: flex-start; }
+.fee-msg { margin: 2px 0 10px; }
+/* Your jobs: the first block sits clear of the hero; the status is its own line under the details. */
+.myj-first { margin-top: 18px !important; }
+.myj .li .t .myj-st { font-size: 14px; font-weight: 600; color: var(--muted); }
+.myj .li .t .myj-st.em { color: var(--emerald); }
+/* Address privacy note under the address fields. */
+.ww-private { display: flex; align-items: flex-start; gap: 8px; margin: 12px 2px 0; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.ww-private svg { flex: none; margin-top: 1px; }
+/* Street and suburb each get the full width, so "Cairns North" is never cut off. */
+.ww-addr { display: grid !important; grid-template-columns: 1fr !important; gap: 10px !important; }

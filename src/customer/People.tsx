@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { avatarUrl, rpc } from "../lib/supabase";
 import { go } from "../lib/router";
-import { Loading, Screen } from "../ui/kit";
+import { Loading, Screen, useToast } from "../ui/kit";
 import { GoldTick } from "./Offers";
 import { cardName } from "../lib/format";
 
@@ -29,16 +29,20 @@ function Row({ p, onToggle }: { p: Person; onToggle: (p: Person) => void }) {
 }
 
 export function usePeople() {
+  const toast = useToast();
   const [list, setList] = useState<Person[] | null>(null);
-  useEffect(() => { rpc<Person[]>("my_people").then(setList).catch(() => setList([])); }, []);
+  // Couldn't load: Try again, never "Nobody here yet".
+  const [failed, setFailed] = useState(false);
+  const load = useCallback(() => { setFailed(false); rpc<Person[]>("my_people").then((l) => setList(l ?? [])).catch(() => setFailed(true)); }, []);
+  useEffect(() => { load(); }, [load]);
   // Every customer can save the people they like.
   const toggle = (p: Person) => {
     setList((l) => (l ?? []).map((x) => (x.worker_id === p.worker_id ? { ...x, saved: !x.saved } : x)));
     // If it doesn't save, the heart goes back the way it was.
     rpc(p.saved ? "unsave_worker" : "save_worker", p.saved ? { p_worker: p.worker_id } : { p_worker: p.worker_id, p_heart: true })
-      .catch(() => setList((l) => (l ?? []).map((x) => (x.worker_id === p.worker_id ? { ...x, saved: p.saved } : x))));
+      .catch(() => { setList((l) => (l ?? []).map((x) => (x.worker_id === p.worker_id ? { ...x, saved: p.saved } : x))); toast("That didn't save. Please try again.", "err"); });
   };
-  return { list, toggle };
+  return { list, toggle, failed, reload: load };
 }
 
 // On the customer's profile: the first few, saved first.
@@ -56,15 +60,15 @@ export function YourPeople({ onAll }: { onAll: () => void }) {
 
 // Everyone, full screen: Saved, then Used before.
 export function PeopleScreen({ onBack }: { onBack: () => void }) {
-  const { list, toggle } = usePeople();
+  const { list, toggle, failed, reload } = usePeople();
   const saved = (list ?? []).filter((p) => p.saved), past = (list ?? []).filter((p) => !p.saved);
   return (
     <Screen title="Your people" onBack={onBack}>
-      <div className="screen-body yp">
-        {!list && <Loading />}
-        {list && !list.length && <div className="feed-empty" style={{ padding: "28px 0" }}><b>Nobody here yet</b><span>People who do a job for you show here, so you can book them again.</span></div>}
-        {saved.length > 0 && <><h2 className="sh">Saved</h2>{saved.map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}</>}
-        {past.length > 0 && <><h2 className="sh">Worked for you before</h2>{past.map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}</>}
+      <div className="screen-body yp yp-segs">
+        {!list && <Loading failed={failed} onRetry={reload} />}
+        {list && !list.length && <div className="seg seg-pad"><h2 className="sh">Nobody here yet</h2><span className="t15 light muted" style={{ lineHeight: 1.45, paddingBottom: 10 }}>People who do a job for you show here, so you can book them again.</span></div>}
+        {saved.length > 0 && <div className="seg seg-pad"><h2 className="sh">Saved</h2>{saved.map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}</div>}
+        {past.length > 0 && <div className="seg seg-pad"><h2 className="sh">Worked for you before</h2>{past.map((p) => <Row key={p.worker_id} p={p} onToggle={toggle} />)}</div>}
       </div>
     </Screen>
   );

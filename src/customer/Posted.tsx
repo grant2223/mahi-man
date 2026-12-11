@@ -85,7 +85,7 @@ export function PostedView({ jobId, title, price, when, trade, onCancel }: {
         <p className="sb-s">When someone is free, they will appear here. Then you choose who does the job. We'll send you an alert.</p>
       </div>
       {(needPhoto || needId) && (
-        <section className="ps-wait">
+        <section className="ps-wait seg seg-pad">
           <h2 className="sh">While you wait</h2>
           {needPhoto && <button className="ps-wr" onClick={() => setPhotoOpen(true)}>{Icon.person("var(--emerald)")}<span><b>Add your photo</b><small>{who === "tradies" ? "Tradies" : "Workers"} like to see who they're helping.</small></span><span className="btn primary small">Add</span></button>}
           {needId && <button className="ps-wr" onClick={() => go("/verify")}>{Icon.shieldTick("var(--emerald)", 30, 1.8)}<span><b>Verify your ID</b><small className="due">{dueIn != null ? `Due in ${dueIn} hour${dueIn === 1 ? "" : "s"}` : "Due soon"}</small><small>Use your passport, driver licence or national ID, then take a selfie. Verify your ID in time to keep posting jobs.</small></span><span className="btn primary small">Verify</span></button>}

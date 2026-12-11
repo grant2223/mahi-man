@@ -2,10 +2,10 @@ import { AlertsBell } from "../ui/Alerts";
 import { recLine, ScoreStrip, type Scores } from "../ui/Ratings";
 import { pausedOvernight, quotesLine, timeLeft } from "../lib/quotes";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
-import { api, firstPhoto, mediaUrls, rpc, sb, type IdStatus, type Job, myId, errText } from "../lib/supabase";
+import { api, mediaUrls, rpc, sb, type IdStatus, type Job, myId, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
-import { hours, money, priceAbout, pricePair, whenLabel } from "../lib/format";
+import { hours, money, priceAbout, pricePair } from "../lib/format";
 import { AuthScreen } from "../ui/Auth";
 import { Icon, Loading, Logo, SearchPicker, Tile, useNow, useToast } from "../ui/kit";
 import { ReportScreen } from "../ui/Report";
@@ -24,7 +24,7 @@ import { Offline } from "./Offline";
 import { Feed } from "../customer/Feed";
 import { FeedOfferCard, useFeedOffer } from "../ui/LocalOffers";
 import { TopApply } from "./TopTradie";
-import { feesBlocked, joined, PayFees, premium, winFee, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, useTrade, WithdrawBar, QuoteClosed, closedWords } from "./Trade";
+import { LEVEL_NAME, feesBlocked, joined, PayFees, premium, winFee, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, useTrade, WithdrawBar, QuoteClosed, closedWords } from "./Trade";
 import { UpsellScreen, upsellStatus, wantsPremiumUpsell, type UpsellStatus } from "../ui/Upsell";
 
 
@@ -115,7 +115,7 @@ export function Work() {
   if (location.pathname === "/work/trade") return <div className="app"><TradeSetup onBack={() => (history.length > 1 ? history.back() : go("/work"))} onDone={() => go("/work?trade=start", true)} /></div>;
 
   if (!status || current === undefined) return <div className="app"><section className="hero short"><span className="brand"><Logo /> Mahi Man</span></section><Loading failed={!!err} onRetry={() => { setErr(""); refresh(); }} /></div>;
-  if (current) return <div className="app"><WorkerJob key={current.id} job={current} onChanged={refresh} onLeave={() => { hide(current.id); refresh(); }} /></div>;
+  if (current) return <div className="app wk-job"><WorkerJob key={current.id} job={current} onChanged={refresh} onLeave={() => { hide(current.id); refresh(); }} /></div>;
   if (status.suspended) return (
     <div className="app"><section className="hero"><span className="brand"><Logo /> Mahi Man</span><h1 className="mid">Account paused</h1>
       <p className="lede">Your worker account is paused. Email hello@mahiman.app and we'll sort it out.</p></section></div>
@@ -219,6 +219,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
     try {
       const [list, my, lk] = await Promise.all([availableJobs(), rpc<MyOffer[]>("my_offers"), rpc<Offer[]>("locked_best_jobs").catch(() => [] as Offer[])]);
       setLocked((lk ?? []).map((o) => ({ ...o, trade: true, locked: true })));
+      list.forEach((o) => rememberAsap(o.id, o.asap));
       setOffers(list);
       setMine(my);
       // When a pending offer disappears the customer may have chosen us: refresh to open the job.
@@ -288,13 +289,15 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       )}
       {view === "quotes" && tq.length > 0 ? <TradeQuotes quotes={tq} covers={covers} onOpen={setWaiting} /> : (<>
       {blocked && trade && (
-        <div className="pf-band">
-          <span><b>You owe {money(trade.owing_cents ?? 0)}</b><small>Pay it to keep taking jobs</small></span>
+        <div className="wk-owe">
+          <h2 className="sh">You owe {money(trade.owing_cents ?? 0)}</h2>
+          <p>Pay it to keep taking jobs.</p>
           <button className="btn primary" onClick={() => setTradeScreen("fees")}>{Icon.card("#fff")}Pay now</button>
         </div>
       )}
       {wrapups.length > 0 && (
-        <div className="wrap-list">
+        <div className="seg seg-pad wrap-list">
+          <h2 className="sh">To finish</h2>
           {wrapups.map((j) => (
             <button key={j.id} className="wrap-row" onClick={() => onOpen(j)}>
               <span className="t"><b>{WRAP_LABEL[j.status] ?? "Open"}</b><span>{j.title || (j as Job & { job_types?: { name: string } }).job_types?.name || "Job"}, {money(j.price_cents + (j.extra_cents ?? 0))}, {new Date(j.finished_at ?? j.created_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}</span></span>
@@ -305,7 +308,8 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       )}
 
       {mine.filter((m) => !m.trade && m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).length > 0 && (
-        <div className="wrap-list">
+        <div className="seg seg-pad wrap-list">
+          <h2 className="sh">Waiting to hear back</h2>
           {mine.filter((m) => !m.trade && m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).map((m) => (
             <button key={m.job_id} className="wrap-row" onClick={() => setWaiting(m.job_id)}>
               <span className="t"><b>Waiting for {m.customer_name}</b><span>{m.title}, {money(m.pay_cents)}, {`open until ${new Date(m.expires_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}`}</span></span>
@@ -322,7 +326,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
             {o.video_path && <span className="vid"><svg width="10" height="10" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>Video</span>}
           </span>
           <span className="t">
-            {o.invited_me ? <span className="ver" style={{ fontWeight: 500 }}>Sent to you</span> : o.priority === "best" ? <span className="ver" style={{ fontWeight: 600 }}>{Icon.star("var(--emerald)", true)}$$$$ The best</span> : null}
+            {o.invited_me ? <span className="ver" style={{ fontWeight: 500 }}>Sent to you</span> : o.priority === "best" ? <span className="ver" style={{ fontWeight: 600 }}>{Icon.star("var(--emerald)", true)}{LEVEL_NAME.best}</span> : null}
             <b>{o.job_name}</b>
             <span>{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}</span>
             <span>{startLabel(o)}, {quotesLine(o.quotes_in ?? o.others_keen, o.quote_cap ?? 5, "replies")}</span>
@@ -337,7 +341,6 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       {!online && <OfflineJobs onGoOnline={toggle} />}
       {!online && <Offline onOpen={(quote) => (quote && trade ? setTradeScreen(joined(trade) ? "feed" : "join") : toggle())} />}
       </>)}
-      <History />
       <TabBar on="work" />
       {open && <OfferScreen o={open} pilot={pilot} trade={trade} onBack={() => setOpen(null)} onOwing={() => { setOpen(null); reloadTrade(); setTradeScreen("fees"); }}
         onPass={async () => { try { await rpc("pass_job", { p_job: open.id }); setOpen(null); poll(); } catch (e) { toast(errText(e), "err"); } }}
@@ -357,7 +360,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       {waiting && (() => {
         const m = mine.find((x) => x.job_id === waiting);
         if (m?.trade) return <TradeWaiting o={m} onWithdraw={async () => { await rpc("withdraw_offer", { p_job: m.job_id }); setWaiting(null); poll(); }} onClose={() => setWaiting(null)} />;
-        return m ? <WaitingScreen o={m} onWithdraw={async () => { await rpc("withdraw_offer", { p_job: m.job_id }); setWaiting(null); poll(); }}
+        return m ? <WaitingScreen o={m} asap={asapOf(m.job_id)} onWithdraw={async () => { await rpc("withdraw_offer", { p_job: m.job_id }); setWaiting(null); poll(); }}
           onClose={() => setWaiting(null)} /> : null;
       })()}
       {tradeCreds && <Credentials onBack={() => { setTradeCreds(false); reloadTrade(); }} />}
@@ -406,12 +409,15 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
     if (beforeFirst) { beforeFirst(); return; }
     if (!mins) { setEta(true); return; }
     setBusy(true);
+    rememberAsap(o.id, o.asap);
     try { await rpc("offer_job", { p_job: o.id, p_eta_minutes: mins }); toast(`${callName(o)} can see you're available`); onOffered(); }
     catch (e) {
       const m = errText(e);
       // Owing past the limit: straight to paying it.
       if (m.startsWith("PAY_FEES")) { onOwing(); return; }
-      toast(m); onGone();
+      // Taken, closed or full: the job is gone. Anything else (no signal, a step to finish) keeps it open to try again.
+      if (/been taken|have closed|replies it can take|not available to you|no longer open/i.test(m)) { toast(m); onGone(); }
+      else toast(m, "err");
     } finally { setBusy(false); }
   }
   const at = (n: number) => new Date(Date.now() + n * 60000).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" });
@@ -426,7 +432,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
       <div className="screen-body" style={{ paddingBottom: 0 }}>
         <div className="gallery">
           {cur ? (cur.kind === "video" ? <video src={cur.url} controls playsInline /> : <img src={cur.url} alt="" />) : <div className="ph-0" style={{ width: "100%", height: "100%" }} />}
-          <button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button>
+          <button className="back" onClick={onBack} aria-label="Back">{Icon.back("#101828")}</button>
           {items.length > 1 && <span className="count">{idx + 1} / {items.length}</span>}
         </div>
         {items.length > 1 && (
@@ -443,7 +449,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
         <div style={{ background: "var(--card)", padding: "20px 20px 0" }}>
           {/* What the customer chose, how many have replied, and how long replies stay open. */}
           {(o.priority === "best" || o.women_only) && <div className="of-tags">
-            {o.priority === "best" && <span className="pq-tag q">{Icon.star("#fff", true)}$$$$ The best</span>}
+            {o.priority === "best" && <span className="pq-tag q">{Icon.star("#fff", true)}{LEVEL_NAME.best}</span>}
             {o.women_only && <span className="pq-tag">Women only</span>}
           </div>}
           {/* The job and what it pays, side by side, straight under the photos. */}
@@ -496,13 +502,13 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
           )}
           {(o.included.length > 0 || o.excluded.length > 0) && (
             <div className="stack" style={{ gap: 8 }}>
-              <h3 className="sh" style={{ margin: "0 0 2px" }}>Included</h3>
-              <div className="ticks">{o.included.map((x) => <span key={x} style={{ fontSize: 15 }}>{Icon.tick("var(--emerald)", 20)}{x}</span>)}</div>
+              {o.included.length > 0 && <h3 className="sh" style={{ margin: "0 0 2px" }}>Included</h3>}
+              {o.included.length > 0 && <div className="ticks">{o.included.map((x) => <span key={x} style={{ fontSize: 15 }}>{Icon.tick("var(--emerald)", 20)}{x}</span>)}</div>}
               {o.excluded.length > 0 && <div className="ticks no"><h3 className="sh">Not included</h3>{o.excluded.map((x) => <span key={x}>{Icon.cross("var(--faint)")}{x}</span>)}</div>}
             </div>
           )}
           {!o.trade && o.asap && mins && (
-            <div className="row between" style={{ gap: 12, padding: "14px 16px", background: "var(--ground)", borderRadius: "var(--r-control)" }}>
+            <div className="row between" style={{ gap: 12 }}>
               <span className="stack" style={{ gap: 2 }}>
                 <span className="t14 light muted">You can be there by</span>
                 <span className="t17 w5">{at(mins)} <span className="light muted" style={{ fontSize: 15 }}>in {mins} min</span></span>
@@ -530,7 +536,12 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
 }
 
 // After saying "I'm available": the 15 minute countdown while the customer chooses.
-function WaitingScreen({ o, onWithdraw, onClose }: { o: MyOffer; onWithdraw: () => void; onClose: () => void }) {
+// Whether a job you said you're available for starts now: my_offers doesn't say, so it's kept from the job list.
+const asapJobs = new Map<string, boolean>();
+const rememberAsap = (id: string, asap: boolean) => { asapJobs.set(id, asap); };
+const asapOf = (id: string) => asapJobs.get(id);
+
+function WaitingScreen({ o, asap, onWithdraw, onClose }: { o: MyOffer; asap?: boolean; onWithdraw: () => void; onClose: () => void }) {
   const now = useNow(1000);
   const left = Math.max(0, new Date(o.expires_at).getTime() - now);
   const mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
@@ -548,45 +559,18 @@ function WaitingScreen({ o, onWithdraw, onClose }: { o: MyOffer; onWithdraw: () 
         <span className="sub" style={{ marginTop: 6 }}>You stay available until the timer reaches zero.</span>
       </section>
       <div className="cp-sec">
-        <span className="cp-title" style={{ marginBottom: 2 }}>What happens next</span>
+        <h2 className="sh cp-title">What happens next</h2>
         <span className="t15 light muted" style={{ lineHeight: 1.5 }}>If {o.customer_name} picks you, the job and your chat with them open straight away. If they pick someone else, or time runs out, you're free for the next one.</span>
       </div>
       <div className="cp-sec">
-        <span className="cp-title" style={{ marginBottom: 2 }}>Your reply</span>
-        <span className="t15 light muted">You can be there in {o.eta_minutes} minutes for {money(o.pay_cents)}.</span>
+        <h2 className="sh cp-title">Your reply</h2>
+        <span className="t15 light muted">{asap && o.eta_minutes ? `You can be there in ${o.eta_minutes} minutes for ${money(o.pay_cents)}.` : `You're available for ${o.title}, ${money(o.pay_cents)}.`}</span>
       </div>
       <div style={{ flex: 1 }} />
       <WithdrawBar name={o.customer_name} label="Withdraw" onWithdraw={onWithdraw}>
         <button className="btn primary" style={{ flex: 1 }} onClick={onClose}>See other jobs</button>
       </WithdrawBar>
     </div>
-  );
-}
-
-function History() {
-  const { session } = useSession();
-  const [jobs, setJobs] = useState<(Job & { job_types: { name: string }; job_media: { path: string; kind: string; sort: number }[] })[]>([]);
-  const [pics, setPics] = useState<Record<string, string>>({});
-  useEffect(() => { if (jobs.length) mediaUrls(jobs.map((j) => firstPhoto(j.job_media)).filter(Boolean) as string[]).then(setPics); }, [jobs]);
-  useEffect(() => {
-    if (!session) return;
-    sb.from("jobs").select("*, job_types(name), job_media(path,kind,sort)").eq("worker_id", session.user.id).in("status", ["finished", "confirmed", "disputed", "refunded", "cancelled"])
-      .order("accepted_at", { ascending: false }).limit(20).then(({ data }) => setJobs((data ?? []) as never));
-  }, [session]);
-  if (!jobs.length) return null;
-  return (
-    <section className="section">
-      <h2 className="sh">Past jobs</h2>
-      <div>
-        {jobs.map((j) => (
-          <div key={j.id} className="li" style={{ cursor: "default", paddingLeft: 0, paddingRight: 0 }}>
-            {(() => { const p = firstPhoto(j.job_media); return p && pics[p] ? <span className="li-pic" style={{ backgroundImage: `url("${pics[p]}")` }} /> : null; })()}
-            <span className="t"><b>{j.title || j.job_types?.name || "Job"}</b><span>{whenLabel(j.asap, j.start_at)}</span></span>
-            <span className={j.status === "confirmed" ? "t15 w5 em" : "small muted"}>{j.status === "confirmed" ? money(j.price_cents + (j.extra_cents ?? 0)) : j.status === "finished" ? "Waiting for confirmation" : j.status === "disputed" ? "Under review" : j.status === "cancelled" ? "Cancelled" : "Refunded"}</span>
-          </div>
-        ))}
-      </div>
-    </section>
   );
 }
 
@@ -606,8 +590,9 @@ function OfflineJobs({ onGoOnline }: { onGoOnline: () => void }) {
   if (!jobs?.length) return null;
   const when = (j: (typeof jobs)[number]) => j.asap ? "Now" : new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" });
   return (
-    <div className="ofj">
-      <div className="ofj-h"><b>{jobs.length} job{jobs.length === 1 ? "" : "s"} near you now</b><span>Go online to say you're free for one of them.</span></div>
+    <div className="seg seg-pad ofj">
+      <h2 className="sh">{jobs.length} job{jobs.length === 1 ? "" : "s"} near you now</h2>
+      <p className="ofj-sub">Go online to say you're free for one of them.</p>
       {jobs.map((j) => (
         <button key={j.id} className="ofj-row" onClick={onGoOnline}>
           <span className="pic" style={j.cover_path && pics[j.cover_path] ? { backgroundImage: `url("${pics[j.cover_path]}")` } : undefined} />

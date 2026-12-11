@@ -1,0 +1,113 @@
+# Mahi Man brand guidelines
+
+The standard every screen of the app, console, admin and website is checked against before it ships. A premium, global
+brand in app form: simple, sleek, easy to understand in one look. If a screen breaks a line below, it does not ship.
+
+## 1. Locked lines (never change, never reword)
+- Home headline: **Get Help On Demand**, with **Make your life easier** under it. Always together.
+- Plus: **Get the best. Go Plus.** Plus is never pitched as "no booking fees". "No booking fees" may only appear as one item
+  in the Plus page's list of benefits.
+- Never "odd job(s)". Never promise minutes ("in 2 minutes", "takes a minute").
+
+## 2. Voice
+- Plain Australian English, short sentences, full stops. One idea per sentence. No jargon ("leads", "widened", "tier").
+- Say what happens next, in the order the person does it.
+- Titles say what the screen is for: "Your live jobs", "No quotes yet.", "Money". Sentence case for page titles,
+  BOLD CAPITALS for section headings.
+- Lowercase mid-sentence: "Priced by quote, Manunda, as soon as possible".
+- Times read "9 am", "Thursday, 1 pm". Money reads "$95", "$1,250". Plurals are always right ("1 job", "2 jobs").
+- People by first name and initial ("Priya A."). Businesses always by their full name ("Test Cafe").
+- Never contradict another screen. Payment wording must match the payment rule: workers can be paid in cash; PayID or bank is
+  only needed for bank-transfer jobs.
+- No middle dot "·". Use a comma.
+- Nothing ever shows undefined, NaN, null, "$0" for a quote job, or an empty name.
+
+## 3. One purpose per screen
+- Each screen does one job. Jobs near you finds jobs. Get help home shows how to get help and what is live now. The Plus page
+  is the card and its benefits; paying happens on the next screen.
+- Past jobs never sit on a main screen. Workers: Profile > Work. Customers: "Your past jobs".
+- No payment notes, BETA labels, upsells or explainers on a screen whose purpose is something else.
+- Each section carries one message.
+
+## 4. Layout: full-width sections, never boxed
+- Pages are **white**. Never grey under white, never a white top and grey bottom.
+- Every section runs the **full width** of the page with its bold capital heading, 24px of space around it, and **one thin
+  line** (#e6e9ed, 1px) between it and the next section. That line is the only line allowed.
+- **No boxes**: no rounded tinted blocks around sections, no box inside a box, no cards, no tiles around rows, no lifted
+  shadows, no outlines.
+- **Repeated items are always separated**: every job, person, invoice or setting row gets one thin line (#e6e9ed) under
+  it, at every screen width. Two items must never run together as loose stacked text (11 Dec).
+- **One line, never two**: a line never sits within a few pixels of another line. No line under the last row when the next
+  section's line follows. No line + button + line sandwiches. Lines separate content; they never decorate.
+- **No empty gulfs**: content fits its width. A table or grid is only as wide as it needs to be; no columns floating in
+  white space.
+- **A label never looks like its value**: labels small, grey, capitals ("POSTED"); values dark and heavier ("10:43 pm, Thu 10 Dec").
+- Generous spacing. No crammed text. If a section needs a caption to be understood, redesign it.
+- Heroes: the green gradient (`--hero`), white title, at most one key action.
+- Everything clears the status bar and the home indicator (safe areas, top and bottom).
+
+## 5. Colour
+| Use | Token |
+|---|---|
+| Brand, primary buttons, ticks | Emerald `#0b6b4f` (`--emerald`), hero gradient `--hero` |
+| Main call to action on the hero | Lime `#d2e34a` (`--lime`) |
+| Plus only | Gold `#f5c518` (`--gold`), the gold card |
+| Text | Ink `#2a2d32`, muted `#6b6960` |
+| Line between sections | #e6e9ed, 1px |
+| Filled fields and secondary buttons on white | `--ground` #eef2f6 |
+| Danger | `#c0392b`: only for cancel, delete, overdue and real problems. Never for an optional step. |
+
+Business console: **Get help** mode is green, **Get work** mode is lime green `#d2e34a` (not gold, 11 Dec). The menu, the strip across the top and every page title
+("Get help: Overview") take the mode's colour.
+
+## 6. Type
+- Montserrat throughout.
+- **App (phone)** uses the sizes below. **Admin and business console are working dashboards** and sit a step smaller,
+  like Stripe or Linear: body and tables 14px, labels 11.5 to 12px grey capitals, section headings 14 to 15px bold
+  capitals, page title 26px, key figures 26px. Text never shouts.
+- Page title: 30 to 38px, weight 800.
+- Section heading: 19px, weight 800, UPPERCASE, slight letter spacing (`h2.sh`).
+- Body: 16px; secondary lines 14 to 15px muted. Nothing under 12px.
+- Big numbers (prices, times) never clip: they shrink to fit.
+
+## 7. Components
+- **Buttons** are solid filled shapes with rounded corners. Primary: emerald with white text. Secondary: `--ground` grey, or
+  white inside a tinted block. One primary per screen area.
+- **Fields** are solid filled, no outline. A country code sits inside the phone field.
+- **Tabs** are words with a bar under the open one. Never pills.
+- **Avatars** are always round. Photos carry their own rounded corners.
+- **Lists**: photo, bold title, one muted line, value on the right. No row tiles.
+- **Tables** (admin, console): a header row with small grey capital labels and a darker line under it, one thin line under
+  every row, the name of the thing in the first column in bold. Grids of ticks (like "What each role can do") also shade
+  every other column lightly (#f5f7f9) so each column reads straight down. On narrow screens a table becomes one block per
+  record: the name in bold, then each value beside its small grey label, a line under the block.
+- **Plus is sold with the gold card**, never a badge or "+" icon: the gold card, "Get the best. Go Plus.", and one green
+  button with white text ("Go Plus").
+- **Status** is shown with a coloured dot and words ("Getting quotes"), not loud pills.
+- **Menus, pickers and confirms** open full screen.
+- Every button that saves or sends shows a busy state ("Posting…") and can't be pressed twice.
+- Every load can fail: show "We couldn't load this" with Try again, never an empty "nothing here".
+- Anything that deletes, cancels, removes, stops, charges or signs out asks first, on the one **"Are you sure?" screen**
+  (locked 11 Dec): full screen, the mascot round in the middle, the question big, one line on what will happen, then
+  "Keep it" (grey, left) and "Yes, …" (right: red for a loss such as cancel, remove or stop; green for sign out or mark
+  paid). Use `sure()` from kit.tsx in the app, console and admin. Never the browser's own confirm box. Actions from a phone
+  notification open the job instead, so the person is asked there.
+- **Facts about one thing are never ruled rows.** Lines are for lists of separate things (jobs, people, invoices). A
+  summary of one thing shows its key figures on one light strip, centred in their columns, like the console Overview.
+- **Job cancelled** (locked 11 Dec): the title and the job; a light strip with two figures centred (Charged, Cancelled
+  time with the day under it); the reason underneath at full width (it can be long); then who was told, on its own light
+  green strip. No red badge or X mark.
+
+## 8. Platform rules
+- iPhone: Mahi Man for Business has no price or buy screen in the app (Apple 3.1.3(c)).
+- Test accounts never meet real customers or workers.
+- Privacy: before someone is chosen, workers see only the suburb, the distance and the customer's first name and initial.
+  The street address, "Getting in" notes, phone and email go only to the person chosen for the job. Customers are told this
+  where they type their address.
+
+## 9. Before any build
+1. Every screen of every account type is used for real on the device: every button, every path, the wrong ones too.
+2. Each screen is checked against sections 1 to 7 above, at phone width, a narrow window (about 700px) and a full desktop
+   window. Checked by measurement as well as by eye: text and arrows clear every edge by 14px or more, every list has a line
+   between items, no two lines sit together, no text larger than its place in the type scale.
+3. Fix everything found, re-test, then build. Never build first and check after.

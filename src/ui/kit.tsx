@@ -324,11 +324,58 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastCtx.Provider value={show}>
       {children}
+      <SureHost />
       {t && <div className={`toast${t.kind === "err" ? " err" : ""}`} role={t.kind === "err" ? "alert" : "status"}>{t.kind === "ok" && Icon.tick("#fff")}{t.msg}</div>}
     </ToastCtx.Provider>
   );
 }
 export const useToast = () => useContext(ToastCtx);
+
+/* ---------- Empty screen ---------- */
+// When a list has nothing in it yet: the mascot, one bold line, one line on what will show here, centred.
+// Never a heading with a grey sentence under it on an empty page.
+export function Empty({ title, line, children }: { title: string; line: string; children?: ReactNode }) {
+  return (
+    <div className="mm-empty">
+      <img className="sure-face" src="/mascot.png" alt="" />
+      <b>{title}</b>
+      <span>{line}</span>
+      {children}
+    </div>
+  );
+}
+
+/* ---------- Are you sure? ---------- */
+// One check before anything that cancels, removes, stops or can't be undone, the same full screen everywhere
+// (app, console, admin): what it is, what happens, then "Keep" or the red "Yes" button. `await sure({...})` gives true or false.
+type SureAsk = { title: string; body?: string; yes: string; no?: string; danger?: boolean };
+let openSure: ((a: SureAsk & { done: (ok: boolean) => void }) => void) | null = null;
+export function sure(a: SureAsk): Promise<boolean> {
+  return new Promise((done) => { if (openSure) openSure({ ...a, done }); else done(window.confirm(a.title)); });
+}
+function SureHost() {
+  const [a, setA] = useState<(SureAsk & { done: (ok: boolean) => void }) | null>(null);
+  useEffect(() => { openSure = setA; return () => { openSure = null; }; }, []);
+  if (!a) return null;
+  const end = (ok: boolean) => { a.done(ok); setA(null); };
+  return (
+    <div className="sure-screen" role="alertdialog" aria-label={a.title}>
+      <Screen title="Are you sure?" onBack={() => end(false)}>
+        <div className="screen-body" style={{ background: "var(--card)", display: "flex", flexDirection: "column", paddingTop: 16 }}>
+          <div className="sure-mid">
+            <img className="sure-face" src="/mascot.png" alt="" />
+            <h2 className="sure-h">{a.title}</h2>
+            {a.body && <p className="sure-p">{a.body}</p>}
+          </div>
+          <div className="actionbar">
+            <button className="btn stone" style={{ flex: 1 }} onClick={() => end(false)}>{a.no ?? "Keep it"}</button>
+            <button className={a.danger === false ? "btn primary" : "btn danger"} style={{ flex: 1 }} onClick={() => end(true)} autoFocus>{a.yes}</button>
+          </div>
+        </div>
+      </Screen>
+    </div>
+  );
+}
 
 /* ---------- Hooks ---------- */
 export function useNow(ms = 1000) {

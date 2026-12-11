@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, mediaUrls, rpc, sb, type Category, type JobType, myId, confirmWrite, errText, plain } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { blobBase64, photoForReading, shrinkImage } from "../lib/format";
-import { CatIcon, Icon, Loading, Screen, SearchPicker, useToast } from "../ui/kit";
+import { CatIcon, Icon, Loading, Screen, SearchPicker, sure, useToast } from "../ui/kit";
 
 /* Worker skills, experience and gear for each type of job, plus licences and certificates. */
 
@@ -167,6 +167,7 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
     } catch (e) { setErr(errText(e)); } finally { setAdding(false); }
   }
   async function removeWork(w: { id: number; path: string }) {
+    if (!(await sure({ title: "Remove this photo?", body: "Customers won't see it any more. You can add it again later.", yes: "Yes, remove it" }))) return;
     try { await confirmWrite(sb.from("worker_work_photos").delete().eq("id", w.id).select("id")); }
     catch (e) { toast(errText(e), "err"); return; }
     await sb.storage.from("job-media").remove([w.path]);
@@ -193,6 +194,7 @@ function JobDetail({ type, catalog, mine, isNew, next, onBack, onSaved, onCredsC
 
   async function stop() {
     if (!session) return;
+    if (!(await sure({ title: `Stop doing ${kind} jobs?`, body: `You won't get ${kind} jobs any more. Your skills for it are removed; you can add them again later.`, yes: "Yes, stop", no: `Keep ${kind}` }))) return;
     setBusy(true);
     try {
       const r = await sb.from("worker_skills").delete().eq("worker_id", session.user.id).in("skill_id", catSkills.map((k) => k.id));

@@ -162,8 +162,9 @@ export function Terms() {
       </ul>
       <h2 className="sh">Local offers</h2>
       <ul>
+        <li>Offers for customers are for Mahi Man Plus members; offers for workers are open to every worker. Offers are discounts on goods and services used in store or when booking.</li>
         <li>Offers in the app come from local partner businesses, which pay Mahi Man to show them. Each offer is the partner's own, on its own terms; the partner, not Mahi Man, is responsible for honouring it.</li>
-        <li>Partners pay monthly, by invoice until card payments start, with no contract. An offer goes live once the first month is paid and is taken down if a month isn't paid. Prices are shown on the Partner with us page, plus GST.</li>
+        <li>Partners pay monthly, by invoice until card payments start, with no contract. An offer goes live once the first month is paid and is taken down if a month isn't paid. Prices are shown on the Partner with us page. No GST is charged.</li>
         <li>We can decline or remove any offer, for example if it is misleading or not honoured.</li>
       </ul>
       <h2 className="sh">Licences and live location</h2>
@@ -174,7 +175,7 @@ export function Terms() {
       <h2 className="sh">Workers, businesses and tax</h2>
       <ul>
         <li>Workers and businesses are independent contractors, not employees of Mahi Man or of the customer. You are responsible for your own tax, including declaring what you earn, and for GST if you are registered for it.</li>
-        <li>Mahi Man reports what you earn on jobs through the app to the Australian Taxation Office twice a year, as required by law (the Sharing Economy Reporting Regime). Keep your tax details in Settings up to date: your home address, your ABN if you have one (businesses must have one) and your bank details.</li>
+        <li>Mahi Man reports what you earn on jobs through the app to the Australian Taxation Office twice a year, as required by law (the Sharing Economy Reporting Regime). Keep your tax details up to date in Profile, Money, Tax details: your home address, your ABN if you have one (businesses must have one) and your bank details.</li>
         <li>We never ask for your tax file number. If your tax details are missing we'll remind you; your account keeps working.</li>
       </ul>
       <h2 className="sh">Your account</h2>
@@ -209,13 +210,13 @@ export function Support() {
       <h2 className="sh">Something urgent or unsafe?</h2>
       <p>Call 000 in an emergency. Then use Report on the job or the person's profile in the app so we can act.</p>
       <h2 className="sh">Contact us</h2>
-      <p>Email <a href={`mailto:${SUPPORT_EMAIL}?subject=More%20Mahi%20help`}>{SUPPORT_EMAIL}</a>. We reply within one business day, and we review reports within 24 hours.</p>
+      <p>Email <a href={`mailto:${SUPPORT_EMAIL}?subject=Mahi%20Man%20help`}>{SUPPORT_EMAIL}</a>. We reply within one business day, and we review reports within 24 hours.</p>
       <h2 className="sh">Common questions</h2>
       <p><b className="w5">When do I pay?</b> You pay your worker directly, by bank transfer or cash, when the job is finished. You never pay before.</p>
       <p><b className="w5">What if the job is bigger than I booked?</b> Your worker asks for the extra work in the app. You don't owe anything extra unless you approve it.</p>
       <p><b className="w5">How do I become a worker?</b> Go to <a href="/work" onClick={(e) => { e.preventDefault(); go("/work"); }}>Work with Mahi Man</a>. You'll need a photo and your passport or national ID. To be paid by bank transfer, you'll also need your PayID or bank account.</p>
       <h2 className="sh" id="delete">Delete your account</h2>
-      <p>In the app, go to You, then Privacy policy, then tap Delete my account at the bottom. Your account is deleted straight away.</p>
+      <p>In the app, go to Profile, then Account, then tap Delete account. Your account is deleted straight away.</p>
       <p>Can't get into the app? Email <a href={`mailto:${SUPPORT_EMAIL}?subject=Delete%20my%20Mahi%20Man%20account`}>{SUPPORT_EMAIL}</a> from the email address you signed up with and we'll delete it within 7 days.</p>
       <p>Deleting removes your profile, photos, ID check, messages and reviews. Jobs you finished stay in the other person's history without your name, and records of fees and payments are kept as long as the law requires.</p>
     </Page>

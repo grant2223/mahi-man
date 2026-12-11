@@ -29,7 +29,7 @@ export function ServicesPage() {
   // Search matches the kind of work or any skill under it.
   const shown = useMemo(() => {
     const t = q.trim().toLowerCase();
-    return cats.filter((c) => !t || c.name.toLowerCase().includes(t) || skills.some((s) => s.category_id === c.id && s.name.toLowerCase().includes(t)) || namesMatch(jobNames[c.id], t));
+    return cats.filter((c) => !t || c.name.toLowerCase().includes(t) || skills.some((s) => s.category_id === c.id && s.name.toLowerCase().includes(t)) || namesMatch(jobNames[c.id], t) || (COVERS[c.icon ?? ""] ?? "").toLowerCase().includes(t));
   }, [cats, skills, q, jobNames]);
   const grouped = CAT_GROUPS.map(([g, keys]) => [g, keys.map((k) => shown.find((c) => c.icon === k)).filter(Boolean) as Category[]] as const);
   const rest = shown.filter((c) => !CAT_GROUPS.some(([, keys]) => keys.includes(c.icon ?? "")));
@@ -49,10 +49,6 @@ export function ServicesPage() {
             {Icon.search("var(--muted)")}
             <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search for a service, like lawn, logo or haircut" />
           </label>
-          {/* A jump link only for a group with kinds of work live, so none scrolls to nothing. */}
-          <div className="sv-jump">
-            {CAT_GROUPS.filter(([, keys]) => cats.some((c) => keys.includes(c.icon ?? ""))).map(([g]) => <a key={g} href={`#${slug(g)}`} onClick={(e) => { e.preventDefault(); document.getElementById(slug(g))?.scrollIntoView({ behavior: "smooth" }); }}>{g}</a>)}
-          </div>
         </div>
       </section>
 
@@ -85,6 +81,42 @@ export function ServicesPage() {
   );
 }
 
+// Kinds of work with one skill (mostly trades) say what's covered, instead of repeating their own name ("Tree work").
+const COVERS: Record<string, string> = {
+  aircon: "Installs, servicing, cleaning and repairs",
+  autoelec: "Batteries, wiring, lights and starting problems",
+  bricks: "New walls, repairs, steps and letterboxes",
+  carinspect: "A full check before you buy a car",
+  carpentry: "Decks, doors, framing, shelving and repairs",
+  cladding: "New cladding, repairs and replacing old boards",
+  dents: "Dents, scratches and paint touch-ups",
+  drafting: "House plans, extensions and council drawings",
+  evcharger: "Home charger installs and wiring",
+  flooring: "Timber, vinyl, laminate and carpet",
+  garagedoors: "New doors, motors, remotes and repairs",
+  gas: "Gas cooktops, hot water, heaters and leaks",
+  glass: "Broken glass, windows, sliding and screen doors",
+  kitchens: "New kitchens, cabinets, benchtops and wardrobes",
+  landscaping: "Garden design, turf, paving, edging and retaining walls",
+  locksmith: "Lockouts, new locks, rekeying and keys cut",
+  mechanic: "Servicing, brakes, batteries and repairs at your place",
+  motorbike: "Servicing, tyres, chains and repairs",
+  painting: "Inside and outside, walls, ceilings, fences and roofs",
+  pest: "Termites, cockroaches, ants, spiders and rodents",
+  plastering: "Patching holes, cracks, new walls and ceilings",
+  plumbing: "Leaks, blocked drains, taps, toilets and hot water",
+  security: "Cameras, alarms, intercoms and sensor lights",
+  solar: "Solar panels, batteries, inverters and repairs",
+  tiling: "Bathrooms, kitchens, floors, splashbacks and regrouting",
+  trees: "Tree trimming, cutting branches, tree removal and stump grinding",
+  antenna: "TV antennas, wall-mounted TVs, sound and wifi points",
+  tyres: "New tyres, puncture repairs, rotations and wheel alignment",
+  transport: "Moving cars, bikes, boats and caravans",
+  wallpaper: "Hanging new wallpaper and stripping old",
+  waterproofing: "Showers, bathrooms, balconies and leak repairs",
+  windscreen: "Chip repairs and windscreen replacement",
+};
+
 function Card({ c, skills }: { c: Category; skills: Skill[] }) {
   const id = CAT_PHOTO[c.icon ?? ""];
   const [ok, setOk] = useState(true);
@@ -95,7 +127,8 @@ function Card({ c, skills }: { c: Category; skills: Skill[] }) {
       {id && ok ? <img src={UNS(id, 700)} alt={c.name} loading="lazy" onError={() => setOk(false)} />
         : <span className="sv-noimg"><CatIcon name={c.icon} size={40} color="var(--emerald)" /></span>}
       <b>{c.name}</b>
-      {top.length > 0 && <span>{top.join(", ")}{more > 0 ? `, and ${more} more` : ""}</span>}
+      {skills.length <= 1 && COVERS[c.icon ?? ""] ? <span>{COVERS[c.icon ?? ""]}</span>
+        : top.length > 0 && <span>{top.join(", ")}{more > 0 ? `, and ${more} more` : ""}</span>}
     </a>
   );
 }

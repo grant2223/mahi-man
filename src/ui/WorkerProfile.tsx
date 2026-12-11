@@ -86,7 +86,7 @@ export function WorkerProfile({ workerId, category = null, onBack, onBook }: { w
           <div className="pf-all">
             <div><b>{p.jobs}</b><small>Jobs</small></div>
             <div><b>{rec}</b><small>{p.scores?.reviewed ? "Thumbs up" : "No reviews"}</small></div>
-            <div><b>{p.turns_up != null ? `${p.turns_up}%` : "New"}</b><small>On time</small></div>
+            <div><b>{p.turns_up != null ? `${p.turns_up}%` : "New"}</b><small>Turns up</small></div>
           </div>
           {p.top_checks?.length ? <div style={{ padding: "0 20px" }}><TopChecked checks={p.top_checks} /></div> : null}
           {p.sections.map((s, i) => {

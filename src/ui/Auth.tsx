@@ -65,7 +65,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
   };
   const finish = async () => { if (!askProfile || (await hasProfile(quick))) onDone(); else setStep("name"); };
 
-  const apple = () => run(async () => {
+  const apple = () => { setDoing("check"); return run(async () => {
     const raw = crypto.randomUUID();
     const { SignInWithApple } = await import("@capacitor-community/apple-sign-in");
     let r;
@@ -77,7 +77,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     // Apple only shares the name the first time; it fills first and last, and they confirm it below if anything's missing.
     if (r.response.givenName && r.response.familyName) await nameIfBlank(r.response.givenName, r.response.familyName);
     await finish();
-  });
+  }); };
 
   const sendCode = () => { setDoing("send"); const again = step === "code"; return run(async () => {
     const e = cleanEmail(email);
@@ -140,10 +140,10 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
           </>}
           <label className="field"><span className="k">Email</span>
             <input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setErr(""); }} autoComplete="email" inputMode="email"
-              onKeyDown={(e) => e.key === "Enter" && sendCode()} /></label>
+              onKeyDown={(e) => { if (e.key === "Enter" && !busy) sendCode(); }} /></label>
           {err && <p className="err">{err}</p>}
           <button className="btn primary block" style={{ marginTop: 14 }} disabled={busy || !email.trim()} onClick={sendCode}>
-            {busy ? "Sending…" : "Email me a code"}
+            {busy && doing === "send" ? "Sending…" : "Email me a code"}
           </button>
           <p className="t14 muted" style={{ margin: "14px 0 0", lineHeight: 1.5 }}>New here? This creates your account. By continuing, you agree to the{" "}
             <a className="au-legal" href="/terms" onClick={(e) => { e.preventDefault(); go("/terms"); }}>Terms</a> and{" "}
@@ -182,6 +182,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
 export function ResetPassword({ onDone }: { onDone: () => void }) {
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
   return (
     <Screen title="New password" onBack={onDone}>
       <div className="screen-body" style={{ padding: "20px 16px" }}>
@@ -189,12 +190,15 @@ export function ResetPassword({ onDone }: { onDone: () => void }) {
           <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" /></label>
         {err && <p className="err">{err}</p>}
         <div className="row" style={{ justifyContent: "flex-end", marginTop: 20 }}>
-          <button className="btn primary" onClick={async () => {
+          <button className="btn primary" disabled={busy} onClick={async () => {
             if (pw.length < 8) return setErr("Use at least 8 characters.");
-            const { error } = await sb.auth.updateUser({ password: pw });
-            if (error) return setErr(plain(error.message));
-            onDone();
-          }}>Save</button>
+            setBusy(true); setErr("");
+            try {
+              const { error } = await sb.auth.updateUser({ password: pw });
+              if (error) return setErr(plain(error.message));
+              onDone();
+            } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+          }}>{busy ? "Saving…" : "Save"}</button>
         </div>
       </div>
     </Screen>

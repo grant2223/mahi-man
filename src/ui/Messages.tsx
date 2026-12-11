@@ -3,7 +3,7 @@ import { avatarUrl, rpc, sb } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { ChatScreen } from "./Chat";
-import { Loading, StepHero } from "./kit";
+import { Empty, Loading, StepHero } from "./kit";
 import { TabBar } from "./TabBar";
 
 export interface Thread {
@@ -11,7 +11,7 @@ export interface Thread {
   last_body: string | null; last_at: string | null; last_from_me: boolean | null; unread: number;
 }
 
-const STATUS: Record<string, string> = { accepted: "on the way", in_progress: "in progress", finished: "finished", disputed: "problem being reviewed", confirmed: "done", cancelled: "cancelled", refunded: "closed" };
+const STATUS: Record<string, string> = { accepted: "booked", in_progress: "in progress", finished: "finished", disputed: "problem being reviewed", confirmed: "done", cancelled: "cancelled", refunded: "closed" };
 
 const when = (iso: string | null) => {
   if (!iso) return "";
@@ -49,17 +49,21 @@ export function MessagesLink() {
 export function MessagesPage({ jobId }: { jobId?: string }) {
   const { session } = useSession();
   const [threads, setThreads] = useState<Thread[] | null>(null);
-  const load = () => rpc<Thread[]>("my_threads").then(setThreads).catch(() => setThreads([]));
+  // Couldn't load: say so with Try again, never "No messages yet".
+  const [failed, setFailed] = useState(false);
+  const load = () => { setFailed(false); return rpc<Thread[]>("my_threads").then((t) => setThreads(t ?? [])).catch(() => setFailed(true)); };
   useEffect(() => { if (session) load(); }, [session?.user.id]);
   if (!session) return null;
   const open = jobId ? threads?.find((t) => t.job_id === jobId) : undefined;
+  // Finished or called-off jobs that never had a message are past jobs, not conversations: they stay off this list.
+  const shown = threads?.filter((t) => t.last_body || !["confirmed", "cancelled", "refunded"].includes(t.status));
 
   return (
     <div className="app" style={{ background: "var(--card)" }}>
-      <StepHero title="Messages" sub="Messages for every job you've posted or taken are here." />
-      <div className="threads">
-        {!threads && <Loading />}
-        {threads?.map((t) => (
+      <StepHero title="Messages" sub="Every job you have posted or taken, in one place." />
+      {!threads && <Loading failed={failed} onRetry={load} />}
+      {shown && shown.length > 0 && <div className="threads seg seg-pad msg-seg">
+        {shown.map((t) => (
           <button key={t.job_id} className={`thread${Number(t.unread) > 0 ? " unread" : ""}`} onClick={() => go(`/messages/${t.job_id}`)}>
             <span className="ph">{avatarUrl(t.other_photo) ? <img src={avatarUrl(t.other_photo)!} alt="" /> : (t.other_name ?? "").trim().charAt(0).toUpperCase()}</span>
             <span className="t">
@@ -72,13 +76,10 @@ export function MessagesPage({ jobId }: { jobId?: string }) {
             </span>
           </button>
         ))}
-        {threads && threads.length === 0 && (
-          <div className="feed-empty" style={{ borderBottom: 0 }}>
-            <b>No messages yet</b>
-            <span>Once you choose someone for a job, or someone chooses you, you can message each other here.</span>
-          </div>
-        )}
-      </div>
+      </div>}
+      {shown && shown.length === 0 && (
+        <Empty title="No messages yet" line="Once you choose someone for a job, or someone chooses you, you can message each other here." />
+      )}
       <TabBar on="messages" />
       {open && (
         <ChatScreen jobId={open.job_id} me={session.user.id} otherName={open.other_name} otherPhoto={open.other_photo}

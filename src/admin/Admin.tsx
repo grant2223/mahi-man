@@ -6,7 +6,15 @@ import { go } from "../lib/router";
 import { money2, shrinkImage, validAbn } from "../lib/format";
 import { showPhone } from "../lib/people";
 import { AuthScreen } from "../ui/Auth";
-import { CatIcon, Icon, Loading, Logo, Screen, SearchPicker, useToast } from "../ui/kit";
+import { CatIcon, Icon, Loading, Logo, Screen, SearchPicker, sure, useToast } from "../ui/kit";
+// Admin checks use the same "Are you sure?" screen as the app: the question first, the rest as the line under it.
+const ask = (text: string, yes?: string) => {
+  const i = text.indexOf("?");
+  const title = i > 0 ? text.slice(0, i + 1) : text;
+  const body = i > 0 ? text.slice(i + 1).trim() || undefined : undefined;
+  const pay = /^Mark |paid\?/.test(title);
+  return sure({ title, body, yes: yes ?? (pay ? "Yes, mark paid" : "Yes"), no: "Go back", danger: !pay });
+};
 import { UsersPage } from "./Users";
 
 // Admin only says Saved once the database confirms the change. Without permission (signed out, or another account)
@@ -23,6 +31,14 @@ const CAT_ICONS: [string, string][] = [["cleaning", "Spray bottle"], ["garden", 
 
 type Tab = "overview" | "jobs" | "ids" | "licences" | "top" | "media" | "reports" | "problems" | "people" | "launch" | "areas" | "types" | "skills" | "settings" | "cancels" | "strikes" | "reviews" | "tradies" | "partners" | "money" | "gifts" | "staff" | "broadcast" | "ato" | "prices";
 
+// Job statuses in plain words, for every admin table and page.
+const STATUS_LABEL: Record<string, string> = {
+  awaiting_payment: "Waiting for payment", searching: "Finding a worker", accepted: "Accepted", in_progress: "Underway", finished: "Finished",
+  confirmed: "Done", disputed: "Being looked at", cancelled: "Cancelled", refunded: "Refunded",
+};
+const statusText = (s: string | null | undefined) => (s ? STATUS_LABEL[s] ?? s.replace(/_/g, " ") : "—");
+// A count and its word: "1 job", "3 jobs".
+const nw = (k: number, w: string, many = `${w}s`) => `${k} ${k === 1 ? w : many}`;
 const STATUS_BADGE: Record<string, string> = {
   awaiting_payment: "", searching: "y", accepted: "y", in_progress: "y", finished: "y", confirmed: "g", disputed: "r", cancelled: "", refunded: "r",
 };
@@ -119,7 +135,7 @@ export function Admin() {
         </nav>
         <div className="adm-me">
           <span className="small light">{session.user.email}</span>
-          <button className="adm-signout" onClick={() => sb.auth.signOut()}>Sign out</button>
+          <button className="adm-signout" onClick={async () => { if (await sure({ title: "Sign out?", body: "You'll need to sign in again to use the admin.", yes: "Yes, sign out", no: "Stay signed in", danger: false })) sb.auth.signOut(); }}>Sign out</button>
         </div>
       </aside>
       <main className="adm-main">
@@ -185,15 +201,17 @@ function Overview({ open, allowed }: { open: (t: Tab, day?: string) => void; all
   const [days, setDays] = useState(7);
   const [d, setD] = useState<Ov | null>(null);
   const [tr, setTr] = useState<TradeSummary | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   useEffect(() => { rpc<TradeSummary>("admin_trade_summary").then(setTr).catch(() => {}); }, []);
   useEffect(() => {
     let live = true;
-    const load = () => rpc<Ov>("admin_overview", { p_days: days }).then((r) => { if (live) setD(r); }).catch(() => {});
+    const load = () => rpc<Ov>("admin_overview", { p_days: days }).then((r) => { if (live) { setD(r); setFailed(false); } }).catch(() => { if (live) setFailed(true); });
     load();
     const t = setInterval(load, 60_000);
     return () => { live = false; clearInterval(t); };
-  }, [days]);
-  if (!d) return <Loading />;
+  }, [days, retry]);
+  if (!d) return <Loading failed={failed} onRetry={() => { setFailed(false); setRetry((x) => x + 1); }} />;
   const span = days === 1 ? "Today vs yesterday" : `${days} days vs the ${days} before`;
   const t = d.todo, n = d.now, c = d.cur, p = d.prev;
   const todo: [Tab, number, string, string][] = ([
@@ -334,9 +352,9 @@ function Jobs({ day, onAll }: { day: string | null; onAll: () => void }) {
   }, [load]);
   return (
     <>
-    {day && <div className="adm-dayfilter"><span>Jobs done or cancelled on <b>{dayName(day, true)}</b>, {rows.length}</span><button className="btn stone small" onClick={onAll}>Show all jobs</button></div>}
+    {day && <div className="adm-dayfilter"><span>{nw(rows.length, "job")} done or cancelled on <b>{dayName(day, true)}</b></span><button className="btn stone small" onClick={onAll}>Show all jobs</button></div>}
     <div className="table-wrap">
-      <table>
+      <table className="rows">
         <thead><tr><th>Booked</th><th>Job</th><th>Where</th><th>Customer</th><th>Worker</th><th>Total</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {rows.map((r) => {
@@ -352,20 +370,19 @@ function Jobs({ day, onAll }: { day: string | null; onAll: () => void }) {
                 <td>{money2(j.price_cents + j.extra_cents + (j.payment_intent_id ? j.fee_cents : 0))}
                   {!j.payment_intent_id && !["none", "void"].includes(j.fee_status) && <span className={`badge ${j.fee_status === "paid" ? "g" : ""}`} style={{ marginLeft: 6 }}>
                     Fee {money2(j.fee_cents)} {FEE_LABEL[j.fee_status] ?? j.fee_status}</span>}</td>
-                <td><span className={`badge ${STATUS_BADGE[j.status]}`}>{j.status.replace("_", " ")}</span></td>
+                <td><span className={`badge ${STATUS_BADGE[j.status]}`}>{statusText(j.status)}</span></td>
                 <td><span className="row" style={{ gap: 6 }}>
                   {["searching", "accepted", "awaiting_payment"].includes(j.status) && (
                   <button className="btn stone small" onClick={async () => {
-                    if (!confirm(j.fee_status === "paid" ? "Remove this job? It will be cancelled for both sides and the booking fee refunded." : "Remove this job? It will be cancelled for both sides.")) return;
+                    if (!(await ask(j.fee_status === "paid" ? "Remove this job? It will be cancelled for both sides and the booking fee refunded." : "Remove this job? It will be cancelled for both sides."))) return;
                     try {
                       await rpc("admin_cancel_job", { p_job: j.id });
                       if (j.fee_status === "paid") await api("admin_fee_refund", { job_id: j.id });
-                      load();
-                    } catch (e) { alert((e as Error).message); }
+                    } catch (e) { alert((e as Error).message); } finally { load(); }
                   }}>Remove</button>)}
                   {j.fee_status === "paid" && !["searching", "accepted", "awaiting_payment"].includes(j.status) && (
                   <button className="btn stone small" onClick={async () => {
-                    if (!confirm(`Refund the ${money2(j.fee_cents)} booking fee to the customer?`)) return;
+                    if (!(await ask(`Refund the ${money2(j.fee_cents)} booking fee to the customer?`))) return;
                     try { await api("admin_fee_refund", { job_id: j.id }); load(); } catch (e) { alert((e as Error).message); }
                   }}>Refund fee</button>)}
                 </span></td>
@@ -391,16 +408,20 @@ interface Incident {
 function Problems() {
   const toast = useToast();
   const [rows, setRows] = useState<Incident[]>([]);
+  const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<Incident | null>(null);
   const load = useCallback(() => {
     sb.from("incidents").select("*, reporter:profiles(full_name), jobs(id,status,price_cents,fee_cents,extra_cents,customer_id,worker_id,address,start_at,payment_intent_id,job_types(name,included),suburbs(name))")
-      .order("resolved").order("created_at", { ascending: false }).limit(100).then(({ data }) => setRows((data ?? []) as unknown as Incident[]));
-  }, []);
+      .order("resolved").order("created_at", { ascending: false }).limit(100).then(({ data, error }) => {
+        if (error) { toast(error.message, "err"); setFailed(true); return; }
+        setFailed(false); setRows((data ?? []) as unknown as Incident[]);
+      });
+  }, [toast]);
   useEffect(() => { load(); }, [load]);
   if (open) return <DisputeDecide inc={open} onBack={() => { setOpen(null); load(); }} />;
   return (
     <div className="table-wrap">
-      <table>
+      <table className="rows">
         <thead><tr><th>When</th><th>Type</th><th>From</th><th>Job</th><th>What went wrong</th><th>Action</th></tr></thead>
         <tbody>
           {rows.map((i) => (
@@ -408,7 +429,7 @@ function Problems() {
               <td>{new Date(i.created_at).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</td>
               <td><span className={`badge ${i.kind === "emergency" ? "r" : "y"}`}>{i.kind}</span></td>
               <td>{i.reporter?.full_name}</td>
-              <td>{i.jobs ? `${i.jobs.job_types.name}, ${i.jobs.status}` : "—"}</td>
+              <td>{i.jobs ? `${i.jobs.job_types.name}, ${statusText(i.jobs.status).toLowerCase()}` : "—"}</td>
               <td style={{ maxWidth: 320 }}>{i.reason ? <b className="w5">{i.reason}. </b> : null}{i.details}</td>
               <td style={{ whiteSpace: "nowrap" }}>
                 {i.resolved ? <span className="badge g">{i.outcome ? DECIDE_LABEL[i.outcome] ?? "Resolved" : "Resolved"}</span>
@@ -417,7 +438,7 @@ function Problems() {
               </td>
             </tr>
           ))}
-          {rows.length === 0 && <tr><td colSpan={6} className="muted">No problems reported.</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={6} className="muted">{failed ? <>Problems didn't load. <button className="btn stone small" onClick={load}>Try again</button></> : "No problems reported."}</td></tr>}
         </tbody>
       </table>
     </div>
@@ -491,7 +512,7 @@ function DisputeDecide({ inc, onBack }: { inc: Incident; onBack: () => void }) {
         {reported
           ? <><b>{inc.reason}{inc.fix ? `. Wants: ${inc.fix}` : ""}</b><span className="dd-q">"{inc.details}"</span></>
           : inc.response ? <><b>Their side</b><span className="dd-q">"{inc.response}"</span></> : <><b>No reply yet</b><span className="dd-q">They have 24 hours from the report to reply.</span></>}
-        <span className="dd-m">{p?.rating ? `${p.rating} rating, ` : ""}{p?.jobs ?? 0} jobs, {p?.id_status === "verified" ? "ID verified" : "not ID verified"}</span>
+        <span className="dd-m">{p?.rating ? `${p.rating} rating, ` : ""}{nw(p?.jobs ?? 0, "job")}, {p?.id_status === "verified" ? "ID verified" : "not ID verified"}</span>
       </div>
     );
   };
@@ -500,6 +521,7 @@ function DisputeDecide({ inc, onBack }: { inc: Incident; onBack: () => void }) {
     setErr("");
     if (!outcome) return setErr("Pick an outcome.");
     if (outcome === "part" && !(Number(amount) > 0)) return setErr("Enter the part amount.");
+    if (outcome === "part" && Math.round(Number(amount) * 100) >= full) return setErr(`Enter less than ${money2(full)}.`);
     if (note.trim().length < 10) return setErr("Write a note to both of them.");
     setBusy(true);
     try {
@@ -557,7 +579,7 @@ function DisputeDecide({ inc, onBack }: { inc: Incident; onBack: () => void }) {
           </label>
           <label className="stack" style={{ gap: 8 }}>
             <span className="w5 t15">Pause an account</span>
-            <button className="cp-select" onClick={() => setPick("pause")}><span>{pause === "none" ? "No one" : pause === job.customer_id ? `${cust?.full_name} (customer)` : `${work?.full_name} (worker)`}</span>{Icon.down("var(--ink)")}</button>
+            <button className="cp-select" onClick={() => setPick("pause")}><span>{pause === "none" ? "No one" : pause === job.customer_id ? `${cust?.full_name || "Customer"} (customer)` : `${work?.full_name || "Worker"} (worker)`}</span>{Icon.down("var(--ink)")}</button>
           </label>
           {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
           <button className="btn primary block" style={{ marginTop: "auto" }} disabled={busy} onClick={save}>{busy ? "Saving…" : "Save decision"}</button>
@@ -630,26 +652,26 @@ function IdChecks({ onChanged }: { onChanged: () => void }) {
       await api("admin_id_decide", { check_id: cur.id, decision, reason });
       toast(decision === "approve" ? `${cur.profiles.full_name} is verified` : "Sent. They'll see what to fix.");
       load(); onChanged();
-    } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+    } catch (e) { toast((e as Error).message, "err"); } finally { setBusy(false); }
   }
   const ago = agoText;
 
   if (!rows.length) return <AdmEmpty text="New ID checks show up here, oldest first." />;
   return (
     <div className="row" style={{ alignItems: "stretch", gap: 20, flexWrap: "wrap" }}>
-      <div style={{ width: 330, flexShrink: 0, background: "var(--card)", borderRadius: 6, overflow: "hidden", alignSelf: "flex-start" }}>
-        <div className="row between" style={{ padding: "16px 18px", borderBottom: "1px solid var(--line)" }}>
+      <div className="seg adm-q-list" style={{ width: 330, flexShrink: 0, overflow: "hidden", alignSelf: "flex-start" }}>
+        <div className="row between" style={{ padding: "16px 18px" }}>
           <span style={{ fontSize: 20, fontWeight: 600 }}>Waiting</span><span className="t15 muted">Oldest first</span>
         </div>
         {rows.map((r) => (
           <button key={r.id} className="li" style={r.id === sel ? { background: "var(--emerald-tint)" } : undefined} onClick={() => setSel(r.id)}>
-            {r.profiles.photo_path ? <img src={avatarUrl(r.profiles.photo_path)!} alt="" style={{ width: 44, height: 44, borderRadius: 4, objectFit: "cover" }} /> : <span className="tile" style={{ width: 44, height: 44 }} />}
+            {r.profiles.photo_path ? <img src={avatarUrl(r.profiles.photo_path)!} alt="" style={{ width: 44, height: 44, borderRadius: "50%", objectFit: "cover" }} /> : <span className="tile" style={{ width: 44, height: 44 }} />}
             <span className="t"><b style={{ fontSize: 16 }}>{r.profiles.full_name}</b><span>{r.profiles.is_worker ? "Worker" : "Customer"}, {r.doc_type}, {ago(r.created_at)}</span></span>
           </button>
         ))}
       </div>
       {cur && (
-        <div className="stack" style={{ flex: "999 1 560px", minWidth: 0, background: "var(--card)", borderRadius: 6, padding: "20px 22px", gap: 16 }}>
+        <div className="stack" style={{ flex: "999 1 560px", minWidth: 0, padding: "4px 0", gap: 16 }}>
           <div className="row between" style={{ alignItems: "flex-start", flexWrap: "wrap" }}>
             <span className="stack" style={{ gap: 2 }}>
               <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: -0.6 }}>{cur.profiles.full_name}</span>
@@ -658,7 +680,7 @@ function IdChecks({ onChanged }: { onChanged: () => void }) {
             </span>
             <span className="stack" style={{ gap: 4, alignItems: "flex-end" }}>
               <span className="small muted">Profile photo</span>
-              {cur.profiles.photo_path ? <img src={avatarUrl(cur.profiles.photo_path)!} alt="" style={{ width: 64, height: 64, borderRadius: 4, objectFit: "cover" }} /> : <span className="small muted">None yet</span>}
+              {cur.profiles.photo_path ? <img src={avatarUrl(cur.profiles.photo_path)!} alt="" style={{ width: 64, height: 64, borderRadius: "50%", objectFit: "cover" }} /> : <span className="small muted">None yet</span>}
             </span>
           </div>
           <div className="grid2" style={{ gap: 12 }}>
@@ -703,7 +725,7 @@ function TopChecks({ onChanged }: { onChanged: () => void }) {
   const [pick, setPick] = useState(false);
   const [busy, setBusy] = useState(false);
   const load = useCallback(() => {
-    rpc<TopApp[]>("admin_top_apps").then((list) => { setRows(list ?? []); setSel((cur) => (cur && list.some((r) => r.worker_id === cur) ? cur : list[0]?.worker_id ?? null)); }).catch((e) => toast((e as Error).message));
+    rpc<TopApp[]>("admin_top_apps").then((list) => { setRows(list ?? []); setSel((cur) => (cur && list.some((r) => r.worker_id === cur) ? cur : list[0]?.worker_id ?? null)); }).catch((e) => toast((e as Error).message, "err"));
   }, [toast]);
   useEffect(() => { load(); }, [load]);
   const cur = rows.find((r) => r.worker_id === sel) ?? null;
@@ -715,32 +737,37 @@ function TopChecks({ onChanged }: { onChanged: () => void }) {
       await rpc("admin_top_decide", { p_worker: cur.worker_id, p_approve: ok, p_reason: reason || null });
       toast(ok ? `${cur.business ?? cur.full_name} is approved for Best quality` : "Sent. They'll see why.");
       load(); onChanged();
-    } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+    } catch (e) { toast((e as Error).message, "err"); } finally { setBusy(false); }
   }
   if (!rows.length) return <AdmEmpty text="Best quality applications show up here, oldest first." />;
   return (
     <div className="row" style={{ alignItems: "stretch", gap: 20, flexWrap: "wrap" }}>
-      <div style={{ width: 330, flexShrink: 0, background: "var(--card)", borderRadius: 6, overflow: "hidden", alignSelf: "flex-start" }}>
+      <div className="seg adm-q-list" style={{ width: 330, flexShrink: 0, overflow: "hidden", alignSelf: "flex-start" }}>
         <div className="row between" style={{ padding: "16px 18px" }}><span style={{ fontSize: 20, fontWeight: 600 }}>Waiting</span><span className="t15 muted">Oldest first</span></div>
         {rows.map((r) => (
           <button key={r.worker_id} className="li" style={r.worker_id === sel ? { background: "var(--emerald-tint)" } : undefined} onClick={() => setSel(r.worker_id)}>
-            {r.photo_path ? <img src={avatarUrl(r.photo_path)!} alt="" style={{ width: 44, height: 44, borderRadius: 4, objectFit: "cover" }} /> : <span className="tile" style={{ width: 44, height: 44 }} />}
+            {r.photo_path ? <img src={avatarUrl(r.photo_path)!} alt="" style={{ width: 44, height: 44, borderRadius: "50%", objectFit: "cover" }} /> : <span className="tile" style={{ width: 44, height: 44 }} />}
             <span className="t"><b style={{ fontSize: 16 }}>{r.business ?? r.full_name}</b><span>{r.trade}, sent {new Date(r.created_at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</span></span>
           </button>
         ))}
       </div>
       {cur && (
-        <div className="stack" style={{ flex: "999 1 560px", minWidth: 0, background: "var(--card)", borderRadius: 6, padding: "20px 22px", gap: 18 }}>
+        <div className="stack" style={{ flex: "999 1 560px", minWidth: 0, padding: "4px 0", gap: 18 }}>
           <span className="stack" style={{ gap: 2 }}>
             <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: -0.6 }}>{cur.business ?? cur.full_name}</span>
-            <span className="t15 light muted">{cur.full_name}, {cur.trade}, {cur.photos.length} job photos, {cur.mm_jobs} Mahi Man jobs</span>
+            <span className="t15 light muted">{cur.full_name}, {cur.trade}, {nw(cur.photos.length, "job photo")}, {nw(cur.mm_jobs, "Mahi Man job")}</span>
           </span>
           <div className="adm-top-rows">
             <div><b>Premium</b><span>{!premium ? "Checking" : premium.has(cur.worker_id) ? "On Premium" : "Not on Premium. Best quality jobs need Premium, so they won't see them yet."}</span></div>
             <div><b>ABN</b><span>{cur.abn}</span><a className="btn stone small" href={`https://abr.business.gov.au/ABN/View?abn=${cur.abn.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">ABN Lookup</a></div>
             <div><b>Licence</b><span>{cur.licence ? `${cur.licence} ${cur.licence_no}` : "Not needed for this trade"}</span>{cur.licence && <a className="btn stone small" href="https://www.onlineservices.qbcc.qld.gov.au/OnlineLicenceSearch/VisualElements/SearchBSALicenseeContent.aspx" target="_blank" rel="noreferrer">QBCC register</a>}</div>
-            <div><b>Insurance</b><span>Public liability, to {cur.insurance_to}</span><button className="btn stone small">Certificate</button></div>
-            <div><b>Google</b><span>{cur.google_rating} from {cur.google_reviews} reviews</span><a className="btn stone small" href={cur.google_link} target="_blank" rel="noreferrer">Open reviews</a></div>
+            <div><b>Insurance</b><span>Public liability, to {cur.insurance_to}</span>{cur.insurance_path && <button className="btn stone small" onClick={async () => {
+              const w = window.open("", "_blank");
+              const { data, error } = await sb.storage.from("insurance").createSignedUrl(cur.insurance_path!, 600);
+              if (error || !data?.signedUrl) { w?.close(); toast(error?.message ?? "The certificate didn't open.", "err"); return; }
+              if (w) w.location.href = data.signedUrl; else window.open(data.signedUrl, "_blank");
+            }}>Certificate</button>}</div>
+            <div><b>Google</b><span>{cur.google_rating} from {nw(cur.google_reviews, "review")}</span><a className="btn stone small" href={cur.google_link} target="_blank" rel="noreferrer">Open reviews</a></div>
             {cur.refs.map((r, i) => <div key={i}><b>Customer {i + 1}</b><span>{r.name}, {r.job}</span><a className="btn primary small" href={`tel:${r.phone.replace(/\s/g, "")}`}>Call {r.phone}</a></div>)}
           </div>
           <div className="adm-top-pics">{pics.map((u, i) => <a key={i} href={u} target="_blank" rel="noreferrer" style={{ backgroundImage: `url("${u}")` }} />)}</div>
@@ -780,7 +807,7 @@ function MediaChecks({ onChanged }: { onChanged: () => void }) {
     setRows(r); setI(0);
     setUrls(await mediaUrls(r.flatMap((x) => [x.path, x.poster]).filter((x): x is string => !!x)));
   }, []);
-  useEffect(() => { load().catch((e) => toast((e as Error).message)); }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { load().catch((e) => { toast((e as Error).message, "err"); setRows([]); }); }, [load]); // eslint-disable-line react-hooks/exhaustive-deps
   const cur = rows?.[i] ?? null;
   async function decide(ok: boolean, reason?: string) {
     if (!cur) return;
@@ -789,7 +816,7 @@ function MediaChecks({ onChanged }: { onChanged: () => void }) {
       await rpc("admin_media_decide", { p_src: cur.src, p_id: cur.id, p_ok: ok, p_reason: reason ?? null });
       toast(ok ? `${KIND_NAME[cur.kind]} is live` : "Sent back. They'll see why.");
       setPick(false); await load(); onChanged();
-    } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+    } catch (e) { toast((e as Error).message, "err"); } finally { setBusy(false); }
   }
   if (!rows) return <Loading />;
   if (!cur) return <AdmEmpty text="Videos, logos, about lines and work photos from businesses show up here, oldest first." />;
@@ -852,7 +879,7 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
       await rpc("admin_credential_decide", { p_id: cur.id, p_decision: decision, p_reason: reason });
       toast(decision === "verified" ? `${cur.credential_types.name} verified for ${who(cur)}` : "Sent. They'll see what to fix.");
       load(); onChanged();
-    } catch (e) { toast((e as Error).message); } finally { setBusy(false); }
+    } catch (e) { toast((e as Error).message, "err"); } finally { setBusy(false); }
   }
   const ago = agoText;
   const isPdf = cur?.photo_path.toLowerCase().endsWith(".pdf");
@@ -860,19 +887,19 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
   if (!rows.length) return <AdmEmpty text="Licences and certificates from workers show up here, oldest first." />;
   return (
     <div className="row" style={{ alignItems: "stretch", gap: 20, flexWrap: "wrap" }}>
-      <div style={{ width: 330, flexShrink: 0, background: "var(--card)", borderRadius: 6, overflow: "hidden", alignSelf: "flex-start" }}>
-        <div className="row between" style={{ padding: "16px 18px", borderBottom: "1px solid var(--line)" }}>
+      <div className="seg adm-q-list" style={{ width: 330, flexShrink: 0, overflow: "hidden", alignSelf: "flex-start" }}>
+        <div className="row between" style={{ padding: "16px 18px" }}>
           <span style={{ fontSize: 20, fontWeight: 600 }}>Waiting</span><span className="t15 muted">Oldest first</span>
         </div>
         {rows.map((r) => (
           <button key={r.id} className="li" style={r.id === sel ? { background: "var(--emerald-tint)" } : undefined} onClick={() => setSel(r.id)}>
-            {r.profiles.photo_path ? <img src={avatarUrl(r.profiles.photo_path)!} alt="" style={{ width: 44, height: 44, borderRadius: 4, objectFit: "cover" }} /> : <span className="tile" style={{ width: 44, height: 44 }} />}
+            {r.profiles.photo_path ? <img src={avatarUrl(r.profiles.photo_path)!} alt="" style={{ width: 44, height: 44, borderRadius: "50%", objectFit: "cover" }} /> : <span className="tile" style={{ width: 44, height: 44 }} />}
             <span className="t"><b style={{ fontSize: 16 }}>{who(r)}</b><span>{r.credential_types.name}, {ago(r.created_at)}</span></span>
           </button>
         ))}
       </div>
       {cur && (
-        <div className="stack" style={{ flex: "999 1 560px", minWidth: 0, background: "var(--card)", borderRadius: 6, padding: "20px 22px", gap: 16 }}>
+        <div className="stack" style={{ flex: "999 1 560px", minWidth: 0, padding: "4px 0", gap: 16 }}>
           <span className="stack" style={{ gap: 2 }}>
             <span style={{ fontSize: 24, fontWeight: 600, letterSpacing: -0.6 }}>{who(cur)}</span>
             <span className="t15 light muted">{cur.credential_types.name}, sent {ago(cur.created_at)}</span>
@@ -918,6 +945,7 @@ function Skills() {
   const [rows, setRows] = useState<SkillRow[]>([]);
   const [creds, setCreds] = useState<{ id: number; name: string }[]>([]);
   const [dirty, setDirty] = useState<Record<number, Partial<SkillRow>>>({});
+  const [saving, setSaving] = useState(false);
   useEffect(() => {
     sb.from("categories").select("*").order("sort").then(({ data }) => { const c = (data ?? []) as Category[]; setCats(c); setCat((x) => x ?? c[0]?.id ?? null); });
     sb.from("credential_types").select("id,name").order("sort").then(({ data }) => setCreds((data ?? []) as { id: number; name: string }[]));
@@ -930,11 +958,15 @@ function Skills() {
   const set = (id: number, p: Partial<SkillRow>) => setDirty((d) => ({ ...d, [id]: { ...d[id], ...p } }));
   const val = <K extends keyof SkillRow>(r: SkillRow, k: K): SkillRow[K] => (dirty[r.id]?.[k] ?? r[k]) as SkillRow[K];
   async function save() {
-    for (const [id, p] of Object.entries(dirty)) {
-      const error = await confirmSave(sb.from("skills").update(p).eq("id", Number(id)).select("id"));
-      if (error) return toast(error, "err");
-    }
-    toast("Saved"); load();
+    if (saving) return;
+    setSaving(true);
+    try {
+      for (const [id, p] of Object.entries(dirty)) {
+        const error = await confirmSave(sb.from("skills").update(p).eq("id", Number(id)).select("id"));
+        if (error) return toast(error, "err");
+      }
+      toast("Saved"); load();
+    } finally { setSaving(false); }
   }
   async function add(kind: "skill" | "gear") {
     if (cat == null) return;
@@ -946,12 +978,12 @@ function Skills() {
     <>
       <div className="row" style={{ gap: 12, marginBottom: 14, alignItems: "center" }}>
         <h2 style={{ margin: 0, fontSize: 22, fontWeight: 600 }}>Skills for</h2>
-        <select value={cat ?? ""} onChange={(e) => setCat(Number(e.target.value))} style={{ fontSize: 17, height: 44, padding: "0 12px", border: 0, borderRadius: 4, background: "var(--card)", minWidth: 220 }}>
+        <select value={cat ?? ""} onChange={(e) => setCat(Number(e.target.value))} style={{ fontSize: 17, height: 44, padding: "0 12px", border: 0, borderRadius: 12, background: "var(--ground)", minWidth: 220 }}>
           {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
       </div>
       <div className="table-wrap">
-        <table>
+        <table className="rows">
           <thead><tr><th>Name</th><th>Type</th><th>Job</th><th>Needs</th><th>Over $3,300</th><th>Order</th><th>Live</th></tr></thead>
           <tbody>
             {rows.map((r) => (
@@ -982,9 +1014,9 @@ function Skills() {
           <button className="btn stone small" onClick={() => add("skill")}>Add a skill</button>
           <button className="btn stone small" onClick={() => add("gear")}>Add gear</button>
         </span>
-        <button className="btn primary" disabled={!Object.keys(dirty).length} onClick={save}>Save</button>
+        <button className="btn primary" disabled={!Object.keys(dirty).length || saving} onClick={save}>{saving ? "Saving…" : "Save"}</button>
       </div>
-      <p className="small muted">Job: Normal (workers) jobs have the customer's price and workers say they're available. Licensed (quoted) jobs go to businesses with a business profile, who quote a fixed price at the customer's place. Nothing switches by itself.</p>
+      <p className="small muted">Job: Normal (workers) jobs have the customer's price and workers say they're available. Trade (quoted) jobs go to businesses with a business profile, who quote a fixed price at the customer's place. Nothing switches by itself.</p>
       <p className="small muted">Needs: a licence the worker must always have. Over $3,300: quotes above $3,300 (labour, materials and GST) need a verified QBCC licence.</p>
     </>
   );
@@ -997,10 +1029,21 @@ interface Report { id: string; created_at: string; reason: string; details: stri
 function Reports({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
   const [rows, setRows] = useState<Report[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
   const load = useCallback(() => {
     sb.from("reports").select("*, reporter:profiles!reports_reporter_id_fkey(full_name), target:profiles!reports_target_user_fkey(full_name,suspended), jobs(status, job_types(name))")
-      .order("created_at", { ascending: false }).limit(200).then(({ data }) => setRows((data ?? []) as unknown as Report[]));
-  }, []);
+      .order("created_at", { ascending: false }).limit(200).then(({ data, error }) => {
+        if (error) { toast(error.message, "err"); setFailed(true); return; }
+        setFailed(false); setRows((data ?? []) as unknown as Report[]);
+      });
+  }, [toast]);
+  // One action at a time on a report, so a double click can't pause or cancel twice.
+  const act = async (id: string, f: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(id);
+    try { await f(); } catch (e) { toast((e as Error).message, "err"); } finally { setBusy(null); }
+  };
   useEffect(() => { load(); }, [load]);
   async function close(r: Report, status: "actioned" | "dismissed") {
     const error = await confirmSave(sb.from("reports").update({ status, handled_at: new Date().toISOString() }).eq("id", r.id).select("id"));
@@ -1009,7 +1052,7 @@ function Reports({ onChanged }: { onChanged: () => void }) {
   }
   return (
     <div className="table-wrap">
-      <table>
+      <table className="rows">
         <thead><tr><th>When</th><th>Reason</th><th>About</th><th>From</th><th>Job</th><th>Details</th><th>Action</th></tr></thead>
         <tbody>
           {rows.map((r) => (
@@ -1018,24 +1061,24 @@ function Reports({ onChanged }: { onChanged: () => void }) {
               <td><span className={`badge ${r.status === "open" ? "r" : ""}`}>{r.reason}</span></td>
               <td>{r.target?.full_name ?? "—"}{r.target?.suspended && <span className="badge r" style={{ marginLeft: 6 }}>Paused</span>}</td>
               <td>{r.reporter?.full_name ?? "Deleted account"}</td>
-              <td>{r.jobs ? `${r.jobs.job_types.name}, ${r.jobs.status}` : "—"}</td>
+              <td>{r.jobs ? `${r.jobs.job_types.name}, ${statusText(r.jobs.status).toLowerCase()}` : "—"}</td>
               <td style={{ maxWidth: 300 }}>{r.details || "—"}</td>
               <td style={{ whiteSpace: "nowrap" }}>
                 {r.status !== "open" ? <span className="badge g">{r.status === "actioned" ? "Actioned" : "Dismissed"}</span> : (
                   <span className="row" style={{ gap: 6 }}>
-                    {r.target_user && !r.target?.suspended && <button className="btn danger small" onClick={async () => {
-                      try { await rpc("admin_set_suspended", { p_user: r.target_user, p_suspended: true }); await close(r, "actioned"); } catch (e) { toast((e as Error).message); }
-                    }}>Pause account</button>}
-                    {r.job_id && r.jobs && ["searching", "accepted"].includes(r.jobs.status) && <button className="btn stone small" onClick={async () => {
-                      try { await rpc("admin_cancel_job", { p_job: r.job_id }); await close(r, "actioned"); } catch (e) { toast((e as Error).message); }
-                    }}>Remove job</button>}
-                    <button className="btn stone small" onClick={() => close(r, "dismissed")}>Dismiss</button>
+                    {r.target_user && !r.target?.suspended && <button className="btn danger small" disabled={!!busy} onClick={async () => { if (await ask("Pause this account? They can't book or work until you unpause them.")) act(r.id, async () => {
+                      await rpc("admin_set_suspended", { p_user: r.target_user, p_suspended: true }); await close(r, "actioned");
+                    }); }}>Pause account</button>}
+                    {r.job_id && r.jobs && ["searching", "accepted"].includes(r.jobs.status) && <button className="btn stone small" disabled={!!busy} onClick={async () => { if (await ask("Remove this job? It will be cancelled for both sides.")) act(r.id, async () => {
+                      await rpc("admin_cancel_job", { p_job: r.job_id }); await close(r, "actioned");
+                    }); }}>Remove job</button>}
+                    <button className="btn stone small" disabled={!!busy} onClick={async () => { if (await ask("Dismiss this report? It closes with no action taken.")) act(r.id, () => close(r, "dismissed")); }}>Dismiss</button>
                   </span>
                 )}
               </td>
             </tr>
           ))}
-          {rows.length === 0 && <tr><td colSpan={7} className="muted">No reports.</td></tr>}
+          {rows.length === 0 && <tr><td colSpan={7} className="muted">{failed ? <>Reports didn't load. <button className="btn stone small" onClick={load}>Try again</button></> : "No reports."}</td></tr>}
         </tbody>
       </table>
     </div>
@@ -1094,7 +1137,12 @@ function UserDetail({ p, isAdmin, isOwner, openStaff, review, test, onBack, onCh
     sb.from("worker_credentials").select("status,expiry,credential_types(name)").eq("worker_id", p.id).order("created_at", { ascending: false })
       .then(({ data }) => setCreds((data ?? []).map((r) => ({ name: (r.credential_types as unknown as { name: string } | null)?.name ?? "Licence", status: r.status as string, expiry: r.expiry as string | null }))));
   }, [p.id, p.is_worker]);
-  const act = async (f: () => Promise<unknown>, msg: string) => { try { await f(); toast(msg); onChanged(); } catch (e) { toast((e as Error).message); } };
+  const [acting, setActing] = useState(false);
+  const act = async (f: () => Promise<unknown>, msg: string) => {
+    if (acting) return;
+    setActing(true);
+    try { await f(); toast(msg); onChanged(); } catch (e) { toast((e as Error).message, "err"); } finally { setActing(false); }
+  };
   const dmy = (d: string) => new Date(d).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
   const bsb = w?.bsb as string | null, acct = w?.account_number as string | null;
   const Row = ({ k, v }: { k: string; v: ReactNode }) => <div className="u-row"><span className="k">{k}</span><span className="v">{v}</span></div>;
@@ -1109,10 +1157,10 @@ function UserDetail({ p, isAdmin, isOwner, openStaff, review, test, onBack, onCh
           {roleBadges(p, isAdmin, review, test)}
         </div>
         <div className="row" style={{ gap: 8, alignSelf: "flex-start", flexWrap: "wrap" }}>
-          {review && <button className="btn stone" onClick={() => act(() => rpc("admin_clear_review", { p_worker: p.id }), "Cleared. They can go online again.")}>Clear review</button>}
+          {review && <button className="btn stone" disabled={acting} onClick={async () => { if (await ask("Clear this review? They can go online again straight away.")) act(() => rpc("admin_clear_review", { p_worker: p.id }), "Cleared. They can go online again."); }}>Clear review</button>}
           {isOwner && p.id !== session?.user.id && <button className="btn stone" onClick={openStaff}>{isAdmin ? "Change staff role" : "Add as staff"}</button>}
-          <button className="btn stone" onClick={() => act(() => rpc("admin_set_test", { p_user: p.id, p_test: !test }), test ? "Now a real account" : "Marked as a test account. Its jobs only reach test accounts.")}>{test ? "Unmark test account" : "Mark as test account"}</button>
-          <button className={p.suspended ? "btn primary" : "btn stone"} onClick={() => act(() => rpc("admin_set_suspended", { p_user: p.id, p_suspended: !p.suspended }), p.suspended ? "Unpaused" : "Paused")}>{p.suspended ? "Unpause" : "Pause account"}</button>
+          <button className="btn stone" disabled={acting} onClick={() => act(() => rpc("admin_set_test", { p_user: p.id, p_test: !test }), test ? "Now a real account" : "Marked as a test account. Its jobs only reach test accounts.")}>{test ? "Unmark test account" : "Mark as test account"}</button>
+          <button className={p.suspended ? "btn primary" : "btn stone"} disabled={acting} onClick={async () => { if (await ask(p.suspended ? "Unpause this account? They can book and work again." : "Pause this account? They can't book or work until you unpause them.")) act(() => rpc("admin_set_suspended", { p_user: p.id, p_suspended: !p.suspended }), p.suspended ? "Unpaused" : "Paused"); }}>{p.suspended ? "Unpause" : "Pause account"}</button>
         </div>
       </div>
       <div className="u-grid">
@@ -1143,7 +1191,7 @@ function UserDetail({ p, isAdmin, isOwner, openStaff, review, test, onBack, onCh
               <span className="k">{dmy(j.created_at)}</span>
               <span className="v row between" style={{ gap: 12 }}>
                 <span>{j.title || j.job_types?.name || "Job"} <span className="muted light">{j.customer_id === p.id ? "posted" : "worked"}</span></span>
-                <span className="row" style={{ gap: 12 }}><span className="badge">{j.status}</span><span className="w5">{money2(j.price_cents)}</span></span>
+                <span className="row" style={{ gap: 12 }}><span className="badge">{statusText(j.status)}</span><span className="w5">{money2(j.price_cents)}</span></span>
               </span>
             </div>
           )) : <p className="light muted" style={{ margin: 0 }}>No jobs yet.</p>}
@@ -1253,7 +1301,7 @@ function AreaDetail({ area, onBack, onChanged }: { area: AreaRow; onBack: () => 
       if (error) missed.push(n); else added++;
     }
     setBusy(""); setPaste(missed.join("\n")); load(); onChanged();
-    toast(missed.length ? `Added ${added}. Couldn't find ${missed.length}, left in the box to check.` : `Added ${added} suburbs`);
+    toast(missed.length ? `Added ${nw(added, "suburb")}. Couldn't find ${missed.length}, left in the box to check.` : `Added ${nw(added, "suburb")}`);
   }
   async function setOpenState(active: boolean) {
     if (active && !subs.length) return toast("Add suburbs before opening this area", "err");
@@ -1262,6 +1310,7 @@ function AreaDetail({ area, onBack, onChanged }: { area: AreaRow; onBack: () => 
     toast(active ? `${area.name} is open` : `${area.name} is closed to new jobs`); onChanged();
   }
   async function remove(id: number, n: string) {
+    if (!(await ask(`Remove ${n}? Jobs can't be posted there any more.`))) return;
     const { error } = await sb.from("suburbs").delete().eq("id", id);
     if (error) return toast(`${n} has jobs or workers, so it stays`);
     load(); onChanged();
@@ -1275,7 +1324,7 @@ function AreaDetail({ area, onBack, onChanged }: { area: AreaRow; onBack: () => 
           <h2>{area.name}, {area.state}</h2>
           <span>{area.active ? <span className="badge g">Open</span> : <span className="badge">Not open yet</span>}</span>
         </div>
-        <button className={area.active ? "btn stone" : "btn primary"} onClick={() => setOpenState(!area.active)}>{area.active ? "Close this area" : "Open this area"}</button>
+        <button className={area.active ? "btn stone" : "btn primary"} onClick={async () => { if (area.active && !(await ask(`Close ${area.name}? No new jobs can be posted there.`))) return; setOpenState(!area.active); }}>{area.active ? "Close this area" : "Open this area"}</button>
       </div>
       <div className="u-grid">
         <section className="u-card">
@@ -1322,6 +1371,7 @@ function Types() {
   const [rows, setRows] = useState<JobType[]>([]);
   const [dirty, setDirty] = useState<Record<number, Partial<JobType>>>({});
   const [catDirty, setCatDirty] = useState<Record<number, Partial<Category>>>({});
+  const [saving, setSaving] = useState(false);
   const load = useCallback(() => {
     sb.from("job_types").select("*").order("sort").then(({ data }) => { setRows((data ?? []) as JobType[]); setDirty({}); });
     sb.from("categories").select("*").order("sort").then(({ data }) => { setCats((data ?? []) as Category[]); setCatDirty({}); });
@@ -1334,27 +1384,31 @@ function Types() {
   const lines = (a: string[]) => a.join("\n");
   const toList = (s: string) => s.split("\n").map((x) => x.trim()).filter(Boolean);
   async function save() {
-    for (const [id, p] of Object.entries(catDirty)) {
-      const error = await confirmSave(sb.from("categories").update(p).eq("id", Number(id)).select("id"));
-      if (error) return toast(error, "err");
-    }
-    for (const [id, p] of Object.entries(dirty)) {
-      const error = await confirmSave(sb.from("job_types").update(p).eq("id", Number(id)).select("id"));
-      if (error) return toast(error, "err");
-    }
-    toast("Saved"); load();
+    if (saving) return;
+    setSaving(true);
+    try {
+      for (const [id, p] of Object.entries(catDirty)) {
+        const error = await confirmSave(sb.from("categories").update(p).eq("id", Number(id)).select("id"));
+        if (error) return toast(error, "err");
+      }
+      for (const [id, p] of Object.entries(dirty)) {
+        const error = await confirmSave(sb.from("job_types").update(p).eq("id", Number(id)).select("id"));
+        if (error) return toast(error, "err");
+      }
+      toast("Saved"); load();
+    } finally { setSaving(false); }
   }
   const anyDirty = Object.keys(dirty).length + Object.keys(catDirty).length > 0;
   return (
     <>
       <h2 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 600 }}>Categories</h2>
       <div className="table-wrap">
-        <table>
+        <table className="rows">
           <thead><tr><th>Photo</th><th>Icon</th><th>Name</th><th>Order</th><th>Live</th></tr></thead>
           <tbody>
             {cats.map((c) => (
               <tr key={c.id}>
-                <td><PhotoCell path={cval(c, "photo_path")} onPick={async (f) => { try { setC(c.id, { photo_path: await uploadBrand(f, `cat-${c.id}`) }); } catch (e) { toast((e as Error).message); } }} /></td>
+                <td><PhotoCell path={cval(c, "photo_path")} onPick={async (f) => { try { setC(c.id, { photo_path: await uploadBrand(f, `cat-${c.id}`) }); } catch (e) { toast((e as Error).message, "err"); } }} /></td>
                 <td>
                   <span className="row" style={{ gap: 8 }}>
                     <span className="cat-sq"><span className="sq" style={{ width: 40 }}><CatIcon name={String(cval(c, "icon"))} size={22} /></span></span>
@@ -1379,7 +1433,7 @@ function Types() {
           first. Fewer than 2 by then: the search widens once and the window gets half again. Trade windows count 7am to 7pm only. */}
       <h2 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 600 }}>Replies and quotes</h2>
       <div className="table-wrap">
-        <table>
+        <table className="rows">
           <thead><tr><th>Category</th><th>Replies per job</th><th>Helping-hand jobs open</th><th>ASAP jobs open</th><th>Trade quotes open</th></tr></thead>
           <tbody>
             {cats.map((c) => (
@@ -1398,12 +1452,12 @@ function Types() {
 
       <h2 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 600 }}>Job types</h2>
       <div className="table-wrap">
-        <table>
+        <table className="rows">
           <thead><tr><th>Photo</th><th>Job</th><th>Category</th><th>Price ($)</th><th>Up to (hrs)</th><th>Included (one per line)</th><th>Not included (one per line)</th><th>Needs</th><th>Live</th></tr></thead>
           <tbody>
             {rows.map((t) => (
               <tr key={t.id} style={{ verticalAlign: "top" }}>
-                <td><PhotoCell path={val(t, "photo_path")} onPick={async (f) => { try { set(t.id, { photo_path: await uploadBrand(f, `type-${t.id}`) }); } catch (e) { toast((e as Error).message); } }} /></td>
+                <td><PhotoCell path={val(t, "photo_path")} onPick={async (f) => { try { set(t.id, { photo_path: await uploadBrand(f, `type-${t.id}`) }); } catch (e) { toast((e as Error).message, "err"); } }} /></td>
                 <td><input value={val(t, "name")} onChange={(e) => set(t.id, { name: e.target.value })} style={{ minWidth: 180 }} /></td>
                 <td><select value={String(val(t, "category_id") ?? "")} onChange={(e) => set(t.id, { category_id: e.target.value ? Number(e.target.value) : null })}>
                   <option value="">None</option>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</select></td>
@@ -1433,7 +1487,7 @@ function Types() {
       </div>
       <div className="row between" style={{ marginTop: 16 }}>
         <button className="btn stone small" onClick={async () => { const { error } = await sb.from("job_types").insert({ name: "New job", price_cents: 5000, max_hours: 2, sort: rows.length + 1, active: false }); if (error) toast(plain(error.message), "err"); else load(); }}>Add a job type</button>
-        <button className="btn primary" disabled={!anyDirty} onClick={save}>Save</button>
+        <button className="btn primary" disabled={!anyDirty || saving} onClick={save}>{saving ? "Saving…" : "Save"}</button>
       </div>
       <p className="small muted">Photos show on the customer's home screen. Changes only apply to new bookings.</p>
     </>
@@ -1557,6 +1611,7 @@ function Settings({ payDetails }: { payDetails: boolean }) {
   const GROUPS = SETTING_GROUPS.filter((g) => payDetails || !g.fields.some((f) => f.k.startsWith("pay_")));
   const [vals, setVals] = useState<Record<string, string>>({});
   const [orig, setOrig] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
   useEffect(() => {
     sb.from("settings").select("*").then(({ data }) => {
       const m = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
@@ -1574,11 +1629,15 @@ function Settings({ payDetails }: { payDetails: boolean }) {
     if ((vals.fee_mode === "invoice" || vals.pilot_mode === "true") && !vals.pay_payid?.trim() && !(vals.pay_bsb?.trim() && vals.pay_account?.trim())) return toast("Add a PayID or a BSB and account under Payment details before charging the fee", "err");
     if (vals.pay_abn?.trim() && !validAbn(vals.pay_abn)) return toast("That ABN doesn't look right. Check the 11 digits.", "err");
     if (vals.pay_bsb?.trim() && !/^\d{3}-?\d{3}$/.test(vals.pay_bsb.trim())) return toast("A BSB is 6 digits", "err");
-    for (const k of changed) {
-      const error = await confirmSave(sb.from("settings").update({ value: (vals[k] ?? "").trim() }).eq("key", k).select("key"));
-      if (error) return toast(error, "err");
-    }
-    setOrig(vals); toast("Saved");
+    if (saving) return;
+    setSaving(true);
+    try {
+      for (const k of changed) {
+        const error = await confirmSave(sb.from("settings").update({ value: (vals[k] ?? "").trim() }).eq("key", k).select("key"));
+        if (error) return toast(error, "err");
+      }
+      setOrig(vals); toast("Saved");
+    } finally { setSaving(false); }
   }
   return (
     <div className="set-page">
@@ -1613,8 +1672,8 @@ function Settings({ payDetails }: { payDetails: boolean }) {
         <div className="set-bar">
           <span>{changed.length === 1 ? "1 unsaved change" : `${changed.length} unsaved changes`}</span>
           <span className="row" style={{ gap: 10 }}>
-            <button className="btn stone" onClick={() => setVals(orig)}>Discard</button>
-            <button className="btn primary" onClick={save}>Save</button>
+            <button className="btn stone" disabled={saving} onClick={() => setVals(orig)}>Discard</button>
+            <button className="btn primary" disabled={saving} onClick={save}>{saving ? "Saving…" : "Save"}</button>
           </span>
         </div>
       )}
@@ -1699,17 +1758,17 @@ function Cancellations({ onChanged }: { onChanged: () => void }) {
   const [fees, setFees] = useState<FeeRow[] | null>(null);
   const [cancels, setCancels] = useState<CancelRow[]>([]);
   const load = useCallback(() => {
-    rpc<FeeRow[]>("admin_fees", { p_status: filter }).then(setFees).catch((e) => toast((e as Error).message));
+    rpc<FeeRow[]>("admin_fees", { p_status: filter }).then(setFees).catch((e) => toast((e as Error).message, "err"));
     rpc<CancelRow[]>("admin_cancellations").then(setCancels).catch(() => {});
   }, [filter, toast]);
   useEffect(() => { load(); }, [load]);
-  const act = async (fn: () => Promise<unknown>, msg: string) => { try { await fn(); toast(msg); load(); onChanged(); } catch (e) { toast((e as Error).message); } };
+  const act = async (fn: () => Promise<unknown>, msg: string) => { try { await fn(); toast(msg); load(); onChanged(); } catch (e) { toast((e as Error).message, "err"); } };
   if (!fees) return <Loading />;
   return (
     <>
       <div className="row between" style={{ marginBottom: 12, alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
         <h2 className="adm-sub sh" style={{ margin: 0 }}>Fees</h2>
-        <button className="cp-select" style={{ height: 44, minWidth: 280, background: "var(--card)" }} onClick={() => setPick(true)}>
+        <button className="cp-select" style={{ height: 44, minWidth: 280 }} onClick={() => setPick(true)}>
           <span>{FEE_FILTERS.find(([k]) => k === filter)?.[1]}</span>{Icon.down("var(--muted)")}
         </button>
       </div>
@@ -1729,12 +1788,12 @@ function Cancellations({ onChanged }: { onChanged: () => void }) {
                   : <span className="badge g">{f.payment_ref === "direct" ? "Paid direct" : f.payment_ref === "admin" ? "Marked paid" : f.paid_out_at || !f.payee_id ? "Paid by card" : "Card, not paid out"}</span>}</td>
                 <td><span className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
                   {f.status === "open" && <>
-                    <button className="btn stone small" onClick={() => { if (confirm(`Mark this ${money2(f.amount_cents)} fee as paid?`)) act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "paid" }), "Marked paid"); }}>Mark paid</button>
-                    <button className="btn stone small" onClick={() => act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "waived" }), "Waived")}>Waive</button>
+                    <button className="btn stone small" onClick={async () => { if (await ask(`Mark this ${money2(f.amount_cents)} fee as paid?`)) act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "paid" }), "Marked paid"); }}>Mark paid</button>
+                    <button className="btn stone small" onClick={async () => { if (await ask(`Waive this ${money2(f.amount_cents)} fee? It won't be charged.`)) act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "waived" }), "Waived"); }}>Waive</button>
                   </>}
                   {f.status === "paid" && f.payee_id && !f.paid_out_at && f.payment_ref !== "direct" && f.payment_ref !== "admin" &&
                     <button className="btn primary small" onClick={() => act(() => rpc("admin_fee_paid_out", { p_id: f.id }), "Marked paid out")}>Paid {f.payee_name.split(" ")[0]}</button>}
-                  {f.status !== "open" && <button className="btn stone small" onClick={() => act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "open" }), "Reopened")}>Reopen</button>}
+                  {f.status !== "open" && <button className="btn stone small" onClick={async () => { if (await ask("Reopen this fee? It becomes owing again.")) act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "open" }), "Reopened"); }}>Reopen</button>}
                 </span></td>
               </tr>
             ))}
@@ -1778,7 +1837,15 @@ function Strikes({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
   const [rows, setRows] = useState<StrikeRow[] | null>(null);
   const [open, setOpen] = useState<StrikeRow | null>(null);
-  const load = useCallback(() => { rpc<StrikeRow[]>("admin_strikes").then((r) => { setRows(r); setOpen((o) => (o ? r.find((x) => x.worker_id === o.worker_id) ?? null : null)); }).catch((e) => toast((e as Error).message)); }, [toast]);
+  // The limits come from Settings, so the table says "2 of 3" with whatever Settings has now.
+  const [lim, setLim] = useState({ off: 3, review: 5 });
+  useEffect(() => {
+    sb.from("settings").select("key,value").in("key", ["strikes_offline_30", "strikes_review_90"]).then(({ data }) => {
+      const m = Object.fromEntries((data ?? []).map((x) => [x.key, Number(x.value)]));
+      setLim((l) => ({ off: m.strikes_offline_30 || l.off, review: m.strikes_review_90 || l.review }));
+    });
+  }, []);
+  const load = useCallback(() => { rpc<StrikeRow[]>("admin_strikes").then((r) => { setRows(r); setOpen((o) => (o ? r.find((x) => x.worker_id === o.worker_id) ?? null : null)); }).catch((e) => { toast((e as Error).message, "err"); setRows((x) => x ?? []); }); }, [toast]);
   useEffect(() => { load(); }, [load]);
   if (!rows) return <Loading />;
   if (open) return <StrikeDetail w={open} onBack={() => setOpen(null)} onChanged={() => { load(); onChanged(); }} />;
@@ -1795,8 +1862,8 @@ function Strikes({ onChanged }: { onChanged: () => void }) {
                 <span className="w5">{w.name}</span>
               </span></td>
               <td>{w.turns_up != null ? `${w.turns_up}%` : <span className="muted">New</span>}</td>
-              <td className={w.strikes_30 >= 3 ? "w5" : ""}>{w.strikes_30} of 3</td>
-              <td>{w.strikes_90} of 5</td>
+              <td className={w.strikes_30 >= lim.off ? "w5" : ""}>{w.strikes_30} of {lim.off}</td>
+              <td>{w.strikes_90} of {lim.review}</td>
               <td>{w.needs_review ? <span className="badge r">Needs review</span> : w.offline_until ? <span className="badge y">Offline until {day(w.offline_until)}</span> : <span className="badge g">Active</span>}</td>
               <td className="light">{w.last_at ? day(w.last_at) : "—"}</td>
               <td style={{ width: 32 }}>{Icon.chevron("var(--faint)")}</td>
@@ -1813,7 +1880,7 @@ function StrikeDetail({ w, onBack, onChanged }: { w: StrikeRow; onBack: () => vo
   const [drops, setDrops] = useState<DropRow[]>([]);
   const load = useCallback(() => { rpc<DropRow[]>("admin_worker_drops", { p_worker: w.worker_id }).then(setDrops).catch(() => {}); }, [w.worker_id]);
   useEffect(() => { load(); }, [load]);
-  const act = async (fn: () => Promise<unknown>, msg: string) => { try { await fn(); toast(msg); load(); onChanged(); } catch (e) { toast((e as Error).message); } };
+  const act = async (fn: () => Promise<unknown>, msg: string) => { try { await fn(); toast(msg); load(); onChanged(); } catch (e) { toast((e as Error).message, "err"); } };
   return (
     <div className="u-page">
       <button className="u-back" onClick={onBack}>{Icon.back("var(--emerald)")} All strikes</button>
@@ -1821,14 +1888,14 @@ function StrikeDetail({ w, onBack, onChanged }: { w: StrikeRow; onBack: () => vo
         {w.photo_path ? <img className="u-big" src={avatarUrl(w.photo_path)!} alt="" /> : <span className="u-big none">{w.name.slice(0, 1).toUpperCase()}</span>}
         <div className="stack" style={{ gap: 8, flex: 1, minWidth: 0 }}>
           <h2>{w.name}</h2>
-          <span className="light muted">Turns up {w.turns_up != null ? `${w.turns_up}%` : "new"}, {w.strikes_30} strikes in 30 days, {w.strikes_90} in 90 days</span>
+          <span className="light muted">Turns up {w.turns_up != null ? `${w.turns_up}%` : "new"}, {nw(w.strikes_30, "strike")} in 30 days, {w.strikes_90} in 90 days</span>
           <span>{w.needs_review ? <span className="badge r">Needs review</span> : w.offline_until ? <span className="badge y">Offline until {day(w.offline_until)}</span> : <span className="badge g">Active</span>}</span>
         </div>
         <div className="row" style={{ gap: 8, alignSelf: "flex-start", flexWrap: "wrap" }}>
-          {w.needs_review && <button className="btn primary" onClick={() => act(() => rpc("admin_clear_review", { p_worker: w.worker_id }), "Cleared. They can go online again.")}>Clear review</button>}
+          {w.needs_review && <button className="btn primary" onClick={async () => { if (await ask("Clear this review? They can go online again straight away.")) act(() => rpc("admin_clear_review", { p_worker: w.worker_id }), "Cleared. They can go online again."); }}>Clear review</button>}
           {w.offline_until
             ? <button className="btn stone" onClick={() => act(() => rpc("admin_set_offline", { p_worker: w.worker_id, p_days: null }), "They can go online again")}>Let them back online</button>
-            : <button className="btn stone" onClick={() => act(() => rpc("admin_set_offline", { p_worker: w.worker_id, p_days: 7 }), "Offline for 7 days")}>Take offline for 7 days</button>}
+            : <button className="btn stone" onClick={async () => { if (await ask("Take them offline for 7 days? They won't get any jobs until then.")) act(() => rpc("admin_set_offline", { p_worker: w.worker_id, p_days: 7 }), "Offline for 7 days"); }}>Take offline for 7 days</button>}
         </div>
       </div>
       <div className="table-wrap" style={{ marginTop: 20 }}>
@@ -1864,7 +1931,8 @@ function Reviews() {
   const [rows, setRows] = useState<ReviewRow[] | null>(null);
   const [side, setSide] = useState<"all" | "worker" | "customer">("all");
   const [pick, setPick] = useState(false);
-  const load = useCallback(() => { rpc<ReviewRow[]>("admin_reviews").then(setRows).catch((e) => toast((e as Error).message)); }, [toast]);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const load = useCallback(() => { rpc<ReviewRow[]>("admin_reviews").then(setRows).catch((e) => { toast((e as Error).message, "err"); setRows((x) => x ?? []); }); }, [toast]);
   useEffect(() => { load(); }, [load]);
   if (!rows) return <Loading />;
   const SIDES: [typeof side, string][] = [["all", "All reviews"], ["worker", "Customers reviewing workers"], ["customer", "Workers reviewing customers"]];
@@ -1872,7 +1940,7 @@ function Reviews() {
   return (
     <>
       <div className="row" style={{ marginBottom: 12, justifyContent: "flex-end" }}>
-        <button className="cp-select" style={{ height: 44, minWidth: 280, background: "var(--card)" }} onClick={() => setPick(true)}>
+        <button className="cp-select" style={{ height: 44, minWidth: 280 }} onClick={() => setPick(true)}>
           <span>{SIDES.find(([k]) => k === side)?.[1]}</span>{Icon.down("var(--muted)")}
         </button>
       </div>
@@ -1891,9 +1959,11 @@ function Reviews() {
                 )) : <span className="muted">—</span>}</td>
                 <td className="light" style={{ maxWidth: 260 }}>{r.comment || <span className="muted">—</span>}</td>
                 <td>{r.revealed ? <span className="badge g">Shown</span> : <span className="badge">Waiting</span>}</td>
-                <td style={{ textAlign: "right" }}><button className="btn stone small" onClick={async () => {
-                  try { await rpc("admin_review_delete", { p_job: r.job_id, p_from: r.from_id }); toast("Review removed"); load(); } catch (e) { toast((e as Error).message); }
-                }}>Remove</button></td>
+                <td style={{ textAlign: "right" }}><button className="btn stone small" disabled={removing === r.job_id + r.from_id} onClick={async () => {
+                  if (removing || !(await ask(`Remove ${r.from_name}'s review of ${r.to_name}? It can't be brought back.`))) return;
+                  setRemoving(r.job_id + r.from_id);
+                  try { await rpc("admin_review_delete", { p_job: r.job_id, p_from: r.from_id }); toast("Review removed"); load(); } catch (e) { toast((e as Error).message, "err"); } finally { setRemoving(null); }
+                }}>{removing === r.job_id + r.from_id ? "Removing…" : "Remove"}</button></td>
               </tr>
             ))}
             {shown.length === 0 && <tr><td colSpan={8} className="muted">No reviews yet.</td></tr>}
@@ -1921,11 +1991,11 @@ function Tradies({ onChanged }: { onChanged: () => void }) {
   const [tradies, setTradies] = useState<Tradie[] | null>(null);
   const load = useCallback(() => {
     rpc<TradeSummary>("admin_trade_summary").then(setSum).catch(() => {});
-    if (view === "tradies") rpc<Tradie[]>("admin_tradies").then(setTradies).catch((e) => toast((e as Error).message));
-    else rpc<TradeOrder[]>("admin_trade_orders", { p_status: view }).then(setOrders).catch((e) => toast((e as Error).message));
+    if (view === "tradies") rpc<Tradie[]>("admin_tradies").then(setTradies).catch((e) => toast((e as Error).message, "err"));
+    else rpc<TradeOrder[]>("admin_trade_orders", { p_status: view }).then(setOrders).catch((e) => toast((e as Error).message, "err"));
   }, [view, toast]);
   useEffect(() => { load(); }, [load]);
-  const act = async (fn: () => Promise<unknown>, msg: string) => { try { await fn(); toast(msg); load(); onChanged(); } catch (e) { toast((e as Error).message); } };
+  const act = async (fn: () => Promise<unknown>, msg: string) => { try { await fn(); toast(msg); load(); onChanged(); } catch (e) { toast((e as Error).message, "err"); } };
   const what = (o: TradeOrder) => o.kind === "lead" ? (o.note ?? "Leads") : o.kind === "offer" ? "Offer" : o.kind === "plan" ? `${o.billing === "year" ? "Premium, yearly" : "Premium, monthly"}${o.renewal ? ", renewal" : ""}` : `Mahi Man fee${o.job ? `: ${o.job}` : ""}`;
   const plan = (t: Tradie) => t.premium ? (t.billing === "year" ? "Premium, yearly" : "Premium, monthly") : "Pay per job";
   return (
@@ -1939,7 +2009,7 @@ function Tradies({ onChanged }: { onChanged: () => void }) {
         </section>
       )}
       <div className="row between" style={{ marginBottom: 12, alignItems: "flex-end", gap: 16, flexWrap: "wrap" }}>
-        <button className="cp-select" style={{ height: 44, minWidth: 280, background: "var(--card)" }} onClick={() => setPick(true)}>
+        <button className="cp-select" style={{ height: 44, minWidth: 280 }} onClick={() => setPick(true)}>
           <span>{TRADE_VIEWS.find(([k]) => k === view)?.[1]}</span>{Icon.down("var(--muted)")}
         </button>
       </div>
@@ -1973,8 +2043,8 @@ function Tradies({ onChanged }: { onChanged: () => void }) {
               <td>{o.status === "paid" ? <span className="badge g">Paid {o.paid_at ? day(o.paid_at) : ""}</span> : o.status === "cancelled" ? <span className="badge">Cancelled</span> : o.status === "claimed" ? <span className="badge y">They say paid</span> : <span className="badge y">To be paid</span>}</td>
               <td className="acts">
                 {(o.status === "requested" || o.status === "claimed") && <>
-                  <button className="btn stone small" onClick={() => act(() => rpc("admin_trade_order_cancel", { p_id: o.id }), "Cancelled")}>Cancel</button>{" "}
-                  <button className="btn primary small" onClick={() => { if (confirm(`Mark ${money2(o.amount_cents)} as paid?${o.kind === "plan" ? " This switches Premium on." : ""}`)) act(() => rpc("admin_trade_order_paid", { p_id: o.id }), o.kind === "plan" ? "Paid. Premium is on." : "Paid"); }}>Mark paid</button>
+                  <button className="btn stone small" onClick={async () => { if (await ask(`Cancel order TR-${o.id} for ${money2(o.amount_cents)}?`)) act(() => rpc("admin_trade_order_cancel", { p_id: o.id }), "Cancelled"); }}>Cancel</button>{" "}
+                  <button className="btn primary small" onClick={async () => { if (await ask(`Mark ${money2(o.amount_cents)} as paid?${o.kind === "plan" ? " This switches Premium on." : ""}`)) act(() => rpc("admin_trade_order_paid", { p_id: o.id }), o.kind === "plan" ? "Paid. Premium is on." : "Paid"); }}>Mark paid</button>
                 </>}
               </td>
             </tr>))}</tbody>
@@ -2005,16 +2075,16 @@ function Partners({ onChanged }: { onChanged: () => void }) {
   const [pick, setPick] = useState(false);
   const [rows, setRows] = useState<PartnerRow[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const load = useCallback(() => { rpc<PartnerRow[]>("admin_partners", { p_view: open ? "all" : view }).then(setRows).catch((e) => toast((e as Error).message)); }, [view, open, toast]);
+  const load = useCallback(() => { rpc<PartnerRow[]>("admin_partners", { p_view: open ? "all" : view }).then(setRows).catch((e) => toast((e as Error).message, "err")); }, [view, open, toast]);
   useEffect(() => { load(); }, [load]);
-  const act = async (fn: () => Promise<unknown>, msg: string) => { try { await fn(); toast(msg); load(); onChanged(); } catch (e) { toast((e as Error).message); } };
+  const act = async (fn: () => Promise<unknown>, msg: string) => { try { await fn(); toast(msg); load(); onChanged(); } catch (e) { toast((e as Error).message, "err"); } };
   const row = open ? rows?.find((r) => r.id === open) : null;
   if (open && row) return <PartnerDetail p={row} onBack={() => setOpen(null)} onChanged={() => { load(); onChanged(); }} />;
   if (!rows) return <Loading />;
   const label = PARTNER_VIEWS.find(([k]) => k === view)?.[1] ?? "";
   return (
     <>
-      <button className="cp-select" style={{ height: 44, minWidth: 280, background: "var(--card)" }} onClick={() => setPick(true)}>
+      <button className="cp-select" style={{ height: 44, minWidth: 280 }} onClick={() => setPick(true)}>
         <span>{label}{view === "applied" ? `, ${rows.length} waiting` : ""}</span>{Icon.down("var(--muted)")}
       </button>
       <div style={{ height: 18 }} />
@@ -2028,7 +2098,7 @@ function Partners({ onChanged }: { onChanged: () => void }) {
               <td>{r.abn_valid ? <span className="badge g">Valid</span> : <span className="badge r">Not valid</span>}</td>
               <td className="light">{dayTime(r.created_at)}</td>
               <td style={{ whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
-                <button className="btn stone small" onClick={() => act(() => rpc("admin_partner_decide", { p_id: r.id, p_approve: false }), "Declined")}>Decline</button>{" "}
+                <button className="btn stone small" onClick={async () => { if (await ask(`Decline ${r.business_name}?`)) act(() => rpc("admin_partner_decide", { p_id: r.id, p_approve: false }), "Declined"); }}>Decline</button>{" "}
                 <button className="btn primary small" onClick={() => (r.suburb_id && r.offer_code && r.photo_path ? act(() => rpc("admin_partner_decide", { p_id: r.id, p_approve: true }), "Approved. Their first invoice is ready.") : (toast("Add their suburb, code and photo, then approve", "err"), setOpen(r.id)))}>Approve</button>
               </td>
             </tr>))}</tbody></table></div>
@@ -2070,7 +2140,7 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
     loadInv();
   }, [loadInv]);
   const dirty = JSON.stringify({ ...p, terms: p.offer_terms.join("\n") }) !== JSON.stringify(f);
-  const act = async (fn: () => Promise<unknown>, msg: string) => { setBusy(true); try { await fn(); toast(msg); loadInv(); onChanged(); } catch (e) { toast((e as Error).message); } finally { setBusy(false); } };
+  const act = async (fn: () => Promise<unknown>, msg: string) => { setBusy(true); try { await fn(); toast(msg); loadInv(); onChanged(); } catch (e) { toast((e as Error).message, "err"); } finally { setBusy(false); } };
   const save = () => act(() => rpc("admin_partner_save", { p_id: p.id, p: {
     business_name: f.business_name, offer_title: f.offer_title, offer_terms: f.terms.split("\n").map((x) => x.trim()).filter(Boolean), offer_code: f.offer_code ?? "",
     offer_until: f.offer_until ?? "", audience: f.audience, plan: f.plan, category_ids: f.category_ids, after_job_line: f.after_job_line ?? "", address: f.address ?? "",
@@ -2093,8 +2163,8 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
       <div className="u-head">
         <label style={{ cursor: "pointer" }}>
           {brandUrl(f.photo_path) ? <img src={brandUrl(f.photo_path)!} alt="" style={{ width: 120, height: 90, objectFit: "cover", borderRadius: 4, display: "block" }} />
-            : <span className="small em w5" style={{ display: "flex", width: 120, height: 90, borderRadius: 4, background: "var(--card)", alignItems: "center", justifyContent: "center" }}>Add photo</span>}
-          <input type="file" accept="image/*" hidden onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; try { const path = await uploadBrand(file, `partner-${p.id}`); setF((x) => ({ ...x, photo_path: path })); } catch (er) { toast((er as Error).message); } }} />
+            : <span className="small em w5" style={{ display: "flex", width: 120, height: 90, borderRadius: 12, background: "var(--ground)", alignItems: "center", justifyContent: "center" }}>Add photo</span>}
+          <input type="file" accept="image/*" hidden onChange={async (e) => { const file = e.target.files?.[0]; e.target.value = ""; if (!file) return; try { const path = await uploadBrand(file, `partner-${p.id}`); setF((x) => ({ ...x, photo_path: path })); } catch (er) { toast((er as Error).message, "err"); } }} />
         </label>
         <div className="stack" style={{ gap: 6, flex: 1, minWidth: 0 }}>
           <h2>{p.business_name}</h2>
@@ -2103,10 +2173,10 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
         </div>
         <div className="row" style={{ gap: 8, alignSelf: "flex-start", flexWrap: "wrap" }}>
           {p.status === "applied" && <>
-            <button className="btn stone" disabled={busy || dirty} onClick={() => act(() => rpc("admin_partner_decide", { p_id: p.id, p_approve: false }), "Declined")}>Decline</button>
+            <button className="btn stone" disabled={busy || dirty} onClick={async () => { if (await ask(`Decline ${p.business_name}?`)) act(() => rpc("admin_partner_decide", { p_id: p.id, p_approve: false }), "Declined"); }}>Decline</button>
             <button className="btn primary" disabled={busy || dirty} onClick={() => act(() => rpc("admin_partner_decide", { p_id: p.id, p_approve: true }), "Approved. Their first invoice is ready.")}>Approve</button>
           </>}
-          {(p.status === "live" || p.status === "approved") && <button className="btn stone" disabled={busy} onClick={() => act(() => rpc("admin_partner_stop", { p_id: p.id }), "Stopped. The offer is down.")}>Stop</button>}
+          {(p.status === "live" || p.status === "approved") && <button className="btn stone" disabled={busy} onClick={async () => { if (await ask(`Stop ${p.business_name}'s offer? It comes down straight away.`)) act(() => rpc("admin_partner_stop", { p_id: p.id }), "Stopped. The offer is down."); }}>Stop</button>}
           {p.status === "stopped" && <button className="btn stone" disabled={busy} onClick={() => act(() => rpc("admin_partner_restart", { p_id: p.id }), "Restarted. A new invoice is ready.")}>Restart</button>}
           {p.status === "live" && <button className="btn stone" onClick={report}>Copy monthly numbers</button>}
         </div>
@@ -2150,7 +2220,7 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
               <tr key={i.id}>
                 <td className="light">{dayTime(i.created_at)}</td><td>{day(i.period_start)}</td><td className="w5">{money2(i.amount_cents)}</td>
                 <td>{i.status === "paid" ? <span className="badge g">Paid {i.paid_at ? day(i.paid_at) : ""}</span> : i.status === "cancelled" ? <span className="badge">Cancelled</span> : <span className="badge y">To be paid</span>}</td>
-                <td style={{ textAlign: "right" }}>{i.status === "requested" && <button className="btn primary small" disabled={busy} onClick={() => { if (confirm(`Mark ${money2(i.amount_cents)} as paid? This puts their offer live.`)) act(() => rpc("admin_partner_paid", { p_invoice: i.id }), "Paid. The offer is live."); }}>Mark paid</button>}</td>
+                <td style={{ textAlign: "right" }}>{i.status === "requested" && <button className="btn primary small" disabled={busy} onClick={async () => { if (await ask(`Mark ${money2(i.amount_cents)} as paid? This puts their offer live.`)) act(() => rpc("admin_partner_paid", { p_invoice: i.id }), "Paid. The offer is live."); }}>Mark paid</button>}</td>
               </tr>
             ))}
             {inv.length === 0 && <tr><td colSpan={5} className="muted">No invoices yet. Approving raises the first one.</td></tr>}
@@ -2182,7 +2252,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
   useEffect(() => { load(); }, [load]);
   const paid = async (r: MoneyRow) => {
     // Marking money paid switches things on and sends a receipt, so it is confirmed first, with the amount and who it's from.
-    if (!confirm(`Mark ${r.ref} paid? ${money2(r.amount)} from ${r.who}. This switches on what they paid for and emails their receipt.`)) return;
+    if (!(await ask(`Mark ${r.ref} paid? ${money2(r.amount)} from ${r.who}. This switches on what they paid for and emails their receipt.`))) return;
     setBusy(`${r.kind}${r.id}`);
     try {
       if (r.kind === "invoice") await rpc("admin_invoice_set", { p_id: r.id, p_status: "paid" });
@@ -2230,7 +2300,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
         <div><span className="t14 light muted">Overdue</span><b style={d.late ? { color: "var(--danger)" } : undefined}>{money2(d.late)}</b><span className="t14 light muted">{n(d.late_n, "invoice")}</span></div>
         <div><span className="t14 light muted">Paid in {month}</span><b>{money2(d.paid_month)}</b><span className="t14 light muted">{n(d.paid_month_n, "payment")}</span></div>
       </div>
-      <button className="cp-select" style={{ height: 44, minWidth: 280, background: "var(--card)", marginBottom: 14 }} onClick={() => setPick(true)}>
+      <button className="cp-select" style={{ height: 44, minWidth: 280, marginBottom: 14 }} onClick={() => setPick(true)}>
         <span>{MONEY_VIEWS.find(([k]) => k === view)?.[1]}</span>{Icon.chevron("var(--muted)")}</button>
       {d.rows.length === 0 ? <p className="light muted">Nothing here.</p> : (
         <div className="mn-list">{d.rows.map((r) => (
@@ -2301,7 +2371,7 @@ function GiftCardsAdmin({ onChanged }: { onChanged: () => void }) {
   const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T02:00:00Z` : iso).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "short", timeZone: "Australia/Brisbane" }).replace(",", "");
   const n = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
   const paid = async (r: PayoutRow) => {
-    if (!confirm(`Mark ${r.worker}'s payout as paid? Only do this once the money has left your account.`)) return;
+    if (!(await ask(`Mark ${r.worker}'s payout as paid? Only do this once the money has left your account.`))) return;
     setBusy(r.id);
     try { await rpc("admin_payout_paid", { p_id: r.id }); toast(`${r.worker} marked paid`); load(); onChanged(); }
     catch (e) { toast(errText(e), "err"); } finally { setBusy(null); }
@@ -2376,10 +2446,10 @@ function Staff() {
   const [rows, setRows] = useState<StaffRow[] | null>(null);
   const [pick, setPick] = useState<StaffRow | null>(null);
   const [adding, setAdding] = useState(false);
-  const load = useCallback(() => { rpc<StaffRow[]>("admin_staff").then(setRows).catch((e) => toast((e as Error).message)); }, [toast]);
+  const load = useCallback(() => { rpc<StaffRow[]>("admin_staff").then(setRows).catch((e) => toast((e as Error).message, "err")); }, [toast]);
   useEffect(() => { load(); }, [load]);
   const setRole = async (email: string, role: string, msg: string) => {
-    try { await rpc("admin_staff_set", { p_email: email, p_role: role }); toast(msg); load(); } catch (e) { toast((e as Error).message); }
+    try { await rpc("admin_staff_set", { p_email: email, p_role: role }); toast(msg); load(); } catch (e) { toast((e as Error).message, "err"); }
   };
   if (!rows) return <Loading />;
   if (adding) return <AddStaff onBack={() => setAdding(false)} onDone={(e) => { setAdding(false); load(); toast(`Invite sent to ${e}`); }} />;
@@ -2407,8 +2477,8 @@ function Staff() {
       </section>
       {pick && <SearchPicker title={`${pick.name || pick.email}'s role`} options={roleOptions(async () => {
           const who = pick; setPick(null);
-          if (!confirm(`Remove ${who.name || who.email} from staff? They won't be able to sign in to the admin.`)) return;
-          try { await rpc("admin_staff_remove", { p_email: who.email }); toast("Removed from staff"); load(); } catch (e) { toast((e as Error).message); }
+          if (!(await ask(`Remove ${who.name || who.email} from staff? They won't be able to sign in to the admin.`))) return;
+          try { await rpc("admin_staff_remove", { p_email: who.email }); toast("Removed from staff"); load(); } catch (e) { toast((e as Error).message, "err"); }
         })} value={[pick.role]} onClose={() => setPick(null)}
         onChange={(v) => { const r = String(v[0]); if (r !== pick.role) setRole(pick.email, r, `${pick.name || pick.email} is now ${ROLE_INFO[r as StaffRole].name}`); }} />}
     </div>
@@ -2477,7 +2547,7 @@ function AtoReport() {
   useEffect(() => {
     const [y, h] = half.split("-").map(Number);
     setD(null);
-    rpc<AtoData>("admin_ato_report", { p_year: y, p_half: h }).then(setD).catch((e) => toast((e as Error).message));
+    rpc<AtoData>("admin_ato_report", { p_year: y, p_half: h }).then(setD).catch((e) => toast((e as Error).message, "err"));
   }, [half, toast]);
   const csv = () => {
     if (!d) return;
@@ -2495,7 +2565,7 @@ function AtoReport() {
   const dollars = (c: number) => "$" + Math.round(c / 100).toLocaleString("en-AU");
   return <>
     <div className="row between" style={{ marginBottom: 14, gap: 10, flexWrap: "wrap" }}>
-      <button className="cp-select" style={{ height: 44, minWidth: 280, background: "var(--card)" }} onClick={() => setPick(true)}><span>{halves.find((x) => x.id === half)?.label}</span>{Icon.down("var(--muted)")}</button>
+      <button className="cp-select" style={{ height: 44, minWidth: 280 }} onClick={() => setPick(true)}><span>{halves.find((x) => x.id === half)?.label}</span>{Icon.down("var(--muted)")}</button>
       <button className="btn primary" disabled={!rows.length} onClick={csv}>{Icon.doc("currentColor", 20)}Download CSV</button>
     </div>
     {!d ? <Loading /> : <>
@@ -2566,7 +2636,7 @@ function PriceGuide() {
     sb.from("areas").select("id,name,state").eq("active", true).order("sort").then(({ data }) => { const a = (data ?? []) as AreaOpt[]; setAreas(a); setArea((x) => x ?? a[0]?.id ?? null); });
     sb.from("skills").select("id,name").eq("trade", true).eq("kind", "skill").eq("active", true).order("name").then(({ data }) => setSkills((data ?? []) as { id: number; name: string }[]));
   }, []);
-  const load = () => { if (area != null) rpc<PriceRow[]>("admin_price_guide", { p_area: area }).then((x) => setRows(x ?? [])).catch(() => setRows([])); };
+  const load = () => { if (area != null) rpc<PriceRow[]>("admin_price_guide", { p_area: area }).then((x) => setRows(x ?? [])).catch((e) => { toast((e as Error).message, "err"); setRows([]); }); };
   useEffect(() => { setRows(null); load(); }, [area]);
   if (!rows || area == null) return <Loading />;
   const here = areas.find((a) => a.id === area);
@@ -2587,7 +2657,7 @@ function PriceGuide() {
         <section key={k.id} className="pg-sec">
           <h2>{k.name}</h2>
           {list.length ? (
-            <table className="adm-table">
+            <table className="adm-table rows">
               <thead><tr><th>Job</th><th>Low</th><th>Typical</th><th>High</th><th>Source</th><th>Customers</th><th /></tr></thead>
               <tbody>
                 {list.map((r) => (
@@ -2664,7 +2734,7 @@ function PriceEdit({ row, area, skills, onClose, onSaved }: { row: PriceRow | nu
         </button>
         {row && <button className="opt" onClick={() => setActive(!active)}><span className="stack" style={{ gap: 2 }}><b>Job type in use</b><span className="small muted light">Off hides it from customers and tradies in every area</span></span><span className="on">{active && Icon.tick("var(--emerald)")}</span></button>}
         {err && <p className="err">{err}</p>}
-        <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Saving" : "Save"}</button>
+        <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</button>
       </div>
       {pickSkill && <SearchPicker title="Trade" placeholder="Search trades" value={skill ? [skill] : []} options={skills.map((k) => ({ id: k.id, label: k.name }))} onClose={() => setPickSkill(false)} onChange={(v) => { setSkill(Number(v[0])); setPickSkill(false); }} />}
     </Screen>

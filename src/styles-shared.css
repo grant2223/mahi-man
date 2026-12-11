@@ -1,0 +1,520 @@
+/* Shared, console, admin and website: fixes (11 Dec). Loaded last. */
+
+/* ---------- App and website (11 Dec) ---------- */
+/* Business account: the computer tip sits on the page, never a grey tile (the later .ba-desk rule had brought it back). */
+.ba-desk { background: none; padding: 0; border-radius: 0; }
+/* Website: the QR codes are not lifted cards, and the store badges have no outline stroke. */
+.ld-qr, .ga-qr { box-shadow: none; }
+.ld-badge { box-shadow: none; }
+/* Tradies, How you pay: no tan bands behind every other row. */
+.td-pr.z > span:not(.on) { background: none; }
+/* Website header from 861px to 1100px: links stay on one line and the store buttons shrink to their logos, so the bar keeps its height. */
+.ld-links a { white-space: nowrap; }
+@media (max-width: 1100px) {
+  .ld-nav .ld-links { gap: 18px; }
+  .ld-nav .ld-badges.small { flex-wrap: nowrap; gap: 8px; }
+  .ld-nav .ld-badges.small .ld-badge { width: 40px; height: 40px; min-width: 0; padding: 0; justify-content: center; }
+  .ld-nav .ld-badges.small .ld-badge span { display: none; }
+  .ld-nav .ld-badges.small .ld-badge svg { width: 20px; height: 22px; }
+}
+/* Website header on small phones: everything fits inside the edge. */
+@media (max-width: 400px) {
+  .ld-nav-in { gap: 10px; }
+  .ld-nav .ld-badges.small { gap: 6px; }
+  .ld-links a.ld-tr { font-size: 13px; }
+}
+/* Buttons inside a tinted block are white so they stay visible (the block is #f1f5f3). */
+.p5-panel .ax-kinds button:not(.on), .seg .ax-kinds button:not(.on) { background: #fff; }
+.p5-step .p5-soft, .p5-panel .p5-soft, .seg .p5-soft { background: #fff; color: var(--emerald); }
+.p5-lv .bar i { background: #dde5e1; }
+
+/* ---------- Admin: no boxes, segmented sections (merge into src/styles-shared.css) ---------- */
+
+/* Segmented section: one tinted block on the white page, bold capital heading inside. Never nested. */
+.adm-main .seg { background: #f1f5f3; border-radius: 18px; padding: 20px 22px; }
+.adm-main .seg .seg { background: transparent; border-radius: 0; padding: 0; }
+.adm-main .seg.adm-q-list { padding: 6px 0; }
+.adm-main .adm-q-list .li { border-radius: 0; }
+
+/* Avatars are round */
+.adm-main .u-pic, .adm-main .u-big, .adm-main .sf-ph { border-radius: 50%; }
+
+/* No grey tiles, no lifted cards, no header bands */
+.adm-main .mu-kpi, .adm-main .mu-panel, .adm-main .adm-top-rows > div { background: transparent; border-radius: 0; padding-left: 0; padding-right: 0; }
+.adm-main th { background: transparent; }
+.adm-main .u-card { background: transparent; border-radius: 0; padding-left: 0; padding-right: 0; }
+.adm-main .set-card { background: transparent; border-radius: 0; padding: 0; }
+.adm-main .set-group { border-bottom: 0; }
+.adm-main .u-row, .adm-main .set-row, .adm-main td { border-top: 0; }
+
+/* Side menu: no divider above the account block */
+.adm-me { border-top: 0; }
+
+/* Price guide: search and area are filled on the white page */
+.adm-main .pg-top .search, .adm-main .pg-area { background: var(--ground); }
+
+/* Mahi Man users: panels fit the width instead of squeezing */
+.adm-main .mu-demo:not(.two) { grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)) !important; }
+
+/* Right now on Users: light figure strip, never the dark block */
+.adm-main .ov-now.dark { background: transparent; color: inherit; margin: 0; padding: 0; border-radius: 0; }
+
+/* Broadcast: one column from 1200px down, not 860px, so fields don't squeeze on laptops */
+@media (max-width: 1200px) {
+  .adm-main .mb-grid { grid-template-columns: 1fr; gap: 24px; }
+  .adm-main .mb-fields { grid-template-columns: 1fr 1fr; }
+  .adm-main .mb-when { flex-wrap: wrap; }
+  .adm-main .mb-when .field { width: 100%; }
+}
+
+/* Settings: one column below 1100px, text fields never overflow */
+.adm-main .set-text { width: min(280px, 100%); }
+@media (max-width: 1100px) {
+  .adm-main .set-group { grid-template-columns: 1fr; gap: 12px; }
+}
+
+/* ===== Business console fixes (merge into src/styles-shared.css, loads last) ===== */
+
+/* C3: first screen (Get help / Get work pick) on one white ground, no lifted cards; one column on phones */
+.cx-first { background: #fff; }
+.cx-kinds button { background: transparent; box-shadow: none; border-radius: 0; overflow: visible; }
+.cx-kinds button:hover { transform: none; box-shadow: none; }
+.cx-kinds img { border-radius: 14px; }
+.cx-kinds span { padding: 16px 0 8px; }
+.cx-kinds small.lead { font-size: 15.5px; font-weight: 700; color: #101828; }
+.cx-kinds em { margin: 14px 0 0; }
+@media (max-width: 700px) { .cx-kinds { grid-template-columns: minmax(0, 1fr); } .cx-first h1 { font-size: 26px; } }
+
+/* C5: quote form fields filled solid on the white ground, not white-on-grey */
+.bzc .bz-quoteform, .bzc .cx-detail .bz-quoteform { background: transparent; }
+.bzc .bz-quoteform .field { background: var(--ground, #f1f5f3); }
+
+/* C8: tabs are words with a bar under the open one (no pill segment); bar takes the mode colour */
+.bzc .cx-seg { background: transparent; padding: 0; gap: 18px; border-radius: 0; margin: 0 0 12px; }
+.bzc .cx-seg button { flex: 0 0 auto; height: 40px; padding: 0 2px; border-radius: 0; background: none; box-shadow: none; border-bottom: 3px solid transparent; color: #475467; }
+.bzc .cx-seg button.on { background: none; box-shadow: none; color: #101828; border-bottom-color: #0d8a5f; }
+.bzc.mode-work .cx-seg button.on { border-bottom-color: #bccf2f; }
+@media (max-width: 860px) {
+  .bzc.mode-work .cx-nav .adm-link.on { color: #10241b; background: rgba(16,36,27,.12); }
+}
+
+/* C9: invited-regular note sits on the ground, no tinted box; its Remove is a real button */
+.bzc .cp-inv { background: transparent; padding: 0; align-items: center; }
+.bzc .cp-inv .btn { margin-left: auto; flex: 0 0 auto; }
+.cp-sum .btn.stone.block { height: 46px; font-size: 15px; }
+
+/* C12: customer rows aren't clickable, so no pointer */
+.bzc .cx-table tbody tr { cursor: default; }
+
+/* D3: sticky list and summary sit below the mode strip and the page title */
+.bzc .cx-listpane { top: 148px; max-height: calc(100vh - 168px); }
+.bzc .cp-sum { top: 148px; }
+
+/* D4: split view and job board stack on narrow windows */
+@media (max-width: 1100px) {
+  .bzc .cx-split { grid-template-columns: minmax(0, 1fr); }
+  .bzc .cx-listpane { position: static; max-height: none; }
+}
+@media (max-width: 860px) {
+  .bzc .cx-board { grid-template-columns: minmax(0, 1fr); }
+  .bzc .cx-lane { min-height: 0; }
+}
+
+/* D5: long page titles shrink then cut with an ellipsis instead of pushing the buttons off */
+.bzc .cx-top h1 { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bzc .cx-top .cx-act { flex: 0 0 auto; }
+@media (max-width: 1100px) { .bzc .cx-top h1 { font-size: 19px; } }
+
+/* D6: "Saved" strip lines up with the console menu (248px), full width on phones; savebar doesn't cover the last field */
+.bzc .bz-saved { left: 248px; }
+@media (max-width: 860px) { .bzc .bz-saved { left: 0; } }
+.bzc .bz-business { padding-bottom: 96px; }
+
+/* A9: photo remove confirm fits under the photo */
+.bzc .cx-photos .cx-sure { justify-content: flex-start; gap: 8px; }
+.bzc .cx-photos .cx-sure small { flex-basis: 100%; text-align: left; }
+.bzc .cx-photos .cx-sure .btn { min-width: 0; }
+
+/* Profile, Account: each section's bold capital heading sits inside its own tinted block. */
+.p5-panel > h2.p5-h { padding: 16px 16px 4px; }
+.p5-panel.p5-tradie > h2.p5-h { padding: 16px 16px 12px; }
+/* An optional step (a customer's ID check) is never shown in danger red. */
+.p5-need.soft { background: #fff; color: var(--muted); }
+
+/* ===== Sections, 11 Dec (replaces the tinted rounded blocks): sections run the full width of the white page and are separated
+   by one thin line, never boxed. Labels are small and grey; values are dark and heavier, so a title never looks like its
+   information. ===== */
+.seg, .seg.seg-pad, .rs.seg, .of-sec, .p5-panel, .p5-step, .pq-perks.seg {
+  background: transparent !important; border-radius: 0 !important; box-shadow: none !important;
+  margin: 0 !important; width: 100% !important; box-sizing: border-box;
+  padding: 24px 20px !important; border-top: 1px solid #e6e9ed;
+}
+.hero + .seg, .hero + .of-sec, section.hero + div > .seg:first-child { border-top: 0; }
+.p5-step { padding: 18px 20px !important; }
+.pq-perks.seg { padding: 4px 0 8px !important; border-top: 0; }
+.post-body > .seg, .post-body > .seg-link { margin: 0 -16px !important; width: calc(100% + 32px) !important; }
+.post-body { gap: 0 !important; }
+.seg-link { padding: 22px 20px !important; }
+/* Controls on the white page are filled grey again (they were white inside the tinted blocks). */
+.seg .btn.stone, .seg .cp-select, .seg .cx-sel, .seg .ck-method:not(.rp-on), .seg .field, .seg .gf2-ph, .seg .gf2-note,
+.of-sec .btn.stone, .of-sec .of-when, .p5-panel .ax-kinds button:not(.on), .seg .ax-kinds button:not(.on) { background: var(--ground) !important; }
+.p5-step .p5-soft, .p5-panel .p5-soft, .seg .p5-soft { background: #e3f3ec !important; }
+/* Label and value read differently everywhere. */
+dl.cx-sum dt { font-size: 13px !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: .04em; color: #8a8f98 !important; }
+dl.cx-sum dd { font-size: 16px !important; font-weight: 600 !important; color: var(--ink) !important; }
+dl.cx-sum { align-items: baseline; }
+/* Profile: the tradie section lines up with every other section (no double inset). */
+.p5-panel.p5-tradie .p5-h, .p5-panel.p5-tradie .p5-tx { padding-left: 0 !important; padding-right: 0 !important; margin-left: 0 !important; }
+.p5-panel.p5-tradie .ph { margin-left: 0 !important; margin-right: 0 !important; border-radius: 14px; }
+.p5-panel .p5-h.sh { margin-top: 0 !important; }
+/* Profile sections: the section has no side padding; everything inside lines up at 20px like the rest of the app. */
+.p5-panel { padding: 20px 0 !important; }
+.p5-panel .p5-h, .p5-panel .p5-li, .p5-panel .p5-facts > *, .p5-panel .p5-chk .h, .p5-panel .p5-tx, .p5-panel .p5-lead,
+.p5-panel.p5-tradie .p5-h, .p5-panel.p5-tradie .p5-tx { padding-left: 20px !important; padding-right: 20px !important; }
+.p5-panel.p5-tradie .ph { margin: 0 20px !important; }
+.p5-panel .p5-h.sh { padding-top: 0 !important; }
+.p5-panel.p5-me, .p5-me { padding: 20px !important; }
+.p5-panel.p5-chart, .p5-panel.p5-empty, .p5-panel.p5-lv, .p5-panel.p5-num, .p5-panel.p5-past, .p5-panel.p5-qr, .p5-panel.p5-tight { padding: 20px !important; }
+.p5-panel.p5-map { padding: 20px !important; } .p5-panel.p5-map .p5-tx { padding-left: 0 !important; padding-right: 0 !important; }
+/* A heading that sits outside its section carries the section's line; the section under it has none. */
+.screen-body.p5 > .p5-h.sh { border-top: 1px solid #e6e9ed; padding-top: 24px !important; margin-top: 0 !important; }
+.screen-body.p5 > .p5-h.sh + .p5-panel, .screen-body.p5 > .p5-h.sh + div, .screen-body.p5 > .p5-h.sh + section { border-top: 0 !important; padding-top: 4px !important; }
+.p5-skills { padding-left: 20px !important; }
+.p5-lv .bar { grid-template-columns: 128px 1fr 48px !important; }
+/* Console key figures: a full-width light strap across the page, not a rounded box. */
+.cx-kfig { border-radius: 0 !important; margin-left: calc(-1 * var(--cx-pad, 32px)) !important; margin-right: calc(-1 * var(--cx-pad, 32px)) !important; padding-left: var(--cx-pad, 32px) !important; padding-right: var(--cx-pad, 32px) !important; }
+.cx-body { --cx-pad: 32px; }
+@media (max-width: 860px) { .bzc .cx-body { --cx-pad: 16px; } }
+/* Offline figures: labels are small grey capitals, the number is the value. */
+.of-stats .k { font-size: 13px !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: .04em; color: #8a8f98 !important; }
+/* Back over a photo: a solid white circle so it shows on any picture. */
+.gallery .back { position: absolute; top: calc(var(--safe-top, 0px) + 12px) !important; left: 14px !important; width: 42px; height: 42px; border-radius: 50% !important; background: #fff !important; border: 0; display: grid; place-items: center; box-shadow: 0 2px 10px rgba(0,0,0,.18); z-index: 3; }
+/* cp sections: full width, 20px sides, one thin line between them. */
+.cp-sec { padding: 24px 20px !important; }
+.cp-sec + .cp-sec { padding-top: 24px !important; border-top: 1px solid #e6e9ed; }
+.cp-sec > h2.sh.cp-title { margin: 0 0 6px !important; }
+/* Photos open full screen in the app. */
+.photo-link { border: 0; padding: 0; background: none; font: inherit; color: inherit; cursor: zoom-in; display: block; }
+.photo-view { position: fixed; inset: 0; z-index: 9999; background: #000; display: flex; align-items: center; justify-content: center; border-radius: 0; }
+.photo-view img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.photo-view-x { position: absolute; top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 14px); right: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; display: grid; place-items: center; }
+/* A screen's main button runs full width; two buttons share the row equally. Never a small button off to the right. */
+.row[style*="justify-content: flex-end"] > .btn:only-child,
+.bottombar[style*="justify-content: flex-end"] > .btn:only-child { flex: 1 1 auto; width: 100%; height: 56px; }
+.row.two-btn[style*="justify-content: flex-end"] > .btn,
+.bottombar[style*="justify-content: flex-end"] > .btn { flex: 1 1 0; }
+/* Rating screen: 20px sides like every screen. */
+.face-row { padding: 14px 20px !important; }
+.rec-yn { padding: 20px !important; }
+.cp-invite-pic { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 20px; }
+.cp-invite-pic img { width: 100%; max-width: 420px; height: auto; }
+/* Console board: no tinted columns, no cards. Each column is a coloured heading with a coloured bar over it; jobs sit on white with one thin line between them. */
+.cx-board { gap: 24px !important; }
+.cx-lane { border-radius: 0 !important; overflow: visible !important; min-height: 0 !important; }
+.cx-lane .cx-lane-h { background: transparent !important; padding: 12px 0 10px !important; border-top: 3px solid currentColor !important; border-bottom: 1px solid #e6e9ed !important; }
+.cx-lane .cx-lane-b { background: transparent !important; padding: 0 !important; gap: 0 !important; }
+.cx-lane.blue .cx-lane-h { color: #2f6fec !important; } .cx-lane.gold .cx-lane-h { color: #b07f00 !important; }
+.cx-lane.green .cx-lane-h { color: #0d8a5f !important; } .cx-lane.orange .cx-lane-h { color: #c85d10 !important; }
+.cx-lane.slate .cx-lane-h { color: #475569 !important; }
+.cx-lane .cx-li { border-radius: 0 !important; padding: 14px 0 !important; border-bottom: 1px solid #e6e9ed; background: transparent !important; }
+.cx-lane .cx-li:hover { background: #f7f9fb !important; }
+.cx-lane .cx-li > .btn, .cx-lane .cx-li .btn { background: var(--ground) !important; color: var(--ink) !important; box-shadow: none !important; border: 0 !important; }
+.cx-lane.gold .cx-li > .btn { background: #101828 !important; color: #fff !important; }
+.cx-lane.orange .cx-li > .btn { background: #e8711c !important; color: #fff !important; }
+.cx-lane-e { margin: 14px 0 !important; }
+/* Menu: the open item never gets cut short ("Jobs you posted" fits with its count). */
+.adm-link { gap: 10px !important; } .adm-link > span:not(.adm-count) { min-width: 0; letter-spacing: -0.01em; }
+.adm-link > span:not(.adm-count) { white-space: normal !important; text-overflow: clip !important; overflow: visible !important; line-height: 1.2; }
+.admin.solo, body:has(.admin.solo) { background: #fff !important; }
+
+
+/* Console narrow menu: one line per label (scrolls sideways), open item underlined in the mode's colour (11 Dec) */
+@media (max-width: 860px) {
+  .bzc .cx-nav .adm-link > span:not(.adm-count) { white-space: nowrap !important; }
+  .bzc .cx-nav .adm-link.on { border-bottom-color: transparent; }
+}
+
+/* Console bands: full-width light strips, never rounded boxes; Get work uses lime, not gold (11 Dec) */
+.bzc .cx-band { border-radius: 0; margin-left: calc(-1 * var(--cx-pad, 32px)); margin-right: calc(-1 * var(--cx-pad, 32px)); padding: 20px var(--cx-pad, 32px); }
+.bzc .cx-band.gold { background: #f4f8d8; border-top: 3px solid #d2e34a; }
+.bzc .cx-band.green { background: #eaf6ef; border-top: 3px solid #0d8a5f; }
+.bzc .cx-band em { color: #5f6f0c; }
+.bzc .btn.gold { background: #d2e34a; color: #10241b; box-shadow: none; }
+
+/* Money figures: full-width green strip under the header, never a rounded card (11 Dec) */
+.p5-money { margin: 0 !important; border-radius: 0 !important; padding: 18px 20px 24px !important; }
+.p5-money small { text-transform: uppercase; font-size: 12px; font-weight: 600; letter-spacing: .04em; }
+.screen:has(.p5-money) > .screen-head.brand { background: linear-gradient(180deg, #0c7253, #0a6047); padding-bottom: 12px; }
+.p5-money { background: linear-gradient(180deg, #0a6047, #064a36) !important; }
+.iv-hero { padding-left: 20px !important; padding-right: 20px !important; }
+.iv-lbl { font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #8a8f98; }
+/* First section on a screen never starts with a line; card button is the screen's full-width main button */
+.screen-body > .seg:first-child, .screen-body > .seg.seg-pad:first-child { border-top: 0 !important; }
+.cd-add { width: 100%; height: 56px; justify-content: center; }
+
+/* Gift page: sections full width, 20px edge, one line between (11 Dec) */
+.gf2-body, .gf2-body:has(> .gf2-seg) { padding: 0 0 calc(var(--safe-bottom) + 120px) !important; gap: 0 !important; }
+.gf2-body > .gf2-seg { margin: 0 !important; padding: 24px 20px !important; border-top: 1px solid #e6e9ed; border-radius: 0 !important; }
+.gf2-body > .gf2-seg:first-child { border-top: 0; }
+.gf2-body > .err { padding: 0 20px; }
+.gf2-rows .v { color: #101828 !important; font-weight: 600; }
+/* Offers: same edge and lines as every other screen */
+.invite-band { padding: 18px 20px !important; border-bottom: 1px solid #e6e9ed; }
+.lo-empty { padding: 24px 20px; } .lo-empty p { margin: 6px 0 0; line-height: 1.45; }
+.chat-closed { margin: 0; padding: 18px 20px calc(var(--safe-bottom) + 18px); border-top: 1px solid #e6e9ed; text-align: center; color: #667085; font-size: 15px; }
+/* Admin tables: text columns get room before number columns stretch (11 Dec) */
+.adm-main table.rows td[data-label="Job"], .adm-main table.rows td[data-label="Where"] { min-width: 130px; }
+.adm-main table.rows td[data-label="Total"] { max-width: 160px; }
+.adm-main table.rows td[data-label="Total"] * { white-space: normal !important; }
+
+/* Inner spacing: text and arrows never sit near a shape's edge (11 Dec) */
+.cp-select, .of-when, .cx-sel, .pq-sel { padding-left: 18px !important; padding-right: 18px !important; }
+.area-pin { padding-left: 16px !important; padding-right: 16px !important; }
+.p5-hist { padding-left: 16px !important; padding-right: 16px !important; }
+.btn.small { padding-left: 16px !important; padding-right: 16px !important; }
+.cx-stat { padding: 4px 10px !important; line-height: 1.2; }
+/* Admin inner spacing (11 Dec): badges and inline fields keep clear room around their text */
+.adm-main .badge { padding-left: 12px !important; padding-right: 12px !important; }
+.adm-main table.rows td[data-label="Total"] .badge { display: block; background: none !important; padding: 2px 0 0 !important; color: #667085; font-size: 12.5px; font-weight: 500; }
+.adm-main input:not([type=checkbox]):not([type=radio]):not([type=range]), .adm-main select, .adm-main textarea { padding-left: 14px !important; padding-right: 14px !important; }
+
+/* Admin tables (11 Dec): the status always shows in full; an empty actions column takes no room */
+.adm-main table.rows td[data-label="Status"] { white-space: nowrap; }
+.adm-main table.rows td:last-child:has(> .row:empty), .adm-main table.rows td:last-child:empty { padding: 0 !important; width: 0; }
+
+/* Admin tables on narrower screens: every record is its own block with a line under it,
+   each value beside its small grey label, the first value (the name of the thing) bold. Never values stacked with nothing between. */
+@media (max-width: 860px) {
+  .adm-main .table-wrap { margin: 0 !important; }
+  .adm-main .table-wrap table.rows tbody tr { background: none !important; margin: 0 !important; padding: 18px 0 !important; border-bottom: 1px solid #e6e9ed; border-radius: 0 !important; box-shadow: none !important; }
+  .adm-main .table-wrap table.rows tbody tr:first-child { border-top: 1px solid #e6e9ed; }
+  .adm-main .table-wrap table.rows td { display: grid !important; grid-template-columns: 104px minmax(0, 1fr); column-gap: 14px; align-items: baseline; padding: 4px 0 !important; border: 0 !important; line-height: 1.35; white-space: normal !important; max-width: none !important; width: auto !important; }
+  .adm-main .table-wrap table.rows td::before { content: attr(data-label); float: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #8a8f98; }
+  .adm-main .table-wrap table.rows td > * { justify-self: start; }
+  .adm-main .table-wrap table.rows td[data-label=""], .adm-main .table-wrap table.rows td:not([data-label]) { display: block !important; }
+  .adm-main .table-wrap table.rows td[data-label=""]::before, .adm-main .table-wrap table.rows td:not([data-label])::before { display: none; }
+  .adm-main .table-wrap table.rows td:empty, .adm-main .table-wrap table.rows td:has(> .row:empty) { display: none !important; }
+  .adm-main .table-wrap table.rows tbody tr { display: flex !important; flex-direction: column; }
+  .adm-main .table-wrap table.rows td[data-label="Job"], .adm-main .table-wrap table.rows td[data-label="Name"], .adm-main .table-wrap table.rows td[data-label="Who"] { order: -1; display: block !important; font-size: 17px; font-weight: 700; color: #101828; padding-bottom: 8px !important; }
+  .adm-main .table-wrap table.rows td[data-label="Job"]::before, .adm-main .table-wrap table.rows td[data-label="Name"]::before, .adm-main .table-wrap table.rows td[data-label="Who"]::before { display: none; }
+}
+/* Admin tables, wide: one thin line under every row so records never run together */
+@media (min-width: 861px) {
+  .adm-main table.rows { border-collapse: collapse; }
+  .adm-main table.rows thead tr { border-bottom: 1px solid #d0d5dd; }
+  .adm-main table.rows tbody tr { border-bottom: 1px solid #e6e9ed; }
+  .adm-main table.rows tbody td { padding-top: 16px; padding-bottom: 16px; vertical-align: top; }
+  .adm-main table.rows tbody td[data-label="Job"] { font-weight: 600; color: #101828; }
+}
+/* Admin lists (11 Dec): each record sits on the white ground with one thin line under it, never stacked tiles or rows running together */
+.adm-main .mn-list { gap: 0 !important; border-top: 1px solid #e6e9ed; }
+.adm-main .mn-row { background: none !important; border-radius: 0 !important; border-bottom: 1px solid #e6e9ed !important; padding: 16px 4px !important; }
+.adm-main .mn-row:hover { background: #f7f8fa !important; }
+.adm-main .set-card { background: none !important; border-radius: 0 !important; padding: 0 !important; }
+.adm-main .set-row { border-bottom: 1px solid #e6e9ed; }
+.adm-main .set-row:last-child { border-bottom: 0; }
+.adm-main .pg-sec + .pg-sec { border-top: 1px solid #e6e9ed; padding-top: 24px; margin-top: 24px; }
+/* Console lists (11 Dec): people, spending, steps and checks each get one thin line between items, no grey tiles */
+.bzc .cx-regs { display: flex !important; flex-direction: column; gap: 0 !important; padding: 0 0 8px !important; }
+.bzc .cx-reg, .bzc .ba-jobs li, .bzc .cx-steps li, .bzc .cx-zone > .cx-check { background: none !important; border-radius: 0 !important; border-bottom: 1px solid #e6e9ed; padding-top: 16px !important; padding-bottom: 16px !important; }
+.bzc .cx-reg:last-child, .bzc .ba-jobs li:last-child, .bzc .cx-steps li:last-child, .bzc .cx-zone > .cx-check:last-child { border-bottom: 0; }
+.bzc .ba-jobs { gap: 0 !important; }
+.bzc .cx-reg { padding-left: 16px !important; padding-right: 16px !important; }
+/* Lists in the app (11 Dec): one thin line between every pair of rows, so two jobs (or settings, or gift details) never run together */
+.li + .li, .p5-li + .p5-li, .gf2-rows button + button { border-top: 1px solid #e6e9ed !important; }
+/* Admin staff, "What each role can do" (11 Dec): a real grid. Header line, a thin line under every row,
+   every other role column lightly shaded so each column reads straight down; width fits the content, no empty gulfs. */
+.sf-matrix { max-width: 760px; border-top: 1px solid #d0d5dd; }
+.sf-mh, .sf-mr { grid-template-columns: minmax(180px, 2.2fr) repeat(4, minmax(64px, 1fr)) !important; align-items: stretch !important; min-height: 0 !important; border-bottom: 1px solid #e6e9ed !important; }
+.sf-mh { border-bottom: 1px solid #d0d5dd !important; }
+.sf-mh > *, .sf-mr > * { display: flex; align-items: center; padding: 11px 12px; }
+.sf-mh > b, .sf-mr > i { justify-content: center; }
+.sf-mh > :nth-child(odd):not(:first-child), .sf-mr > :nth-child(odd):not(:first-child) { background: #f5f7f9; }
+.sf-mh b { font-size: 11.5px !important; font-weight: 700 !important; letter-spacing: .05em; text-transform: uppercase; color: #475467; }
+.sf-mr > span { font-size: 14px !important; color: #101828; padding-left: 0; }
+.sf-mr:hover > * { background: #eef6f2 !important; }
+.sf-no { color: #c4c9d1; }
+@media (max-width: 720px) {
+  .sf-mh, .sf-mr { grid-template-columns: minmax(0, 1.7fr) repeat(4, minmax(0, 1fr)) !important; }
+  .sf-mh > *, .sf-mr > * { padding: 10px 4px; }
+  .sf-mh b { font-size: 10.5px !important; letter-spacing: .02em; }
+  .sf-mr > span { font-size: 13px !important; }
+}
+/* Admin type scale (11 Dec): a working dashboard, sized like Stripe or Linear. Body and tables 14px, small grey capitals
+   for labels, section headings 14px bold capitals, page title 26px. Nothing shouts. */
+.adm-main { font-size: 14px; }
+.adm-main td, .adm-main .btn, .adm-main p, .adm-main input, .adm-main select, .adm-main textarea { font-size: 14px; }
+.adm-main table th { font-size: 11.5px !important; letter-spacing: .05em; text-transform: uppercase; color: #667085; font-weight: 700; }
+.adm-main small, .adm-main .muted, .adm-main .light { font-size: 13px; }
+.adm-title, .adm-main .ov-top h1 { font-size: 26px !important; font-weight: 700 !important; letter-spacing: -0.4px !important; margin-bottom: 18px !important; }
+.adm-main h2.sh, .adm-main .sf-sec h2, .adm-main .ov-h h2, .adm-main > h2, .adm-main h2.adm-sub { font-size: 14px !important; font-weight: 800 !important; letter-spacing: .06em !important; text-transform: uppercase; margin: 0 0 12px !important; }
+.adm-main .pg-sec h2 { font-size: 17px !important; font-weight: 700 !important; letter-spacing: 0 !important; text-transform: none; }
+.adm-main .set-about h3 { font-size: 15px !important; }
+.adm-main .set-label { font-size: 14px !important; font-weight: 600; }
+.adm-main .mn-mid b, .adm-main .mn-end b { font-size: 15px !important; }
+.adm-main .mu-kpi b { font-size: 28px !important; }
+.adm-main .mu-tabs button { font-size: 14px !important; }
+@media (max-width: 860px) {
+  .adm-main .table-wrap table.rows td[data-label="Job"], .adm-main .table-wrap table.rows td[data-label="Name"], .adm-main .table-wrap table.rows td[data-label="Who"] { font-size: 15px !important; }
+}
+.adm-main .field .v, .adm-main .cp-select span, .adm-main .set-num span, .adm-main .mu-drop .v { font-size: 14px !important; }
+.adm-main h1:not(.adm-title) { font-size: 26px !important; font-weight: 700 !important; }
+.adm-main .row > h2 { font-size: 14px !important; font-weight: 800 !important; letter-spacing: .06em; text-transform: uppercase; }
+.adm-main .ov-kpi b, .adm-main .ov-row4 b { font-size: 26px !important; }
+@media (max-width: 860px) { .adm-side .adm-link { white-space: nowrap; flex: none; } }
+/* Console job lanes (11 Dec): one line between jobs, none after the last (the next lane's coloured rule is the divider), buttons their own size */
+.cx-lane .cx-li:last-child { border-bottom: 0 !important; }
+.cx-lane .cx-li > .btn { justify-self: start; width: auto !important; min-width: 0; }
+/* Console on narrow screens: Help and Sign out sit top right beside the logo (as in admin), not on a row of their own */
+@media (max-width: 900px) {
+  .bzc .cx-side { position: relative; }
+  .bzc .cx-foot { position: absolute; top: 4px; right: 12px; padding: 0 !important; margin: 0 !important; border: 0 !important; gap: 4px; }
+  .bzc .cx-foot > * { min-height: 34px; padding: 0 12px !important; }
+}
+/* Console type (11 Dec): section headings 15px bold capitals, fields and buttons 15px, same scale as admin */
+.bzc main h2.sh, .bzc main .cx-zh, .bzc main .cx-h2, .bzc main .cx-h3 { font-size: 15px !important; }
+.bzc main .field .v, .bzc main .cx-plan .btn { font-size: 15px !important; }
+/* Plus row on Profile (11 Dec): the gold card itself, not a badge, and one green button with white text */
+.pr-plus { grid-template-columns: 84px minmax(0, 1fr) auto !important; column-gap: 16px !important; min-height: 84px !important; }
+.pr-plus small { color: var(--muted) !important; }
+.pr-card { position: relative; width: 84px; height: 52px; border-radius: 7px; overflow: hidden; display: block;
+  background: linear-gradient(135deg, #fde68a 0%, #f5c518 30%, #c9971a 58%, #f7d567 80%, #b8860b 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 14px -8px rgba(120, 80, 0, .6); }
+.pr-card img { position: absolute; right: -8px; bottom: -10px; height: 64px; opacity: .2; mix-blend-mode: multiply; }
+.pr-card i { position: absolute; left: 9px; bottom: 6px; font-style: italic; font-weight: 800; font-size: 17px; letter-spacing: -.3px; color: #2a1d00; }
+.pr-card::after { content: ""; position: absolute; left: 9px; top: 9px; width: 14px; height: 10px; border-radius: 2px; background: linear-gradient(135deg, #fff6c8, #d9ad2b); }
+.pr-go { background: var(--emerald) !important; color: #fff !important; box-shadow: none !important; padding-left: 16px !important; padding-right: 16px !important; }
+.pr-go { height: 40px !important; min-height: 40px !important; font-size: 15px !important; font-weight: 700 !important; border-radius: 12px !important; display: inline-flex !important; align-items: center; white-space: nowrap; }
+.pr-plus small { font-size: 14px !important; }
+.pr-plus b { font-size: 17px !important; }
+.pr-plus { grid-template-columns: 70px minmax(0, 1fr) auto !important; column-gap: 14px !important; }
+.pr-card { width: 70px; height: 44px; } .pr-card i { font-size: 15px; left: 8px; bottom: 5px; } .pr-card::after { left: 8px; top: 8px; width: 12px; height: 9px; }
+.pr-card img { height: 54px; }
+.pr-plus small { white-space: nowrap; }
+.pr-go { padding-left: 14px !important; padding-right: 14px !important; }
+@media (max-width: 379px) { .pr-plus small { white-space: normal; } }
+/* Account details: labels are small grey capitals, values dark and heavier (brand rule) */
+.p5-facts small { font-size: 12px !important; font-weight: 600 !important; letter-spacing: .05em; text-transform: uppercase; color: #8a8f98 !important; }
+.adm-main .set-num, .adm-main .sf-role { padding-left: 14px !important; padding-right: 14px !important; }
+/* Local offers (11 Dec): a thank-you line under the title; customers without Plus see the gold card and one green button */
+.lo-sub { margin: 6px 0 0; font-size: 16px; font-weight: 500; color: rgba(255,255,255,.85); }
+.lo-plus { padding: 32px 20px 36px; display: flex; flex-direction: column; align-items: flex-start; gap: 0; border-bottom: 1px solid #e6e9ed; }
+.lo-plus .lo-card { width: 168px !important; height: 104px !important; border-radius: 12px; margin-bottom: 22px; }
+.lo-plus .lo-card img { height: 128px !important; right: -14px; bottom: -20px; }
+.lo-plus .lo-card i { font-size: 28px !important; left: 14px !important; bottom: 10px !important; }
+.lo-plus .lo-card::after { left: 14px !important; top: 14px !important; width: 22px !important; height: 16px !important; }
+.lo-plus h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.2px; color: var(--ink); }
+.lo-plus p { margin: 8px 0 22px; font-size: 16px; line-height: 1.45; color: var(--muted); }
+.lo-plus .lo-go { height: 52px !important; min-height: 52px !important; width: 100%; justify-content: center; font-size: 17px !important; }
+/* Plus strap on Profile: a full-width warm gold band across the page (no rounded box), bigger card, so it sells */
+.p5-panel:has(> .pr-plus) { background: linear-gradient(90deg, #fff7dc 0%, #fffbef 55%, #ffffff 100%); border-top: 1px solid #f1e3b0 !important; border-bottom: 1px solid #f1e3b0 !important; }
+.pr-plus { grid-template-columns: 88px minmax(0, 1fr) auto !important; min-height: 96px !important; }
+.pr-card { width: 88px !important; height: 56px !important; }
+.pr-card img { height: 70px !important; }
+.pr-card i { font-size: 18px !important; left: 10px !important; bottom: 7px !important; }
+.pr-card::after { left: 10px !important; top: 10px !important; width: 15px !important; height: 11px !important; }
+@media (max-width: 379px) { .pr-plus { grid-template-columns: 72px minmax(0, 1fr) auto !important; } .pr-card { width: 72px !important; height: 46px !important; } }
+.p5-panel:has(> .pr-plus) { background: linear-gradient(90deg, #fcefc0 0%, #fef7de 60%, #fffbee 100%) !important; padding-top: 14px !important; padding-bottom: 14px !important; margin-top: 0 !important; }
+.lo-row { border-top: 1px solid #e6e9ed !important; padding-top: 14px !important; padding-bottom: 14px !important; }
+.cp-verify { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+/* Console pickers (11 Dec): same as the app's: white ground, each option a row with a thin line under it, never white tiles on grey */
+.cp .screen { background: #fff !important; }
+.cp .screen .screen-body { background: #fff !important; }
+.cp .screen .opt { background: none !important; border-radius: 0 !important; margin: 0 !important; border-bottom: 1px solid #e6e9ed !important; padding: 16px 4px !important; }
+.cp .screen .opt:hover { background: #f7f9fb !important; }
+.cp .screen .search { background: var(--ground) !important; }
+.cp .screen .search { margin: 14px 24px 6px !important; padding-left: 16px !important; }
+/* The job line at the top and the first section are separate sections */
+.ps-hero + .cx-sec, .ps-hero + .seg { border-top: 1px solid #e6e9ed !important; }
+/* "Are you sure?" screen (11 Dec): full screen above everything, the question big, one line of what happens */
+.sure-screen > .screen { z-index: 400 !important; position: fixed; inset: 0; }
+.sure-h { margin: 6px 0 0; font-size: 24px; font-weight: 800; line-height: 1.2; color: var(--ink); text-transform: none; letter-spacing: -.2px; }
+.sure-p { margin: 12px 0 10px; font-size: 16px; line-height: 1.5; color: #5b616b; }
+.adm .sure-screen .screen, .cp .sure-screen .screen { max-width: none; }
+/* Job cancelled (11 Dec): the title and the job, then the key figures on one light strip (like the console Overview),
+   then one plain line on what happens now. No rows, no lines, no badge. */
+.ce-hero { padding-bottom: 22px !important; }
+.ce-hero .ps-job b { font-size: 17px; }
+.ce-hero .ps-job small { color: #6b717b !important; }
+.ce-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0; background: #f3f6f9; padding: 22px 0; }
+.ce-figs > div { display: flex; flex-direction: column; gap: 4px; padding: 0 20px; min-width: 0; }
+.ce-figs small { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7b818b; }
+.ce-figs b { font-size: 24px; font-weight: 800; color: var(--ink); line-height: 1.15; letter-spacing: -.3px; }
+.ce-figs b.t { font-size: 17px; font-weight: 700; letter-spacing: 0; overflow-wrap: anywhere; }
+.ce-figs span { font-size: 13px; color: #6b717b; }
+.ce-next { display: flex; gap: 14px; align-items: flex-start; margin: 0; padding: 24px 24px 0; }
+.ce-next > svg, .ce-next > span:first-child { flex-shrink: 0; margin-top: 2px; }
+.ce-next b { display: block; font-size: 17px; font-weight: 700; color: var(--ink); }
+.ce-next span { font-size: 15px; color: #5b616b; line-height: 1.45; }
+.ce-figs > div { padding: 0 12px; } .ce-figs > div:first-child { padding-left: 24px; } .ce-figs > div:last-child { padding-right: 24px; }
+.ce-figs b:not(.t) { white-space: nowrap; }
+@media (max-width: 420px) { .ce-figs b { font-size: 21px; } .ce-figs b.t { font-size: 16px; } .ce-figs span { font-size: 12.5px; } }
+.sure-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 32px 40px; }
+.sure-face { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: #e9f4ee; margin-bottom: 22px; }
+.sure-mid .sure-h { font-size: 26px; margin: 0; }
+.sure-mid .sure-p { max-width: 340px; margin: 12px auto 0; font-size: 16px; }
+/* Job cancelled: two figures across (charged, when), the reason underneath at full width, then who was told */
+.ce-figs { grid-template-columns: 1fr 1fr !important; }
+.ce-reason { padding: 24px 24px 0; }
+.ce-reason small { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7b818b; }
+.ce-reason p { margin: 6px 0 0; font-size: 17px; font-weight: 600; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.ce-reason span { display: block; margin-top: 6px; font-size: 13px; color: #6b717b; }
+/* Figures centred in their columns; the "who was told" notice on its own light green strip, full width */
+.ce-figs > div { align-items: center; text-align: center; padding: 0 12px !important; }
+.ce-reason { padding-bottom: 24px; }
+.ce-next { margin-top: 0; padding: 20px 24px !important; background: linear-gradient(90deg, #e3f4ea, #f1faf4); box-shadow: inset 0 1px 0 #cfe9da, inset 0 -1px 0 #cfe9da; }
+.ce-next b { color: #1f5e40; }
+.ce-next span { color: #3d6b53; }
+.ce-next.warn { background: linear-gradient(90deg, #fcefc0, #fffbee); box-shadow: inset 0 -1px 0 #f1e3b0; }
+.ce-next.warn b { color: #6b4e00; } .ce-next.warn span { color: #7a6420; }
+/* Empty screens (11 Dec): the mascot, one bold line, one line under it, centred in the space */
+.mm-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 56px 32px 40px; }
+.mm-empty .sure-face { margin-bottom: 12px; }
+.mm-empty b { font-size: 20px; font-weight: 800; color: var(--ink); }
+.mm-empty span { max-width: 320px; font-size: 15px; line-height: 1.45; color: #5b616b; }
+/* Profile tiles: text never touches the tile edge */
+.p5-sq { padding-left: 12px !important; padding-right: 12px !important; }
+/* Console page title never gets cut off by the search: the title keeps its width, the search gives way */
+.cx-top > :first-child { flex: 0 0 auto; max-width: none !important; overflow: visible !important; }
+.cx-top > .cx-act { flex: 1 1 auto; min-width: 0; justify-content: flex-end; }
+.cx-top > .cx-act > *:not(button) { min-width: 0; flex: 0 1 300px; }
+.cx-top > .cx-act input { min-width: 0; width: 100%; }
+@media (max-width: 1100px) { .cx-top { flex-wrap: wrap; row-gap: 12px; } }
+/* Console phone: one filled field, the country code inside it on the left */
+.bz-phone1 { display: flex; align-items: center; border-radius: 8px; background: #f1f4f3; }
+.bz-phone1 input { background: transparent !important; border-radius: 0 !important; min-width: 0; }
+.bz-phone1 input.cc { flex: 0 0 64px; width: 64px !important; padding-right: 6px !important; color: var(--ink); font-weight: 600; box-shadow: inset -1px 0 0 #dde3e1; }
+.bz-phone1 input:not(.cc) { flex: 1; }
+/* Price guide tables fold into one block per job on narrow screens, like every other admin table */
+@media (max-width: 860px) {
+    .adm-main .pg-sec table.rows tbody tr { background: none !important; margin: 0 !important; padding: 18px 0 !important; border-bottom: 1px solid #e6e9ed; border-radius: 0 !important; box-shadow: none !important; }
+  .adm-main .pg-sec table.rows tbody tr:first-child { border-top: 1px solid #e6e9ed; }
+  .adm-main .pg-sec table.rows td { display: grid !important; grid-template-columns: 104px minmax(0, 1fr); column-gap: 14px; align-items: baseline; padding: 4px 0 !important; border: 0 !important; line-height: 1.35; white-space: normal !important; max-width: none !important; width: auto !important; }
+  .adm-main .pg-sec table.rows td::before { content: attr(data-label); float: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #8a8f98; }
+  .adm-main .pg-sec table.rows td > * { justify-self: start; }
+  .adm-main .pg-sec table.rows td[data-label=""], .adm-main .pg-sec table.rows td:not([data-label]) { display: block !important; }
+  .adm-main .pg-sec table.rows td[data-label=""]::before, .adm-main .pg-sec table.rows td:not([data-label])::before { display: none; }
+  .adm-main .pg-sec table.rows td:empty, .adm-main .pg-sec table.rows td:has(> .row:empty) { display: none !important; }
+  .adm-main .pg-sec table.rows tbody tr { display: flex !important; flex-direction: column; }
+  .adm-main .pg-sec table.rows td[data-label="Job"], .adm-main .pg-sec table.rows td[data-label="Name"], .adm-main .pg-sec table.rows td[data-label="Who"] { order: -1; display: block !important; font-size: 17px; font-weight: 700; color: #101828; padding-bottom: 8px !important; }
+  .adm-main .pg-sec table.rows td[data-label="Job"]::before, .adm-main .pg-sec table.rows td[data-label="Name"]::before, .adm-main .pg-sec table.rows td[data-label="Who"]::before { display: none; }
+}
+@media (max-width: 860px) {
+  .adm-main .pg-top { flex-wrap: wrap; row-gap: 10px; }
+  .adm-main .pg-top > * { min-width: 0; }
+  .adm-main .pg-sec table.rows td[data-label="Source"] a { overflow-wrap: anywhere; }
+  .adm-main .pg-sec table.rows td[data-label="Customers"] .badge { white-space: nowrap; }
+}
+@media (max-width: 860px) {
+  .adm-main .pg-sec table.rows, .adm-main .pg-sec table.rows tbody { display: block !important; width: 100% !important; }
+  .adm-main .pg-sec table.rows thead { display: none !important; }
+  .adm-main .pg-sec table.rows tbody tr { width: 100%; }
+  .adm-main .pg-sec table.rows td[data-label="Source"] a { overflow-wrap: break-word; word-break: normal; }
+  .adm-main .pg-top { display: grid !important; grid-template-columns: 1fr auto; gap: 10px !important; }
+  .adm-main .pg-top .search { grid-column: 1 / -1; order: 2; }
+  .adm-main .pg-top > span { grid-column: 1 / -1; order: 3; }
+  .adm-main .pg-top > .pg-area { order: 0; } .adm-main .pg-top > .btn { order: 1; }
+}
+/* "Are you sure?" covers the whole window everywhere (admin and console too), content centred at phone width */
+.sure-screen > .screen { left: 0 !important; right: 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important; transform: none !important; background: #fff; }
+.sure-screen > .screen .screen-body { width: 100%; max-width: 520px; margin: 0 auto; }
