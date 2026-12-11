@@ -274,3 +274,14 @@ dl.cx-sum { align-items: baseline; }
 .invite-band { padding: 18px 20px !important; border-bottom: 1px solid #e6e9ed; }
 .lo-empty { padding: 24px 20px; } .lo-empty p { margin: 6px 0 0; line-height: 1.45; }
 .chat-closed { margin: 0; padding: 18px 20px calc(var(--safe-bottom) + 18px); border-top: 1px solid #e6e9ed; text-align: center; color: #667085; font-size: 15px; }
+/* Admin tables: text columns get room before number columns stretch (11 Dec) */
+.adm-main table.rows td[data-label="Job"], .adm-main table.rows td[data-label="Where"] { min-width: 140px; }
+.adm-main table.rows td[data-label="Customer"], .adm-main table.rows td[data-label="Worker"], .adm-main table.rows td[data-label="Booked"] { min-width: 90px; }
+.adm-main table.rows td[data-label="Total"] { min-width: 120px; max-width: 170px; }
+.adm-main table.rows td[data-label="Total"] * { white-space: normal !important; }
+
+/* Inner spacing: text and arrows never sit near a shape's edge (11 Dec) */
+.cp-select, .of-when, .cx-sel, .pq-sel { padding-left: 18px !important; padding-right: 18px !important; }
+.area-pin { padding-left: 16px !important; padding-right: 16px !important; }
+.p5-hist { padding-left: 16px !important; padding-right: 16px !important; }
+.btn.small { padding-left: 16px !important; padding-right: 16px !important; }
