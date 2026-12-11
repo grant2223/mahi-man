@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { avatarUrl, brandUrl, rpc, sb } from "../lib/supabase";
 import { shrinkImage } from "../lib/format";
 import { AGES, GENDERS, HEARD, NATIONALITIES } from "../lib/people";
-import { Screen, SearchPicker, useToast, type Option } from "../ui/kit";
+import { Screen, SearchPicker, sure, useToast, type Option } from "../ui/kit";
 import { COMPARES, compareOf, CustomDates, Delta, fmt, PERIODS, rangeLabel, rangeOf, type CompareId, type PeriodId, type Range } from "./Users";
 
 /* Broadcast: send an alert to a chosen group of people, see what it'll look like, then see what happened.
@@ -405,6 +405,7 @@ function BroadcastDetail({ id, onClose, onChanged }: { id: number; onClose: () =
           <p className="t14 muted" style={{ margin: "0 0 18px" }}>{d.b.audience}, {d.b.status === "sent" ? `Sent ${when(d.b.sent_at!)}` : d.b.status === "cancelled" ? "Cancelled, not sent" : `Goes out ${when(d.b.send_at)}`}</p>
           {d.b.status === "scheduled" && <button className="btn stone" style={{ marginBottom: 20 }} disabled={cancelling} onClick={async () => {
             if (cancelling) return;
+            if (!(await sure({ title: "Cancel this message?", body: "It won't go out. You'd have to write it again.", yes: "Yes, cancel it", no: "Keep it" }))) return;
             setCancelling(true);
             try { await rpc("admin_broadcast_cancel", { p_id: id }); toast("Cancelled. It won't go out."); onChanged(); } catch (e) { toast((e as Error).message, "err"); } finally { setCancelling(false); }
           }}>{cancelling ? "Cancelling…" : "Cancel it"}</button>}

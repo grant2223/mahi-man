@@ -8,7 +8,7 @@ import { api, avatarUrl, rpc, sb, type PersonCard, confirmWrite, errText } from 
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { money, shrinkImage } from "../lib/format";
-import { Icon, Screen, StepHero, useToast, Loading } from "./kit";
+import { Icon, Screen, StepHero, sure, useToast, Loading } from "./kit";
 import { VerifyFlow } from "./Verify";
 import { sellsBusiness, type Mine } from "./BusinessAccount";
 import { AbnStep, AreaStep } from "../worker/Signup";
@@ -340,6 +340,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
               <div key={b.id} className="p5-li"><span>{b.name}</span>
                 <button className="btn small primary" disabled={unblocking === b.id} onClick={async () => {
                   if (unblocking) return;
+                  if (!(await sure({ title: `Unblock ${b.name}?`, body: "You could be matched on jobs and message each other again.", yes: "Yes, unblock", no: "Keep blocked" }))) return;
                   setUnblocking(b.id);
                   try { await confirmWrite(sb.from("blocks").delete().eq("blocker_id", session.user.id).eq("blocked_id", b.id).select("blocked_id")); }
                   catch (e) { toast(errText(e), "err"); return; }
@@ -421,6 +422,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
         </section>
 
         <div className="p5-pad"><button className="btn primary p5-wide" disabled={outBusy} onClick={async () => {
+          if (!(await sure({ title: "Sign out?", body: "You won't get job alerts on this phone until you sign in again.", yes: "Yes, sign out", no: "Stay signed in", danger: false }))) return;
           setOutBusy(true);
           try { await signOut(); go("/", true); }
           catch (e) { toast(errText(e, "We couldn't sign you out. Try again."), "err"); setOutBusy(false); }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { mediaUrls, rpc, sb, errText } from "../lib/supabase";
 import { go } from "../lib/router";
 import { dayTime, money } from "../lib/format";
-import { Icon, Screen, SearchPicker, useNow, useToast } from "../ui/kit";
+import { Icon, Screen, SearchPicker, sure, useNow, useToast } from "../ui/kit";
 import { ActionBar, Note } from "../ui/Completion";
 import { BankPay, claimArgs } from "../ui/Payments";
 import type { Offer, MyOffer } from "./Work";
@@ -213,7 +213,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
             </div>}
             {due && (!o.renewal
               ? <div className="ps-btns">
-                  <button className="btn stone" disabled={busy} onClick={() => run("trade_order_cancel", "Invoice cancelled.")}>{Icon.x("currentColor")}Cancel</button>
+                  <button className="btn stone" disabled={busy} onClick={async () => { if (await sure({ title: "Cancel this invoice?", body: "You won't get Premium from it. You can start again any time.", yes: "Yes, cancel it" })) run("trade_order_cancel", "Invoice cancelled."); }}>{Icon.x("currentColor")}Cancel</button>
                   <button className="btn primary" disabled={busy} onClick={() => setPaying(true)}>{Icon.tick("currentColor", 20)}I've paid</button>
                 </div>
               : <div className="ps-btns one"><button className="btn primary" disabled={busy} onClick={() => setPaying(true)}>{Icon.tick("currentColor", 20)}I've paid {money(due.amount)}</button></div>)}
@@ -223,7 +223,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
         {!pl?.premium && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year, and you keep 100% of every job.`}</Note>}
         <div style={{ flex: 1 }} />
         {pl?.premium && pl.status === "active" && (
-          <div style={{ padding: "0 16px 12px" }}><button className="btn stone" disabled={busy} onClick={() => run("trade_stop", "Premium is stopped and won't renew.")}>Stop Premium</button></div>
+          <div style={{ padding: "0 16px 12px" }}><button className="btn stone" disabled={busy} onClick={async () => { if (await sure({ title: "Stop Premium?", body: "It won't renew. You keep it until the end of what you've paid for.", yes: "Yes, stop it", no: "Keep Premium" })) run("trade_stop", "Premium is stopped and won't renew."); }}>Stop Premium</button></div>
         )}
         {!pl?.premium && !o && <ActionBar><button className="btn hx-go" style={{ flex: 1 }} onClick={onUpgrade}>Go Premium</button></ActionBar>}
       </div>

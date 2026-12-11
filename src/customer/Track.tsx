@@ -11,7 +11,7 @@ import { Capacitor } from "@capacitor/core";
 // In the app, Home is the app's home. In a browser (a business opening its job from the console) it is the console.
 const HOME = Capacitor.isNativePlatform() ? "/" : "/console";
 import { elapsed, firstName, initials, money, money2 } from "../lib/format";
-import { Icon, InfoButton, Loading, Logo, Screen, SearchPicker, Tile, useNow, useToast } from "../ui/kit";
+import { Icon, InfoButton, Loading, Logo, Screen, SearchPicker, Tile, sure, useNow, useToast } from "../ui/kit";
 import { JobLine, postedAgo, useJobLook } from "./Posted";
 import { ReportScreen as ReportUser } from "../ui/Report";
 import { ChatScreen } from "../ui/Chat";
@@ -289,21 +289,14 @@ export function Track({ id }: { id: string }) {
     const by = job.cancelled_by === "worker" ? wName : job.cancelled_by === "admin" ? "Mahi Man" : "You";
     return (
       <div className="app ps cx" style={{ background: "var(--card)" }}>
-        <section className="hero ps-hero">
+        <section className="hero ps-hero ce-hero">
           <div className="hero-top"><button className="brand" onClick={() => go(HOME)}><Logo /> Mahi Man</button><HelpButton onClick={() => setScreen("help")} /></div>
           <h1 className="ps-h">Job cancelled.</h1>
           <JobLine photo={look.photo} title={jobName} parts={[priceWords(job), suburb, job.asap ? "as soon as possible" : longWhen(job.start_at)]} />
         </section>
-        <div className="cx-sec seg seg-pad">
-          <h2 className="sh">What happened</h2>
-          <dl className="cx-sum">
-            <dt>Posted</dt><dd>{longWhen(job.created_at)}</dd>
-            {job.cancelled_at && <><dt>Cancelled</dt><dd>{longWhen(job.cancelled_at)}{by !== "You" ? ` by ${by}` : ""}</dd></>}
-            {reason && <><dt>Reason</dt><dd>{reason}</dd></>}
-            <dt>Charged</dt><dd>{job.cancel_fee_cents ? money(job.cancel_fee_cents) : "Nothing"}</dd>
-            <dt>Address</dt><dd>{[job.address, suburb].filter(Boolean).join(", ")}</dd>
-          </dl>
-        </div>
+        <CancelFigs charged={job.cancel_fee_cents ?? 0} at={job.cancelled_at ?? job.created_at} by={by !== "You" ? by : null} />
+        <CancelReason reason={reason} />
+        <p className="ce-next">{Icon.bell("var(--emerald)")}<span>{job.cancelled_by === "worker" ? <><b>{wName} cancelled</b>You can post it again and someone else can take it.</> : job.worker_id ? <><b>We've told {wName}</b>They won't come to the job.</> : <><b>Nobody will turn up</b>Everyone who saw this job was told it's off.</>}</span></p>
         {owedHere && (
           <div className="seg seg-pad">
             <h2 className="sh">To pay</h2>
@@ -457,6 +450,7 @@ export function Track({ id }: { id: string }) {
             <span className="t15 light muted" style={{ lineHeight: 1.45 }}>"{pendingExtra.reason}"</span>
             <div className="row" style={{ justifyContent: "flex-end", gap: 8 }}>
               <button className="btn stone small" disabled={busy} onClick={async () => {
+                if (!(await sure({ title: `Say no to ${money2(pendingExtra.amount_cents)} more?`, body: `${wName} keeps the job at the price you agreed. Talk to them first if you're not sure.`, yes: "Yes, say no", no: "Go back" }))) return;
                 setBusy(true);
                 try { await rpc("decline_extra", { p_request: pendingExtra.id }); load(); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
               }}>Decline</button>
@@ -705,25 +699,15 @@ function CancelledView({ line, d, onDone }: { title: string; line: ReactNode; d:
   return (
     <div className="screen cx" role="dialog" aria-label="Job cancelled">
       <div className="screen-body" style={{ display: "flex", flexDirection: "column", background: "var(--card)" }}>
-        <section className="hero ps-hero">
+        <section className="hero ps-hero ce-hero">
           <div className="hero-top"><button className="brand" onClick={onDone}><Logo /> Mahi Man</button></div>
           <h1 className="ps-h">Job cancelled.</h1>
           {line}
         </section>
-        <div className="cx-sec seg seg-pad">
-          <h2 className="sh">What happened</h2>
-          <dl className="cx-sum">
-            <dt>Cancelled</dt><dd>{longWhen(d.cancelled_at)}</dd>
-            <dt>Reason</dt><dd>{d.reason}</dd>
-            <dt>Charged</dt><dd>{d.charged ? money(d.charged) : "Nothing"}</dd>
-            {d.cancels_30 != null && d.cancel_limit != null && <><dt>Cancellations</dt><dd>{d.cancels_30} of {d.cancel_limit} in 30 days</dd></>}
-          </dl>
-        </div>
-        <div className="cx-sec seg seg-pad">
-          <h2 className="sh">What happens now</h2>
-          <div className="cx-li">{Icon.bell("var(--emerald)")}<span>{d.told ? <><b>We've told {d.told}</b>They won't come to the job.</> : <><b>It's removed from everyone's alerts</b>Nobody will turn up.</>}</span></div>
-          {d.paused_until && <div className="cx-li warn">{Icon.warn("#b8860b")}<span><b>Posting is paused until {longWhen(d.paused_until)}</b>You've cancelled {d.cancel_limit ?? "too many"} jobs in 30 days.</span></div>}
-        </div>
+        <CancelFigs charged={d.charged} at={d.cancelled_at} />
+        <CancelReason reason={d.reason} count={d.cancels_30 != null && d.cancel_limit != null ? `${d.cancels_30} of ${d.cancel_limit}` : null} />
+        <p className="ce-next">{Icon.bell("var(--emerald)")}<span>{d.told ? <><b>We've told {d.told}</b>They won't come to the job.</> : <><b>Nobody will turn up</b>Everyone who saw this job was told it's off.</>}</span></p>
+        {d.paused_until && <p className="ce-next warn">{Icon.warn("#b8860b")}<span><b>Posting is paused until {longWhen(d.paused_until)}</b>You've cancelled {d.cancel_limit ?? "too many"} jobs in 30 days.</span></p>}
         <div style={{ flex: 1 }} />
         <div className="ps-foot">
           <div className={d.paused_until ? "ps-btns one" : "ps-btns"}>
@@ -733,6 +717,24 @@ function CancelledView({ line, d, onDone }: { title: string; line: ReactNode; d:
         </div>
       </div>
     </div>
+  );
+}
+
+// After a cancel: the key figures on one light strip, the way the console Overview shows them.
+function CancelFigs({ charged, at, by }: { charged: number; at: string; by?: string | null }) {
+  const [time, ...day] = longWhen(at).split(", ");
+  return (
+    <section className="ce-figs">
+      <div><small>Charged</small><b>{charged ? money(charged) : "$0"}</b>{charged ? <span>Cancellation fee</span> : null}</div>
+      <div><small>Cancelled</small><b>{time}</b><span>{day.join(", ")}{by ? `, by ${by}` : ""}</span></div>
+    </section>
+  );
+}
+// The reason sits under the figures, full width, so a long one always fits.
+function CancelReason({ reason, count }: { reason: string | null; count?: string | null }) {
+  if (!reason) return null;
+  return (
+    <div className="ce-reason"><small>Reason</small><p>{reason}</p>{count && <span>{count} cancellations in 30 days</span>}</div>
   );
 }
 

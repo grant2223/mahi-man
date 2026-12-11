@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { mediaUrls, rpc, sb, errText } from "../lib/supabase";
-import { Icon, Loading, Screen, useToast } from "../ui/kit";
+import { Icon, Loading, Screen, sure, useToast } from "../ui/kit";
 import { go } from "../lib/router";
 
 /* Your business page: what customers see on a business's profile. A 30-second video, the logo, one line about the business,
@@ -93,6 +93,7 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
     } catch (e) { toast(errText(e), "err"); } finally { setBusy(""); }
   }
   async function remove(i: Item) {
+    if (!(await sure({ title: "Remove this from your page?", body: "Customers won't see it any more.", yes: "Yes, remove it" }))) return;
     try { await rpc("business_media_remove", { p_id: i.id }); await load(); } catch (e) { toast(errText(e), "err"); }
   }
 

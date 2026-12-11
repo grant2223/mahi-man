@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { isDirectPay, mediaUrls, payWay, rpc, sb, type Job, type JobType, type PersonCard, myId, errText, plain } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { elapsed, firstName, money, rateLine, shrinkImage } from "../lib/format";
-import { Icon, Loading, Perf, Screen, SearchPicker, Tile, useNow, useToast } from "../ui/kit";
+import { Icon, Loading, Perf, Screen, SearchPicker, Tile, sure, useNow, useToast } from "../ui/kit";
 import { ChatScreen } from "../ui/Chat";
 import { currentPosition, resumeTrip, startTrip, stopTrip, tripJob } from "../lib/trip";
 import { ReportScreen } from "../ui/Report";
@@ -241,7 +241,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         <div className="row" style={{ gap: 12, padding: "18px 20px", background: "var(--card)", alignItems: "center", position: "relative", zIndex: 1 }}>
           <span style={{ width: 10, height: 10, borderRadius: 5, background: "var(--emerald)", flexShrink: 0 }} />
           <span className="t15 light" style={{ flex: 1 }}>You're sharing your location with {cName}. Sharing stops when you enter the start code.</span>
-          <button className="btn stone small" onClick={async () => { try { await stopTrip(j.id); setOnWay(false); } catch (e) { toast(errText(e), "err"); } }}>Stop</button>
+          <button className="btn stone small" onClick={async () => { if (!(await sure({ title: "Stop sharing your location?", body: `${cName} won't see you coming on the map.`, yes: "Yes, stop", no: "Keep sharing" }))) return; try { await stopTrip(j.id); setOnWay(false); } catch (e) { toast(errText(e), "err"); } }}>Stop</button>
         </div>
       )}
 
@@ -265,6 +265,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
               <>
                 <span className="t15 light muted" style={{ flex: 1 }}>{left > 0 ? `You arrived at ${hm(j.arrived_at)}. If ${cName} doesn't answer, you can cancel in ${left} min and get ${money(rules.fee)}.` : `You've waited ${rules.wait} minutes. You can cancel now and get ${money(rules.fee)} for your time.`}</span>
                 <button className="btn stone small" disabled={busy || left > 0} onClick={async () => {
+                  if (!(await sure({ title: `Cancel, ${cName} isn't here?`, body: `The job is cancelled and ${cName} pays you ${money(rules.fee)} for your time. Only do this if you've knocked and called.`, yes: "Yes, cancel", no: "Keep waiting" }))) return;
                   setBusy(true);
                   try { await rpc("customer_not_here", { p_job: j.id }); await stopTrip(j.id); toast(`Cancelled. ${cName} pays you ${money(rules.fee)}.`); onChanged(); }
                   catch (e) { toast(errText(e), "err"); setBusy(false); }

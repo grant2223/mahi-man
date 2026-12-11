@@ -6,7 +6,15 @@ import { go } from "../lib/router";
 import { money2, shrinkImage, validAbn } from "../lib/format";
 import { showPhone } from "../lib/people";
 import { AuthScreen } from "../ui/Auth";
-import { CatIcon, Icon, Loading, Logo, Screen, SearchPicker, useToast } from "../ui/kit";
+import { CatIcon, Icon, Loading, Logo, Screen, SearchPicker, sure, useToast } from "../ui/kit";
+// Admin checks use the same "Are you sure?" screen as the app: the question first, the rest as the line under it.
+const ask = (text: string, yes?: string) => {
+  const i = text.indexOf("?");
+  const title = i > 0 ? text.slice(0, i + 1) : text;
+  const body = i > 0 ? text.slice(i + 1).trim() || undefined : undefined;
+  const pay = /^Mark |paid\?/.test(title);
+  return sure({ title, body, yes: yes ?? (pay ? "Yes, mark paid" : "Yes"), no: "Go back", danger: !pay });
+};
 import { UsersPage } from "./Users";
 
 // Admin only says Saved once the database confirms the change. Without permission (signed out, or another account)
@@ -127,7 +135,7 @@ export function Admin() {
         </nav>
         <div className="adm-me">
           <span className="small light">{session.user.email}</span>
-          <button className="adm-signout" onClick={() => sb.auth.signOut()}>Sign out</button>
+          <button className="adm-signout" onClick={async () => { if (await sure({ title: "Sign out?", body: "You'll need to sign in again to use the admin.", yes: "Yes, sign out", no: "Stay signed in", danger: false })) sb.auth.signOut(); }}>Sign out</button>
         </div>
       </aside>
       <main className="adm-main">
@@ -366,7 +374,7 @@ function Jobs({ day, onAll }: { day: string | null; onAll: () => void }) {
                 <td><span className="row" style={{ gap: 6 }}>
                   {["searching", "accepted", "awaiting_payment"].includes(j.status) && (
                   <button className="btn stone small" onClick={async () => {
-                    if (!confirm(j.fee_status === "paid" ? "Remove this job? It will be cancelled for both sides and the booking fee refunded." : "Remove this job? It will be cancelled for both sides.")) return;
+                    if (!(await ask(j.fee_status === "paid" ? "Remove this job? It will be cancelled for both sides and the booking fee refunded." : "Remove this job? It will be cancelled for both sides."))) return;
                     try {
                       await rpc("admin_cancel_job", { p_job: j.id });
                       if (j.fee_status === "paid") await api("admin_fee_refund", { job_id: j.id });
@@ -374,7 +382,7 @@ function Jobs({ day, onAll }: { day: string | null; onAll: () => void }) {
                   }}>Remove</button>)}
                   {j.fee_status === "paid" && !["searching", "accepted", "awaiting_payment"].includes(j.status) && (
                   <button className="btn stone small" onClick={async () => {
-                    if (!confirm(`Refund the ${money2(j.fee_cents)} booking fee to the customer?`)) return;
+                    if (!(await ask(`Refund the ${money2(j.fee_cents)} booking fee to the customer?`))) return;
                     try { await api("admin_fee_refund", { job_id: j.id }); load(); } catch (e) { alert((e as Error).message); }
                   }}>Refund fee</button>)}
                 </span></td>
@@ -1058,13 +1066,13 @@ function Reports({ onChanged }: { onChanged: () => void }) {
               <td style={{ whiteSpace: "nowrap" }}>
                 {r.status !== "open" ? <span className="badge g">{r.status === "actioned" ? "Actioned" : "Dismissed"}</span> : (
                   <span className="row" style={{ gap: 6 }}>
-                    {r.target_user && !r.target?.suspended && <button className="btn danger small" disabled={!!busy} onClick={() => act(r.id, async () => {
+                    {r.target_user && !r.target?.suspended && <button className="btn danger small" disabled={!!busy} onClick={async () => { if (await ask("Pause this account? They can't book or work until you unpause them.")) act(r.id, async () => {
                       await rpc("admin_set_suspended", { p_user: r.target_user, p_suspended: true }); await close(r, "actioned");
-                    })}>Pause account</button>}
-                    {r.job_id && r.jobs && ["searching", "accepted"].includes(r.jobs.status) && <button className="btn stone small" disabled={!!busy} onClick={() => act(r.id, async () => {
+                    }); }}>Pause account</button>}
+                    {r.job_id && r.jobs && ["searching", "accepted"].includes(r.jobs.status) && <button className="btn stone small" disabled={!!busy} onClick={async () => { if (await ask("Remove this job? It will be cancelled for both sides.")) act(r.id, async () => {
                       await rpc("admin_cancel_job", { p_job: r.job_id }); await close(r, "actioned");
-                    })}>Remove job</button>}
-                    <button className="btn stone small" disabled={!!busy} onClick={() => act(r.id, () => close(r, "dismissed"))}>Dismiss</button>
+                    }); }}>Remove job</button>}
+                    <button className="btn stone small" disabled={!!busy} onClick={async () => { if (await ask("Dismiss this report? It closes with no action taken.")) act(r.id, () => close(r, "dismissed")); }}>Dismiss</button>
                   </span>
                 )}
               </td>
@@ -1149,10 +1157,10 @@ function UserDetail({ p, isAdmin, isOwner, openStaff, review, test, onBack, onCh
           {roleBadges(p, isAdmin, review, test)}
         </div>
         <div className="row" style={{ gap: 8, alignSelf: "flex-start", flexWrap: "wrap" }}>
-          {review && <button className="btn stone" disabled={acting} onClick={() => act(() => rpc("admin_clear_review", { p_worker: p.id }), "Cleared. They can go online again.")}>Clear review</button>}
+          {review && <button className="btn stone" disabled={acting} onClick={async () => { if (await ask("Clear this review? They can go online again straight away.")) act(() => rpc("admin_clear_review", { p_worker: p.id }), "Cleared. They can go online again."); }}>Clear review</button>}
           {isOwner && p.id !== session?.user.id && <button className="btn stone" onClick={openStaff}>{isAdmin ? "Change staff role" : "Add as staff"}</button>}
           <button className="btn stone" disabled={acting} onClick={() => act(() => rpc("admin_set_test", { p_user: p.id, p_test: !test }), test ? "Now a real account" : "Marked as a test account. Its jobs only reach test accounts.")}>{test ? "Unmark test account" : "Mark as test account"}</button>
-          <button className={p.suspended ? "btn primary" : "btn stone"} disabled={acting} onClick={() => act(() => rpc("admin_set_suspended", { p_user: p.id, p_suspended: !p.suspended }), p.suspended ? "Unpaused" : "Paused")}>{p.suspended ? "Unpause" : "Pause account"}</button>
+          <button className={p.suspended ? "btn primary" : "btn stone"} disabled={acting} onClick={async () => { if (await ask(p.suspended ? "Unpause this account? They can book and work again." : "Pause this account? They can't book or work until you unpause them.")) act(() => rpc("admin_set_suspended", { p_user: p.id, p_suspended: !p.suspended }), p.suspended ? "Unpaused" : "Paused"); }}>{p.suspended ? "Unpause" : "Pause account"}</button>
         </div>
       </div>
       <div className="u-grid">
@@ -1302,6 +1310,7 @@ function AreaDetail({ area, onBack, onChanged }: { area: AreaRow; onBack: () => 
     toast(active ? `${area.name} is open` : `${area.name} is closed to new jobs`); onChanged();
   }
   async function remove(id: number, n: string) {
+    if (!(await ask(`Remove ${n}? Jobs can't be posted there any more.`))) return;
     const { error } = await sb.from("suburbs").delete().eq("id", id);
     if (error) return toast(`${n} has jobs or workers, so it stays`);
     load(); onChanged();
@@ -1315,7 +1324,7 @@ function AreaDetail({ area, onBack, onChanged }: { area: AreaRow; onBack: () => 
           <h2>{area.name}, {area.state}</h2>
           <span>{area.active ? <span className="badge g">Open</span> : <span className="badge">Not open yet</span>}</span>
         </div>
-        <button className={area.active ? "btn stone" : "btn primary"} onClick={() => setOpenState(!area.active)}>{area.active ? "Close this area" : "Open this area"}</button>
+        <button className={area.active ? "btn stone" : "btn primary"} onClick={async () => { if (area.active && !(await ask(`Close ${area.name}? No new jobs can be posted there.`))) return; setOpenState(!area.active); }}>{area.active ? "Close this area" : "Open this area"}</button>
       </div>
       <div className="u-grid">
         <section className="u-card">
@@ -1779,12 +1788,12 @@ function Cancellations({ onChanged }: { onChanged: () => void }) {
                   : <span className="badge g">{f.payment_ref === "direct" ? "Paid direct" : f.payment_ref === "admin" ? "Marked paid" : f.paid_out_at || !f.payee_id ? "Paid by card" : "Card, not paid out"}</span>}</td>
                 <td><span className="row" style={{ gap: 6, justifyContent: "flex-end" }}>
                   {f.status === "open" && <>
-                    <button className="btn stone small" onClick={() => { if (confirm(`Mark this ${money2(f.amount_cents)} fee as paid?`)) act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "paid" }), "Marked paid"); }}>Mark paid</button>
-                    <button className="btn stone small" onClick={() => act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "waived" }), "Waived")}>Waive</button>
+                    <button className="btn stone small" onClick={async () => { if (await ask(`Mark this ${money2(f.amount_cents)} fee as paid?`)) act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "paid" }), "Marked paid"); }}>Mark paid</button>
+                    <button className="btn stone small" onClick={async () => { if (await ask(`Waive this ${money2(f.amount_cents)} fee? It won't be charged.`)) act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "waived" }), "Waived"); }}>Waive</button>
                   </>}
                   {f.status === "paid" && f.payee_id && !f.paid_out_at && f.payment_ref !== "direct" && f.payment_ref !== "admin" &&
                     <button className="btn primary small" onClick={() => act(() => rpc("admin_fee_paid_out", { p_id: f.id }), "Marked paid out")}>Paid {f.payee_name.split(" ")[0]}</button>}
-                  {f.status !== "open" && <button className="btn stone small" onClick={() => act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "open" }), "Reopened")}>Reopen</button>}
+                  {f.status !== "open" && <button className="btn stone small" onClick={async () => { if (await ask("Reopen this fee? It becomes owing again.")) act(() => rpc("admin_fee_status", { p_id: f.id, p_status: "open" }), "Reopened"); }}>Reopen</button>}
                 </span></td>
               </tr>
             ))}
@@ -1883,10 +1892,10 @@ function StrikeDetail({ w, onBack, onChanged }: { w: StrikeRow; onBack: () => vo
           <span>{w.needs_review ? <span className="badge r">Needs review</span> : w.offline_until ? <span className="badge y">Offline until {day(w.offline_until)}</span> : <span className="badge g">Active</span>}</span>
         </div>
         <div className="row" style={{ gap: 8, alignSelf: "flex-start", flexWrap: "wrap" }}>
-          {w.needs_review && <button className="btn primary" onClick={() => act(() => rpc("admin_clear_review", { p_worker: w.worker_id }), "Cleared. They can go online again.")}>Clear review</button>}
+          {w.needs_review && <button className="btn primary" onClick={async () => { if (await ask("Clear this review? They can go online again straight away.")) act(() => rpc("admin_clear_review", { p_worker: w.worker_id }), "Cleared. They can go online again."); }}>Clear review</button>}
           {w.offline_until
             ? <button className="btn stone" onClick={() => act(() => rpc("admin_set_offline", { p_worker: w.worker_id, p_days: null }), "They can go online again")}>Let them back online</button>
-            : <button className="btn stone" onClick={() => act(() => rpc("admin_set_offline", { p_worker: w.worker_id, p_days: 7 }), "Offline for 7 days")}>Take offline for 7 days</button>}
+            : <button className="btn stone" onClick={async () => { if (await ask("Take them offline for 7 days? They won't get any jobs until then.")) act(() => rpc("admin_set_offline", { p_worker: w.worker_id, p_days: 7 }), "Offline for 7 days"); }}>Take offline for 7 days</button>}
         </div>
       </div>
       <div className="table-wrap" style={{ marginTop: 20 }}>
@@ -1951,7 +1960,7 @@ function Reviews() {
                 <td className="light" style={{ maxWidth: 260 }}>{r.comment || <span className="muted">—</span>}</td>
                 <td>{r.revealed ? <span className="badge g">Shown</span> : <span className="badge">Waiting</span>}</td>
                 <td style={{ textAlign: "right" }}><button className="btn stone small" disabled={removing === r.job_id + r.from_id} onClick={async () => {
-                  if (removing || !confirm(`Remove ${r.from_name}'s review of ${r.to_name}? It can't be brought back.`)) return;
+                  if (removing || !(await ask(`Remove ${r.from_name}'s review of ${r.to_name}? It can't be brought back.`))) return;
                   setRemoving(r.job_id + r.from_id);
                   try { await rpc("admin_review_delete", { p_job: r.job_id, p_from: r.from_id }); toast("Review removed"); load(); } catch (e) { toast((e as Error).message, "err"); } finally { setRemoving(null); }
                 }}>{removing === r.job_id + r.from_id ? "Removing…" : "Remove"}</button></td>
@@ -2034,8 +2043,8 @@ function Tradies({ onChanged }: { onChanged: () => void }) {
               <td>{o.status === "paid" ? <span className="badge g">Paid {o.paid_at ? day(o.paid_at) : ""}</span> : o.status === "cancelled" ? <span className="badge">Cancelled</span> : o.status === "claimed" ? <span className="badge y">They say paid</span> : <span className="badge y">To be paid</span>}</td>
               <td className="acts">
                 {(o.status === "requested" || o.status === "claimed") && <>
-                  <button className="btn stone small" onClick={() => { if (confirm(`Cancel order TR-${o.id} for ${money2(o.amount_cents)}?`)) act(() => rpc("admin_trade_order_cancel", { p_id: o.id }), "Cancelled"); }}>Cancel</button>{" "}
-                  <button className="btn primary small" onClick={() => { if (confirm(`Mark ${money2(o.amount_cents)} as paid?${o.kind === "plan" ? " This switches Premium on." : ""}`)) act(() => rpc("admin_trade_order_paid", { p_id: o.id }), o.kind === "plan" ? "Paid. Premium is on." : "Paid"); }}>Mark paid</button>
+                  <button className="btn stone small" onClick={async () => { if (await ask(`Cancel order TR-${o.id} for ${money2(o.amount_cents)}?`)) act(() => rpc("admin_trade_order_cancel", { p_id: o.id }), "Cancelled"); }}>Cancel</button>{" "}
+                  <button className="btn primary small" onClick={async () => { if (await ask(`Mark ${money2(o.amount_cents)} as paid?${o.kind === "plan" ? " This switches Premium on." : ""}`)) act(() => rpc("admin_trade_order_paid", { p_id: o.id }), o.kind === "plan" ? "Paid. Premium is on." : "Paid"); }}>Mark paid</button>
                 </>}
               </td>
             </tr>))}</tbody>
@@ -2089,7 +2098,7 @@ function Partners({ onChanged }: { onChanged: () => void }) {
               <td>{r.abn_valid ? <span className="badge g">Valid</span> : <span className="badge r">Not valid</span>}</td>
               <td className="light">{dayTime(r.created_at)}</td>
               <td style={{ whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
-                <button className="btn stone small" onClick={() => { if (confirm(`Decline ${r.business_name}?`)) act(() => rpc("admin_partner_decide", { p_id: r.id, p_approve: false }), "Declined"); }}>Decline</button>{" "}
+                <button className="btn stone small" onClick={async () => { if (await ask(`Decline ${r.business_name}?`)) act(() => rpc("admin_partner_decide", { p_id: r.id, p_approve: false }), "Declined"); }}>Decline</button>{" "}
                 <button className="btn primary small" onClick={() => (r.suburb_id && r.offer_code && r.photo_path ? act(() => rpc("admin_partner_decide", { p_id: r.id, p_approve: true }), "Approved. Their first invoice is ready.") : (toast("Add their suburb, code and photo, then approve", "err"), setOpen(r.id)))}>Approve</button>
               </td>
             </tr>))}</tbody></table></div>
@@ -2164,10 +2173,10 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
         </div>
         <div className="row" style={{ gap: 8, alignSelf: "flex-start", flexWrap: "wrap" }}>
           {p.status === "applied" && <>
-            <button className="btn stone" disabled={busy || dirty} onClick={() => { if (confirm(`Decline ${p.business_name}?`)) act(() => rpc("admin_partner_decide", { p_id: p.id, p_approve: false }), "Declined"); }}>Decline</button>
+            <button className="btn stone" disabled={busy || dirty} onClick={async () => { if (await ask(`Decline ${p.business_name}?`)) act(() => rpc("admin_partner_decide", { p_id: p.id, p_approve: false }), "Declined"); }}>Decline</button>
             <button className="btn primary" disabled={busy || dirty} onClick={() => act(() => rpc("admin_partner_decide", { p_id: p.id, p_approve: true }), "Approved. Their first invoice is ready.")}>Approve</button>
           </>}
-          {(p.status === "live" || p.status === "approved") && <button className="btn stone" disabled={busy} onClick={() => act(() => rpc("admin_partner_stop", { p_id: p.id }), "Stopped. The offer is down.")}>Stop</button>}
+          {(p.status === "live" || p.status === "approved") && <button className="btn stone" disabled={busy} onClick={async () => { if (await ask(`Stop ${p.business_name}'s offer? It comes down straight away.`)) act(() => rpc("admin_partner_stop", { p_id: p.id }), "Stopped. The offer is down."); }}>Stop</button>}
           {p.status === "stopped" && <button className="btn stone" disabled={busy} onClick={() => act(() => rpc("admin_partner_restart", { p_id: p.id }), "Restarted. A new invoice is ready.")}>Restart</button>}
           {p.status === "live" && <button className="btn stone" onClick={report}>Copy monthly numbers</button>}
         </div>
@@ -2211,7 +2220,7 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
               <tr key={i.id}>
                 <td className="light">{dayTime(i.created_at)}</td><td>{day(i.period_start)}</td><td className="w5">{money2(i.amount_cents)}</td>
                 <td>{i.status === "paid" ? <span className="badge g">Paid {i.paid_at ? day(i.paid_at) : ""}</span> : i.status === "cancelled" ? <span className="badge">Cancelled</span> : <span className="badge y">To be paid</span>}</td>
-                <td style={{ textAlign: "right" }}>{i.status === "requested" && <button className="btn primary small" disabled={busy} onClick={() => { if (confirm(`Mark ${money2(i.amount_cents)} as paid? This puts their offer live.`)) act(() => rpc("admin_partner_paid", { p_invoice: i.id }), "Paid. The offer is live."); }}>Mark paid</button>}</td>
+                <td style={{ textAlign: "right" }}>{i.status === "requested" && <button className="btn primary small" disabled={busy} onClick={async () => { if (await ask(`Mark ${money2(i.amount_cents)} as paid? This puts their offer live.`)) act(() => rpc("admin_partner_paid", { p_invoice: i.id }), "Paid. The offer is live."); }}>Mark paid</button>}</td>
               </tr>
             ))}
             {inv.length === 0 && <tr><td colSpan={5} className="muted">No invoices yet. Approving raises the first one.</td></tr>}
@@ -2243,7 +2252,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
   useEffect(() => { load(); }, [load]);
   const paid = async (r: MoneyRow) => {
     // Marking money paid switches things on and sends a receipt, so it is confirmed first, with the amount and who it's from.
-    if (!confirm(`Mark ${r.ref} paid? ${money2(r.amount)} from ${r.who}. This switches on what they paid for and emails their receipt.`)) return;
+    if (!(await ask(`Mark ${r.ref} paid? ${money2(r.amount)} from ${r.who}. This switches on what they paid for and emails their receipt.`))) return;
     setBusy(`${r.kind}${r.id}`);
     try {
       if (r.kind === "invoice") await rpc("admin_invoice_set", { p_id: r.id, p_status: "paid" });
@@ -2362,7 +2371,7 @@ function GiftCardsAdmin({ onChanged }: { onChanged: () => void }) {
   const day = (iso: string) => new Date(iso.length === 10 ? `${iso}T02:00:00Z` : iso).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "short", timeZone: "Australia/Brisbane" }).replace(",", "");
   const n = (k: number, w: string) => `${k} ${w}${k === 1 ? "" : "s"}`;
   const paid = async (r: PayoutRow) => {
-    if (!confirm(`Mark ${r.worker}'s payout as paid? Only do this once the money has left your account.`)) return;
+    if (!(await ask(`Mark ${r.worker}'s payout as paid? Only do this once the money has left your account.`))) return;
     setBusy(r.id);
     try { await rpc("admin_payout_paid", { p_id: r.id }); toast(`${r.worker} marked paid`); load(); onChanged(); }
     catch (e) { toast(errText(e), "err"); } finally { setBusy(null); }
@@ -2468,7 +2477,7 @@ function Staff() {
       </section>
       {pick && <SearchPicker title={`${pick.name || pick.email}'s role`} options={roleOptions(async () => {
           const who = pick; setPick(null);
-          if (!confirm(`Remove ${who.name || who.email} from staff? They won't be able to sign in to the admin.`)) return;
+          if (!(await ask(`Remove ${who.name || who.email} from staff? They won't be able to sign in to the admin.`))) return;
           try { await rpc("admin_staff_remove", { p_email: who.email }); toast("Removed from staff"); load(); } catch (e) { toast((e as Error).message, "err"); }
         })} value={[pick.role]} onClose={() => setPick(null)}
         onChange={(v) => { const r = String(v[0]); if (r !== pick.role) setRole(pick.email, r, `${pick.name || pick.email} is now ${ROLE_INFO[r as StaffRole].name}`); }} />}

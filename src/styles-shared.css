@@ -424,3 +424,46 @@ dl.cx-sum { align-items: baseline; }
 .cp .screen .opt:hover { background: #f7f9fb !important; }
 .cp .screen .search { background: var(--ground) !important; }
 .cp .screen .search { margin: 14px 24px 6px !important; padding-left: 16px !important; }
+/* The job line at the top and the first section are separate sections */
+.ps-hero + .cx-sec, .ps-hero + .seg { border-top: 1px solid #e6e9ed !important; }
+/* "Are you sure?" screen (11 Dec): full screen above everything, the question big, one line of what happens */
+.sure-screen > .screen { z-index: 400 !important; position: fixed; inset: 0; }
+.sure-h { margin: 6px 0 0; font-size: 24px; font-weight: 800; line-height: 1.2; color: var(--ink); text-transform: none; letter-spacing: -.2px; }
+.sure-p { margin: 12px 0 10px; font-size: 16px; line-height: 1.5; color: #5b616b; }
+.adm .sure-screen .screen, .cp .sure-screen .screen { max-width: none; }
+/* Job cancelled (11 Dec): the title and the job, then the key figures on one light strip (like the console Overview),
+   then one plain line on what happens now. No rows, no lines, no badge. */
+.ce-hero { padding-bottom: 22px !important; }
+.ce-hero .ps-job b { font-size: 17px; }
+.ce-hero .ps-job small { color: #6b717b !important; }
+.ce-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 0; background: #f3f6f9; padding: 22px 0; }
+.ce-figs > div { display: flex; flex-direction: column; gap: 4px; padding: 0 20px; min-width: 0; }
+.ce-figs small { font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7b818b; }
+.ce-figs b { font-size: 24px; font-weight: 800; color: var(--ink); line-height: 1.15; letter-spacing: -.3px; }
+.ce-figs b.t { font-size: 17px; font-weight: 700; letter-spacing: 0; overflow-wrap: anywhere; }
+.ce-figs span { font-size: 13px; color: #6b717b; }
+.ce-next { display: flex; gap: 14px; align-items: flex-start; margin: 0; padding: 24px 24px 0; }
+.ce-next > svg, .ce-next > span:first-child { flex-shrink: 0; margin-top: 2px; }
+.ce-next b { display: block; font-size: 17px; font-weight: 700; color: var(--ink); }
+.ce-next span { font-size: 15px; color: #5b616b; line-height: 1.45; }
+.ce-figs > div { padding: 0 12px; } .ce-figs > div:first-child { padding-left: 24px; } .ce-figs > div:last-child { padding-right: 24px; }
+.ce-figs b:not(.t) { white-space: nowrap; }
+@media (max-width: 420px) { .ce-figs b { font-size: 21px; } .ce-figs b.t { font-size: 16px; } .ce-figs span { font-size: 12.5px; } }
+.sure-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 32px 40px; }
+.sure-face { width: 84px; height: 84px; border-radius: 50%; object-fit: cover; background: #e9f4ee; margin-bottom: 22px; }
+.sure-mid .sure-h { font-size: 26px; margin: 0; }
+.sure-mid .sure-p { max-width: 340px; margin: 12px auto 0; font-size: 16px; }
+/* Job cancelled: two figures across (charged, when), the reason underneath at full width, then who was told */
+.ce-figs { grid-template-columns: 1fr 1fr !important; }
+.ce-reason { padding: 24px 24px 0; }
+.ce-reason small { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #7b818b; }
+.ce-reason p { margin: 6px 0 0; font-size: 17px; font-weight: 600; line-height: 1.45; color: var(--ink); overflow-wrap: anywhere; }
+.ce-reason span { display: block; margin-top: 6px; font-size: 13px; color: #6b717b; }
+/* Figures centred in their columns; the "who was told" notice on its own light green strip, full width */
+.ce-figs > div { align-items: center; text-align: center; padding: 0 12px !important; }
+.ce-reason { padding-bottom: 24px; }
+.ce-next { margin-top: 0; padding: 20px 24px !important; background: linear-gradient(90deg, #e3f4ea, #f1faf4); box-shadow: inset 0 1px 0 #cfe9da, inset 0 -1px 0 #cfe9da; }
+.ce-next b { color: #1f5e40; }
+.ce-next span { color: #3d6b53; }
+.ce-next.warn { background: linear-gradient(90deg, #fcefc0, #fffbee); box-shadow: inset 0 -1px 0 #f1e3b0; }
+.ce-next.warn b { color: #6b4e00; } .ce-next.warn span { color: #7a6420; }

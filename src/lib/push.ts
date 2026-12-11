@@ -59,11 +59,8 @@ export async function startPush() {
       try { await rpc("choose_offer", { p_job: d.job, p_worker: d.worker }); } catch { /* the job screen shows what happened */ }
     } else if (actionId === "CONFIRM" && d.job) {
       try { await rpc("confirm_tomorrow", { p_job: d.job }); } catch { /* the job screen shows what happened */ }
-    } else if (actionId === "CANT" && d.job) {
-      try { await rpc("cant_make_it", { p_job: d.job }); } catch { /* ignore */ }
-    } else if (actionId === "IGNORE" && d.job && d.worker) {
-      try { await rpc("ignore_offer", { p_job: d.job, p_worker: d.worker }); } catch { /* ignore */ }
     }
+    // "Can't make it" and "Ignore" open the job instead of acting straight away: both ask "Are you sure?" in the app first.
     if (d.url && d.url.startsWith("/")) go(d.url);
   });
   // Already allowed: make sure this phone is registered to whoever is signed in.

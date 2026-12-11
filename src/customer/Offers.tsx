@@ -3,7 +3,7 @@ import { recLine, type Scores } from "../ui/Ratings";
 import { useEffect, useState } from "react";
 import { avatarUrl, rpc, sb, type Work, workPhotoUrls, errText } from "../lib/supabase";
 import { elapsed } from "../lib/format";
-import { CatIcon, Icon, Loading, Logo, Screen, SearchPicker, StepHero, useNow, useToast } from "../ui/kit";
+import { CatIcon, Icon, Loading, Logo, Screen, SearchPicker, StepHero, sure, useNow, useToast } from "../ui/kit";
 import { Note } from "../ui/Completion";
 import { ChatScreen } from "../ui/Chat";
 import { dayTime, money } from "../lib/format";
@@ -171,6 +171,8 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
     } finally { setBusy(null); }
   }
   async function ignore(o: Offer) {
+    const who = o.business_name ?? o.full_name.split(" ")[0];
+    if (!(await sure({ title: `Ignore ${who}?`, body: `${who} comes off your list for this job and can't reply to it again.`, yes: "Yes, ignore", no: "Keep them" }))) return;
     setOffers((x) => (x ?? []).filter((y) => y.worker_id !== o.worker_id));
     rpc("ignore_offer", { p_job: jobId, p_worker: o.worker_id }).catch(() => {
       // It didn't save: put them back and say so.

@@ -6,7 +6,7 @@ import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { AuthScreen } from "../ui/Auth";
 import { QuickProfileForm } from "../ui/Profile";
-import { Icon, Loading, SearchPicker, useToast } from "../ui/kit";
+import { Icon, Loading, SearchPicker, sure, useToast } from "../ui/kit";
 import { loadMapKit } from "../ui/LiveMap";
 import { AddCredential, latestCreds, useCatalog, useMine } from "../worker/Skills";
 import { availableJobs, type MyOffer, type Offer } from "../worker/Work";
@@ -139,7 +139,7 @@ export function Console() {
         </nav>
         <div className="bz-foot">
           <a href="mailto:hello@mahiman.app">{Icon.help("var(--ink)")}<span>Help</span></a>
-          <button onClick={() => sb.auth.signOut()}>{outIcon("var(--ink)")}<span>Sign out</span></button>
+          <button onClick={async () => { if (await sure({ title: "Sign out?", body: "You'll need to sign in again to post or manage your jobs.", yes: "Yes, sign out", no: "Stay signed in", danger: false })) sb.auth.signOut(); }}>{outIcon("var(--ink)")}<span>Sign out</span></button>
         </div>
       </aside>
       <main className="bz-main">
@@ -1345,7 +1345,7 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
         </div>
         <div className="cx-foot">
           <a href="mailto:hello@mahiman.app">{Icon.help("currentColor")}<span>Help</span></a>
-          <button onClick={() => sb.auth.signOut()}>{outIcon("currentColor")}<span>Sign out</span></button>
+          <button onClick={async () => { if (await sure({ title: "Sign out?", body: "You'll need to sign in again to post or manage your jobs.", yes: "Yes, sign out", no: "Stay signed in", danger: false })) sb.auth.signOut(); }}>{outIcon("currentColor")}<span>Sign out</span></button>
         </div>
       </aside>
       <div className="cx-main">
