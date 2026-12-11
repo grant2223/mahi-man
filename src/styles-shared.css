@@ -285,3 +285,8 @@ dl.cx-sum { align-items: baseline; }
 .area-pin { padding-left: 16px !important; padding-right: 16px !important; }
 .p5-hist { padding-left: 16px !important; padding-right: 16px !important; }
 .btn.small { padding-left: 16px !important; padding-right: 16px !important; }
+.cx-stat { padding: 4px 10px !important; line-height: 1.2; }
+/* Admin inner spacing (11 Dec): badges and inline fields keep clear room around their text */
+.adm-main .badge { padding-left: 12px !important; padding-right: 12px !important; }
+.adm-main table.rows td[data-label="Total"] .badge { display: block; background: none !important; padding: 2px 0 0 !important; color: #667085; font-size: 12.5px; font-weight: 500; }
+.adm-main input:not([type=checkbox]):not([type=radio]):not([type=range]), .adm-main select, .adm-main textarea { padding-left: 14px !important; padding-right: 14px !important; }
