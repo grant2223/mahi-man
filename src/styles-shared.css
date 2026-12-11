@@ -7,7 +7,7 @@
 .ld-qr, .ga-qr { box-shadow: none; }
 .ld-badge { box-shadow: none; }
 /* Tradies, How you pay: no tan bands behind every other row. */
-.td-pr.z > span { background: none; }
+.td-pr.z > span:not(.on) { background: none; }
 /* Website header from 861px to 1100px: links stay on one line and the store buttons shrink to their logos, so the bar keeps its height. */
 .ld-links a { white-space: nowrap; }
 @media (max-width: 1100px) {
