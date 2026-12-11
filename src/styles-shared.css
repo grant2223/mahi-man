@@ -275,9 +275,8 @@ dl.cx-sum { align-items: baseline; }
 .lo-empty { padding: 24px 20px; } .lo-empty p { margin: 6px 0 0; line-height: 1.45; }
 .chat-closed { margin: 0; padding: 18px 20px calc(var(--safe-bottom) + 18px); border-top: 1px solid #e6e9ed; text-align: center; color: #667085; font-size: 15px; }
 /* Admin tables: text columns get room before number columns stretch (11 Dec) */
-.adm-main table.rows td[data-label="Job"], .adm-main table.rows td[data-label="Where"] { min-width: 140px; }
-.adm-main table.rows td[data-label="Customer"], .adm-main table.rows td[data-label="Worker"], .adm-main table.rows td[data-label="Booked"] { min-width: 90px; }
-.adm-main table.rows td[data-label="Total"] { min-width: 120px; max-width: 170px; }
+.adm-main table.rows td[data-label="Job"], .adm-main table.rows td[data-label="Where"] { min-width: 130px; }
+.adm-main table.rows td[data-label="Total"] { max-width: 160px; }
 .adm-main table.rows td[data-label="Total"] * { white-space: normal !important; }
 
 /* Inner spacing: text and arrows never sit near a shape's edge (11 Dec) */
@@ -290,3 +289,48 @@ dl.cx-sum { align-items: baseline; }
 .adm-main .badge { padding-left: 12px !important; padding-right: 12px !important; }
 .adm-main table.rows td[data-label="Total"] .badge { display: block; background: none !important; padding: 2px 0 0 !important; color: #667085; font-size: 12.5px; font-weight: 500; }
 .adm-main input:not([type=checkbox]):not([type=radio]):not([type=range]), .adm-main select, .adm-main textarea { padding-left: 14px !important; padding-right: 14px !important; }
+
+/* Admin tables (11 Dec): the status always shows in full; an empty actions column takes no room */
+.adm-main table.rows td[data-label="Status"] { white-space: nowrap; }
+.adm-main table.rows td:last-child:has(> .row:empty), .adm-main table.rows td:last-child:empty { padding: 0 !important; width: 0; }
+
+/* Admin tables on narrower screens: every record is its own block with a line under it,
+   each value beside its small grey label, the first value (the name of the thing) bold. Never values stacked with nothing between. */
+@media (max-width: 860px) {
+  .adm-main .table-wrap { margin: 0 !important; }
+  .adm-main .table-wrap table.rows tbody tr { background: none !important; margin: 0 !important; padding: 18px 0 !important; border-bottom: 1px solid #e6e9ed; border-radius: 0 !important; box-shadow: none !important; }
+  .adm-main .table-wrap table.rows tbody tr:first-child { border-top: 1px solid #e6e9ed; }
+  .adm-main .table-wrap table.rows td { display: grid !important; grid-template-columns: 104px minmax(0, 1fr); column-gap: 14px; align-items: baseline; padding: 4px 0 !important; border: 0 !important; line-height: 1.35; white-space: normal !important; max-width: none !important; width: auto !important; }
+  .adm-main .table-wrap table.rows td::before { content: attr(data-label); float: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #8a8f98; }
+  .adm-main .table-wrap table.rows td > * { justify-self: start; }
+  .adm-main .table-wrap table.rows td[data-label=""], .adm-main .table-wrap table.rows td:not([data-label]) { display: block !important; }
+  .adm-main .table-wrap table.rows td[data-label=""]::before, .adm-main .table-wrap table.rows td:not([data-label])::before { display: none; }
+  .adm-main .table-wrap table.rows td:empty, .adm-main .table-wrap table.rows td:has(> .row:empty) { display: none !important; }
+  .adm-main .table-wrap table.rows tbody tr { display: flex !important; flex-direction: column; }
+  .adm-main .table-wrap table.rows td[data-label="Job"], .adm-main .table-wrap table.rows td[data-label="Name"], .adm-main .table-wrap table.rows td[data-label="Who"] { order: -1; display: block !important; font-size: 17px; font-weight: 700; color: #101828; padding-bottom: 8px !important; }
+  .adm-main .table-wrap table.rows td[data-label="Job"]::before, .adm-main .table-wrap table.rows td[data-label="Name"]::before, .adm-main .table-wrap table.rows td[data-label="Who"]::before { display: none; }
+}
+/* Admin tables, wide: one thin line under every row so records never run together */
+@media (min-width: 861px) {
+  .adm-main table.rows { border-collapse: collapse; }
+  .adm-main table.rows thead tr { border-bottom: 1px solid #d0d5dd; }
+  .adm-main table.rows tbody tr { border-bottom: 1px solid #e6e9ed; }
+  .adm-main table.rows tbody td { padding-top: 16px; padding-bottom: 16px; vertical-align: top; }
+  .adm-main table.rows tbody td[data-label="Job"] { font-weight: 600; color: #101828; }
+}
+/* Admin lists (11 Dec): each record sits on the white ground with one thin line under it, never stacked tiles or rows running together */
+.adm-main .mn-list { gap: 0 !important; border-top: 1px solid #e6e9ed; }
+.adm-main .mn-row { background: none !important; border-radius: 0 !important; border-bottom: 1px solid #e6e9ed !important; padding: 16px 4px !important; }
+.adm-main .mn-row:hover { background: #f7f8fa !important; }
+.adm-main .set-card { background: none !important; border-radius: 0 !important; padding: 0 !important; }
+.adm-main .set-row { border-bottom: 1px solid #e6e9ed; }
+.adm-main .set-row:last-child { border-bottom: 0; }
+.adm-main .pg-sec + .pg-sec { border-top: 1px solid #e6e9ed; padding-top: 24px; margin-top: 24px; }
+/* Console lists (11 Dec): people, spending, steps and checks each get one thin line between items, no grey tiles */
+.bzc .cx-regs { display: flex !important; flex-direction: column; gap: 0 !important; padding: 0 0 8px !important; }
+.bzc .cx-reg, .bzc .ba-jobs li, .bzc .cx-steps li, .bzc .cx-zone > .cx-check { background: none !important; border-radius: 0 !important; border-bottom: 1px solid #e6e9ed; padding-top: 16px !important; padding-bottom: 16px !important; }
+.bzc .cx-reg:last-child, .bzc .ba-jobs li:last-child, .bzc .cx-steps li:last-child, .bzc .cx-zone > .cx-check:last-child { border-bottom: 0; }
+.bzc .ba-jobs { gap: 0 !important; }
+.bzc .cx-reg { padding-left: 16px !important; padding-right: 16px !important; }
+/* Lists in the app (11 Dec): one thin line between every pair of rows, so two jobs (or settings, or gift details) never run together */
+.li + .li, .p5-li + .p5-li, .gf2-rows button + button { border-top: 1px solid #e6e9ed !important; }
