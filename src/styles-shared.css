@@ -418,3 +418,12 @@ dl.cx-sum { align-items: baseline; }
 .lo-plus h2 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.2px; color: var(--ink); }
 .lo-plus p { margin: 8px 0 22px; font-size: 16px; line-height: 1.45; color: var(--muted); }
 .lo-plus .lo-go { height: 52px !important; min-height: 52px !important; width: 100%; justify-content: center; font-size: 17px !important; }
+/* Plus strap on Profile: a full-width warm gold band across the page (no rounded box), bigger card, so it sells */
+.p5-panel:has(> .pr-plus) { background: linear-gradient(90deg, #fff7dc 0%, #fffbef 55%, #ffffff 100%); border-top: 1px solid #f1e3b0 !important; border-bottom: 1px solid #f1e3b0 !important; }
+.pr-plus { grid-template-columns: 88px minmax(0, 1fr) auto !important; min-height: 96px !important; }
+.pr-card { width: 88px !important; height: 56px !important; }
+.pr-card img { height: 70px !important; }
+.pr-card i { font-size: 18px !important; left: 10px !important; bottom: 7px !important; }
+.pr-card::after { left: 10px !important; top: 10px !important; width: 15px !important; height: 11px !important; }
+@media (max-width: 379px) { .pr-plus { grid-template-columns: 72px minmax(0, 1fr) auto !important; } .pr-card { width: 72px !important; height: 46px !important; } }
+.p5-panel:has(> .pr-plus) { background: linear-gradient(90deg, #fcefc0 0%, #fef7de 60%, #fffbee 100%) !important; padding-top: 14px !important; padding-bottom: 14px !important; margin-top: 0 !important; }
