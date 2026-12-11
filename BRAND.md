@@ -52,7 +52,7 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
 | Filled fields and secondary buttons on white | `--ground` #eef2f6 |
 | Danger | `#c0392b`: only for cancel, delete, overdue and real problems. Never for an optional step. |
 
-Business console: **Get help** mode is green, **Get work** mode is gold. The menu, the strip across the top and every page title
+Business console: **Get help** mode is green, **Get work** mode is lime green `#d2e34a` (not gold, 11 Dec). The menu, the strip across the top and every page title
 ("Get help: Overview") take the mode's colour.
 
 ## 6. Type

@@ -26,7 +26,7 @@ Read this first, every time. Then read BRAND.md: the brand guidelines every scre
 
 ## Business console (locked 10 Dec, approved by Grant)
 - Two modes, like Airbnb hosting and Stripe test mode: **Get help** (businesses hiring workers: cafes, gyms, offices) in green,
-  **Get work** (businesses quoting on jobs: tradies) in the brand gold. The menu, a full-width strip across the top with the
+  **Get work** (businesses quoting on jobs: tradies) in lime green `#d2e34a` (changed from gold 11 Dec: gold was too loud). The menu, a full-width strip across the top with the
   one switch button, and every page title ("Get help: Overview") take the mode's colour.
 - Each mode has only its own menu. Overview = key figures on a light strip, then the two lists that matter, then one chart.
 - Tabs are words with a bar under the open one. Never pills as tabs or menus.
