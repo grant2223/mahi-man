@@ -485,3 +485,36 @@ dl.cx-sum { align-items: baseline; }
 .bz-phone1 input { background: transparent !important; border-radius: 0 !important; min-width: 0; }
 .bz-phone1 input.cc { flex: 0 0 64px; width: 64px !important; padding-right: 6px !important; color: var(--ink); font-weight: 600; box-shadow: inset -1px 0 0 #dde3e1; }
 .bz-phone1 input:not(.cc) { flex: 1; }
+/* Price guide tables fold into one block per job on narrow screens, like every other admin table */
+@media (max-width: 860px) {
+    .adm-main .pg-sec table.rows tbody tr { background: none !important; margin: 0 !important; padding: 18px 0 !important; border-bottom: 1px solid #e6e9ed; border-radius: 0 !important; box-shadow: none !important; }
+  .adm-main .pg-sec table.rows tbody tr:first-child { border-top: 1px solid #e6e9ed; }
+  .adm-main .pg-sec table.rows td { display: grid !important; grid-template-columns: 104px minmax(0, 1fr); column-gap: 14px; align-items: baseline; padding: 4px 0 !important; border: 0 !important; line-height: 1.35; white-space: normal !important; max-width: none !important; width: auto !important; }
+  .adm-main .pg-sec table.rows td::before { content: attr(data-label); float: none !important; width: auto !important; margin: 0 !important; padding: 0 !important; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #8a8f98; }
+  .adm-main .pg-sec table.rows td > * { justify-self: start; }
+  .adm-main .pg-sec table.rows td[data-label=""], .adm-main .pg-sec table.rows td:not([data-label]) { display: block !important; }
+  .adm-main .pg-sec table.rows td[data-label=""]::before, .adm-main .pg-sec table.rows td:not([data-label])::before { display: none; }
+  .adm-main .pg-sec table.rows td:empty, .adm-main .pg-sec table.rows td:has(> .row:empty) { display: none !important; }
+  .adm-main .pg-sec table.rows tbody tr { display: flex !important; flex-direction: column; }
+  .adm-main .pg-sec table.rows td[data-label="Job"], .adm-main .pg-sec table.rows td[data-label="Name"], .adm-main .pg-sec table.rows td[data-label="Who"] { order: -1; display: block !important; font-size: 17px; font-weight: 700; color: #101828; padding-bottom: 8px !important; }
+  .adm-main .pg-sec table.rows td[data-label="Job"]::before, .adm-main .pg-sec table.rows td[data-label="Name"]::before, .adm-main .pg-sec table.rows td[data-label="Who"]::before { display: none; }
+}
+@media (max-width: 860px) {
+  .adm-main .pg-top { flex-wrap: wrap; row-gap: 10px; }
+  .adm-main .pg-top > * { min-width: 0; }
+  .adm-main .pg-sec table.rows td[data-label="Source"] a { overflow-wrap: anywhere; }
+  .adm-main .pg-sec table.rows td[data-label="Customers"] .badge { white-space: nowrap; }
+}
+@media (max-width: 860px) {
+  .adm-main .pg-sec table.rows, .adm-main .pg-sec table.rows tbody { display: block !important; width: 100% !important; }
+  .adm-main .pg-sec table.rows thead { display: none !important; }
+  .adm-main .pg-sec table.rows tbody tr { width: 100%; }
+  .adm-main .pg-sec table.rows td[data-label="Source"] a { overflow-wrap: break-word; word-break: normal; }
+  .adm-main .pg-top { display: grid !important; grid-template-columns: 1fr auto; gap: 10px !important; }
+  .adm-main .pg-top .search { grid-column: 1 / -1; order: 2; }
+  .adm-main .pg-top > span { grid-column: 1 / -1; order: 3; }
+  .adm-main .pg-top > .pg-area { order: 0; } .adm-main .pg-top > .btn { order: 1; }
+}
+/* "Are you sure?" covers the whole window everywhere (admin and console too), content centred at phone width */
+.sure-screen > .screen { left: 0 !important; right: 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important; transform: none !important; background: #fff; }
+.sure-screen > .screen .screen-body { width: 100%; max-width: 520px; margin: 0 auto; }
