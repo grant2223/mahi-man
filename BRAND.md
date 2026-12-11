@@ -87,7 +87,16 @@ Business console: **Get help** mode is green, **Get work** mode is lime green `#
 - **Menus, pickers and confirms** open full screen.
 - Every button that saves or sends shows a busy state ("Posting…") and can't be pressed twice.
 - Every load can fail: show "We couldn't load this" with Try again, never an empty "nothing here".
-- Anything that deletes, cancels or charges asks first.
+- Anything that deletes, cancels, removes, stops, charges or signs out asks first, on the one **"Are you sure?" screen**
+  (locked 11 Dec): full screen, the mascot round in the middle, the question big, one line on what will happen, then
+  "Keep it" (grey, left) and "Yes, …" (right: red for a loss such as cancel, remove or stop; green for sign out or mark
+  paid). Use `sure()` from kit.tsx in the app, console and admin. Never the browser's own confirm box. Actions from a phone
+  notification open the job instead, so the person is asked there.
+- **Facts about one thing are never ruled rows.** Lines are for lists of separate things (jobs, people, invoices). A
+  summary of one thing shows its key figures on one light strip, centred in their columns, like the console Overview.
+- **Job cancelled** (locked 11 Dec): the title and the job; a light strip with two figures centred (Charged, Cancelled
+  time with the day under it); the reason underneath at full width (it can be long); then who was told, on its own light
+  green strip. No red badge or X mark.
 
 ## 8. Platform rules
 - iPhone: Mahi Man for Business has no price or buy screen in the app (Apple 3.1.3(c)).
