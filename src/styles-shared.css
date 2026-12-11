@@ -208,3 +208,21 @@ dl.cx-sum { align-items: baseline; }
 .rec-yn { padding: 20px !important; }
 .cp-invite-pic { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 20px; }
 .cp-invite-pic img { width: 100%; max-width: 420px; height: auto; }
+/* Console board: no tinted columns, no cards. Each column is a coloured heading with a coloured bar over it; jobs sit on white with one thin line between them. */
+.cx-board { gap: 24px !important; }
+.cx-lane { border-radius: 0 !important; overflow: visible !important; min-height: 0 !important; }
+.cx-lane .cx-lane-h { background: transparent !important; padding: 12px 0 10px !important; border-top: 3px solid currentColor !important; border-bottom: 1px solid #e6e9ed !important; }
+.cx-lane .cx-lane-b { background: transparent !important; padding: 0 !important; gap: 0 !important; }
+.cx-lane.blue .cx-lane-h { color: #2f6fec !important; } .cx-lane.gold .cx-lane-h { color: #b07f00 !important; }
+.cx-lane.green .cx-lane-h { color: #0d8a5f !important; } .cx-lane.orange .cx-lane-h { color: #c85d10 !important; }
+.cx-lane.slate .cx-lane-h { color: #475569 !important; }
+.cx-lane .cx-li { border-radius: 0 !important; padding: 14px 0 !important; border-bottom: 1px solid #e6e9ed; background: transparent !important; }
+.cx-lane .cx-li:hover { background: #f7f9fb !important; }
+.cx-lane .cx-li > .btn, .cx-lane .cx-li .btn { background: var(--ground) !important; color: var(--ink) !important; box-shadow: none !important; border: 0 !important; }
+.cx-lane.gold .cx-li > .btn { background: #101828 !important; color: #fff !important; }
+.cx-lane.orange .cx-li > .btn { background: #e8711c !important; color: #fff !important; }
+.cx-lane-e { margin: 14px 0 !important; }
+/* Menu: the open item never gets cut short ("Jobs you posted" fits with its count). */
+.adm-link { gap: 10px !important; } .adm-link > span:not(.adm-count) { min-width: 0; letter-spacing: -0.01em; }
+.adm-link > span:not(.adm-count) { white-space: normal !important; text-overflow: clip !important; overflow: visible !important; line-height: 1.2; }
+.admin.solo, body:has(.admin.solo) { background: #fff !important; }
