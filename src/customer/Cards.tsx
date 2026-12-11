@@ -5,6 +5,7 @@ import { api, errText, plain } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { Icon, Screen, useToast } from "../ui/kit";
 import { ActionBar } from "../ui/Completion";
+import { useCardsOn } from "../lib/cards";
 
 /* Saved card for the booking fee. Card details go straight to Stripe; Mahi Man only keeps the brand and last 4 digits. */
 
@@ -95,6 +96,7 @@ export function PaymentMethods({ onBack }: { onBack: () => void }) {
   const [busy, setBusy] = useState(false);
   // Removing the card is asked first, on its own screen.
   const [ask, setAsk] = useState(false);
+  const cardsOn = useCardsOn();
   const p = profile as (typeof profile & { card_brand?: string | null; card_last4?: string | null; card_exp?: string | null }) | null;
   const remove = async () => {
     setBusy(true);
@@ -111,9 +113,11 @@ export function PaymentMethods({ onBack }: { onBack: () => void }) {
               <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}><b>{cardLabel(p)}</b><span className="small muted light">{p.card_exp ? `Expires ${p.card_exp}. ` : ""}It pays your booking fees.</span></span>
               <button className="btn stone small" disabled={busy} onClick={() => setAsk(true)}>Remove</button>
             </div>
-          ) : <p className="t16 light" style={{ margin: "0 0 10px" }}>No card saved. Add one to pay your booking fees.</p>}
-          <button className="btn stone cd-add" onClick={() => setAdd(true)}>{Icon.plus("var(--ink)")} {p?.card_last4 ? "Use a different card" : "Add a card"}</button>
-          <p className="t15 light muted" style={{ margin: "12px 0 10px", lineHeight: 1.45 }}>Stripe stores your card. Mahi Man never sees your full card number.</p>
+          ) : cardsOn === false
+            ? <p className="t16 light" style={{ margin: "0 0 10px", lineHeight: 1.45 }}>Card payments start soon. For now, booking fees are invoiced and you pay them by bank transfer.</p>
+            : <p className="t16 light" style={{ margin: "0 0 10px" }}>No card saved. Add one to pay your booking fees.</p>}
+          {(cardsOn || p?.card_last4) && <button className={`btn ${p?.card_last4 ? "stone" : "primary"} cd-add`} onClick={() => setAdd(true)}>{Icon.plus(p?.card_last4 ? "var(--ink)" : "#fff")} {p?.card_last4 ? "Use a different card" : "Add a card"}</button>}
+          {cardsOn !== false && <p className="t15 light muted" style={{ margin: "12px 0 10px", lineHeight: 1.45 }}>Stripe stores your card. Mahi Man never sees your full card number.</p>}
         </div>
       </div>
       {add && <AddCardScreen onBack={() => setAdd(false)} onSaved={(kept) => { setAdd(false); toast(kept ? "Card saved" : "Card added"); }} />}

@@ -3,6 +3,7 @@ import { rpc, sb } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { money } from "../lib/format";
+import { useCardsOn } from "../lib/cards";
 import { CatIcon, Icon, Screen } from "./kit";
 import { useTax } from "./Tax";
 import { WorkPastJobs } from "../worker/PastJobs";
@@ -73,9 +74,11 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
 }) {
   const { session, profile } = useSession();
   const { tax } = useTax();
+  const cardsOn = useCardsOn();
+  // Leaving Money for another page: Back comes back here, not to the Profile front page.
+  const leave = (to: string) => { go(`${location.pathname}?money`, true); go(to); };
   const [pay, setPay] = useState<Pay | null>(null);
   const [weeks, setWeeks] = useState<number[] | null>(null);
-  const [gifts, setGifts] = useState(false);
   useEffect(() => {
     if (!worker || !session) return;
     sb.from("workers").select("payid,bsb,account_number").eq("id", session.user.id).maybeSingle().then(({ data }) => setPay((data as Pay | null) ?? { payid: null, bsb: null, account_number: null }));
@@ -95,16 +98,17 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
   const taxLeft = tax?.missing.length ?? 0;
   const top = Math.max(1, ...(weeks ?? []));
   return (
-    <Screen title="Money" onBack={onBack} right={<button className="p5-hist" onClick={() => go("/payments")}>History</button>}>
+    <Screen title="Money" onBack={() => { if (location.search.includes("money")) history.replaceState(null, "", location.pathname); onBack(); }} right={<button className="p5-hist" onClick={() => leave("/payments")}>History</button>}>
       <div className="screen-body p5">
         <section className={`p5-money${worker ? "" : " one"}`}>
           <div><small>Credit</small><b>{money(balance)}</b><span>{gift > 0 ? `Gift card balance ${money(gift)}` : "Used for booking fees"}</span></div>
           {worker && <div><small>Earned this month</small><b>{money(earnedMonth)}</b><span>From jobs you finished</span></div>}
         </section>
         <div className="p5-sqs">
-          <Sq icon={ln(P.card)} name="Card" line={profile?.card_last4 ? `Ends in ${profile.card_last4}` : "Add a card"} onClick={onCards} />
-          <Sq icon={ln(P.gift)} name="Gift cards" line="Buy or redeem" onClick={() => setGifts(true)} />
-          <Sq icon={plusMark} name="Plus" line={plus ? "On Plus" : "Not on Plus"} tone={plus ? "ok" : undefined} onClick={() => go("/plus")} />
+          {(cardsOn || profile?.card_last4) && <Sq icon={ln(P.card)} name="Card" line={profile?.card_last4 ? `Ends in ${profile.card_last4}` : "Add a card"} onClick={onCards} />}
+          <Sq icon={ln(P.gift)} name="Buy a gift card" line="Send help to someone you know" onClick={() => leave("/gift")} />
+          <Sq icon={ln(<path d="M4 12h16M14 6l6 6-6 6" />)} name="Redeem a gift card" line="Add a code to your credit" onClick={() => leave("/gift-code")} />
+          <Sq icon={plusMark} name="Plus" line={plus ? "On Plus" : "Not on Plus"} tone={plus ? "ok" : undefined} onClick={() => leave("/plus")} />
         </div>
         {worker && <>
           <Step n={paid ? 1 : 0} of={1} warn={false} title="Getting paid" line={pay == null ? "" : paid ? (pay.payid ? "PayID set" : "Bank account set") : "You're paid in cash for now. Add a PayID to get bank transfers."} tone={paid ? "ok" : undefined}
@@ -112,7 +116,7 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
           <Step n={3 - Math.min(3, taxLeft)} of={3} warn={taxLeft > 0} title="Tax details" line={taxLeft ? `${tax!.missing[0].replace(/^./, (c) => c.toUpperCase())} needed` : "All done"} tone={taxLeft ? "red" : "ok"}
             btn={taxLeft ? "Add" : "View"} soft={!taxLeft} onClick={onTax} />
           {trade?.tradie && <Step n={trade.plan ? 1 : 0} of={1} title={trade.plan === "premium" ? "Premium" : "How you pay"} line={trade.plan === "premium" ? "You keep 100% of every job" : trade.plan ? "You pay per job" : "Choose how you pay so you can start quoting"}
-            tone={trade.plan ? undefined : "red"} btn={trade.plan ? "View" : "Choose"} soft={!!trade.plan} onClick={() => go("/work?trade=plan")} />}
+            tone={trade.plan ? undefined : "red"} btn={trade.plan ? "View" : "Choose"} soft={!!trade.plan} onClick={() => leave("/work?trade=plan")} />}
           <section className="p5-panel p5-chart">
             <h2 className="sh" style={{ margin: "0 0 4px" }}>Earnings</h2>
             <p className="muted" style={{ margin: "0 0 14px", fontSize: 15 }}>{weeks && weeks.some(Boolean) ? `Last 8 weeks. This week: ${money(weeks[7] ?? 0)}` : "Your earnings show here after your first job"}</p>
@@ -120,16 +124,6 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
           </section>
         </>}
       </div>
-      {gifts && (
-        <Screen title="Gift cards" onBack={() => setGifts(false)}>
-          <div className="screen-body p5">
-            <div className="p5-two">
-              <button className="btn primary" onClick={() => go("/gift")}>{ln(P.gift, 22, "#fff")}Buy</button>
-              <button className="btn primary" onClick={() => go("/gift-code")}>{ln(<path d="M4 12h16M14 6l6 6-6 6" />, 22, "#fff")}Redeem</button>
-            </div>
-          </div>
-        </Screen>
-      )}
     </Screen>
   );
 }

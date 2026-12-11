@@ -97,6 +97,13 @@ export function GiveHelpPage() {
   const onLabel = dates.find((d) => d.id === sendOn)?.label ?? dayLong(noon(sendOn));
 
   const buy = async () => {
+    // Missing name or number: take them straight to the field, not just a line at the bottom.
+    const need = !to.trim() ? [".gf2-tf input", "Who is it for?"] : !dest.trim() ? [".gf2-ph input", sendBy === "text" ? "Add their mobile number" : "Add their email"] : null;
+    if (need) {
+      const el = document.querySelector<HTMLInputElement>(need[0]);
+      el?.scrollIntoView({ block: "center", behavior: "smooth" }); el?.focus();
+      setErr(need[1]); return;
+    }
     setErr(""); setBusy(true);
     try {
       const r = await rpc<{ id: number }>("gift_buy", { p_amount: amount, p_occasion: occasion, p_to: to, p_from: from, p_message: msg,
