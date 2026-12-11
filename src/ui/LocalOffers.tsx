@@ -177,7 +177,7 @@ export function useFeedOffer(enabled: boolean, side: "help" | "work" = "work") {
   }, [enabled, plus, side, area?.id]);
   return o;
 }
-export function FeedOfferCard({ o, side = "work", style }: { o: PartnerOffer; side?: "help" | "work"; style?: CSSProperties }) {
+export function FeedOfferCard({ o, style }: { o: PartnerOffer; side?: "help" | "work"; style?: CSSProperties }) {
   return (
     <button className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "14px 16px", width: "100%", border: 0, background: "none", textAlign: "left", cursor: "pointer", ...style }}>
       <Pic o={o} w={84} h={84} />
