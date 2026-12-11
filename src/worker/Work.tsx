@@ -432,7 +432,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
       <div className="screen-body" style={{ paddingBottom: 0 }}>
         <div className="gallery">
           {cur ? (cur.kind === "video" ? <video src={cur.url} controls playsInline /> : <img src={cur.url} alt="" />) : <div className="ph-0" style={{ width: "100%", height: "100%" }} />}
-          <button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button>
+          <button className="back" onClick={onBack} aria-label="Back">{Icon.back("#101828")}</button>
           {items.length > 1 && <span className="count">{idx + 1} / {items.length}</span>}
         </div>
         {items.length > 1 && (
@@ -559,11 +559,11 @@ function WaitingScreen({ o, asap, onWithdraw, onClose }: { o: MyOffer; asap?: bo
         <span className="sub" style={{ marginTop: 6 }}>You stay available until the timer reaches zero.</span>
       </section>
       <div className="cp-sec">
-        <span className="cp-title" style={{ marginBottom: 2 }}>What happens next</span>
+        <h2 className="sh cp-title">What happens next</h2>
         <span className="t15 light muted" style={{ lineHeight: 1.5 }}>If {o.customer_name} picks you, the job and your chat with them open straight away. If they pick someone else, or time runs out, you're free for the next one.</span>
       </div>
       <div className="cp-sec">
-        <span className="cp-title" style={{ marginBottom: 2 }}>Your reply</span>
+        <h2 className="sh cp-title">Your reply</h2>
         <span className="t15 light muted">{asap && o.eta_minutes ? `You can be there in ${o.eta_minutes} minutes for ${money(o.pay_cents)}.` : `You're available for ${o.title}, ${money(o.pay_cents)}.`}</span>
       </div>
       <div style={{ flex: 1 }} />

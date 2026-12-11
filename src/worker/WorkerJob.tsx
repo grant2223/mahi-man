@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { PhotoLink } from "../ui/PhotoView";
 import { useCallback, useEffect, useState } from "react";
 import { isDirectPay, mediaUrls, payWay, rpc, sb, type Job, type JobType, type PersonCard, myId, errText, plain } from "../lib/supabase";
 import { useSession } from "../lib/session";
@@ -237,7 +238,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         )}
       </section>
       {j.status === "accepted" && onWay && (
-        <div className="row" style={{ gap: 12, padding: 16, background: "var(--card)", alignItems: "center", position: "relative", zIndex: 1 }}>
+        <div className="row" style={{ gap: 12, padding: "18px 20px", background: "var(--card)", alignItems: "center", position: "relative", zIndex: 1 }}>
           <span style={{ width: 10, height: 10, borderRadius: 5, background: "var(--emerald)", flexShrink: 0 }} />
           <span className="t15 light" style={{ flex: 1 }}>You're sharing your location with {cName}. Sharing stops when you enter the start code.</span>
           <button className="btn stone small" onClick={async () => { try { await stopTrip(j.id); setOnWay(false); } catch (e) { toast(errText(e), "err"); } }}>Stop</button>
@@ -245,7 +246,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
       )}
 
       {j.status === "accepted" && (onWay || j.arrived_at) && (
-        <div className="row" style={{ gap: 12, padding: "0 16px 16px", background: "var(--card)", alignItems: "center", position: "relative", zIndex: 1 }}>
+        <div className="row wj-arrive" style={{ gap: 12, padding: "0 20px 18px", background: "var(--card)", alignItems: "center", position: "relative", zIndex: 1 }}>
           {!j.arrived_at ? (
             <>
               <span className="t15 light muted" style={{ flex: 1 }}>At the door and {cName} isn't answering?</span>
@@ -300,13 +301,14 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
             <span className="t15 light muted">{j.address}, {suburb}</span>
           </span>
         </div>
-        <div className="grid2" style={{ padding: "0 16px 16px" }}>
+        <div className="grid2" style={{ padding: "0 20px 16px" }}>
           <button className="btn stone" style={{ background: "var(--ground)", fontSize: 15, height: 46 }} onClick={() => setScreen("chat")}>{Icon.msg()} Message</button>
           <a className="btn stone" style={{ background: "var(--ground)", fontSize: 15, height: 46 }} href={maps} target="_blank" rel="noreferrer">{Icon.pin()} Directions</a>
         </div>
-        {j.details && <div className="stack" style={{ padding: "0 16px 14px", gap: 4 }}><h3 className="sh" style={{ margin: 0 }}>What they want done</h3><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.details}</span></div>}
+        <div className="wj-line" />
+        {j.details && <div className="stack" style={{ padding: "0 20px 14px", gap: 4 }}><h3 className="sh" style={{ margin: 0 }}>What they want done</h3><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.details}</span></div>}
         {(j.included?.length ?? 0) > 0 && (
-          <div className="stack" style={{ padding: "0 16px 14px", gap: 6 }}>
+          <div className="stack" style={{ padding: "0 20px 14px", gap: 6 }}>
             <h3 className="sh" style={{ margin: 0 }}>What's included</h3>
             {j.status === "in_progress" ? (
               <div className="tick-list">
@@ -326,11 +328,13 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
             {(j.excluded?.length ?? 0) > 0 && <div className="ticks no"><h3 className="sh">Not included</h3>{j.excluded!.map((x) => <span key={x}>{Icon.cross("var(--faint)")}{x}</span>)}</div>}
           </div>
         )}
-        {brief.length > 0 && <div className="photos" style={{ padding: "0 16px 14px" }}>{brief.map((b) => b.kind === "video"
+        {brief.length > 0 && <div className="photos" style={{ padding: "0 20px 14px" }}>{brief.map((b) => b.kind === "video"
           ? <video key={b.url} src={b.url} controls playsInline style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 4 }} />
-          : <a key={b.url} href={b.url} target="_blank" rel="noreferrer"><img src={b.url} alt="Customer photo" /></a>)}</div>}
-        {j.notes && <div className="stack" style={{ padding: "0 16px 16px", gap: 4 }}><h3 className="sh" style={{ margin: 0 }}>How to get in</h3><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.notes}</span></div>}
+          : <PhotoLink key={b.url} url={b.url}><img src={b.url} alt="Customer photo" /></PhotoLink>)}</div>}
+        {j.notes && <div className="stack" style={{ padding: "0 20px 16px", gap: 4 }}><h3 className="sh" style={{ margin: 0 }}>How to get in</h3><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.notes}</span></div>}
         <Perf />
+        <div className="wj-line" />
+        <h3 className="sh wj-steps-h">Your steps</h3>
         <CheckRow done={j.status !== "accepted"} n={1} title="Start with the customer's code" />
         <CheckRow done={photos.before > 0} n={2} title="Before photos" note={photos.before ? `${photos.before} added` : "take them before you start"} />
         {(j.included?.length ?? 0) > 0 && <CheckRow done={allTicked} n={3} title="Tick off what's included" note={`${done.filter((x) => j.included!.includes(x)).length} of ${j.included!.length}`} />}
@@ -477,7 +481,7 @@ function EtaScreen({ job, name, onBack, onDone }: { job: Job; name: string; onBa
 
 function CheckRow({ done, n, title, note, last }: { done: boolean; n: number; title: string; note?: string; last?: boolean }) {
   return (
-    <div className="row" style={{ padding: last ? "4px 16px 16px" : "4px 16px", minHeight: 52 }}>
+    <div className="row" style={{ padding: last ? "4px 20px 16px" : "4px 20px", minHeight: 52 }}>
       {done ? Icon.tick("var(--emerald)") : <span style={{ width: 22, textAlign: "center", fontSize: 16, fontWeight: 700, color: "var(--emerald)" }}>{n}</span>}
       <span className="t" style={{ flex: 1, fontSize: 16, fontWeight: 500 }}>{title} {note && <span className="light muted">{note}</span>}</span>
     </div>
@@ -490,19 +494,18 @@ function CodeScreen({ jobId, name, onBack, onDone }: { jobId: string; name: stri
   const [busy, setBusy] = useState(false);
   return (
     <Screen title="Start code" onBack={onBack}>
-      <div className="screen-body" style={{ padding: 16 }}>
-        <p className="t17" style={{ marginTop: 0, lineHeight: 1.45 }}>Ask {name} for the 4-digit code in their app. It proves you're at the right place.</p>
-        <label className="field"><span className="k">Code</span>
-          <input inputMode="numeric" maxLength={4} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} style={{ fontSize: 36, letterSpacing: 10, fontWeight: 800 }} /></label>
-        {err && <p className="err">{err}</p>}
-        <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
-          <button className="btn primary" disabled={code.length !== 4 || busy} onClick={async () => {
-            // A wrong code comes back as a message (and counts towards the 5-try lockout); "ok" means started.
-            setBusy(true);
-            try { const r = await rpc<string>("start_job_code", { p_job: jobId, p_code: code }); if (r === "ok") onDone(); else { setErr(r); setCode(""); } } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
-          }}>{busy ? "Starting…" : "Start job"}</button>
-        </div>
-      </div>
+      <form className="screen-body sc-code" onSubmit={async (e) => {
+        e.preventDefault();
+        if (code.length !== 4 || busy) return;
+        // A wrong code comes back as a message (and counts towards the 5-try lockout); "ok" means started.
+        setBusy(true);
+        try { const r = await rpc<string>("start_job_code", { p_job: jobId, p_code: code }); if (r === "ok") onDone(); else { setErr(r); setCode(""); } } catch (e2) { setErr(errText(e2)); } finally { setBusy(false); }
+      }}>
+        <p className="t17" style={{ margin: 0, lineHeight: 1.45 }}>Ask {name} for the 4-digit code in their app. It proves you're at the right place.</p>
+        <input className="sc-in" aria-label="Start code" autoFocus inputMode="numeric" enterKeyHint="go" autoComplete="one-time-code" maxLength={4} placeholder="0000" value={code} onChange={(e) => { setErr(""); setCode(e.target.value.replace(/\D/g, "")); }} />
+        {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
+        <button type="submit" className="btn primary block" disabled={code.length !== 4 || busy}>{busy ? "Starting…" : "Start job"}</button>
+      </form>
     </Screen>
   );
 }
@@ -516,11 +519,11 @@ function PhotoScreen({ jobId, kind, onBack, onDone }: { jobId: string; kind: "be
   const remove = (i: number) => setFiles((fs) => { URL.revokeObjectURL(fs[i].url); return fs.filter((_, k) => k !== i); });
   return (
     <Screen title={kind === "before" ? "Before photos" : "After photos"} onBack={onBack}>
-      <div className="screen-body" style={{ padding: "16px 16px calc(var(--safe-bottom) + 20px)", display: "flex", flexDirection: "column" }}>
+      <div className="screen-body" style={{ padding: "24px 20px calc(var(--safe-bottom) + 20px)", display: "flex", flexDirection: "column" }}>
         <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>
           {kind === "before" ? "Show how everything looks before you start. These photos protect you." : "Show the finished job from the same spots as your before photos. The customer sees these before confirming."}
         </p>
-        <label className="btn stone" style={{ cursor: "pointer", alignSelf: "flex-start" }}>{Icon.camera()} {files.length ? "Take more photos" : "Take photos"}
+        <label className="btn stone" style={{ cursor: "pointer", width: "100%", height: 56 }}>{Icon.camera()} {files.length ? "Take more photos" : "Take photos"}
           <input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => {
             const add = Array.from(e.target.files ?? []).map((file) => ({ file, url: URL.createObjectURL(file), saved: false }));
             setFiles((fs) => [...fs, ...add]); setErr(""); e.target.value = "";
@@ -536,8 +539,8 @@ function PhotoScreen({ jobId, kind, onBack, onDone }: { jobId: string; kind: "be
           <p className="small light muted" style={{ margin: "8px 0 0" }}>Tap a photo to remove it.</p>
         </>}
         {err && <p className="err">{err}</p>}
-        <div className="row" style={{ justifyContent: "flex-end", marginTop: "auto", paddingTop: 16 }}>
-          <button className="btn primary" disabled={busy} style={files.length ? undefined : { opacity: 0.55 }} onClick={async () => {
+        <div style={{ marginTop: "auto", paddingTop: 16 }}>
+          <button className="btn primary" disabled={busy} style={files.length ? { width: "100%", height: 56 } : { width: "100%", height: 56, opacity: 0.55 }} onClick={async () => {
             if (!files.length) return setErr("Add at least one photo first.");
             setBusy(true); setErr("");
             try {

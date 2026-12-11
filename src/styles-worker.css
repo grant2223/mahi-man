@@ -97,3 +97,13 @@
 
 /* Before your first job: the country picker under the type of ID. */
 .ws-country { margin-top: 12px; }
+/* Worker job: one thin line between the person, the job and the steps; 20px sides like every screen. */
+.wj-line { height: 1px; background: #e6e9ed; margin: 4px 0 20px; }
+h3.sh.wj-steps-h { margin: 0 20px 4px !important; }
+.ticket > .pad.row { padding-left: 20px !important; padding-right: 20px !important; }
+.wj-arrive { border-bottom: 1px solid #e6e9ed; }
+/* Start code: one big field, one full-width button at the bottom. */
+.screen-body.sc-code { display: flex; flex-direction: column; gap: 20px; padding: 24px 20px calc(var(--safe-bottom, 0px) + 20px) !important; min-height: 100%; box-sizing: border-box; }
+.sc-in { width: 100%; box-sizing: border-box; height: 84px; border: 0; border-radius: 18px; background: var(--ground); text-align: center; font: inherit; font-size: 40px; font-weight: 800; letter-spacing: 16px; padding-left: 16px; color: var(--ink); outline: none; }
+.sc-in::placeholder { color: #c4c9d0; }
+.sc-code .btn.block { width: 100%; height: 56px; }

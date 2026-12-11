@@ -471,11 +471,11 @@ export function TradeWaiting({ o, onWithdraw, onClose }: { o: MyOffer; onWithdra
         <span className="sub" style={{ marginTop: 6 }}>Your quote is open for {hoursLeft} more hour{hoursLeft === 1 ? "" : "s"}.</span>
       </section>
       <div className="cp-sec">
-        <span className="cp-title" style={{ marginBottom: 2 }}>Your quote</span>
+        <h2 className="sh cp-title">Your quote</h2>
         <span className="t15 light muted">{[o.can_come_at ? `You can come ${dayTime(o.can_come_at)}.` : "", o.included ?? ""].filter(Boolean).join(" ") || `${money(o.pay_cents)} for the job.`}</span>
       </div>
       <div className="cp-sec">
-        <span className="cp-title" style={{ marginBottom: 2 }}>What happens next</span>
+        <h2 className="sh cp-title">What happens next</h2>
         <span className="t15 light muted" style={{ lineHeight: 1.5 }}>If {o.customer_name} picks you, the job opens straight away.</span>
       </div>
       <div style={{ flex: 1 }} />

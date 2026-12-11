@@ -40,7 +40,13 @@ export function Offline({ onOpen }: { onOpen?: (quote: boolean) => void } = {}) 
   const [when, setWhen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  const load = () => rpc<Summary>("worker_offline_summary").then((r) => {
+  // "Missed" means gone: a job still open is already listed above as one they can take, so it isn't counted twice.
+  const load = () => Promise.all([rpc<Summary>("worker_offline_summary"), rpc<{ id: string }[]>("jobs_if_online").catch(() => [])]).then(([r0, open]) => {
+    const openIds = new Set((open ?? []).map((j) => j.id));
+    const missed = r0.missed.filter((m) => !openIds.has(m.id));
+    const gone = r0.missed.length - missed.length;
+    const goneCents = r0.missed.filter((m) => openIds.has(m.id)).reduce((a, m) => a + (m.pay_cents || 0), 0);
+    const r: Summary = { ...r0, missed, missed_count: Math.max(0, r0.missed_count - gone), missed_cents: Math.max(0, r0.missed_cents - goneCents) };
     setS(r);
     const need = r.missed.map((m) => m.cover_path).filter((p): p is string => !!p);
     if (need.length) mediaUrls(need).then(setPics);

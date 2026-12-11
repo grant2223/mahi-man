@@ -1,4 +1,5 @@
 import { cardName, priceWords, rateLine } from "../lib/format";
+import { PhotoLink } from "../ui/PhotoView";
 import { Sym } from "../ui/Sym";
 import { AfterJobOffer } from "../ui/LocalOffers";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -116,7 +117,7 @@ export function Track({ id }: { id: string }) {
     }
     if (j.status === "confirmed") {
       const { data: me } = await sb.auth.getUser();
-      const { data: rv } = await sb.from("reviews").select("id").eq("job_id", id).eq("from_id", me.user?.id ?? "").maybeSingle();
+      const { data: rv } = await sb.from("reviews").select("job_id").eq("job_id", id).eq("from_id", me.user?.id ?? "").maybeSingle();
       setReviewed(!!rv);
     }
   }, [id, jt]);
@@ -233,7 +234,7 @@ export function Track({ id }: { id: string }) {
             {[["Before", before], ["After", after]].map(([k, list]) => (list as typeof photos).length > 0 && (
               <div key={k as string} className="stack" style={{ gap: 6 }}>
                 <span className="t14 light muted">{k as string}</span>
-                <div className="cp-photos">{(list as typeof photos).map((p) => <a key={p.url} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt={`${k} photo`} /></a>)}</div>
+                <div className="cp-photos">{(list as typeof photos).map((p) => <PhotoLink key={p.url} url={p.url}><img src={p.url} alt={`${k} photo`} /></PhotoLink>)}</div>
               </div>
             ))}
           </div>
@@ -330,7 +331,7 @@ export function Track({ id }: { id: string }) {
 
   let label = "", big = "", bigUnit = "", sub = "";
   switch (job.status) {
-    case "awaiting_payment": label = "Not booked yet"; big = money2(total); sub = "Hold the payment to send your job to workers."; break;
+    case "awaiting_payment": label = "Not booked yet"; big = money(total); sub = "Hold the payment to send your job to workers."; break;
     case "accepted": {
       const mins = eta ? Math.max(0, Math.round((new Date(eta).getTime() - now) / 60000)) : 0;
       if (trip) {
@@ -349,12 +350,14 @@ export function Track({ id }: { id: string }) {
       break;
     }
     case "in_progress": label = `${wName} is working`; big = elapsed(job.started_at!, now); sub = Number(jt.max_hours) > 0 ? `Up to ${Number(jt.max_hours)} hour${Number(jt.max_hours) === 1 ? "" : "s"}` : ""; break;
-    case "finished": label = "Job done"; big = money2(total); sub = direct ? `Check the photos and pay ${wName} directly. Then confirm the job is done.` : "Check the photos, then confirm the job to release the payment."; break;
-    case "confirmed": label = direct ? "Done" : "Paid and done"; big = money2(total); sub = "Thanks for using Mahi Man"; break;
+    case "finished": label = "Job done"; big = money(total); sub = direct ? `Check the photos and pay ${wName} directly. Then confirm the job is done.` : "Check the photos, then confirm the job to release the payment."; break;
+    case "confirmed": label = direct ? "Done" : "Paid and done"; big = money(total); sub = "Thanks for using Mahi Man"; break;
   }
 
   // The deadline to verify: the hours set in Admin from when they signed up.
-  const verifyBy = profile && verifyHours != null ? new Date(new Date(profile.created_at).getTime() + verifyHours * 3600000)
+  // A deadline that has already passed is never shown.
+  const verifyAt = profile && verifyHours != null ? new Date(profile.created_at).getTime() + verifyHours * 3600000 : null;
+  const verifyBy = verifyAt != null && verifyAt > Date.now() ? new Date(verifyAt)
     .toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : null;
   return (
     <div className="app">
@@ -472,7 +475,7 @@ export function Track({ id }: { id: string }) {
             {["before", "after"].map((k) => photos.some((p) => p.kind === k) && (
               <div key={k} className="stack" style={{ gap: 6 }}>
                 <span className="t15 w5">{k === "before" ? "Before" : "After"}</span>
-                <div className="photos">{photos.filter((p) => p.kind === k).map((p) => <a key={p.url} href={p.url} target="_blank" rel="noreferrer"><img src={p.url} alt={`${k} photo`} /></a>)}</div>
+                <div className="photos">{photos.filter((p) => p.kind === k).map((p) => <PhotoLink key={p.url} url={p.url}><img src={p.url} alt={`${k} photo`} /></PhotoLink>)}</div>
               </div>
             ))}
           </div>
@@ -481,7 +484,7 @@ export function Track({ id }: { id: string }) {
         {job.status === "finished" && (
           <div className="seg seg-pad" style={{ gap: 12 }}>
             <h2 className="sh">Check the job</h2>
-            <span className="small light muted" style={{ lineHeight: 1.45 }}>{direct ? `Pay ${wName} ${money2(total)} ${payWay(job)}, then confirm the job is done. If you don't confirm or report a problem, the job closes after 48 hours.` : "If you don't confirm or report a problem, the payment is released automatically 48 hours after the job is finished."}</span>
+            <span className="small light muted" style={{ lineHeight: 1.45 }}>{direct ? `Pay ${wName} ${money(total)} ${payWay(job)}, then confirm the job is done. If you don't confirm or report a problem, the job closes after 48 hours.` : "If you don't confirm or report a problem, the payment is released automatically 48 hours after the job is finished."}</span>
             <div className="row between">
               <button className="btn stone" onClick={() => setScreen("report")}>Something's wrong</button>
               <button className="btn primary" disabled={busy} onClick={confirm}>{busy ? "Saving…" : direct ? "Confirm it's done" : "Confirm and pay"}</button>
@@ -519,7 +522,7 @@ export function Track({ id }: { id: string }) {
             <em className="tk-code">{money(total)}</em>
           </div>
         )}
-        {profile && profile.id_status !== "verified" && !["cancelled", "refunded"].includes(job.status) && (
+        {profile && profile.id_status !== "verified" && !["cancelled", "refunded", "confirmed"].includes(job.status) && (
           <button className="tk-row" onClick={() => go("/verify")}>
             <Sym name="verified_user" />
             <span className="t">
@@ -532,7 +535,7 @@ export function Track({ id }: { id: string }) {
       </section>
 
       {screen === "chat" && <ChatScreen jobId={id} me={session.user.id} otherName={biz || (worker?.full_name ?? wName)} otherPhoto={worker?.photo_path} sub={jobName} onBack={() => setScreen(null)} />}
-      {screen === "pay" && <PayScreen jobId={id} amountLabel={money2(total)} onBack={() => setScreen(null)} onPaid={() => { setScreen(null); load(); }} />}
+      {screen === "pay" && <PayScreen jobId={id} amountLabel={money(total)} onBack={() => setScreen(null)} onPaid={() => { setScreen(null); load(); }} />}
       {screen && typeof screen === "object" && (
         <PayScreen requestId={screen.extra.id} title="Approve the extra cost" amountLabel={money2(screen.extra.amount_cents)} onBack={() => setScreen(null)}
           onPaid={() => { setScreen(null); toast("Approved"); load(); }} />

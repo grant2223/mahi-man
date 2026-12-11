@@ -41,7 +41,7 @@ export function Reliability({ onBack }: { onBack: () => void }) {
           </div>
         )}
         <div className="cp-sec">
-          <span className="cp-title">Strikes</span>
+          <h2 className="sh cp-title">Strikes</h2>
           <Row k="Last 30 days" v={`${r.strikes_30} of ${r.limit_30}`} strong />
           <Row k="Last 90 days" v={`${r.strikes_90} of ${r.limit_90}`} />
           {r.last && <Row k="Last strike" v={`${day(r.last.at)}, ${KIND[r.last.kind] ?? r.last.kind}`} />}
@@ -49,7 +49,7 @@ export function Reliability({ onBack }: { onBack: () => void }) {
           {r.owed_cents > 0 && <span className="t15 light muted" style={{ marginTop: 4 }}>{r.payments_live ? "This is paid from your saved card before you go online." : "We'll collect this once card payments start in the app."}</span>}
         </div>
         <div className="cp-sec" style={{ paddingBottom: "calc(var(--safe-bottom) + 32px)" }}>
-          <span className="cp-title">How strikes work</span>
+          <h2 className="sh cp-title">How strikes work</h2>
           <Li b={`${r.limit_30} strikes in 30 days`} s={`put you offline for ${r.offline_days} days.`} />
           <Li b={`${r.limit_90} strikes in 90 days`} s="lead to a review of your account." />
           <Li b="Strikes drop off on their own." s="Each one lasts 90 days." />

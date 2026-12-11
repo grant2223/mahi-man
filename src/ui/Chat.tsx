@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { PhotoLink } from "./PhotoView";
 import { avatarUrl, mediaUrls, rpc, sb } from "../lib/supabase";
 import { shrinkImage } from "../lib/format";
 import { Icon, Loading } from "./kit";
@@ -109,7 +110,7 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
             <div key={m.id} className="chat-item" style={{ alignSelf: mine ? "flex-end" : "flex-start" }}>
               {showDay && <span className="chat-day">{dd}</span>}
               {m.photo_path
-                ? <a className={mine ? "bubble me pic" : "bubble pic"} href={urls[m.photo_path]} target="_blank" rel="noreferrer">{urls[m.photo_path] ? <img src={urls[m.photo_path]} alt="Photo" /> : "Photo"}</a>
+                ? <PhotoLink className={mine ? "bubble me pic" : "bubble pic"} url={urls[m.photo_path]}>{urls[m.photo_path] ? <img src={urls[m.photo_path]} alt="Photo" /> : "Photo"}</PhotoLink>
                 : <div className={mine ? "bubble me" : "bubble"}>{m.body}</div>}
               <span className="chat-time" style={{ alignSelf: mine ? "flex-end" : "flex-start" }}>{time(m.created_at)}</span>
             </div>

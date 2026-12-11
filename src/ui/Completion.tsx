@@ -81,7 +81,7 @@ export function ReviewView({ jobId, jobName, done, other, isWorker, onDone }: {
           <h1 className="mid" style={{ margin: "14px 0 8px" }}>Know someone who'd use this?</h1>
           <span className="sub">{isWorker ? "Invite mates who want to earn extra cash, or anyone who needs a hand with a job." : "Invite anyone who needs a hand with a job, or mates who want to earn extra cash."}</span>
         </section>
-        <div style={{ flex: 1 }} />
+        <div className="cp-invite-pic"><img src="/tradies/crew.webp" alt="" /></div>
         <ActionBar>
           <button className="btn stone" style={{ flex: 1 }} onClick={onDone}>Done</button>
           <button className="btn primary" style={{ flex: 2 }} onClick={async () => {

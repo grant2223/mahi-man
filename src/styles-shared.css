@@ -181,3 +181,30 @@ dl.cx-sum { align-items: baseline; }
 .screen-body.p5 > .p5-h.sh + .p5-panel, .screen-body.p5 > .p5-h.sh + div, .screen-body.p5 > .p5-h.sh + section { border-top: 0 !important; padding-top: 4px !important; }
 .p5-skills { padding-left: 20px !important; }
 .p5-lv .bar { grid-template-columns: 128px 1fr 48px !important; }
+/* Console key figures: a full-width light strap across the page, not a rounded box. */
+.cx-kfig { border-radius: 0 !important; margin-left: calc(-1 * var(--cx-pad, 32px)) !important; margin-right: calc(-1 * var(--cx-pad, 32px)) !important; padding-left: var(--cx-pad, 32px) !important; padding-right: var(--cx-pad, 32px) !important; }
+.cx-body { --cx-pad: 32px; }
+@media (max-width: 860px) { .bzc .cx-body { --cx-pad: 16px; } }
+/* Offline figures: labels are small grey capitals, the number is the value. */
+.of-stats .k { font-size: 13px !important; font-weight: 600 !important; text-transform: uppercase; letter-spacing: .04em; color: #8a8f98 !important; }
+/* Back over a photo: a solid white circle so it shows on any picture. */
+.gallery .back { position: absolute; top: calc(var(--safe-top, 0px) + 12px) !important; left: 14px !important; width: 42px; height: 42px; border-radius: 50% !important; background: #fff !important; border: 0; display: grid; place-items: center; box-shadow: 0 2px 10px rgba(0,0,0,.18); z-index: 3; }
+/* cp sections: full width, 20px sides, one thin line between them. */
+.cp-sec { padding: 24px 20px !important; }
+.cp-sec + .cp-sec { padding-top: 24px !important; border-top: 1px solid #e6e9ed; }
+.cp-sec > h2.sh.cp-title { margin: 0 0 6px !important; }
+/* Photos open full screen in the app. */
+.photo-link { border: 0; padding: 0; background: none; font: inherit; color: inherit; cursor: zoom-in; display: block; }
+.photo-view { position: fixed; inset: 0; z-index: 9999; background: #000; display: flex; align-items: center; justify-content: center; border-radius: 0; }
+.photo-view img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.photo-view-x { position: absolute; top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 14px); right: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff; display: grid; place-items: center; }
+/* A screen's main button runs full width; two buttons share the row equally. Never a small button off to the right. */
+.row[style*="justify-content: flex-end"] > .btn:only-child,
+.bottombar[style*="justify-content: flex-end"] > .btn:only-child { flex: 1 1 auto; width: 100%; height: 56px; }
+.row.two-btn[style*="justify-content: flex-end"] > .btn,
+.bottombar[style*="justify-content: flex-end"] > .btn { flex: 1 1 0; }
+/* Rating screen: 20px sides like every screen. */
+.face-row { padding: 14px 20px !important; }
+.rec-yn { padding: 20px !important; }
+.cp-invite-pic { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 20px; }
+.cp-invite-pic img { width: 100%; max-width: 420px; height: auto; }
