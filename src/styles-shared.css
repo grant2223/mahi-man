@@ -334,3 +334,77 @@ dl.cx-sum { align-items: baseline; }
 .bzc .cx-reg { padding-left: 16px !important; padding-right: 16px !important; }
 /* Lists in the app (11 Dec): one thin line between every pair of rows, so two jobs (or settings, or gift details) never run together */
 .li + .li, .p5-li + .p5-li, .gf2-rows button + button { border-top: 1px solid #e6e9ed !important; }
+/* Admin staff, "What each role can do" (11 Dec): a real grid. Header line, a thin line under every row,
+   every other role column lightly shaded so each column reads straight down; width fits the content, no empty gulfs. */
+.sf-matrix { max-width: 760px; border-top: 1px solid #d0d5dd; }
+.sf-mh, .sf-mr { grid-template-columns: minmax(180px, 2.2fr) repeat(4, minmax(64px, 1fr)) !important; align-items: stretch !important; min-height: 0 !important; border-bottom: 1px solid #e6e9ed !important; }
+.sf-mh { border-bottom: 1px solid #d0d5dd !important; }
+.sf-mh > *, .sf-mr > * { display: flex; align-items: center; padding: 11px 12px; }
+.sf-mh > b, .sf-mr > i { justify-content: center; }
+.sf-mh > :nth-child(odd):not(:first-child), .sf-mr > :nth-child(odd):not(:first-child) { background: #f5f7f9; }
+.sf-mh b { font-size: 11.5px !important; font-weight: 700 !important; letter-spacing: .05em; text-transform: uppercase; color: #475467; }
+.sf-mr > span { font-size: 14px !important; color: #101828; padding-left: 0; }
+.sf-mr:hover > * { background: #eef6f2 !important; }
+.sf-no { color: #c4c9d1; }
+@media (max-width: 720px) {
+  .sf-mh, .sf-mr { grid-template-columns: minmax(0, 1.7fr) repeat(4, minmax(0, 1fr)) !important; }
+  .sf-mh > *, .sf-mr > * { padding: 10px 4px; }
+  .sf-mh b { font-size: 10.5px !important; letter-spacing: .02em; }
+  .sf-mr > span { font-size: 13px !important; }
+}
+/* Admin type scale (11 Dec): a working dashboard, sized like Stripe or Linear. Body and tables 14px, small grey capitals
+   for labels, section headings 14px bold capitals, page title 26px. Nothing shouts. */
+.adm-main { font-size: 14px; }
+.adm-main td, .adm-main .btn, .adm-main p, .adm-main input, .adm-main select, .adm-main textarea { font-size: 14px; }
+.adm-main table th { font-size: 11.5px !important; letter-spacing: .05em; text-transform: uppercase; color: #667085; font-weight: 700; }
+.adm-main small, .adm-main .muted, .adm-main .light { font-size: 13px; }
+.adm-title, .adm-main .ov-top h1 { font-size: 26px !important; font-weight: 700 !important; letter-spacing: -0.4px !important; margin-bottom: 18px !important; }
+.adm-main h2.sh, .adm-main .sf-sec h2, .adm-main .ov-h h2, .adm-main > h2, .adm-main h2.adm-sub { font-size: 14px !important; font-weight: 800 !important; letter-spacing: .06em !important; text-transform: uppercase; margin: 0 0 12px !important; }
+.adm-main .pg-sec h2 { font-size: 17px !important; font-weight: 700 !important; letter-spacing: 0 !important; text-transform: none; }
+.adm-main .set-about h3 { font-size: 15px !important; }
+.adm-main .set-label { font-size: 14px !important; font-weight: 600; }
+.adm-main .mn-mid b, .adm-main .mn-end b { font-size: 15px !important; }
+.adm-main .mu-kpi b { font-size: 28px !important; }
+.adm-main .mu-tabs button { font-size: 14px !important; }
+@media (max-width: 860px) {
+  .adm-main .table-wrap table.rows td[data-label="Job"], .adm-main .table-wrap table.rows td[data-label="Name"], .adm-main .table-wrap table.rows td[data-label="Who"] { font-size: 15px !important; }
+}
+.adm-main .field .v, .adm-main .cp-select span, .adm-main .set-num span, .adm-main .mu-drop .v { font-size: 14px !important; }
+.adm-main h1:not(.adm-title) { font-size: 26px !important; font-weight: 700 !important; }
+.adm-main .row > h2 { font-size: 14px !important; font-weight: 800 !important; letter-spacing: .06em; text-transform: uppercase; }
+.adm-main .ov-kpi b, .adm-main .ov-row4 b { font-size: 26px !important; }
+@media (max-width: 860px) { .adm-side .adm-link { white-space: nowrap; flex: none; } }
+/* Console job lanes (11 Dec): one line between jobs, none after the last (the next lane's coloured rule is the divider), buttons their own size */
+.cx-lane .cx-li:last-child { border-bottom: 0 !important; }
+.cx-lane .cx-li > .btn { justify-self: start; width: auto !important; min-width: 0; }
+/* Console on narrow screens: Help and Sign out sit top right beside the logo (as in admin), not on a row of their own */
+@media (max-width: 900px) {
+  .bzc .cx-side { position: relative; }
+  .bzc .cx-foot { position: absolute; top: 4px; right: 12px; padding: 0 !important; margin: 0 !important; border: 0 !important; gap: 4px; }
+  .bzc .cx-foot > * { min-height: 34px; padding: 0 12px !important; }
+}
+/* Console type (11 Dec): section headings 15px bold capitals, fields and buttons 15px, same scale as admin */
+.bzc main h2.sh, .bzc main .cx-zh, .bzc main .cx-h2, .bzc main .cx-h3 { font-size: 15px !important; }
+.bzc main .field .v, .bzc main .cx-plan .btn { font-size: 15px !important; }
+/* Plus row on Profile (11 Dec): the gold card itself, not a badge, and one green button with white text */
+.pr-plus { grid-template-columns: 84px minmax(0, 1fr) auto !important; column-gap: 16px !important; min-height: 84px !important; }
+.pr-plus small { color: var(--muted) !important; }
+.pr-card { position: relative; width: 84px; height: 52px; border-radius: 7px; overflow: hidden; display: block;
+  background: linear-gradient(135deg, #fde68a 0%, #f5c518 30%, #c9971a 58%, #f7d567 80%, #b8860b 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 14px -8px rgba(120, 80, 0, .6); }
+.pr-card img { position: absolute; right: -8px; bottom: -10px; height: 64px; opacity: .2; mix-blend-mode: multiply; }
+.pr-card i { position: absolute; left: 9px; bottom: 6px; font-style: italic; font-weight: 800; font-size: 17px; letter-spacing: -.3px; color: #2a1d00; }
+.pr-card::after { content: ""; position: absolute; left: 9px; top: 9px; width: 14px; height: 10px; border-radius: 2px; background: linear-gradient(135deg, #fff6c8, #d9ad2b); }
+.pr-go { background: var(--emerald) !important; color: #fff !important; box-shadow: none !important; padding-left: 16px !important; padding-right: 16px !important; }
+.pr-go { height: 40px !important; min-height: 40px !important; font-size: 15px !important; font-weight: 700 !important; border-radius: 12px !important; display: inline-flex !important; align-items: center; white-space: nowrap; }
+.pr-plus small { font-size: 14px !important; }
+.pr-plus b { font-size: 17px !important; }
+.pr-plus { grid-template-columns: 70px minmax(0, 1fr) auto !important; column-gap: 14px !important; }
+.pr-card { width: 70px; height: 44px; } .pr-card i { font-size: 15px; left: 8px; bottom: 5px; } .pr-card::after { left: 8px; top: 8px; width: 12px; height: 9px; }
+.pr-card img { height: 54px; }
+.pr-plus small { white-space: nowrap; }
+.pr-go { padding-left: 14px !important; padding-right: 14px !important; }
+@media (max-width: 379px) { .pr-plus small { white-space: normal; } }
+/* Account details: labels are small grey capitals, values dark and heavier (brand rule) */
+.p5-facts small { font-size: 12px !important; font-weight: 600 !important; letter-spacing: .05em; text-transform: uppercase; color: #8a8f98 !important; }
+.adm-main .set-num, .adm-main .sf-role { padding-left: 14px !important; padding-right: 14px !important; }

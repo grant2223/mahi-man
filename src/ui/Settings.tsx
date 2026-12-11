@@ -225,10 +225,12 @@ export function BusinessRow() {
 
 /* Mahi Man Plus, in gold: on a customer's Profile and in Settings. */
 export function PlusRow() {
+  // Sold properly: the gold Plus card itself, the locked line, and one green button.
   return (
     <button className="pr-plus" onClick={() => go("/plus")}>
-      <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5l2.6 1.9 3.2-.1 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2.1z" fill="#f5c518" /><path d="M12 7.5v9M7.5 12h9" stroke="#14211c" strokeWidth="2.4" strokeLinecap="round" /></svg>
-      <span><b>Mahi Man Plus</b><small>Get the best. Go Plus.</small></span>{Icon.chevron("var(--faint)")}
+      <span className="pr-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i>Plus</i></span>
+      <span><b>Mahi Man Plus</b><small>Get the best. Go Plus.</small></span>
+      <span className="btn primary small pr-go">Go Plus</span>
     </button>
   );
 }

@@ -35,7 +35,12 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
   line** (#e6e9ed, 1px) between it and the next section. That line is the only line allowed.
 - **No boxes**: no rounded tinted blocks around sections, no box inside a box, no cards, no tiles around rows, no lifted
   shadows, no outlines.
-- Rows inside a section have no dividers; spacing separates them.
+- **Repeated items are always separated**: every job, person, invoice or setting row gets one thin line (#e6e9ed) under
+  it, at every screen width. Two items must never run together as loose stacked text (11 Dec).
+- **One line, never two**: a line never sits within a few pixels of another line. No line under the last row when the next
+  section's line follows. No line + button + line sandwiches. Lines separate content; they never decorate.
+- **No empty gulfs**: content fits its width. A table or grid is only as wide as it needs to be; no columns floating in
+  white space.
 - **A label never looks like its value**: labels small, grey, capitals ("POSTED"); values dark and heavier ("10:43 pm, Thu 10 Dec").
 - Generous spacing. No crammed text. If a section needs a caption to be understood, redesign it.
 - Heroes: the green gradient (`--hero`), white title, at most one key action.
@@ -57,6 +62,9 @@ Business console: **Get help** mode is green, **Get work** mode is lime green `#
 
 ## 6. Type
 - Montserrat throughout.
+- **App (phone)** uses the sizes below. **Admin and business console are working dashboards** and sit a step smaller,
+  like Stripe or Linear: body and tables 14px, labels 11.5 to 12px grey capitals, section headings 14 to 15px bold
+  capitals, page title 26px, key figures 26px. Text never shouts.
 - Page title: 30 to 38px, weight 800.
 - Section heading: 19px, weight 800, UPPERCASE, slight letter spacing (`h2.sh`).
 - Body: 16px; secondary lines 14 to 15px muted. Nothing under 12px.
@@ -69,6 +77,12 @@ Business console: **Get help** mode is green, **Get work** mode is lime green `#
 - **Tabs** are words with a bar under the open one. Never pills.
 - **Avatars** are always round. Photos carry their own rounded corners.
 - **Lists**: photo, bold title, one muted line, value on the right. No row tiles.
+- **Tables** (admin, console): a header row with small grey capital labels and a darker line under it, one thin line under
+  every row, the name of the thing in the first column in bold. Grids of ticks (like "What each role can do") also shade
+  every other column lightly (#f5f7f9) so each column reads straight down. On narrow screens a table becomes one block per
+  record: the name in bold, then each value beside its small grey label, a line under the block.
+- **Plus is sold with the gold card**, never a badge or "+" icon: the gold card, "Get the best. Go Plus.", and one green
+  button with white text ("Go Plus").
 - **Status** is shown with a coloured dot and words ("Getting quotes"), not loud pills.
 - **Menus, pickers and confirms** open full screen.
 - Every button that saves or sends shows a busy state ("Posting…") and can't be pressed twice.
@@ -84,5 +98,7 @@ Business console: **Get help** mode is green, **Get work** mode is lime green `#
 
 ## 9. Before any build
 1. Every screen of every account type is used for real on the device: every button, every path, the wrong ones too.
-2. Each screen is checked against sections 1 to 7 above.
+2. Each screen is checked against sections 1 to 7 above, at phone width, a narrow window (about 700px) and a full desktop
+   window. Checked by measurement as well as by eye: text and arrows clear every edge by 14px or more, every list has a line
+   between items, no two lines sit together, no text larger than its place in the type scale.
 3. Fix everything found, re-test, then build. Never build first and check after.
