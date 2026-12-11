@@ -1628,18 +1628,20 @@ function BusinessHome({ jobs, failed, onRetry, a, onJobs, onBudget }: { jobs: BJ
   const week = new Date(); week.setDate(week.getDate() + 7);
   // Booked, but the time has gone by (two hours' grace) and nobody's on the way: that needs the business, not "coming up".
   const late = all.filter((j) => j.status === "accepted" && !j.asap && !j.on_way && !j.arrived && new Date(j.when).getTime() < Date.now() - 2 * 3600000);
-  const coming = all.filter((j) => !late.includes(j) && (["accepted", "in_progress"].includes(j.status) || (j.status === "searching" && !j.replies)))
+  // Closed with no replies: nobody can reply any more, so it needs the business ("Get it taken"), not "coming up".
+  const stale = all.filter((j) => j.status === "searching" && j.closed && !j.replies);
+  const coming = all.filter((j) => !late.includes(j) && !stale.includes(j) && (["accepted", "in_progress"].includes(j.status) || (j.status === "searching" && !j.replies)))
     .filter((j) => j.asap || new Date(j.when) <= week).sort((x, y) => +new Date(x.when) - +new Date(y.when));
   const ph = (j: BJob) => <i className="cx-ph" style={covers[j.cover_path ?? ""] ? { backgroundImage: `url("${covers[j.cover_path ?? ""]}")` } : undefined} />;
   // An overview in the way professional dashboards do it: the key figures across the top, then the two lists that matter
   // (what's waiting on you, who's coming), then spend over time. Plain headings, no tabs.
   if (!jobs) return <Loading failed={failed} onRetry={onRetry} />;
-  const waiting = choose.length + check.length + late.length;
+  const waiting = choose.length + check.length + late.length + stale.length;
   return <>
     <section className="cx-kfig">
       <div><small>Spent this month</small><b>{$(spend)}</b><span>{a.budget_cents ? `of your ${$(a.budget_cents)} budget` : a.owner ? <button className="btn stone small" onClick={onBudget}>Set a monthly budget</button> : ""}</span></div>
       <div><small>Waiting on you</small><b className={waiting ? "hot" : ""}>{waiting}</b><span>{waiting ? `job${waiting === 1 ? "" : "s"} need${waiting === 1 ? "s" : ""} you` : "nothing to do"}</span></div>
-      <div><small>Booked, next 7 days</small><b>{coming.filter((j) => j.worker).length}</b><span>{coming.filter((j) => !j.worker).length} still finding someone</span></div>
+      <div><small>Booked, next 7 days</small><b>{coming.filter((j) => j.worker).length}</b><span>{coming.filter((j) => !j.worker).length ? `${coming.filter((j) => !j.worker).length} still finding someone` : "No one still to find"}</span></div>
       <div><small>Jobs this month</small><b>{month.length}</b><span>{doneMonth.length} done, {people} {people === 1 ? "person" : "people"} helped</span></div>
     </section>
     <div className="cx-two">
@@ -1650,6 +1652,10 @@ function BusinessHome({ jobs, failed, onRetry, a, onJobs, onBudget }: { jobs: BJ
             <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
               <span><b>{j.job}</b><small>{j.replies} {j.replies === 1 ? "person has" : "people have"} replied</small></span>
               <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Select someone</button></div>))}
+          {stale.map((j) => (
+            <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
+              <span><b>{j.job}</b><small>No one replied in time</small></span>
+              <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Get it taken</button></div>))}
           {late.map((j) => (
             <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
               <span><b>{j.job}</b><small>{`Booked for ${shortWhen(j.when, false)}${j.worker ? ` with ${j.worker}` : ""}. It hasn't started`}</small></span>

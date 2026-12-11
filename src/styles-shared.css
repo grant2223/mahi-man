@@ -416,3 +416,11 @@ dl.cx-sum { align-items: baseline; }
 @media (max-width: 379px) { .pr-plus { grid-template-columns: 72px minmax(0, 1fr) auto !important; } .pr-card { width: 72px !important; height: 46px !important; } }
 .p5-panel:has(> .pr-plus) { background: linear-gradient(90deg, #fcefc0 0%, #fef7de 60%, #fffbee 100%) !important; padding-top: 14px !important; padding-bottom: 14px !important; margin-top: 0 !important; }
 .lo-row { border-top: 1px solid #e6e9ed !important; padding-top: 14px !important; padding-bottom: 14px !important; }
+.cp-verify { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+/* Console pickers (11 Dec): same as the app's: white ground, each option a row with a thin line under it, never white tiles on grey */
+.cp .screen { background: #fff !important; }
+.cp .screen .screen-body { background: #fff !important; }
+.cp .screen .opt { background: none !important; border-radius: 0 !important; margin: 0 !important; border-bottom: 1px solid #e6e9ed !important; padding: 16px 4px !important; }
+.cp .screen .opt:hover { background: #f7f9fb !important; }
+.cp .screen .search { background: var(--ground) !important; }
+.cp .screen .search { margin: 14px 24px 6px !important; padding-left: 16px !important; }

@@ -4,6 +4,7 @@ import { useSession } from "../lib/session";
 import { Icon, SearchPicker, useToast } from "../ui/kit";
 import { lc } from "../worker/Skills";
 import { useJobNames } from "../lib/jobNames";
+import { go } from "../lib/router";
 
 /* Post a job from the computer, on one screen: who you need, what, photos, when, where and the price, with the job
    summed up on the right and one Post button. Built for speed: the last address is filled in, photos drop straight in,
@@ -285,7 +286,9 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
           {!trade && <div><dt>Booking fee</dt><dd>{business ? "No booking fee on your Business plan" : "Charged only when you select someone"}</dd></div>}
         </dl>
         {invited && !trade && <p className="cp-inv">{Icon.person("var(--emerald)")}<span>{invited.name || "Your regular"} is asked first. If they don't take it within 15 minutes, the job opens to everyone.</span><button className="btn stone small" onClick={() => setInvited(null)}>Remove</button></p>}
-        {err && <p className="err">{err}</p>}
+        {err && (/Verify your ID/.test(err)
+          ? <p className="err cp-verify"><span>Verify your ID to keep posting jobs.</span><button className="btn primary small" onClick={() => go("/verify")}>Verify</button></p>
+          : <p className="err">{err}</p>)}
         <button className="btn primary block" disabled={busy} onClick={post}>{busy ? "Posting…" : <>Post job {Icon.arrow("#fff")}</>}</button>
         {missing && !err && <p className="cp-left">{missing}</p>}
         <button className="btn stone block" onClick={onCancel}>Cancel</button>
