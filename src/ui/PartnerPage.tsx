@@ -113,7 +113,7 @@ export function PartnerPage() {
           <h2>Plans</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "36px 64px" }}>
             {[{ n: "Partner", p: price.partner, l: ["Your offer on the Offers page", "Shown after matching jobs, like skip bins after a tip run", "A monthly report of your offer's views, taps and uses"] },
-              { n: "Featured", p: price.featured, l: ["Everything in Partner", "A spot at the top of the Offers page", "A card in the jobs feed near you", "A push alert when your offer launches"] }].map((x) => (
+              { n: "Featured", p: price.featured, l: ["Everything in Partner", "A spot at the top of the Offers page", "A push alert when your offer launches"] }].map((x) => (
               <div key={x.n}>
                 <span className="row between" style={{ alignItems: "baseline" }}>
                   <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: -0.17 }}>{x.n}</span>

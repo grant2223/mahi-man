@@ -159,7 +159,7 @@ export function OfferPage({ defaults, onUpgrade, upgradeLabel }: { defaults: { n
     <div className="bz-savebar co-save">{err && <span className="err">{err}</span>}<button className="btn primary" disabled={busy} onClick={save}>{Icon.tick("#fff")}{busy ? "Saving" : o ? "Save" : "Put my offer live"}</button></div>
     {o && (
       <section className="cx-panel">
-        <header><span><h2>Feature it</h2><small>The top spot in Local offers, a card in the job feed for Plus members near you, and an alert to them when it starts. {$(s.feature_cents)} a month, stop at any time.</small></span>
+        <header><span><h2>Feature it</h2><small>The top spot in Local offers, and an alert to Plus members near you when it starts. {$(s.feature_cents)} a month, stop at any time.</small></span>
           {s.invoice ? <button className="btn primary" onClick={() => setPaying(s.invoice)}>Pay {$(s.invoice.amount)}</button>
             : o.feature_on ? <button className="btn stone" onClick={unfeature}>Stop featuring</button>
             : <button className="btn primary" onClick={feature}>Feature it for {$(s.feature_cents)} a month</button>}

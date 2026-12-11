@@ -22,7 +22,6 @@ import { lc } from "../worker/Skills";
 import { loadMapKit } from "../ui/LiveMap";
 import { SetSide, SideSwitch } from "../ui/SideSwitch";
 import { TabBar } from "../ui/TabBar";
-import { FeedOfferCard, useFeedOffer } from "../ui/LocalOffers";
 import { UpsellScreen, upsellStatus, wantsPlusUpsell, type UpsellStatus } from "../ui/Upsell";
 import { PlaceMap } from "../ui/PlaceMap";
 import { AreaPin, ComingSoon, isSoon, useArea, useChangeArea, useHere } from "../lib/area";
@@ -1023,7 +1022,6 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   const bp = useBookingPrices();
   const plusPrice = `${money(bp.year)} a year`;
   const [recent, setRecent] = useState<Recent[] | null>(null);
-  const feedOffer = useFeedOffer(onPlus, "help"); // local offers for customers are a Plus thank-you
   useEffect(() => {
     if (!uid) { setRecent([]); return; }
     sb.from("jobs").select("id,title,extra_categories,details,skill_ids,included,excluded,price_cents,price_unit,unit_price_cents,unit_qty,suburb_id,address,notes,created_at,status,worker_id,trade,job_type_id,skill_type_ids,priority,job_types(category_id),suburbs(name),job_media(path,kind,sort)")
@@ -1168,7 +1166,6 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
           </div>
         ) : null}
 
-        {feedOffer && <FeedOfferCard o={feedOffer} side="help" style={{ margin: "0 -16px", width: "calc(100% + 32px)" }} />}
       </div>
       {signIn && <AuthScreen title="Sign in" reason="Sign in, or create an account with your email." onBack={() => setSignIn(false)} onDone={() => setSignIn(false)} />}
       {signUp && <AuthScreen title="Post your first job" reason="Sign up or sign in first, and then you go straight to your job." quick="customer" nameTitle="About you"

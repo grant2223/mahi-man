@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { brandUrl, rpc, errText } from "../lib/supabase";
 import { go } from "../lib/router";
@@ -11,7 +11,7 @@ import { ActionBar } from "./Completion";
 
 /* Local offers: local businesses thanking the people who help each other. People helping people.
    Offers are one Plus benefit: anyone on Plus, customer or worker, sees every live offer in every area, nearest first.
-   Featured partners sit at the top, in the job feed near them, and after a matching job.
+   Featured partners sit at the top. Offers live only on the Offers page, never in the Do work or Get help feeds.
    Offers are discounts on real-world goods and services, used in store or when booking. */
 
 export interface PartnerOffer {
@@ -164,28 +164,3 @@ export function AfterJobOffer({ jobId }: { jobId: string }) {
   );
 }
 
-// 4. A featured offer in the feed: between jobs for workers, under recent jobs for customers.
-// Plus members only, and only a featured offer near them (within 60 km), never one from another city.
-export function useFeedOffer(enabled: boolean, side: "help" | "work" = "work") {
-  const [o, setO] = useState<PartnerOffer | null>(null);
-  const { area } = useArea();
-  const { profile } = useSession();
-  const plus = !!profile?.plus_until && new Date(profile.plus_until) > new Date();
-  useEffect(() => {
-    if (!enabled || !plus) { setO(null); return; }
-    rpc<PartnerOffer[]>("partner_offers", { p_side: side, p_area: area?.id ?? null }).then((r) => setO((r ?? []).find((x) => x.featured && x.km != null && x.km <= 60) ?? null)).catch(() => {});
-  }, [enabled, plus, side, area?.id]);
-  return o;
-}
-export function FeedOfferCard({ o, style }: { o: PartnerOffer; side?: "help" | "work"; style?: CSSProperties }) {
-  return (
-    <button className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "14px 16px", width: "100%", border: 0, background: "none", textAlign: "left", cursor: "pointer", ...style }}>
-      <Pic o={o} w={84} h={84} />
-      <span className="stack" style={{ gap: 3, flex: 1, minWidth: 0 }}>
-        <span className="small muted">Plus offer</span>
-        <span style={{ fontSize: 18, fontWeight: 500, color: "var(--ink)" }}>{o.title} at {o.business}</span>
-        <span className="t15 light muted">{o.terms[0] ?? where(o)}</span>
-      </span>
-    </button>
-  );
-}

@@ -22,7 +22,6 @@ import { TabBar } from "../ui/TabBar";
 import { Standby } from "./Standby";
 import { Offline } from "./Offline";
 import { Feed } from "../customer/Feed";
-import { FeedOfferCard, useFeedOffer } from "../ui/LocalOffers";
 import { TopApply } from "./TopTradie";
 import { LEVEL_NAME, feesBlocked, joined, PayFees, premium, winFee, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, useTrade, WithdrawBar, QuoteClosed, closedWords } from "./Trade";
 import { UpsellScreen, upsellStatus, wantsPremiumUpsell, type UpsellStatus } from "../ui/Upsell";
@@ -204,7 +203,6 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
   const ready = { onChanged: reloadTrade, onAbn: () => setNeedPay("trade"), onCreds: () => setTradeCreds(true) };
   const [tradeOpen, setTradeOpen] = useState<Offer | null>(null);
   const tradeJobs = [...offers.filter((o) => o.trade), ...locked];
-  const feedOffer = useFeedOffer(online);
   const blocked = feesBlocked(trade);
   // Once this month's jobs pass the Premium line: what they've paid in fees, and Premium. Once a month.
   const [upsell, setUpsell] = useState<UpsellStatus | null>(null);
@@ -319,8 +317,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
         </div>
       )}
 
-      {online && jobs.map((o, i) => (<Fragment key={o.id}>
-        {i === 2 && feedOffer && <FeedOfferCard o={feedOffer} />}
+      {online && jobs.map((o) => (<Fragment key={o.id}>
         <button className="job-row" onClick={() => setOpen(o)}>
           <span className={`pic ${o.cover_path && covers[o.cover_path] ? "" : "ph-0"}`} style={o.cover_path && covers[o.cover_path] ? { backgroundImage: `url("${covers[o.cover_path]}")` } : undefined}>
             {o.video_path && <span className="vid"><svg width="10" height="10" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>Video</span>}
@@ -336,7 +333,6 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
         </button>
       </Fragment>))}
       {online && !jobs.length && <Standby />}
-      {online && jobs.length < 3 && feedOffer && <FeedOfferCard o={feedOffer} />}
 
       {!online && <OfflineJobs onGoOnline={toggle} />}
       {!online && <Offline onOpen={(quote) => (quote && trade ? setTradeScreen(joined(trade) ? "feed" : "join") : toggle())} />}
