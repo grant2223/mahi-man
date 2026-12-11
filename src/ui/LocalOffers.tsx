@@ -94,7 +94,7 @@ export function OffersPage() {
             </div>
           )}
           {rest.map((o) => (
-            <button key={o.id} className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "12px 20px", width: "100%", border: 0, background: "none", textAlign: "left", cursor: "pointer" }}>
+            <button key={o.id} className="row lo-row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "12px 20px", width: "100%", border: 0, background: "none", textAlign: "left", cursor: "pointer" }}>
               <Pic o={o} w={72} h={72} />
               <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
                 <span style={{ fontSize: 17, fontWeight: 500, color: "var(--ink)" }}>{o.title}</span>

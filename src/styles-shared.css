@@ -415,3 +415,4 @@ dl.cx-sum { align-items: baseline; }
 .pr-card::after { left: 10px !important; top: 10px !important; width: 15px !important; height: 11px !important; }
 @media (max-width: 379px) { .pr-plus { grid-template-columns: 72px minmax(0, 1fr) auto !important; } .pr-card { width: 72px !important; height: 46px !important; } }
 .p5-panel:has(> .pr-plus) { background: linear-gradient(90deg, #fcefc0 0%, #fef7de 60%, #fffbee 100%) !important; padding-top: 14px !important; padding-bottom: 14px !important; margin-top: 0 !important; }
+.lo-row { border-top: 1px solid #e6e9ed !important; padding-top: 14px !important; padding-bottom: 14px !important; }
