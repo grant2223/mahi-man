@@ -12,7 +12,6 @@ import { CAT_PHOTO, UNS } from "../lib/catPhotos";
 
 const TYPES = ["Skip bin hire", "Hardware", "Tool hire", "Removalists", "Storage", "Cleaning supplies", "Garden centre", "Landscape supplies", "Auto parts",
   "Car wash", "Workwear", "Pet shop", "Vet", "Cafe", "Bakery", "Takeaway", "Gym", "Hairdresser", "Printing", "Phone repairs", "Other"];
-const WHO: [string, string][] = [["customers", "Plus members"], ["workers", "Workers"], ["both", "Plus members and workers"]];
 
 const Tick = ({ children }: { children: ReactNode }) => <li style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 16, fontWeight: 400, lineHeight: 1.45 }}>{Icon.tick("var(--emerald)", 20)}<span>{children}</span></li>;
 const scrollTo = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
@@ -42,8 +41,8 @@ function Preview() {
 
 export function PartnerPage() {
   const [price, setPrice] = useState({ partner: 9900, featured: 24900 });
-  const [f, setF] = useState({ business: "", abn: "", name: "", phone: "", email: "", type: "", plan: "featured", offer: "", audience: "customers", website: "" });
-  const [pick, setPick] = useState<null | "type" | "plan" | "who">(null);
+  const [f, setF] = useState({ business: "", abn: "", name: "", phone: "", email: "", type: "", plan: "featured", offer: "", audience: "both", website: "" });
+  const [pick, setPick] = useState<null | "type" | "plan">(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [sent, setSent] = useState(false);
@@ -86,7 +85,7 @@ export function PartnerPage() {
           <div className="ld-hero-text">
             <span className="ld-pin"><TagIcon c="#d4f04c" s={18} /> For local businesses</span>
             <h1 className="pp-h1">Thank the locals who help each other</h1>
-            <p>Your offer goes to Mahi Man Plus members and local workers near you: people helping people. Plans run month to month.</p>
+            <p>Your offer goes to Mahi Man Plus members, locals and visitors: people helping people. Plans run month to month.</p>
             <div className="row ld-ctas">
               <a className="btn lime" href="#apply" onClick={scrollTo("apply")}>Apply {Icon.arrow("var(--ink)")}</a>
               <a className="btn ghost" href="#plans" onClick={scrollTo("plans")}>See plans</a>
@@ -114,7 +113,7 @@ export function PartnerPage() {
           <h2>Plans</h2>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: "36px 64px" }}>
             {[{ n: "Partner", p: price.partner, l: ["Your offer on the Offers page", "Shown after matching jobs, like skip bins after a tip run", "A monthly report of your offer's views, taps and uses"] },
-              { n: "Featured", p: price.featured, l: ["Everything in Partner", "A spot at the top of the Offers page", "A card in the jobs feed for workers or customers", "A push alert when your offer launches"] }].map((x) => (
+              { n: "Featured", p: price.featured, l: ["Everything in Partner", "A spot at the top of the Offers page", "A card in the jobs feed near you", "A push alert when your offer launches"] }].map((x) => (
               <div key={x.n}>
                 <span className="row between" style={{ alignItems: "baseline" }}>
                   <span style={{ fontSize: 24, fontWeight: 800, letterSpacing: -0.17 }}>{x.n}</span>
@@ -147,7 +146,6 @@ export function PartnerPage() {
                 <Sel label="Type of business" value={f.type} onClick={() => setPick("type")} />
                 <Sel label="Plan" value={planLabel(f.plan)} onClick={() => setPick("plan")} />
                 {Input({ k: "offer", label: "Your offer", ph: "10% off any skip bin", span: true })}
-                <Sel label="Who it's for" value={WHO.find(([k]) => k === f.audience)?.[1] ?? ""} onClick={() => setPick("who")} />
                 {Input({ k: "website", label: "Website", ph: "Optional" })}
               </div>
               {err && <p className="err" style={{ margin: "14px 0 0" }}>{err}</p>}
@@ -166,8 +164,6 @@ export function PartnerPage() {
         onClose={() => setPick(null)} onChange={(v) => setF({ ...f, type: String(v[0]) })} />}
       {pick === "plan" && <SearchPicker title="Plan" value={[f.plan]} options={["partner", "featured"].map((k) => ({ id: k, label: planLabel(k) }))}
         onClose={() => setPick(null)} onChange={(v) => setF({ ...f, plan: String(v[0]) })} />}
-      {pick === "who" && <SearchPicker title="Who it's for" value={[f.audience]} options={WHO.map(([id, label]) => ({ id, label }))}
-        onClose={() => setPick(null)} onChange={(v) => setF({ ...f, audience: String(v[0]) })} />}
     </div>
   );
 }

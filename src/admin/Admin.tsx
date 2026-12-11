@@ -2066,7 +2066,6 @@ interface PartnerRow {
 }
 interface PartnerInvoice { id: number; period_start: string; amount_cents: number; status: string; created_at: string; paid_at: string | null }
 const PARTNER_VIEWS: [string, string][] = [["applied", "Applications"], ["live", "Live"], ["due", "Payment due"], ["stopped", "Stopped"], ["all", "All"]];
-const WHO_LABEL: Record<string, string> = { customers: "Customers", workers: "Workers", both: "Customers and workers" };
 const fmtAbn = (a: string) => a.replace(/^(\d{2})(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3 $4");
 
 function Partners({ onChanged }: { onChanged: () => void }) {
@@ -2089,11 +2088,11 @@ function Partners({ onChanged }: { onChanged: () => void }) {
       </button>
       <div style={{ height: 18 }} />
       {!rows.length ? <AdmEmpty text={view === "applied" ? "No applications waiting." : "Nothing here yet."} /> : view === "applied" ? (
-        <div className="table-wrap"><table className="rows"><thead><tr><th>Business</th><th>Contact</th><th>Offer</th><th>For</th><th>Plan</th><th>ABN</th><th>Sent</th><th /></tr></thead>
+        <div className="table-wrap"><table className="rows"><thead><tr><th>Business</th><th>Contact</th><th>Offer</th><th>Plan</th><th>ABN</th><th>Sent</th><th /></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id} className="click" onClick={() => setOpen(r.id)}>
               <td><span className="w5">{r.business_name}</span><br /><span className="light muted">{r.business_type}</span></td>
-              <td className="light">{r.contact_name}</td><td>{r.offer_title}</td><td className="light">{WHO_LABEL[r.audience]}</td>
+              <td className="light">{r.contact_name}</td><td>{r.offer_title}</td>
               <td><span className={`badge ${r.plan === "featured" ? "g" : ""}`}>{r.plan === "featured" ? "Featured" : "Partner"}</span></td>
               <td>{r.abn_valid ? <span className="badge g">Valid</span> : <span className="badge r">Not valid</span>}</td>
               <td className="light">{dayTime(r.created_at)}</td>
@@ -2103,12 +2102,12 @@ function Partners({ onChanged }: { onChanged: () => void }) {
               </td>
             </tr>))}</tbody></table></div>
       ) : (
-        <div className="table-wrap"><table className="rows"><thead><tr><th>Business</th><th>Plan</th><th>Offer</th><th>For</th><th>Views, 30 days</th><th>Taps</th><th>Used</th><th>Payment</th><th /></tr></thead>
+        <div className="table-wrap"><table className="rows"><thead><tr><th>Business</th><th>Plan</th><th>Offer</th><th>Views, 30 days</th><th>Taps</th><th>Used</th><th>Payment</th><th /></tr></thead>
           <tbody>{rows.map((r) => (
             <tr key={r.id} className="click" onClick={() => setOpen(r.id)}>
               <td className="w5">{r.business_name}</td>
               <td><span className={`badge ${r.plan === "featured" ? "g" : ""}`}>{r.plan === "featured" ? "Featured" : "Partner"}</span></td>
-              <td>{r.offer_title}</td><td className="light">{WHO_LABEL[r.audience]}</td>
+              <td>{r.offer_title}</td>
               <td>{r.views_30}</td><td>{r.taps_30}</td><td className="w5">{r.uses_30}</td>
               <td>{r.status === "stopped" || r.status === "declined" ? <span className="badge">{r.status === "declined" ? "Declined" : "Stopped"}</span>
                 : r.invoice_due_id ? <span className="badge y">{money2(r.invoice_due_cents ?? 0)} to pay{r.paid_until ? `, due ${day(r.paid_until)}` : ""}</span>
@@ -2131,7 +2130,7 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
   const [cats, setCats] = useState<Category[]>([]);
   const [subs, setSubs] = useState<{ id: number; name: string; area: string }[]>([]);
   const [inv, setInv] = useState<PartnerInvoice[]>([]);
-  const [pick, setPick] = useState<null | "who" | "plan" | "cats" | "suburb">(null);
+  const [pick, setPick] = useState<null | "plan" | "cats" | "suburb">(null);
   const [busy, setBusy] = useState(false);
   const loadInv = useCallback(() => { rpc<PartnerInvoice[]>("admin_partner_invoices", { p_id: p.id }).then(setInv).catch(() => {}); }, [p.id]);
   useEffect(() => {
@@ -2195,7 +2194,6 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
           <label className="field"><span className="k">Until</span><input type="date" value={f.offer_until ?? ""} onChange={(e) => setF({ ...f, offer_until: e.target.value || null })} /></label>
           <label className="field" style={{ gridColumn: "1 / -1", minHeight: 96, justifyContent: "flex-start" }}><span className="k">Terms, one per line</span>
             <textarea value={f.terms} rows={3} placeholder={"Any skip bin, any size, delivered in Cairns.\nOne use per customer."} onChange={(e) => setF({ ...f, terms: e.target.value })} /></label>
-          <Sel label="Who it's for" value={WHO_LABEL[f.audience]} on={() => setPick("who")} />
           <Sel label="Plan" value={f.plan === "featured" ? "Featured" : "Partner"} on={() => setPick("plan")} />
           <Sel label="Show after these jobs" value={cats.filter((c) => f.category_ids.includes(c.id)).map((c) => c.name).join(", ")} on={() => setPick("cats")} />
           {In({ k: "after_job_line", label: "Line before the offer, after a job", ph: "More to clear?" })}
@@ -2227,7 +2225,6 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
           </tbody>
         </table>
       </div>
-      {pick === "who" && <SearchPicker title="Who it's for" value={[f.audience]} options={Object.entries(WHO_LABEL).map(([id, label]) => ({ id, label }))} onClose={() => setPick(null)} onChange={(v) => setF({ ...f, audience: String(v[0]) as PartnerRow["audience"] })} />}
       {pick === "plan" && <SearchPicker title="Plan" value={[f.plan]} options={[{ id: "partner", label: "Partner" }, { id: "featured", label: "Featured" }]} onClose={() => setPick(null)} onChange={(v) => setF({ ...f, plan: String(v[0]) as PartnerRow["plan"] })} />}
       {pick === "cats" && <SearchPicker title="Show after these jobs" multi placeholder="Search" value={f.category_ids} options={cats.map((c) => ({ id: c.id, label: c.name }))} onClose={() => setPick(null)} onChange={(v) => setF({ ...f, category_ids: v.map(Number) })} />}
       {pick === "suburb" && <SearchPicker title="Suburb" placeholder="Search suburbs" value={f.suburb_id ? [f.suburb_id] : []} options={subs.map((x) => ({ id: x.id, label: x.name, hint: x.area }))} onClose={() => setPick(null)} onChange={(v) => setF({ ...f, suburb_id: Number(v[0]) })} />}

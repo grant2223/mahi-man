@@ -10,8 +10,8 @@ import { TabBar } from "./TabBar";
 import { ActionBar } from "./Completion";
 
 /* Local offers: local businesses thanking the people who help each other. People helping people.
-   Customer offers are a Plus benefit; worker offers are open to every worker (they're the ones helping).
-   Featured partners sit at the top, in the workers' job feed, and after a matching job.
+   Offers are one Plus benefit: anyone on Plus, customer or worker, sees every live offer in every area, nearest first.
+   Featured partners sit at the top, in the job feed near them, and after a matching job.
    Offers are discounts on real-world goods and services, used in store or when booking. */
 
 export interface PartnerOffer {
@@ -34,13 +34,11 @@ const Pic = ({ o, w, h }: { o: PartnerOffer; w: number | string; h: number }) =>
 
 // 1. The Offers page.
 export function OffersPage() {
-  // Opened from Settings: workers see offers for both sides, everyone else the customer offers.
+  // Every offer, every area, nearest first. Plus only, for customers and workers alike.
   const { profile } = useSession();
   const plus = !!profile?.plus_until && new Date(profile.plus_until) > new Date();
   const worker = !!profile?.is_worker;
-  // Workers always get the worker offers, and the customer ones too if they're on Plus. Customers need Plus.
-  const side = worker ? (plus ? "all" : "work") : "help";
-  const locked = !worker && !plus;
+  const locked = !plus;
   const toast = useToast();
   const { area } = useArea();
   const [list, setList] = useState<PartnerOffer[] | null>(null);
@@ -50,11 +48,8 @@ export function OffersPage() {
   useEffect(() => {
     if (locked) return;
     setFailed(false);
-    const sides = side === "all" ? ["help", "work"] : [side];
-    Promise.all(sides.map((p) => rpc<PartnerOffer[]>("partner_offers", { p_side: p, p_area: area?.id ?? null }).then((r) => r ?? [])))
-      .then((rs) => { const seen = new Set<number>(); setList(rs.flat().filter((o) => !seen.has(o.id) && seen.add(o.id)).sort((a, b) => Number(b.featured) - Number(a.featured))); })
-      .catch(() => setFailed(true));
-  }, [side, area?.id, tries, locked]);
+    rpc<PartnerOffer[]>("partner_offers", { p_side: "help", p_area: area?.id ?? null }).then((r) => setList(r ?? [])).catch(() => setFailed(true));
+  }, [area?.id, tries, locked]);
   const shown = (list ?? []).filter((o) => !q || `${o.title} ${o.business} ${o.type}`.toLowerCase().includes(q.toLowerCase()));
   const featured = shown.find((o) => o.featured);
   const rest = shown.filter((o) => o !== featured);
@@ -77,7 +72,7 @@ export function OffersPage() {
           <button className="btn primary pr-go lo-go" onClick={() => go("/plus")}>Go Plus</button>
         </section>
       ) : !list ? <Loading failed={failed} onRetry={() => setTries((n) => n + 1)} /> : !list.length ? (
-        <Empty title="No offers near you yet" line="Local businesses near you will thank you here." />
+        <Empty title="No offers yet" line="Local businesses will thank you here." />
       ) : (
         <>
           <div style={{ paddingTop: 16 }}><label className="search"><span>{Icon.search("var(--muted)")}</span><input autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Search offers" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>
@@ -170,13 +165,16 @@ export function AfterJobOffer({ jobId }: { jobId: string }) {
 }
 
 // 4. A featured offer in the feed: between jobs for workers, under recent jobs for customers.
+// Plus members only, and only a featured offer near them (within 60 km), never one from another city.
 export function useFeedOffer(enabled: boolean, side: "help" | "work" = "work") {
   const [o, setO] = useState<PartnerOffer | null>(null);
   const { area } = useArea();
+  const { profile } = useSession();
+  const plus = !!profile?.plus_until && new Date(profile.plus_until) > new Date();
   useEffect(() => {
-    if (!enabled) return;
-    rpc<PartnerOffer[]>("partner_offers", { p_side: side, p_area: area?.id ?? null }).then((r) => setO((r ?? []).find((x) => x.featured) ?? null)).catch(() => {});
-  }, [enabled, side, area?.id]);
+    if (!enabled || !plus) { setO(null); return; }
+    rpc<PartnerOffer[]>("partner_offers", { p_side: side, p_area: area?.id ?? null }).then((r) => setO((r ?? []).find((x) => x.featured && x.km != null && x.km <= 60) ?? null)).catch(() => {});
+  }, [enabled, plus, side, area?.id]);
   return o;
 }
 export function FeedOfferCard({ o, side = "work", style }: { o: PartnerOffer; side?: "help" | "work"; style?: CSSProperties }) {
@@ -184,7 +182,7 @@ export function FeedOfferCard({ o, side = "work", style }: { o: PartnerOffer; si
     <button className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "14px 16px", width: "100%", border: 0, background: "none", textAlign: "left", cursor: "pointer", ...style }}>
       <Pic o={o} w={84} h={84} />
       <span className="stack" style={{ gap: 3, flex: 1, minWidth: 0 }}>
-        <span className="small muted">Partner offer for {side === "work" ? "workers" : "customers"}</span>
+        <span className="small muted">Plus offer</span>
         <span style={{ fontSize: 18, fontWeight: 500, color: "var(--ink)" }}>{o.title} at {o.business}</span>
         <span className="t15 light muted">{o.terms[0] ?? where(o)}</span>
       </span>
