@@ -10,7 +10,7 @@ import { TabBar } from "./TabBar";
 import { ActionBar } from "./Completion";
 
 /* Local offers: local businesses thanking the people who help each other. People helping people.
-   Offers are one Plus benefit: anyone on Plus, customer or worker, sees every live offer in every area, nearest first.
+   Offers are one Plus benefit: anyone on Plus, customer or worker, sees the live offers in the area they are in, nearest first.
    Featured partners sit at the top. Offers live only on the Offers page, never in the Do work or Get help feeds.
    Offers are discounts on real-world goods and services, used in store or when booking. */
 
@@ -34,7 +34,7 @@ const Pic = ({ o, w, h }: { o: PartnerOffer; w: number | string; h: number }) =>
 
 // 1. The Offers page.
 export function OffersPage() {
-  // Every offer, every area, nearest first. Plus only, for customers and workers alike.
+  // The offers in the area they are in now, nearest first. Plus only, for customers and workers alike.
   const { profile } = useSession();
   const plus = !!profile?.plus_until && new Date(profile.plus_until) > new Date();
   const worker = !!profile?.is_worker;
