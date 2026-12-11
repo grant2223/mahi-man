@@ -518,3 +518,17 @@ dl.cx-sum { align-items: baseline; }
 /* "Are you sure?" covers the whole window everywhere (admin and console too), content centred at phone width */
 .sure-screen > .screen { left: 0 !important; right: 0 !important; width: 100% !important; max-width: none !important; margin: 0 !important; transform: none !important; background: #fff; }
 .sure-screen > .screen .screen-body { width: 100%; max-width: 520px; margin: 0 auto; }
+
+/* Console: Your offer. The photo carries its own rounded shape; the suburb picker is a filled field like the others. */
+.bz-f.co-photo { cursor: pointer; }
+.bz-f.co-photo img { width: 100%; max-width: 360px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; display: block; }
+.bz-f.co-photo em { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 360px; aspect-ratio: 4 / 3; border-radius: 12px; background: #f1f4f3; color: var(--emerald); font-style: normal; font-weight: 600; }
+.bz-f textarea { width: 100%; box-sizing: border-box; border: 0; border-radius: 8px; background: #f1f4f3; padding: 14px; font: inherit; font-size: 16px; color: var(--ink); resize: vertical; }
+.bz-f.co-sub { position: relative; }
+.bz-f.co-sub ul { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; margin: 4px 0 0; padding: 6px 0; list-style: none; background: #fff; border-radius: 10px; box-shadow: 0 12px 32px rgba(16, 24, 40, .14); }
+.bz-f.co-sub li + li { border-top: 1px solid #e6e9ed; }
+.bz-f.co-sub li button { display: flex; justify-content: space-between; gap: 12px; width: 100%; padding: 12px 14px; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.bz-f.co-sub li button:hover { background: #f1f4f3; }
+.bz-f.co-sub li b { color: var(--ink); font-weight: 500; font-size: 15px; }
+.bz-f.co-sub li small { color: var(--muted); font-size: 14px; }
+.bz-savebar.co-save { position: static; justify-content: flex-end; margin: 24px 0 8px; }

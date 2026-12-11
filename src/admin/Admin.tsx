@@ -1583,9 +1583,10 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "qbcc_over_cents", label: "QBCC licence needed over", hint: "Quotes above this need a verified QBCC licence.", t: "num", unit: "$" },
     { k: "trade_quiet_hours", label: "A quote stays open for", t: "num", unit: "hours" },
   ] },
-  { title: "Partners", text: "Local businesses that pay monthly to show one offer in the app.", fields: [
+  { title: "Partners and offers", text: "Businesses not on Mahi Man pay monthly to show one offer. Members on Get work Premium or Mahi Man for Business list one free and pay only to feature it.", fields: [
     { k: "partner_cents", label: "Partner, per month", t: "num", unit: "$" },
     { k: "partner_featured_cents", label: "Featured, per month", t: "num", unit: "$" },
+    { k: "partner_feature_cents", label: "Featuring a member's offer, per month", hint: "Members' offers are free. This is the add-on.", t: "num", unit: "$" },
     { k: "partner_grace_days", label: "Offer stays up unpaid for", hint: "After the paid month ends.", t: "num", unit: "days" },
   ] },
   { title: "App links", text: "Where people get the app. Everyone who joins the launch gets the TestFlight link straight away.", fields: [
@@ -2135,7 +2136,10 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
   const loadInv = useCallback(() => { rpc<PartnerInvoice[]>("admin_partner_invoices", { p_id: p.id }).then(setInv).catch(() => {}); }, [p.id]);
   useEffect(() => {
     sb.from("categories").select("*").order("sort").then(({ data }) => setCats((data ?? []) as Category[]));
-    sb.from("suburbs").select("id,name,areas(name)").order("name").then(({ data }) => setSubs(((data ?? []) as unknown as { id: number; name: string; areas: { name: string } | null }[]).map((x) => ({ id: x.id, name: x.name, area: x.areas?.name ?? "" }))));
+    // All 17,000+ suburbs: the server sends at most 1,000 rows at a time, so it's read in pages (Cairns City was past the first 1,000).
+    Promise.all(Array.from({ length: 20 }, (_, i) => sb.from("suburbs").select("id,name,areas(name)").order("id").range(i * 1000, i * 1000 + 999)))
+      .then((rs) => setSubs(rs.flatMap((r) => (r.data ?? []) as unknown as { id: number; name: string; areas: { name: string } | null }[])
+        .map((x) => ({ id: x.id, name: x.name, area: x.areas?.name ?? "" })).sort((x, y) => x.name.localeCompare(y.name))));
     loadInv();
   }, [loadInv]);
   const dirty = JSON.stringify({ ...p, terms: p.offer_terms.join("\n") }) !== JSON.stringify(f);

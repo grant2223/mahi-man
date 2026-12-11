@@ -125,7 +125,7 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
   ["Local offers", [
     ["What are local offers?", "Local offers are local businesses saying thanks to the people who help each other: discounts in store or when you book, like money off a skip bin or at the hardware store. They come with Mahi Man Plus, for customers and workers, wherever you are. Tap Offers in the app to see them."],
     ["How do I use one?", "Open the offer and show the code at the counter, or quote it when you book. Each business sets its own terms."],
-    ["I own a business. How do I join?", "Apply on our Partner with us page. We check your ABN and your offer, usually within a day. Your offer goes live once the first month is paid, and there's no contract."],
+    ["I own a business. How do I join?", "Apply on our Partner with us page. We check your ABN and your offer, usually within a day. Your offer goes live once the first month is paid, and there's no contract. On Get work Premium or Mahi Man for Business, your offer is free: list it from your business console."],
   ]],
   ["Safety and trust", [
     ["Who's coming to my place?", "The person who comes has had their ID checked by hand. You see their photo, skills and how past customers rated them before you choose them."],

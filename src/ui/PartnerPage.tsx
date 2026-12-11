@@ -124,6 +124,7 @@ export function PartnerPage() {
             ))}
           </div>
           <p className="light muted" style={{ margin: "20px 0 0", fontSize: 16 }}>No GST is charged. There's no contract and no setup fee. You run one offer at a time, and you can change it whenever you like.</p>
+          <p style={{ margin: "14px 0 0", fontSize: 18, fontWeight: 600, color: "var(--ink)" }}>Already on Get work Premium or Mahi Man for Business? Your offer is free. List it from your <a href="/console?p=offer" style={{ color: "var(--emerald)" }}>business console</a>, under Your offer.</p>
         </div>
       </section>
 

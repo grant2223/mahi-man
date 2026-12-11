@@ -14,6 +14,8 @@ import { comeTimes, type TradeStatus } from "../worker/Trade";
 import { BankPay, claimArgs, type PayDetails } from "../ui/Payments";
 import { Details, StaffList, StatementView, type Mine } from "../ui/BusinessAccount";
 import { ConsolePost, type PostPrefill } from "./ConsolePost";
+import { OfferPage } from "./ConsoleOffer";
+import { TagIcon } from "../ui/LocalOffers";
 
 /* The business console: Mahi Man on a desktop for a business that takes tradie leads (a roofing company's office, say).
    Leads on one page: New (jobs near them for the work they tick, with what the lead costs) and Yours (leads they've got:
@@ -1391,8 +1393,8 @@ const shortWhen = (iso: string | null | undefined, asap?: boolean) => asap ? "As
 const range = (b?: [number, number] | null) => b ? `${$k(b[0])} to ${$k(b[1])}` : "";
 
 // ---------- Tradies (quoting) ----------
-type TPage = "overview" | "jobs" | "customers" | "results" | "level" | "help" | "billing" | "business";
-const T_PAGES: TPage[] = ["overview", "jobs", "customers", "results", "level", "billing", "business"];
+type TPage = "overview" | "jobs" | "customers" | "results" | "level" | "offer" | "help" | "billing" | "business";
+const T_PAGES: TPage[] = ["overview", "jobs", "customers", "results", "level", "offer", "billing", "business"];
 export function TradieConsole({ biz, profileName, steps, idState, done, ts, tsFailed, onReload, bizTab, setBizTab, setBiz, onSwitch }: {
   biz: Biz | null; profileName: string; steps: SetupSteps; idState: string; done: number; ts: TradeStatus | null; tsFailed?: boolean; onReload: () => void;
   bizTab: "profile" | "leads"; setBizTab: (t: "profile" | "leads") => void; setBiz: (b: Biz) => void; onSwitch: () => void;
@@ -1425,11 +1427,11 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, tsFa
   };
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
   const go2 = (p: TPage, id?: string) => { setPage(p); if (id !== undefined) setFocus(id); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
-  const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs to quote", (c) => Icon.msg(c), fresh?.length], ["customers", "Your customers", (c) => Icon.person(c)], ["results", "Your results", (c) => chartIc(c)], ["level", "Best quality jobs", (c) => starIc(c)], ["billing", "Fees and billing", (c) => Icon.card(c)], ["business", "Business details", (c) => bizIcon(c)]];
-  const titles: Record<TPage, string> = { overview: "Overview", jobs: "Jobs to quote", customers: "Your customers", results: "Your results", level: "Best quality jobs", help: "Post a job", billing: "Fees and billing", business: "Business details" };
+  const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs to quote", (c) => Icon.msg(c), fresh?.length], ["customers", "Your customers", (c) => Icon.person(c)], ["results", "Your results", (c) => chartIc(c)], ["level", "Best quality jobs", (c) => starIc(c)], ["offer", "Your offer", (c) => <TagIcon c={c} s={22} />], ["billing", "Fees and billing", (c) => Icon.card(c)], ["business", "Business details", (c) => bizIcon(c)]];
+  const titles: Record<TPage, string> = { overview: "Overview", jobs: "Jobs to quote", customers: "Your customers", results: "Your results", level: "Best quality jobs", offer: "Your offer", help: "Post a job", billing: "Fees and billing", business: "Business details" };
   return (
     <CxShell who={biz?.name || profileName || "Your business"} status={live ? null : { text: `Setting up: ${done} of ${SETUP_TOTAL} done`, ok: false }}
-      nav={nav} groups={[["Jobs", ["jobs", "customers", "results"]], ["Grow", ["level"]], ["Money", ["billing"]], ["Account", ["business"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
+      nav={nav} groups={[["Jobs", ["jobs", "customers", "results"]], ["Grow", ["level", "offer"]], ["Money", ["billing"]], ["Account", ["business"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
       action={page === "jobs" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
       {page === "overview" && <>
         {!live && <SetupPanel steps={steps} idState={idState} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />}
@@ -1439,6 +1441,7 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, tsFa
       {page === "customers" && <Customers />}
       {page === "results" && <TradeResults onOpen={(p) => { if (p === "business") setBizTab("leads"); go2(p); }} />}
       {page === "level" && <BestQuality ts={ts} tsFailed={tsFailed} onChanged={onReload} onOpen={(p, tab) => { if (tab) setBizTab(tab); go2(p); }} />}
+      {page === "offer" && <OfferPage defaults={{ name: biz?.name || profileName, phone: biz?.phone ?? undefined, address: biz?.address ?? undefined, website: biz?.website ?? undefined }} onUpgrade={() => go2("billing")} upgradeLabel="Go Premium" />}
       {page === "billing" && <FeesBilling ts={ts} failed={tsFailed} onChanged={onReload} wonThisMonth={quotes ? quotes.filter((x) => x.status === "accepted" && new Date((x as MyOffer & { won_at?: string }).won_at ?? 0) >= monthStart()).length : null} />}
       {page === "business" && <div className="cx-panel cx-pad"><Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={(b) => { setBiz(b); onReload(); }} onStatus={onReload} /></div>}
     </CxShell>
@@ -1513,9 +1516,9 @@ const BSTATE = (j: BJob): [string, string] =>
   : j.status === "finished" ? ["Check and confirm", "act"] : j.status === "confirmed" ? ["Done", "done"]
   : j.status === "cancelled" ? ["Cancelled", "off"] : j.status === "disputed" ? ["Being looked at", "wait"] : [j.status, "off"];
 
-const B_PAGES = ["overview", "post", "jobs", "people", "statement", "staff", "business"] as const;
+const B_PAGES = ["overview", "post", "jobs", "people", "offer", "statement", "staff", "business"] as const;
 // Spending, Team and Business details are the owner's pages.
-const B_OWNER: BPage[] = ["statement", "staff", "business"];
+const B_OWNER: BPage[] = ["offer", "statement", "staff", "business"];
 type BPage = typeof B_PAGES[number];
 export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name: string; onChanged: () => void; onSwitch: () => void }) {
   const a = m.account!;
@@ -1544,8 +1547,8 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
   const needs = all.filter((j) => BSTATE(j)[1] === "act");
   // The menu follows what a business does here: get help (post, follow jobs, book people again), see the money, run the account.
   const nav: CxNav<BPage> = [["overview", "Overview", (c) => Icon.home(c)], ["post", "Post a job", (c) => Icon.plus(c)], ["jobs", "Jobs you posted", (c) => Icon.msg(c), needs.length], ["people", "People you've booked", (c) => Icon.person(c)],
-    ...(a.owner ? [["statement", "Spending", (c: string) => Icon.card(c)], ["staff", "Team", (c: string) => Icon.person(c)], ["business", "Business details", (c: string) => bizIcon(c)]] as CxNav<BPage> : [])];
-  const titles: Record<BPage, string> = { overview: "Overview", post: "Post a job", jobs: "Jobs you posted", people: "People you've booked", statement: "Spending", staff: "Team", business: "Business details" };
+    ...(a.owner ? [["offer", "Your offer", (c: string) => <TagIcon c={c} s={22} />], ["statement", "Spending", (c: string) => Icon.card(c)], ["staff", "Team", (c: string) => Icon.person(c)], ["business", "Business details", (c: string) => bizIcon(c)]] as CxNav<BPage> : [])];
+  const titles: Record<BPage, string> = { overview: "Overview", post: "Post a job", jobs: "Jobs you posted", people: "People you've booked", offer: "Your offer", statement: "Spending", staff: "Team", business: "Business details" };
   // Repeat weekly: the same job posts itself every week, with the same person asked first.
   const repeat = async (j: BJob) => {
     try { await rpc("repeat_set", { p_job: j.id, p_weeks: 1 }); setJobs((x) => (x ?? []).map((y) => (y.id === j.id ? { ...y, repeat: true } : y))); toast("Repeats every week. Change or stop it in the app, under Home."); }
@@ -1556,7 +1559,7 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
   const post = <><label className="cx-search">{Icon.search("#667085")}<input value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value && page !== "jobs") setPage("jobs"); }} placeholder="Search jobs, people, suburbs" /></label><button className="btn primary" onClick={() => postJob()}>{Icon.plus("#fff")}Post a job</button></>;
   return (
     <CxShell who={a.name || name || "Your business"} sub={a.owner ? undefined : `Staff, ${a.owner_name ?? "business account"}`} status={a.active ? null : { text: "Plan not active", ok: false }}
-      nav={nav} groups={[["Jobs", ["post", "jobs", "people"]], ["Money", ["statement"]], ["Account", ["staff", "business"]]]} side={{ on: "help", go: () => onSwitch() }} page={page} onNav={(k) => (k === "post" ? postJob(null) : setPage(k))} title={titles[page]} action={page === "post" ? null : post}>
+      nav={nav} groups={[["Jobs", ["post", "jobs", "people"]], ["Grow", ["offer"]], ["Money", ["statement"]], ["Account", ["staff", "business"]]]} side={{ on: "help", go: () => onSwitch() }} page={page} onNav={(k) => (k === "post" ? postJob(null) : setPage(k))} title={titles[page]} action={page === "post" ? null : post}>
       {page === "overview" && <>
         {!a.active && !paying && <Panel title={m.order?.status === "claimed" ? "We're checking your payment" : "Your Business plan isn't on yet"} sub={m.order?.status === "claimed" ? "It's on while we check, usually within 24 hours." : "Jobs still post, but with a booking fee until it's on."} className="cx-warn"
           right={a.owner && m.order?.status !== "claimed" ? <button className="btn primary" disabled={payBusy} onClick={payNow}>{payBusy ? "Opening…" : `Pay ${money2(m.price)} for the year`}</button> : undefined}><span /></Panel>}
@@ -1574,6 +1577,7 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
         onPosted={() => { loadJobs(); setPage("jobs"); window.scrollTo(0, 0); }} />}
       {page === "jobs" && <JobsBoard jobs={jobs ? find(all) : null} failed={jobsFailed} onRetry={loadJobs} onAgain={(j) => postJob({ jobId: j.id, workerName: j.worker ?? undefined })} onRepeat={repeat} />}
       {page === "people" && <Regulars onBook={(r) => postJob({ jobId: r.my_last_job_id ?? undefined, workerId: r.worker_id, workerName: r.name })} />}
+      {page === "offer" && <OfferPage defaults={{ name: a.name || name }} onUpgrade={() => setPage("overview")} upgradeLabel="Turn on your Business plan" />}
       {page === "statement" && <div className="cx-panel cx-pad cx-narrow"><StatementView /></div>}
       {page === "staff" && <div className="cx-panel cx-pad cx-narrow"><StaffList a={a} seats={m.seats} onChanged={onChanged} /></div>}
       {page === "business" && <div className="cx-panel cx-pad cx-narrow cx-stack"><Details a={a} paid={a.active} onSaved={async () => { onChanged(); toast("Saved"); }} /><Limits a={a} onSaved={onChanged} /></div>}
