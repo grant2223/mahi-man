@@ -93,7 +93,7 @@
 .bzc .cx-seg { background: transparent; padding: 0; gap: 18px; border-radius: 0; margin: 0 0 12px; }
 .bzc .cx-seg button { flex: 0 0 auto; height: 40px; padding: 0 2px; border-radius: 0; background: none; box-shadow: none; border-bottom: 3px solid transparent; color: #475467; }
 .bzc .cx-seg button.on { background: none; box-shadow: none; color: #101828; border-bottom-color: #0d8a5f; }
-.bzc.mode-work .cx-seg button.on { border-bottom-color: #e2ad00; }
+.bzc.mode-work .cx-seg button.on { border-bottom-color: #bccf2f; }
 @media (max-width: 860px) {
   .bzc.mode-work .cx-nav .adm-link.on { color: #10241b; background: rgba(16,36,27,.12); }
 }
@@ -226,3 +226,29 @@ dl.cx-sum { align-items: baseline; }
 .adm-link { gap: 10px !important; } .adm-link > span:not(.adm-count) { min-width: 0; letter-spacing: -0.01em; }
 .adm-link > span:not(.adm-count) { white-space: normal !important; text-overflow: clip !important; overflow: visible !important; line-height: 1.2; }
 .admin.solo, body:has(.admin.solo) { background: #fff !important; }
+
+/* Profile doors and squares: full-width rows with a thin line, never grey tiles (11 Dec) */
+.p5-doors, .p5-sqs, .p5-sqs.four { display: block; padding: 0; gap: 0; border-top: 1px solid #e6e9ed; }
+.p5-door, .p5-sq { width: 100%; height: auto; min-height: 0; display: grid; grid-template-columns: 30px 1fr 12px; grid-template-areas: "i b c" "i s c"; column-gap: 16px; row-gap: 2px; align-items: center; justify-items: start;
+  padding: 16px 20px; background: transparent; border: 0; border-bottom: 1px solid #e6e9ed; border-radius: 0; box-shadow: none; text-align: left; }
+.p5-door > svg, .p5-sq > svg, .p5-sq > :first-child { grid-area: i; width: 26px; height: 26px; }
+.p5-door > span { grid-area: b / b / s / b; display: block; }
+.p5-sq > b { grid-area: b; margin: 0; font-size: 17px; font-weight: 600; }
+.p5-sq > small { grid-area: s; }
+.p5-door b { font-size: 17px; font-weight: 600; }
+.p5-door small, .p5-sq small { font-size: 14px; }
+.p5-door::after, .p5-sq::after { content: ""; grid-area: c; width: 8px; height: 8px; border-right: 2px solid #b6bcc5; border-top: 2px solid #b6bcc5; transform: rotate(45deg); }
+.p5-doors + * , .p5-sqs + * { border-top: 0; }
+
+/* Console narrow menu: one line per label (scrolls sideways), open item underlined in the mode's colour (11 Dec) */
+@media (max-width: 860px) {
+  .bzc .cx-nav .adm-link > span:not(.adm-count) { white-space: nowrap !important; }
+  .bzc .cx-nav .adm-link.on { border-bottom-color: transparent; }
+}
+
+/* Console bands: full-width light strips, never rounded boxes; Get work uses lime, not gold (11 Dec) */
+.bzc .cx-band { border-radius: 0; margin-left: calc(-1 * var(--cx-pad, 32px)); margin-right: calc(-1 * var(--cx-pad, 32px)); padding: 20px var(--cx-pad, 32px); }
+.bzc .cx-band.gold { background: #f4f8d8; border-top: 3px solid #d2e34a; }
+.bzc .cx-band.green { background: #eaf6ef; border-top: 3px solid #0d8a5f; }
+.bzc .cx-band em { color: #5f6f0c; }
+.bzc .btn.gold { background: #d2e34a; color: #10241b; box-shadow: none; }

@@ -5486,7 +5486,7 @@ h2.sh.sh:not(.wk-h) { margin-bottom: 14px; }
 
 /* ===== Get work mode in the brand gold (10 Dec, approved): the brand reversed. Get help is green with white text and
    gold highlights; Get work is gold with dark green text and green highlights. Buttons stay the brand green in both. */
-.bzc.mode-work .cx-side { background: radial-gradient(120% 90% at 85% 0%, #ffe066 0%, #f5c518 55%, #e2ad00 100%); color: #10241b; }
+.bzc.mode-work .cx-side { background: radial-gradient(120% 90% at 85% 0%, #e6f27f 0%, #d2e34a 55%, #bccf2f 100%); color: #10241b; }
 .bzc.mode-work .cx-brand, .bzc.mode-work .cx-org b, .bzc.mode-work .cx-mode b { color: #10241b; }
 .bzc.mode-work .cx-org small, .bzc.mode-work .cx-mode small, .bzc.mode-work .cx-mode span { color: rgba(16,36,27,.75); }
 .bzc.mode-work .cx-org, .bzc.mode-work .cx-mode { background: rgba(16,36,27,.08); }
@@ -5498,12 +5498,12 @@ h2.sh.sh:not(.wk-h) { margin-bottom: 14px; }
 .bzc.mode-work .adm-count { background: #0d8a5f; color: #fff; }
 .bzc.mode-work .cx-foot a, .bzc.mode-work .cx-foot button { color: #10241b; }
 .bzc.mode-work .cx-foot svg { stroke: #10241b; }
-.cx-modebar.work { background: #f5c518; color: #10241b; }
+.cx-modebar.work { background: #d2e34a; color: #10241b; }
 .cx-modebar.work .btn { background: #0d6b4a; color: #fff; }
-.cx-top.side-work .cx-sidelbl { color: #a37800; }
-.bzc.mode-work .cx-bar > span { background: #fbe6a2; } .bzc.mode-work .cx-bar > span.now { background: #e2ad00; }
-.bzc.mode-work .cx-tabs button.on, .bzc.mode-work .bz-seg2 button.on { border-bottom-color: #e2ad00; }
-.bzc.mode-work .cx-lrow:hover { background: #fff7d6; }
+.cx-top.side-work .cx-sidelbl { color: #7f9411; }
+.bzc.mode-work .cx-bar > span { background: #eef5c2; } .bzc.mode-work .cx-bar > span.now { background: #bccf2f; }
+.bzc.mode-work .cx-tabs button.on, .bzc.mode-work .bz-seg2 button.on { border-bottom-color: #bccf2f; }
+.bzc.mode-work .cx-lrow:hover { background: #f7fbe3; }
 
 /* ---- Get work: Your results, Premium and Best quality (no boxes: one ground, colour bands, bold capital headings) ---- */
 .cx-kfig.five { grid-template-columns: repeat(5, minmax(0,1fr)); }
@@ -5551,7 +5551,7 @@ h2.sh.sh:not(.wk-h) { margin-bottom: 14px; }
 .cx-photos figure { margin: 0; display: flex; flex-direction: column; gap: 8px; }
 .cx-photos img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 14px; background: #eef1f5; }
 .cx-photos figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.bzc.mode-work .cx-check.ok > i { background: #e2ad00; color: #10241b; }
+.bzc.mode-work .cx-check.ok > i { background: #d2e34a; color: #10241b; }
 @media (max-width: 1180px) { .cx-kfig.five { grid-template-columns: repeat(2, minmax(0,1fr)); } .cx-three { grid-template-columns: minmax(0,1fr); } .cx-band, .cx-plan { flex-wrap: wrap; } }
 .cx-tabs + .cx-kfig, .cx-tabs + section { margin-top: -14px; }
 .cx-photos .cx-stat { white-space: nowrap; }
