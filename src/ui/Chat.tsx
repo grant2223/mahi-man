@@ -38,9 +38,16 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
   }, []);
 
   // Without a worker given, the thread is the booked worker's.
+  // Messages close once a job is done or called off (the database stops them), so say so instead of a box that can't send.
+  const [closed, setClosed] = useState<string | null>(null);
   useEffect(() => {
-    if (workerId) { setThread(workerId); return; }
-    sb.from("jobs").select("worker_id").eq("id", jobId).single().then(({ data }) => setThread((data?.worker_id as string | null) ?? null));
+    sb.from("jobs").select("worker_id,status").eq("id", jobId).single().then(({ data }) => {
+      if (!workerId) setThread((data?.worker_id as string | null) ?? null);
+      const st = String(data?.status ?? "");
+      setClosed(["confirmed", "refunded"].includes(st) ? "This job is done, so messages are closed."
+        : ["cancelled", "expired"].includes(st) ? "This job was called off, so messages are closed." : null);
+    });
+    if (workerId) setThread(workerId);
   }, [jobId, workerId]);
 
   useEffect(() => {
@@ -119,12 +126,12 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
         <div ref={end} />
       </div>
       {err && <p className="err" style={{ margin: 0, padding: "8px 16px 0" }}>{err}</p>}
-      <div className="chat-compose">
+      {closed ? <p className="chat-closed">{closed}</p> : <div className="chat-compose">
         <button className="sq" onClick={() => photoIn.current?.click()} disabled={busy} aria-label="Send a photo">{Icon.camera("var(--emerald)")}</button>
         <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message ${otherName.trim().replace(/ [A-Z]\.$/, "")}`} onKeyDown={(e) => e.key === "Enter" && send()} />
         <button className="sq go" onClick={() => send()} aria-label="Send">{Icon.arrow("#fff")}</button>
         <input ref={photoIn} type="file" accept="image/*" hidden onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ""; }} />
-      </div>
+      </div>}
     </div>
   );
 }

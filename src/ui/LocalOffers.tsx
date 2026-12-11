@@ -63,12 +63,12 @@ export function OffersPage() {
         <button className="btn primary small" onClick={async () => { try { const r = await shareLink(inviteText, SITE); if (r === "copied") toast("Link copied. Paste it in a message."); } catch (e) { toast(errText(e), "err"); } }}>Invite</button>
       </div>
       {!list ? <Loading failed={failed} onRetry={() => setTries((n) => n + 1)} /> : !list.length ? (
-        <p className="t17 light" style={{ padding: "24px 16px", margin: 0, lineHeight: 1.45 }}>There are no offers near you yet.</p>
+        <section className="lo-empty"><h2 className="sh">Offers near you</h2><p className="t16 light muted">Deals from local businesses show here. There are none near you yet.</p></section>
       ) : (
         <>
           <div style={{ paddingTop: 16 }}><label className="search"><span>{Icon.search("var(--muted)")}</span><input autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Search offers" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>
           {featured && (
-            <div style={{ padding: "4px 16px 16px" }}>
+            <div style={{ padding: "4px 20px 16px" }}>
               <h3 className="sh" style={{ margin: "0 0 10px" }}>Featured</h3>
               <button onClick={() => go(`/offers/${featured.id}`)} style={{ display: "block", width: "100%", padding: 0, border: 0, background: "none", textAlign: "left", cursor: "pointer" }}>
                 <Pic o={featured} w="100%" h={150} />
@@ -80,7 +80,7 @@ export function OffersPage() {
             </div>
           )}
           {rest.map((o) => (
-            <button key={o.id} className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "12px 16px", width: "100%", border: 0, background: "none", textAlign: "left", cursor: "pointer" }}>
+            <button key={o.id} className="row" onClick={() => go(`/offers/${o.id}`)} style={{ gap: 14, padding: "12px 20px", width: "100%", border: 0, background: "none", textAlign: "left", cursor: "pointer" }}>
               <Pic o={o} w={72} h={72} />
               <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
                 <span style={{ fontSize: 17, fontWeight: 500, color: "var(--ink)" }}>{o.title}</span>
@@ -89,7 +89,7 @@ export function OffersPage() {
               {Icon.chevron("var(--faint)")}
             </button>
           ))}
-          {!shown.length && <p className="t15 light muted" style={{ padding: "8px 16px" }}>No offers match your search.</p>}
+          {!shown.length && <p className="t15 light muted" style={{ padding: "8px 20px" }}>No offers match your search.</p>}
         </>
       )}
       <TabBar on="offers" />

@@ -518,7 +518,7 @@ export function PlusPage() {
           <div className="pq-foot"><button className="pq-gold" onClick={() => go("/")}><span>Post a job</span></button></div>
         </> : <>
           <BankPay title="Mahi Man Plus" sub={`1 year, ${order.reference}`} amount={order.amount} pay={pay} reference={order.reference}
-            note="Pay by bank transfer. Plus starts as soon as you confirm, and we check your payment within 24 hours. Plus lasts one year and doesn't renew by itself."
+            note="Plus starts as soon as you confirm, and we check your payment within 24 hours. Plus lasts one year and doesn't renew by itself."
             onConfirm={async (c) => { await rpc("plus_claim", { p_id: order.id, ...claimArgs(c) }); setOrder({ ...order, status: "claimed" }); reloadP(); reloadMe(); }} />
         </>}
       </div>

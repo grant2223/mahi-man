@@ -11,7 +11,7 @@ import { AuthScreen } from "./Auth";
 import { stripeFor } from "../customer/Cards";
 import { BankPay, PaidThanks, claimArgs, dayLong, usePayments, type PaidClaim, type PayDetails } from "./Payments";
 
-/* Mahi Man gift cards: buy help for someone else. The gift lands in their wallet and pays the worker and the fee. */
+/* Mahi Man gift cards: buy help for someone else. The gift lands in their credit and pays the worker and the fee. */
 
 const AMOUNTS = [5000, 10000, 20000];
 const ROW_IC = {
@@ -216,7 +216,7 @@ export function GiftPage({ id }: { id: number }) {
   );
   const cancelGift = async () => {
     setCancelling(true);
-    try { await rpc("gift_cancel", { p_id: g.id }); toast("Gift card cancelled"); go("/payments", true); }
+    try { await rpc("gift_cancel", { p_id: g.id }); toast("Gift card cancelled"); if (history.length > 1) history.back(); else go("/payments", true); }
     catch (e) { toast(errText(e), "err"); setCancelling(false); }
   };
   if (askCancel) return (
@@ -243,7 +243,7 @@ export function GiftPage({ id }: { id: number }) {
     </div>
   );
   const due = g.send_on <= todayIso();
-  const text = `${g.message ? `${g.message} ` : ""}I've sent you a ${money(g.amount)} Mahi Man gift card for any job around the house. Open this link to add it to your wallet:`;
+  const text = `${g.message ? `${g.message} ` : ""}I've sent you a ${money(g.amount)} Mahi Man gift card for any job around the house. Open this link to add it to your Mahi Man credit:`;
   const sendText = async () => {
     if (Capacitor.isNativePlatform() || /iPhone|Android/i.test(navigator.userAgent)) {
       // Opens Messages with their number, the message and the link filled in.
@@ -256,11 +256,11 @@ export function GiftPage({ id }: { id: number }) {
 
   let status: ReactNode;
   if (g.status === "claimed") status = <><h2 className="sh cp-title">We're checking for your transfer</h2><span className="t15 light">{`We send the gift card once the money arrives, usually within a day. Your reference is ${g.reference}.`}</span></>;
-  else if (g.redeemed) status = <><h2 className="sh cp-title">{`${g.to} has the gift card`}</h2><span className="t15 light">{`It was added to their Mahi Man wallet${g.redeemed_at ? ` on ${dayLong(g.redeemed_at)}` : ""}.`}</span></>;
+  else if (g.redeemed) status = <><h2 className="sh cp-title">{`${g.to} has the gift card`}</h2><span className="t15 light">{`It was added to their Mahi Man credit${g.redeemed_at ? ` on ${dayLong(g.redeemed_at)}` : ""}.`}</span></>;
   else if (g.send_by === "email") status = <><h2 className="sh cp-title">{g.sent_at ? "Emailed" : `We'll email it on ${dayLong(noon(g.send_on))}`}</h2>
-    <span className="t15 light">{g.sent_at ? `We emailed it to ${g.send_to} on ${dayLong(g.sent_at)}. It goes into their wallet when they sign up with that email.` : `We'll email it to ${g.send_to} that morning.`}</span></>;
+    <span className="t15 light">{g.sent_at ? `We emailed it to ${g.send_to} on ${dayLong(g.sent_at)}. It goes into their credit when they sign up with that email.` : `We'll email it to ${g.send_to} that morning.`}</span></>;
   else status = <><h2 className="sh cp-title">{due ? `Text it to ${g.to}` : `Text it on ${dayLong(noon(g.send_on))}`}</h2>
-    <span className="t15 light">{due ? `Send it from your phone to ${showMobile(g.send_to)}. They tap the link to add it to their wallet.` : `We'll remind you that morning. You can send it early too.`}</span></>;
+    <span className="t15 light">{due ? `Send it from your phone to ${showMobile(g.send_to)}. They tap the link to add it to their credit.` : `We'll remind you that morning. You can send it early too.`}</span></>;
 
   return (
     <Page title="Gift card" onBack={back("/payments")}>
@@ -291,7 +291,7 @@ export function ClaimPage({ code }: { code: string }) {
   const native = Capacitor.isNativePlatform();
   const redeem = async () => {
     setBusy(true);
-    try { const r = await rpc<{ amount: number }>("gift_redeem", { p_code: code }); toast(`${money(r.amount)} added to your wallet`); go("/payments", true); }
+    try { const r = await rpc<{ amount: number }>("gift_redeem", { p_code: code }); toast(`${money(r.amount)} added to your credit`); go("/payments", true); }
     catch (e) { toast(errText(e), "err"); setBusy(false); }
   };
   if (g === undefined) return <div className="app"><Loading /></div>;
@@ -315,25 +315,25 @@ export function ClaimPage({ code }: { code: string }) {
         <div className="seg seg-pad" style={{ gap: 0, marginTop: 16 }}>
           <h2 className="sh cp-title">Use it in 3 steps</h2>
           {[["Get Mahi Man", "It's free on iPhone and Android."],
-            [session ? "Add it to your wallet" : "Sign up, then tap this link again", `The ${money(g.amount)} goes straight into your wallet.`],
+            [session ? "Add it to your credit" : "Sign up, then tap this link again", `The ${money(g.amount)} goes straight into your credit.`],
             ["Post a job", "It can be gutters, lawns, moving or anything else. Your gift pays the worker when the job is done."]].map(([b, t], i) => (
             <div key={b} className="gf-step"><span className="gf-n">{i + 1}</span><span className="stack" style={{ gap: 2 }}><span className="w5 t17">{b}</span><span className="t15 light muted">{t}</span></span></div>
           ))}
         </div>
       ) : (
-        <div className="seg seg-pad" style={{ marginTop: 16 }}><h2 className="sh cp-title">{g.state === "added" ? "This gift card is already in a Mahi Man wallet" : g.state === "expired" ? "This gift card has expired" : "This gift card isn't paid for yet"}</h2>
+        <div className="seg seg-pad" style={{ marginTop: 16 }}><h2 className="sh cp-title">{g.state === "added" ? "This gift card has already been added" : g.state === "expired" ? "This gift card has expired" : "This gift card isn't paid for yet"}</h2>
           <span className="t15 light" style={{ paddingBottom: 10 }}>{g.state === "added" ? "If that was you, you'll find it under Profile, then Money." : g.state === "expired" ? "Gift cards last 3 years." : `Once ${g.from} has paid, this link will work.`}</span></div>
       )}
       <div className="seg seg-pad"><h2 className="sh">Gift code</h2><span className="t15 light muted" style={{ paddingBottom: 10 }}>{`${code.toUpperCase()}.${g.expires_at ? ` It lasts until ${new Date(g.expires_at).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: TZ })}.` : ""}`}</span></div>
       <div style={{ flex: 1 }} />
       {ready && (
         <ActionBar>
-          {session ? <button className="btn primary" style={{ flex: 1 }} disabled={busy} onClick={redeem}>{busy ? "Adding…" : "Add to my wallet"}</button>
+          {session ? <button className="btn primary" style={{ flex: 1 }} disabled={busy} onClick={redeem}>{busy ? "Adding…" : "Add to my credit"}</button>
             : native ? <button className="btn primary" style={{ flex: 1 }} onClick={() => setAuth(true)}>Sign up to use it</button>
             : <button className="btn primary" style={{ flex: 1 }} onClick={() => go("/get")}>Get Mahi Man</button>}
         </ActionBar>
       )}
-      {auth && <AuthScreen title="Your gift" reason={`Sign up or sign in to add ${money(g.amount)} to your wallet.`} onBack={() => setAuth(false)} onDone={() => { setAuth(false); redeem(); }} />}
+      {auth && <AuthScreen title="Your gift" reason={`Sign up or sign in to add ${money(g.amount)} to your credit.`} onBack={() => setAuth(false)} onDone={() => { setAuth(false); redeem(); }} />}
     </div>
   );
 }
@@ -346,20 +346,20 @@ export function AddCodePage() {
   const [err, setErr] = useState("");
   const add = async () => {
     setBusy(true); setErr("");
-    try { const r = await rpc<{ amount: number; from: string }>("gift_redeem", { p_code: code }); toast(`${money(r.amount)} from ${r.from} was added to your wallet.`); go("/payments", true); }
+    try { const r = await rpc<{ amount: number; from: string }>("gift_redeem", { p_code: code }); toast(`${money(r.amount)} from ${r.from} was added to your credit.`); go("/payments", true); }
     catch (e) { setErr(errText(e)); setBusy(false); }
   };
   return (
     <Page title="Redeem a gift card" onBack={back("/payments")}>
       <div className="seg seg-pad" style={{ gap: 10, marginTop: 16 }}>
         <h2 className="sh">Gift code</h2>
-        <label className="field"><span className="k">Gift code</span>
-          <input value={code} autoCapitalize="characters" autoComplete="off" placeholder="Gift code" onChange={(e) => setCode(e.target.value.toUpperCase())} /></label>
+        <label className="field">
+          <input value={code} autoCapitalize="characters" autoComplete="off" placeholder="XXXX-XXXX-XXXX" aria-label="Gift code" onChange={(e) => setCode(e.target.value.toUpperCase())} /></label>
         <span className="t14 light muted">You'll find the code in the text or email that came with the gift.</span>
         {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
       </div>
       <div style={{ flex: 1 }} />
-      <ActionBar><button className="btn primary" style={{ flex: 1 }} disabled={busy || code.replace(/[^A-Z0-9]/g, "").length < 12} onClick={add}>{busy ? "Adding…" : "Add to my wallet"}</button></ActionBar>
+      <ActionBar><button className="btn primary" style={{ flex: 1 }} disabled={busy || code.replace(/[^A-Z0-9]/g, "").length < 12} onClick={add}>{busy ? "Adding…" : "Add to my credit"}</button></ActionBar>
     </Page>
   );
 }

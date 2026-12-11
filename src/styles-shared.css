@@ -270,3 +270,7 @@ dl.cx-sum { align-items: baseline; }
 .gf2-body > .gf2-seg:first-child { border-top: 0; }
 .gf2-body > .err { padding: 0 20px; }
 .gf2-rows .v { color: #101828 !important; font-weight: 600; }
+/* Offers: same edge and lines as every other screen */
+.invite-band { padding: 18px 20px !important; border-bottom: 1px solid #e6e9ed; }
+.lo-empty { padding: 24px 20px; } .lo-empty p { margin: 6px 0 0; line-height: 1.45; }
+.chat-closed { margin: 0; padding: 18px 20px calc(var(--safe-bottom) + 18px); border-top: 1px solid #e6e9ed; text-align: center; color: #667085; font-size: 15px; }
