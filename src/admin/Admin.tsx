@@ -1737,7 +1737,8 @@ function LaunchList() {
 }
 
 /* ---------- Trust: cancellations and fees, strikes, reviews ---------- */
-const day = (d: string) => new Date(d).toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+// The year shows when it isn't this year, so "Paid to 11 Dec" never reads as today when it means next December.
+const day = (d: string) => new Date(d).toLocaleDateString("en-AU", { day: "numeric", month: "short", ...(new Date(d).getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
 const dayTime = (d: string) => new Date(d).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, (_m, a: string) => ` ${a.toLowerCase()}m`);
 const CANCEL_KIND: Record<string, string> = {
   free: "Before the worker set off", fee: "After the worker set off", late: "Worker more than 15 min late", no_show: "Worker didn't turn up",
@@ -2225,7 +2226,7 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
                 <td style={{ textAlign: "right" }}>{i.status === "requested" && <button className="btn primary small" disabled={busy} onClick={async () => { if (await ask(`Mark ${money2(i.amount_cents)} as paid? This puts their offer live.`)) act(() => rpc("admin_partner_paid", { p_invoice: i.id }), "Paid. The offer is live."); }}>Mark paid</button>}</td>
               </tr>
             ))}
-            {inv.length === 0 && <tr><td colSpan={5} className="muted">No invoices yet. Approving raises the first one.</td></tr>}
+            {inv.length === 0 && <tr><td colSpan={5} className="muted">{p.status === "applied" ? "No invoices yet. Approving raises the first one." : "No invoices. Nothing has been charged."}</td></tr>}
           </tbody>
         </table>
       </div>
