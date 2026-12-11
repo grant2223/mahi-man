@@ -1023,7 +1023,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   const bp = useBookingPrices();
   const plusPrice = `${money(bp.year)} a year`;
   const [recent, setRecent] = useState<Recent[] | null>(null);
-  const feedOffer = useFeedOffer(true, "help");
+  const feedOffer = useFeedOffer(onPlus, "help"); // local offers for customers are a Plus thank-you
   useEffect(() => {
     if (!uid) { setRecent([]); return; }
     sb.from("jobs").select("id,title,extra_categories,details,skill_ids,included,excluded,price_cents,price_unit,unit_price_cents,unit_qty,suburb_id,address,notes,created_at,status,worker_id,trade,job_type_id,skill_type_ids,priority,job_types(category_id),suburbs(name),job_media(path,kind,sort)")

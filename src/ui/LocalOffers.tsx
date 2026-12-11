@@ -9,8 +9,10 @@ import { inviteText, shareLink, SITE } from "../lib/share";
 import { TabBar } from "./TabBar";
 import { ActionBar } from "./Completion";
 
-/* Offers from local partner businesses. Customers and workers each see the offers meant for them.
-   Featured partners sit at the top, in the workers' job feed, and after a matching job. */
+/* Local offers: local businesses thanking the people who help each other. People helping people.
+   Customer offers are a Plus benefit; worker offers are open to every worker (they're the ones helping).
+   Featured partners sit at the top, in the workers' job feed, and after a matching job.
+   Offers are discounts on real-world goods and services, used in store or when booking. */
 
 export interface PartnerOffer {
   id: number; business: string; title: string; terms: string[]; until: string | null; audience: "customers" | "workers" | "both"; featured: boolean;
@@ -34,8 +36,11 @@ const Pic = ({ o, w, h }: { o: PartnerOffer; w: number | string; h: number }) =>
 export function OffersPage() {
   // Opened from Settings: workers see offers for both sides, everyone else the customer offers.
   const { profile } = useSession();
-  const param = new URLSearchParams(location.search).get("side") ?? (profile?.is_worker ? "all" : "help");
-  const side = param === "work" ? "work" : param === "all" ? "all" : "help";
+  const plus = !!profile?.plus_until && new Date(profile.plus_until) > new Date();
+  const worker = !!profile?.is_worker;
+  // Workers always get the worker offers, and the customer ones too if they're on Plus. Customers need Plus.
+  const side = worker ? (plus ? "all" : "work") : "help";
+  const locked = !worker && !plus;
   const toast = useToast();
   const { area } = useArea();
   const [list, setList] = useState<PartnerOffer[] | null>(null);
@@ -43,12 +48,13 @@ export function OffersPage() {
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
   useEffect(() => {
+    if (locked) return;
     setFailed(false);
     const sides = side === "all" ? ["help", "work"] : [side];
     Promise.all(sides.map((p) => rpc<PartnerOffer[]>("partner_offers", { p_side: p, p_area: area?.id ?? null }).then((r) => r ?? [])))
       .then((rs) => { const seen = new Set<number>(); setList(rs.flat().filter((o) => !seen.has(o.id) && seen.add(o.id)).sort((a, b) => Number(b.featured) - Number(a.featured))); })
       .catch(() => setFailed(true));
-  }, [side, area?.id, tries]);
+  }, [side, area?.id, tries, locked]);
   const shown = (list ?? []).filter((o) => !q || `${o.title} ${o.business} ${o.type}`.toLowerCase().includes(q.toLowerCase()));
   const featured = shown.find((o) => o.featured);
   const rest = shown.filter((o) => o !== featured);
@@ -57,13 +63,21 @@ export function OffersPage() {
       <section className="hero" style={{ paddingBottom: 24 }}>
         <div className="hero-top" />
         <h1 className="mid" style={{ margin: "22px 0 0" }}>Local offers</h1>
+        {!locked && <p className="lo-sub">{worker ? "Thanks for helping people." : "Thanks for supporting local people."}</p>}
       </section>
       <div className="invite-band">
         <span className="t"><b>Invite a mate</b><span>Send a friend the link to Mahi Man</span></span>
         <button className="btn primary small" onClick={async () => { try { const r = await shareLink(inviteText, SITE); if (r === "copied") toast("Link copied. Paste it in a message."); } catch (e) { toast(errText(e), "err"); } }}>Invite</button>
       </div>
-      {!list ? <Loading failed={failed} onRetry={() => setTries((n) => n + 1)} /> : !list.length ? (
-        <section className="lo-empty"><h2 className="sh">Offers near you</h2><p className="t16 light muted">Deals from local businesses show here. There are none near you yet.</p></section>
+      {locked ? (
+        <section className="lo-plus">
+          <span className="pr-card lo-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i>Plus</i></span>
+          <h2>Local offers come with Plus</h2>
+          <p>Local businesses saying thanks to the people who help each other.</p>
+          <button className="btn primary pr-go lo-go" onClick={() => go("/plus")}>Go Plus</button>
+        </section>
+      ) : !list ? <Loading failed={failed} onRetry={() => setTries((n) => n + 1)} /> : !list.length ? (
+        <section className="lo-empty"><h2 className="sh">Offers near you</h2><p className="t16 light muted">Local businesses near you will thank you here. There are none yet.</p></section>
       ) : (
         <>
           <div style={{ paddingTop: 16 }}><label className="search"><span>{Icon.search("var(--muted)")}</span><input autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Search offers" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>

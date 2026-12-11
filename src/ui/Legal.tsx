@@ -162,6 +162,7 @@ export function Terms() {
       </ul>
       <h2 className="sh">Local offers</h2>
       <ul>
+        <li>Offers for customers are for Mahi Man Plus members; offers for workers are open to every worker. Offers are discounts on goods and services used in store or when booking.</li>
         <li>Offers in the app come from local partner businesses, which pay Mahi Man to show them. Each offer is the partner's own, on its own terms; the partner, not Mahi Man, is responsible for honouring it.</li>
         <li>Partners pay monthly, by invoice until card payments start, with no contract. An offer goes live once the first month is paid and is taken down if a month isn't paid. Prices are shown on the Partner with us page. No GST is charged.</li>
         <li>We can decline or remove any offer, for example if it is misleading or not honoured.</li>

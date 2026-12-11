@@ -123,7 +123,7 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
     ["Can I give Mahi Man as a gift?", "Yes. A Mahi Man gift card of $50, $100 or $200 pays for any job, including the worker and the fee. You can text it from your phone, or we can email it on the day you pick, like Christmas morning. Buy one in the app under Profile, Money, Gift cards, or at mahiman.app/gift. Each gift card lasts 3 years."],
   ]],
   ["Local offers", [
-    ["What are local offers?", "Local offers are deals from local businesses for Mahi Man customers and workers, like money off a skip bin or at the hardware store. Tap the tag at the top of the app to see them."],
+    ["What are local offers?", "Local offers are local businesses saying thanks to the people who help each other: discounts in store or when you book, like money off a skip bin or at the hardware store. Customers get them with Mahi Man Plus, and workers get offers made for workers. Tap Offers in the app to see them."],
     ["How do I use one?", "Open the offer and show the code at the counter, or quote it when you book. Each business sets its own terms."],
     ["I own a business. How do I join?", "Apply on our Partner with us page. We check your ABN and your offer, usually within a day. Your offer goes live once the first month is paid, and there's no contract."],
   ]],

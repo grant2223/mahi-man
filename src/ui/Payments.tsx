@@ -547,6 +547,7 @@ export function PlusPage() {
       <div className="pq-perks seg">
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Best quality tradies</b><small>Choose Best quality and only our top-rated, approved tradies quote on your job</small></span></div>
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>No booking fees</b><small>{p.senior ? "Plus is free for you because you're 60 or over" : `Save the ${money(p.rates.payg_min)} to ${money(p.rates.payg_max ?? 1000)} fee on every job you book`}</small></span></div>
+        <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Local offers</b><small>Discounts from local businesses, their thanks for supporting local people</small></span></div>
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Your open jobs go further</b><small>When you join, jobs you already have open go out to a wider area</small></span></div>
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Your own Plus card</b><small>A gold member card in your name, right here in the app</small></span></div>
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Free at 60 and over</b><small>Verify your ID and Plus is yours at no cost</small></span></div>

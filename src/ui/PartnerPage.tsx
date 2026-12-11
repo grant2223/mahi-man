@@ -12,7 +12,7 @@ import { CAT_PHOTO, UNS } from "../lib/catPhotos";
 
 const TYPES = ["Skip bin hire", "Hardware", "Tool hire", "Removalists", "Storage", "Cleaning supplies", "Garden centre", "Landscape supplies", "Auto parts",
   "Car wash", "Workwear", "Pet shop", "Vet", "Cafe", "Bakery", "Takeaway", "Gym", "Hairdresser", "Printing", "Phone repairs", "Other"];
-const WHO: [string, string][] = [["customers", "Customers"], ["workers", "Workers"], ["both", "Customers and workers"]];
+const WHO: [string, string][] = [["customers", "Plus members"], ["workers", "Workers"], ["both", "Plus members and workers"]];
 
 const Tick = ({ children }: { children: ReactNode }) => <li style={{ display: "flex", gap: 10, alignItems: "flex-start", fontSize: 16, fontWeight: 400, lineHeight: 1.45 }}>{Icon.tick("var(--emerald)", 20)}<span>{children}</span></li>;
 const scrollTo = (id: string) => (e: React.MouseEvent) => { e.preventDefault(); document.getElementById(id)?.scrollIntoView({ behavior: "smooth" }); };
@@ -85,8 +85,8 @@ export function PartnerPage() {
         <div className="ld-wrap ld-hero-in pa-hero">
           <div className="ld-hero-text">
             <span className="ld-pin"><TagIcon c="#d4f04c" s={18} /> For local businesses</span>
-            <h1 className="pp-h1">Put your offer in front of locals</h1>
-            <p>Mahi Man customers and workers near you see your offer every time they open the app. Plans run month to month.</p>
+            <h1 className="pp-h1">Thank the locals who help each other</h1>
+            <p>Your offer goes to Mahi Man Plus members and local workers near you: people helping people. Plans run month to month.</p>
             <div className="row ld-ctas">
               <a className="btn lime" href="#apply" onClick={scrollTo("apply")}>Apply {Icon.arrow("var(--ink)")}</a>
               <a className="btn ghost" href="#plans" onClick={scrollTo("plans")}>See plans</a>
