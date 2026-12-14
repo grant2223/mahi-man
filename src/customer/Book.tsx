@@ -94,7 +94,8 @@ export function Book() {
   const [feePct, setFeePct] = useState(20);
   const [feeMin, setFeeMin] = useState(500);
   const [feeMax, setFeeMax] = useState(1000);
-  const [d, setD] = useState<Draft>(() => { try { return { ...blank, ...JSON.parse(sessionStorage.getItem(DRAFT_KEY) || "{}") }; } catch { return blank; } });
+  // The half-written job survives the app closing (its photos already do); a draft over a day old starts fresh.
+  const [d, setD] = useState<Draft>(() => { try { const j = JSON.parse(localStorage.getItem(DRAFT_KEY) || sessionStorage.getItem(DRAFT_KEY) || "{}"); if (j.savedAt && Date.now() - j.savedAt > 864e5) { draftMedia.clear(); return blank; } delete j.savedAt; return { ...blank, ...j }; } catch { return blank; } });
   const [media, setMedia] = useState<(DraftItem & { url: string })[]>([]);
   const [reuseUrls, setReuseUrls] = useState<Record<string, string>>({});
   const [past, setPast] = useState<PastWorker[]>([]);
@@ -174,7 +175,7 @@ export function Book() {
     (pending ? rpc("save_worker", { p_worker: pending }).catch(() => {}).finally(() => sessionStorage.removeItem("mm-worker")) : Promise.resolve())
       .then(() => rpc<PastWorker[]>("my_past_workers")).then(setPast).catch(() => setPast([]));
   }, [session?.user.id]);
-  useEffect(() => { sessionStorage.setItem(DRAFT_KEY, JSON.stringify(d)); }, [d]);
+  useEffect(() => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ ...d, savedAt: Date.now() })); } catch { /* private mode */ } }, [d]);
   useEffect(() => { if (d.reuse.length) mediaUrls(d.reuse.map((r) => r.path)).then(setReuseUrls); }, [d.reuse]);
 
   const cat = cats.find((c) => c.id === d.categoryId) ?? null;
@@ -456,7 +457,7 @@ export function Book() {
       // A repeat: set up now the job is posted. If it fails the job still stands; they can set it from Home.
       if (!isTrade && d.repeatWeeks) await rpc("repeat_set", { p_job: id, p_weeks: d.repeatWeeks }).catch(() => toast("Your job is posted, but the repeat didn't save. You can set the repeat from Home."));
       const finish = async () => {
-        sessionStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(RET);
+        localStorage.removeItem(DRAFT_KEY); sessionStorage.removeItem(RET);
         await draftMedia.clear();
         go(`/job/${id}`);
       };
@@ -482,7 +483,7 @@ export function Book() {
         onBack={() => setAuth(false)} onDone={() => { setAuth(false); window.setTimeout(book, 300); }} />
     )}
     {payJob && <PayScreen jobId={payJob} amountLabel={money2(total)} onBack={() => setPayJob(null)}
-      onPaid={async () => { sessionStorage.removeItem(DRAFT_KEY); await draftMedia.clear(); go(`/job/${payJob}`); }} />}
+      onPaid={async () => { localStorage.removeItem(DRAFT_KEY); await draftMedia.clear(); go(`/job/${payJob}`); }} />}
   </>);
 
   // ---------- Screens ----------
@@ -498,7 +499,7 @@ export function Book() {
   if (path === "/book/start") {
     const urls = [...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)];
     return <WalkWhat d={d} setD={setD} cats={cats} skillList={skillList.filter((k) => !d.kind || (d.kind === "trade" ? k.trade : !k.trade))} suggest={(id) => { const t = types.find((x) => x.category_id === id); return t?.range_lo_cents ? t.price_cents ?? null : null; }} of={steps}
-      trade={isTrade} photoUrls={urls} videoUrl={video?.url ?? null} onPhotos={(l) => addPicked(l)} onPost={() => { setErr(""); setPostNow(true); }}
+      trade={isTrade} photoUrls={urls} videoUrl={video?.url ?? null} onPhotos={(l) => addPicked(l)} onRemove={(u) => { const m = photos.find((x) => x.url === u); if (m) return removeMedia(m.id); const r = reusedPhotos.find((x) => reuseUrls[x.path] === u); if (r) removeReused(r.path); }} onPost={() => { setErr(""); setPostNow(true); }}
       postErr={err} posting={busy} overlays={postOverlays} />;
   }
 
@@ -851,7 +852,7 @@ export function Book() {
               ? <><button className="btn stone" onClick={() => setDiscard(false)}>{Icon.back("currentColor")}Keep it</button>
                 <button className="btn out" onClick={async () => {
                   // Throw it all away: the saved draft, its photos, and this screen's state, so the next job starts clean.
-                  sessionStorage.removeItem(DRAFT_KEY); await draftMedia.clear();
+                  localStorage.removeItem(DRAFT_KEY); await draftMedia.clear();
                   setDiscard(false); setMedia([]); setReuseUrls({}); uploads.current = {}; setErr(""); setNeedNumber(false); setAddrSug([]); setD(blank);
                   go("/post", true);
                 }}>{Icon.cancel("currentColor")}Throw away</button></>
@@ -1420,9 +1421,9 @@ function TradeStep({ trades, workTypes, of, value, onPick, recap }: {
 }
 
 // Step 1: what needs doing, typed or said. Claude writes up the job and suggests a price.
-function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, videoUrl, onPhotos, recap, onPost, postErr = "", posting = false, overlays }: {
+function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, videoUrl, onPhotos, onRemove, recap, onPost, postErr = "", posting = false, overlays }: {
   of: number; d: Draft; setD: (d: Draft) => void; cats: Category[]; skillList: { id: number; category_id: number; name: string }[]; suggest: (catId: number) => number | null;
-  trade: boolean; photoUrls: string[]; videoUrl: string | null; onPhotos: (files: FileList | null) => Promise<void>; recap?: ReactNode; onPost?: () => void;
+  trade: boolean; photoUrls: string[]; videoUrl: string | null; onPhotos: (files: FileList | null) => Promise<void>; onRemove?: (url: string) => void; recap?: ReactNode; onPost?: () => void;
   // Posting a tradie job from this screen: its error, its busy state, and what posting can still ask for (sign in, Plus).
   postErr?: string; posting?: boolean; overlays?: ReactNode;
 }) {
@@ -1464,7 +1465,7 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, vid
             <input type="file" accept="image/*,video/*" multiple hidden disabled={adding} onChange={(e) => { pick(e.target.files); e.target.value = ""; }} /></label>
         ) : (
           <div className="jp-row">
-            {photoUrls.map((u) => <span key={u} style={{ backgroundImage: `url("${u}")` }} />)}
+            {photoUrls.map((u) => <span key={u} style={{ backgroundImage: `url("${u}")` }}>{onRemove && <button onClick={() => onRemove(u)} aria-label="Remove photo">{Icon.x("#fff", 14)}</button>}</span>)}
             {videoUrl && <span className="jp-vid"><video src={videoUrl} muted playsInline preload="metadata" /><i>{Icon.play("#fff")}Video</i></span>}
             {photoUrls.length < MAX_PHOTOS && <label className="add" aria-label="Add another photo">{Icon.plus("var(--emerald)")}
               <input type="file" accept="image/*,video/*" multiple hidden disabled={adding} onChange={(e) => { pick(e.target.files); e.target.value = ""; }} /></label>}

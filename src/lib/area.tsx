@@ -56,7 +56,9 @@ export function useArea(): { area: Area | null; areas: Area[] | null; choose: (i
   const areas = useAreas();
   const { session, profile, reload } = useSession();
   const loc = useHere();
-  const id = !manual && loc && areas?.length ? nearest(areas, loc.lat, loc.lng).id : profile?.area_id ?? picked;
+  // Location only picks the area when they're actually near one (about 300 km); overseas or far away, their saved area wins.
+  const near = !manual && loc && areas?.length ? nearest(areas, loc.lat, loc.lng) : null;
+  const id = near && (near.lat - loc!.lat) ** 2 + (near.lng - loc!.lng) ** 2 < 9 ? near.id : profile?.area_id ?? picked;
   const area = areas?.find((a) => a.id === id) ?? (areas?.length === 1 ? areas[0] : areas?.[0] ?? null);
   const choose = (next: number) => {
     picked = next; manual = true;

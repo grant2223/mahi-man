@@ -4131,6 +4131,8 @@ button.p5-panel { cursor: pointer; }
 .jp-row span, .jp-row .add { border-radius: var(--r-control); background: var(--ground) center / cover; }
 .jp-row span:first-child { grid-row: span 2; }
 .jp-row .add { display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.jp-row span { position: relative; }
+.jp-row span button { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
 /* What will you pay: the job, so they see it once before posting. */
 .pr-job { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; margin: 0 0 14px; }
 .pr-job .ph { width: 64px; height: 48px; border-radius: var(--r-control); background: var(--ground) center / cover; }
