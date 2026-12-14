@@ -487,7 +487,9 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
           <i /><i /><i /><i />
           <div className="cs-card">
             <div className="h">{insurance ? "CERTIFICATE OF CURRENCY" : (t?.name ?? "Licence").toUpperCase()}</div>
-            <div className="b"><span className="ph" /><span className="f"><small>Name</small><b>YOUR NAME</b><small>Number</small><b>1234567</b><small>Expires</small><b>01/01/2030</b></span></div>
+            {/* A certificate of currency has no photo of you: the policy, the business and the dates. */}
+            {insurance ? <div className="b"><span className="f"><small>Insured</small><b>YOUR BUSINESS</b><small>Policy number</small><b>PL1234567</b><small>Cover until</small><b>01/01/2030</b></span></div>
+              : <div className="b"><span className="ph" /><span className="f"><small>Name</small><b>YOUR NAME</b><small>Number</small><b>1234567</b><small>Expires</small><b>01/01/2030</b></span></div>}
           </div>
         </div>
         <div className="cs-tips">
@@ -498,7 +500,7 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
         <div className="cs-go">
           <button className="cs-take" onClick={() => camera.current?.click()}>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14211c" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>{desk ? "Upload a photo" : "Take photo"}</button>
-          <button className="btn stone cs-pdf" onClick={() => pdf.current?.click()}>{Icon.doc("var(--emerald)")}{desk ? "Upload a PDF" : "Upload a PDF instead"}</button>
+          <button className="btn stone cs-pdf" onClick={() => pdf.current?.click()}>{Icon.doc("var(--emerald)")}{desk ? "Upload a photo or PDF" : "Choose a photo or PDF"}</button>
         </div>
       </div>
       {inputs}

@@ -165,7 +165,7 @@ export function Settings() {
           <h2 className="p5-h sh">Are you a tradie?</h2>
           <div className="ph" style={{ backgroundImage: "url(/tradies/electrical.jpg)" }} />
           <div className="p5-tx"><small>Quote your own price on trade jobs. You'll need your ABN, insurance, and the licence or card for each trade.</small>
-            <button className="btn primary" onClick={() => setSub("tradie")}>Register as a tradie</button></div>
+            <button className="btn primary" onClick={() => setSub("tradie")}>{tw.business ? "Finish registering" : "Register as a tradie"}</button></div>
         </section>
       </>)}
       {worker && tw?.tradie && (<>

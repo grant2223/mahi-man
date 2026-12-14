@@ -300,13 +300,12 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
       <div className="screen" style={{ background: "var(--card)" }}>
         <StepHero title="Licences and certificates" why="Licensed jobs only go to tradies with the right licence. We check your licence, and customers see that it's verified." onBack={back} />
         <div className="step-body">
-          <button className="field sel" onClick={() => setPick("doc")}><span className="v">{list.length > 1 ? "Add another" : "Select the ones you have"}</span></button>
           {list.map((id) => {
             const t = types.find((x) => x.id === id) ?? cat?.creds.find((x) => x.id === id);
             const c = latest.get(id);
             return (
               <div key={id} className="ts-doc">
-                <span className="ts-dt"><b>{t?.name ?? "Licence"}</b>{!c && (t?.name === INSURANCE ? <span className="ts-st">You need this for licensed jobs</span>
+                <span className="ts-dt"><b>{t?.name ?? "Licence"}</b>{!c && (t?.name === INSURANCE ? <span className="ts-st">You need this to quote</span>
                   : needed.has(id) ? <span className="ts-st">You need this for {tradeSkills.filter((k) => k.credential_type_id === id && (trades ?? []).includes(k.id)).map((k) => k.name.toLowerCase()).join(", ")}</span> : null)}</span>
                 {c?.status === "verified" ? <span className="ts-up">{Icon.tick("var(--emerald)", 20)}Verified</span>
                   : c?.status === "pending" ? <span className="ts-up">{Icon.tick("var(--emerald)", 20)}Uploaded</span>
@@ -314,6 +313,8 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
               </div>
             );
           })}
+          {/* What they must have comes first; anything extra they hold goes underneath. */}
+          <button className="field sel" onClick={() => setPick("doc")}><span className="v">Add another licence or ticket</span></button>
         </div>
         {bar(editing ? "Done" : "Next", insOk && allOk, () => (editing ? toSummary(true) : setStep(5)), !insOk ? "Upload your public liability insurance" : `Upload your ${(missingName ?? "licence").toLowerCase()}`)}
         {pick === "doc" && <SearchPicker title="What do you have?" multi placeholder="Search" value={list}
