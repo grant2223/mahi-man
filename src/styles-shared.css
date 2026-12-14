@@ -1029,3 +1029,38 @@ dl.cx-sum { align-items: baseline; }
 .su3 .su-signin small { display: flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; color: #475467; }
 .su3 .su-signin small svg { width: 15px; height: 15px; flex: none; }
 @media (max-width: 560px) { .su3 .su-kind { grid-template-columns: 1fr; } .su3 .su-mob { grid-template-columns: 116px 1fr; } }
+/* Sign-up details, to the brand type and fields (BRAND.md 6 and 7): title 34/800, body 16 muted,
+   labels small grey capitals, values dark and heavier, fields solid filled with no outline, code inside the phone field. */
+.su3 .su3-in h1 { font-size: 34px; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; color: #101828; }
+.su3 .su3-in .su3-why { font-size: 16px; line-height: 1.55; color: #667085; margin: 10px 0 28px; }
+.su3 .su-form.su-f2 { gap: 12px; }
+.su3 .su-f2 .su-lbl, .su3 .su-form.su-f2 .field.big .k { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #667085; }
+.su3 .su-form.su-f2 .field.big { background: #f2f4f7 !important; border: 0 !important; box-shadow: none !important; border-radius: 16px !important; padding: 12px 16px 13px !important; gap: 4px; }
+.su3 .su-form.su-f2 .field.big:focus-within { background: #fff !important; box-shadow: 0 0 0 2px #0d6b4a, 0 8px 20px -14px rgba(13,107,74,.5) !important; }
+.su3 .su-form.su-f2 .field.big input { font-size: 17px; font-weight: 600; color: #101828; }
+.su3 .su-form.su-f2 .field.big input::placeholder { color: #98a2b3; font-weight: 500; }
+.su3 .su-form.su-f2 .field.big.bad { background: #fef3f2 !important; box-shadow: 0 0 0 2px #f04438 !important; }
+.su3 .su-f2 .su-bad { margin: -4px 4px 2px; font-size: 13.5px; color: #b42318; }
+/* Sole trader or company: an icon for each, the picked one tinted with a tick. */
+.su3 .su-f2 .su-kind { gap: 12px; }
+.su3 .su-f2 .su-kind button { position: relative; gap: 14px; padding: 16px; border: 0; border-radius: 18px; background: #f2f4f7; box-shadow: none; }
+.su3 .su-f2 .su-kind button:hover { background: #eaeef2; }
+.su3 .su-f2 .su-kind button.on { background: linear-gradient(180deg, #f1faf4, #e2f2e8); box-shadow: 0 0 0 2px #0d6b4a, 0 10px 24px -16px rgba(13,107,74,.6); }
+.su3 .su-f2 .su-kic { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: #0d6b4a; background: #fff; box-shadow: 0 1px 2px rgba(16,24,40,.06), 0 6px 14px -10px rgba(13,107,74,.5); }
+.su3 .su-f2 .su-kic svg { width: 22px; height: 22px; }
+.su3 .su-f2 .su-kind button.on .su-kic { color: #fff; background: linear-gradient(180deg, #14905f, #0b5f43); }
+.su3 .su-f2 .su-ktx { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-right: 18px; }
+.su3 .su-f2 .su-ktx b { font-size: 16px; font-weight: 700; color: #101828; }
+.su3 .su-f2 .su-ktx small { font-size: 13.5px; line-height: 1.4; color: #667085; }
+.su3 .su-f2 .su-ktick { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #0d6b4a; border: 0; }
+.su3 .su-f2 .su-kind.bad button { box-shadow: 0 0 0 2px #f04438; background: #fef3f2; }
+/* Mobile: the country code sits inside the field, then a thin divider, then the number. */
+.su3 .su-f2 .su-mrow { display: flex; align-items: center; gap: 12px; }
+.su3 .su-f2 .su-cc1 { display: inline-flex; align-items: center; gap: 6px; flex: none; padding: 0 12px 0 0; border: 0; border-right: 1px solid #d0d5dd; background: none; cursor: pointer; font: inherit; font-size: 17px; font-weight: 600; color: #101828; }
+.su3 .su-f2 .su-cc1 .su-flag { font-size: 20px; line-height: 1; }
+.su3 .su-f2 .su-mrow input { flex: 1; min-width: 0; }
+@media (max-width: 560px) { .su3 .su3-in h1 { font-size: 28px; } .su3 .su-f2 .su-kind { grid-template-columns: 1fr; } }
+.su3 .su-f2 .su-cc1 { flex-direction: row !important; white-space: nowrap; height: 26px; }
+.su3 .su-f2 .su-mrow input { height: 26px; }
+.su3 .su-f2 .su-kic svg { width: 24px !important; height: 24px !important; }
+.su3 .su-f2 .su-grp { margin: 10px 0 -2px; }

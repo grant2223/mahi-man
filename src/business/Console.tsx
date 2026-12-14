@@ -2418,32 +2418,36 @@ function SuBizForm({ f, set, bad, work }: { f: BizForm; set: (x: Partial<BizForm
   const [pick, setPick] = useState(false);
   const dc = DIAL_CODES.find(([c]) => c === f.country) ?? DIAL_CODES[0];
   const msg = (k: keyof typeof bad) => bad[k] && <p className="su-bad" role="alert">{bad[k]}</p>;
+  const down = <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#667085" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>;
   return (
     <div className="su-form su-f2">
       <div className="su-q">
-        <span className="su-lbl">Are you a sole trader or a company?</span>
+        <span className="su-lbl">Sole trader or company</span>
         <div className={`su-kind${bad.kind ? " bad" : ""}`} role="radiogroup">
-          {([["sole", "Sole trader", "Just you, under your own ABN"], ["company", "Company", "A Pty Ltd, with staff or partners"]] as const).map(([k, t, sub]) => (
+          {([["sole", "Sole trader", "Just you, under your own ABN", Icon.person("currentColor")], ["company", "Company", "A Pty Ltd, with staff or partners", bizIcon("currentColor")]] as const).map(([k, t, sub, ic]) => (
             <button key={k} role="radio" aria-checked={f.kind === k} className={f.kind === k ? "on" : ""} onClick={() => set({ kind: k })}>
-              <i>{f.kind === k && Icon.tick("#fff", 14)}</i><span><b>{t}</b><small>{sub}</small></span></button>))}
+              <span className="su-kic">{ic}</span><span className="su-ktx"><b>{t}</b><small>{sub}</small></span>
+              {f.kind === k && <i className="su-ktick">{Icon.tick("#fff", 12)}</i>}</button>))}
         </div>
         {msg("kind")}
       </div>
       <label className={`field big${bad.name ? " bad" : ""}`}><span className="k">Business name</span>
         <input value={f.name} autoComplete="organization" placeholder={work ? "For example, Goes Plumbing" : "For example, Nina's Cafe"} onChange={(e) => set({ name: e.target.value })} /></label>
       {msg("name")}
+      <span className="su-lbl su-grp">Contact person</span>
       <div className="su-two">
-        <label className={`field big${bad.first ? " bad" : ""}`}><span className="k">Contact first name</span><input value={f.first} autoComplete="given-name" autoCapitalize="words" placeholder="For example, Sam" onChange={(e) => set({ first: e.target.value })} /></label>
-        <label className={`field big${bad.last ? " bad" : ""}`}><span className="k">Contact last name</span><input value={f.last} autoComplete="family-name" autoCapitalize="words" placeholder="For example, Taylor" onChange={(e) => set({ last: e.target.value })} /></label>
+        <label className={`field big${bad.first ? " bad" : ""}`}><span className="k">First name</span><input value={f.first} autoComplete="given-name" autoCapitalize="words" placeholder="For example, Sam" onChange={(e) => set({ first: e.target.value })} /></label>
+        <label className={`field big${bad.last ? " bad" : ""}`}><span className="k">Last name</span><input value={f.last} autoComplete="family-name" autoCapitalize="words" placeholder="For example, Taylor" onChange={(e) => set({ last: e.target.value })} /></label>
       </div>
       {msg("first") || msg("last")}
-      <div className={`su-mob${bad.phone ? " bad" : ""}`}>
-        <button className="field big sel su-cc" onClick={() => setPick(true)} aria-label="Country code"><span className="k">Country</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
-        <label className="field big"><span className="k">Mobile</span><input value={f.phone} inputMode="tel" autoComplete="tel-national" placeholder={dc[0] === "AU" ? "For example, 412 345 678" : "Mobile number"} onChange={(e) => set({ phone: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
+      <div className={`field big su-mob1${bad.phone ? " bad" : ""}`}>
+        <span className="k">Mobile</span>
+        <span className="su-mrow">
+          <button type="button" className="su-cc1" onClick={() => setPick(true)} aria-label={`Country code, ${dc[1]}`}><span className="su-flag">{flag(dc[0])}</span>+{dc[2]}{down}</button>
+          <input value={f.phone} inputMode="tel" autoComplete="tel-national" aria-label="Mobile number" placeholder={dc[0] === "AU" ? "412 345 678" : "Mobile number"} onChange={(e) => set({ phone: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} />
+        </span>
       </div>
       {msg("phone")}
-      <div className="field big su-signin"><span className="k">Email</span><span className="v">{f.email}</span>
-        <small>{Icon.info("var(--emerald)")}You sign in to Mahi Man with this email. Change it in Your account.</small></div>
       {pick && <SearchPicker title="Country code" placeholder="Search countries" value={[f.country]}
         options={DIAL_CODES.map(([c, n, d]) => ({ id: c, label: `${flag(c)}  ${n}`, right: `+${d}` }))} onClose={() => setPick(false)}
         onChange={(v) => { const c = DIAL_CODES.find(([x]) => x === String(v[0])); if (c) set({ country: c[0], dial: c[2] }); setPick(false); }} />}
