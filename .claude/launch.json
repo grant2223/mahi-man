@@ -23,6 +23,21 @@
         "--strictPort"
       ],
       "port": 5173
+    },
+    {
+      "name": "mahiman-setup-branch",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "--prefix",
+        "../mahi-man-setup",
+        "exec",
+        "--",
+        "vite",
+        "--port",
+        "5174",
+        "--strictPort"
+      ],
+      "port": 5174
     }
   ]
 }
