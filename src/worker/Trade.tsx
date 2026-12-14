@@ -251,7 +251,7 @@ export function FeeDue({ trade, onPay }: { trade: TradeStatus; onPay: () => void
   if (!open.length) return null;
   const sum = open.reduce((a, x) => a + x.amount_cents, 0);
   return (
-    <div className="wk-owe">
+    <div className="wk-owe due">
       <h2 className="sh">Fee to pay: {cents2(sum)}</h2>
       <p>{open.length === 1 ? `For ${open[0].job}, reference ${open[0].reference}.` : `For ${open.length} jobs you won.`} Pay it within 7 days.</p>
       <button className="btn primary" onClick={onPay}>{Icon.card("#fff")}Pay now</button>

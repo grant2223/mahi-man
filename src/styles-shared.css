@@ -631,3 +631,9 @@ dl.cx-sum { align-items: baseline; }
 .jt.jt > button.on .jt-tick { border-color: var(--emerald); background: var(--emerald); }
 /* Quotes page: the count and countdown sit clear of the green header, not touching it. */
 .qx-bar.qx-bar { padding-top: 16px; padding-bottom: 16px; }
+/* Fees owed on Do work and the trade jobs list: a plain full-width section on white with a line under it, no grey box.
+   A fee that isn't overdue reads in ink; only the one that stops new jobs is red. */
+.wk-owe.wk-owe { background: none; border-radius: 0; margin: 0; padding: 22px 20px; border-bottom: 1px solid #e6e9ed; box-shadow: none; }
+.wk-owe.due h2.sh { color: var(--ink) !important; }
+/* Paying a fee or plan: the bank details screen opens over the fees screen, not hidden behind it. */
+.app.pq.tp-paying { z-index: 80; }
