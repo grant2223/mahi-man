@@ -23,14 +23,44 @@ type Form = { name: NameParts; day: string; month: string; year: string; gender:
 type Sub = { id: number; name: string; area: string; state: string; lat: number; lng: number; km: number | null };
 const pad = (s: string) => (s.length === 1 ? `0${s}` : s);
 
-/* Date of birth: one field, typed as DD / MM / YYYY. The slashes go in as they type. */
+/* Date of birth: tapping it opens the phone's own date picker (wheels on iPhone, a calendar on Android).
+   Shown as "15 March 1992". Nobody under 18 can pick a date. */
+const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 function DobField({ day, month, year, onChange }: { day: string; month: string; year: string; onChange: (x: { day: string; month: string; year: string }) => void }) {
-  const shown = [day, month, year].filter(Boolean).join(" / ");
+  const has = day && month && year.length === 4;
+  const iso = has ? `${year}-${pad(month)}-${pad(day)}` : "";
+  const t = new Date(); const max = `${t.getFullYear() - 18}-${pad(String(t.getMonth() + 1))}-${pad(String(t.getDate()))}`;
   return (
-    <label className="field pf-dob1"><span className="k">Date of birth</span>
-      <input inputMode="numeric" autoComplete="bday" value={shown} placeholder="DD / MM / YYYY"
-        onChange={(e) => { const d = e.target.value.replace(/\D/g, "").slice(0, 8); onChange({ day: d.slice(0, 2), month: d.slice(2, 4), year: d.slice(4) }); }} />
+    <label className="pf-pick">
+      <span className="k">Date of birth</span>
+      <span className={has ? "v" : "v ph"}>{has ? `${Number(day)} ${MONTHS[Number(month) - 1] ?? ""} ${year}` : "Choose your birthday"}</span>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" strokeWidth="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></svg>
+      <input type="date" value={iso} max={max} min="1920-01-01" aria-label="Date of birth"
+        onChange={(e) => { const [y, m, d] = e.target.value.split("-"); if (y && m && d) onChange({ day: d, month: m, year: y }); }} />
     </label>
+  );
+}
+
+/* Gender: four buttons, tap one. */
+function GenderChoice({ value, onChange }: { value: string; onChange: (g: string) => void }) {
+  return (
+    <div className="pf-gender" role="radiogroup" aria-label="Gender">
+      <span className="k">Gender</span>
+      <div>{GENDERS.map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={value === k} className={value === k ? "on" : ""} onClick={() => onChange(k)}>{label}</button>)}</div>
+    </div>
+  );
+}
+
+/* Nationality: its flag and name; tapping opens the searchable list with flags. */
+const natFlag = (n: string) => { const i = NATIONALITIES.indexOf(n); return i >= 0 && DIAL_CODES[i] ? flag(DIAL_CODES[i][0]) : ""; };
+export const natOptions = () => NATIONALITIES.map((n) => ({ id: n, label: natFlag(n) ? `${natFlag(n)}  ${n}` : n }));
+function NationalityField({ value, onOpen }: { value: string; onOpen: () => void }) {
+  return (
+    <button type="button" className="pf-pick" onClick={onOpen}>
+      <span className="k">Nationality</span>
+      <span className={value ? "v" : "v ph"}>{value ? `${natFlag(value)} ${value}`.trim() : "Choose your nationality"}</span>
+      {Icon.chevron("var(--emerald)")}
+    </button>
   );
 }
 
@@ -98,10 +128,8 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
       <NameFields value={f.name} onChange={(name) => set({ name })} />
       <h3 className="pf-h sh">About you</h3>
       <DobField day={f.day} month={f.month} year={f.year} onChange={set} />
-      <div className="pf-about">
-        <button className="field sel" onClick={() => setPick("gender")}><span className="k">Gender</span><span className={f.gender ? "v" : "v ph"}>{GENDERS.find(([k]) => k === f.gender)?.[1] ?? "Select"}</span></button>
-        <button className="field sel" onClick={() => setPick("nationality")}><span className="k">Nationality</span><span className={f.nationality ? "v" : "v ph"}>{f.nationality || "Select"}</span></button>
-      </div>
+      <GenderChoice value={f.gender} onChange={(gender) => set({ gender })} />
+      <NationalityField value={f.nationality} onOpen={() => setPick("nationality")} />
       <div className="pf-about one">
         <button className="field sel" onClick={() => setPick("suburb")}><span className="k">Your suburb</span><span className={subName ? "v" : "v ph"}>{subName || "Select"}</span></button>
         <button className="field sel" onClick={() => setPick("heard")}><span className="k">How you heard about us</span><span className={f.heard ? "v" : "v ph"}>{f.heard || "Select"}</span></button>
@@ -118,7 +146,7 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
       <button className="btn primary block" style={{ marginTop: 18 }} disabled={busy} onClick={save}>{busy ? "Saving…" : button}</button>
 
       {pick === "gender" && <SearchPicker title="Gender" placeholder="Search" value={[f.gender]} options={GENDERS.map(([id, label]) => ({ id, label }))} onClose={() => setPick(null)} onChange={(v) => set({ gender: String(v[0]) })} />}
-      {pick === "nationality" && <SearchPicker title="Nationality" placeholder="Search nationalities" value={[f.nationality]} options={NATIONALITIES.map((n) => ({ id: n, label: n }))} onClose={() => setPick(null)} onChange={(v) => set({ nationality: String(v[0]) })} />}
+      {pick === "nationality" && <SearchPicker title="Nationality" placeholder="Search nationalities" value={[f.nationality]} options={natOptions()} onClose={() => setPick(null)} onChange={(v) => set({ nationality: String(v[0]) })} />}
       {pick === "suburb" && <SuburbPicker value={f.suburb} onClose={() => setPick(null)} onPick={(s) => { setSubName(s.name); set({ suburb: s.id }); setPick(null); }} />}
       {pick === "dial" && <SearchPicker title="Country code" placeholder="Search countries" value={[f.country]}
         options={DIAL_CODES.map(([c, n, d]) => ({ id: c, label: `${flag(c)}  ${n}`, right: `+${d}` }))} onClose={() => setPick(null)} onChange={(v) => set({ country: String(v[0]) })} />}
@@ -349,8 +377,8 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
       <div className="screen-body pe-body">
         {d && (<>
           <DobField day={f.day} month={f.month} year={f.year} onChange={set} />
-          <button className="field sel pe-gap" onClick={() => setPick("gender")}><span className="k">Gender</span><span className={f.gender ? "v" : "v ph"}>{GENDERS.find(([k]) => k === f.gender)?.[1] ?? "Select"}</span></button>
-          <button className="field sel pe-gap" onClick={() => setPick("nationality")}><span className="k">Nationality</span><span className={f.nationality ? "v" : "v ph"}>{f.nationality || "Select"}</span></button>
+          <GenderChoice value={f.gender} onChange={(gender) => set({ gender })} />
+          <NationalityField value={f.nationality} onOpen={() => setPick("nationality")} />
           {ask.suburb && <button className="field sel pe-gap" onClick={() => setPick("suburb")}><span className="k">Your suburb</span><span className={f.subName ? "v" : "v ph"}>{f.subName || "Select"}</span></button>}
           {ask.heard && <button className="field sel pe-gap" onClick={() => setPick("heard")}><span className="k">How you heard about us</span><span className={f.heard ? "v" : "v ph"}>{f.heard || "Select"}</span></button>}
         </>)}
@@ -358,7 +386,7 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
       </div>
       <div className="pe-foot"><button className="btn primary block" disabled={!d || busy} onClick={save}>{busy ? "Saving…" : "Save"}</button></div>
       {pick === "gender" && <SearchPicker title="Gender" placeholder="Search" value={[f.gender]} options={GENDERS.map(([id, label]) => ({ id, label }))} onClose={() => setPick(null)} onChange={(v) => set({ gender: String(v[0]) })} />}
-      {pick === "nationality" && <SearchPicker title="Nationality" placeholder="Search nationalities" value={[f.nationality]} options={NATIONALITIES.map((n) => ({ id: n, label: n }))} onClose={() => setPick(null)} onChange={(v) => set({ nationality: String(v[0]) })} />}
+      {pick === "nationality" && <SearchPicker title="Nationality" placeholder="Search nationalities" value={[f.nationality]} options={natOptions()} onClose={() => setPick(null)} onChange={(v) => set({ nationality: String(v[0]) })} />}
       {pick === "heard" && <SearchPicker title="How did you hear about us?" placeholder="Search" value={[f.heard]} options={HEARD.map((h) => ({ id: h, label: h }))} onClose={() => setPick(null)} onChange={(v) => set({ heard: String(v[0]) })} />}
       {pick === "suburb" && <SuburbPicker value={f.suburb} onClose={() => setPick(null)} onPick={(s) => { set({ suburb: s.id, subName: s.name }); setPick(null); }} />}
     </Screen>
