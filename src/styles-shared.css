@@ -637,3 +637,207 @@ dl.cx-sum { align-items: baseline; }
 .wk-owe.due h2.sh { color: var(--ink) !important; }
 /* Paying a fee or plan: the bank details screen opens over the fees screen, not hidden behind it. */
 .app.pq.tp-paying { z-index: 80; }
+
+/* ---------- Console setup: its own guided screen (mock for approval) ----------
+   Every step has a picture: photos carry their own rounded shape, icons sit in filled round shapes, one hero card
+   where it shows the business something real (their quote, their card). No outlined boxes, no grey tiles. */
+.su .cx-top { top: 0; }
+.su .su-link .su-n { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%;
+  font-size: 13px; font-weight: 700; font-style: normal; background: rgba(255,255,255,0.16); color: #fff; }
+.su .su-link.ok .su-n { background: #d2e34a; color: #0b3d2b; }
+.su .su-link.on .su-n { background: #fff; color: #0b3d2b; }
+.su .su-link:disabled { opacity: 0.5; cursor: default; }
+.su .su-prog { height: 5px; background: #e6e9ed; }
+.su .su-prog u { display: block; height: 100%; background: linear-gradient(90deg, #0e7a55, #d2e34a); transition: width 0.3s; }
+.su .su-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 48px; max-width: 1240px; }
+.su .su-body.has-art { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); align-items: start; }
+.su .su-why { display: block; margin: 0 0 28px; font-size: 19px; color: var(--muted); line-height: 1.45; }
+.su .su-bar { display: flex; gap: 12px; margin-top: 36px; padding-top: 24px; border-top: 1px solid #e6e9ed; }
+.su .su-bar .btn.primary { margin-left: auto; min-width: 220px; }
+.su-art { position: sticky; top: 100px; }
+/* What you need: two big photos, words on the photo, a tick when picked */
+.su-uses { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.su-use { position: relative; display: block; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; border-radius: 22px; overflow: hidden; aspect-ratio: 4/3.4; }
+.su-use img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform 0.4s, filter 0.3s; }
+.su-use:not(.on) img { filter: grayscale(0.55) brightness(0.8); }
+.su-use:hover img { transform: scale(1.03); }
+.su-use::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(4,30,20,0.88)); }
+.su-use.on { box-shadow: 0 0 0 4px #0e7a55, 0 18px 40px rgba(4,40,26,0.25); }
+.su-use .su-tick { position: absolute; z-index: 2; top: 18px; right: 18px; width: 42px; height: 42px; border-radius: 50%; background: rgba(255,255,255,0.35);
+  backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; }
+.su-use.on .su-tick { background: #0e7a55; }
+.su-use .tx { position: absolute; z-index: 2; left: 26px; right: 26px; bottom: 24px; display: flex; flex-direction: column; gap: 4px; color: #fff; }
+.su-use .tx, .su-use .tx * { background: none !important; }
+.su-use .tx b { font-size: 34px; font-weight: 800; letter-spacing: -0.5px; }
+.su-use .tx .lead { font-size: 18px; font-weight: 600; color: #d2e34a; }
+.su-use .tx small { font-size: 15px; opacity: 0.85; }
+.su-form { display: flex; flex-direction: column; gap: 14px; }
+/* Business: a live preview of their quote, on a photo */
+.su-pv { position: relative; border-radius: 24px; overflow: hidden; min-height: 520px; display: flex; align-items: center; justify-content: center; padding: 40px; }
+.su-pv .bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.55); }
+.su-quote { position: relative; width: 100%; max-width: 360px; background: #fff; border-radius: 22px; padding: 24px; box-shadow: 0 24px 60px rgba(0,0,0,0.35); display: flex; flex-direction: column; gap: 18px; }
+.su-quote > small { font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.su-quote .who { display: flex; align-items: center; gap: 14px; }
+.su-quote .who img { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: #0e7a55; }
+.su-quote .who span { display: flex; flex-direction: column; gap: 3px; }
+.su-quote .who b { font-size: 20px; color: var(--ink); }
+.su-quote .who em { font-style: normal; font-size: 13px; color: #0e7a55; display: flex; align-items: center; gap: 4px; }
+.su-quote .amt { display: flex; flex-direction: column; gap: 2px; padding-top: 16px; border-top: 1px solid #e6e9ed; }
+.su-quote .amt b { font-size: 40px; font-weight: 800; color: var(--ink); }
+.su-quote .amt span { font-size: 15px; color: var(--muted); }
+.su-quote .sel { height: 52px; border-radius: 14px; background: #0e7a55; color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+/* Trades: photos to pick */
+.su-trades { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+.su .su-body:not(.has-art) .su-l { max-width: 980px; }
+.su-trade { position: relative; aspect-ratio: 1; border-radius: 18px; overflow: hidden; border: 0; padding: 0; background: none; cursor: pointer; }
+.su-trade img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: filter 0.2s; }
+.su-trade:not(.on) img { filter: grayscale(0.6) brightness(0.75); }
+.su-trade::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(4,30,20,0.85)); }
+.su-trade.on { box-shadow: 0 0 0 4px #0e7a55; }
+.su-trade b { position: absolute; z-index: 2; left: 14px; right: 14px; bottom: 12px; line-height: 1.2; color: #fff; font-size: 17px; }
+.su-trade .su-tick { position: absolute; z-index: 2; top: 10px; right: 10px; width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.35); display: flex; align-items: center; justify-content: center; }
+.su-trade.on .su-tick { background: #0e7a55; }
+.su-area { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 14px; }
+/* Documents and options: a filled round icon, words, one button; a thin line between */
+.su-doc, .su-opt { display: flex; align-items: center; gap: 18px; padding: 18px 0; border-bottom: 1px solid #e6e9ed; }
+.su-doc > span:nth-child(2), .su-opt > span:nth-child(2) { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.su-doc b, .su-opt b { font-size: 18px; color: var(--ink); }
+.su-doc small, .su-opt small { font-size: 15px; color: var(--muted); }
+.su-ic { flex: none; width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(135deg, #12996a, #0b5a3e); display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 18px rgba(14,122,85,0.3); }
+.su-ic svg { width: 26px; height: 26px; }
+.su-note { margin: 8px 0 0; font-size: 15px; color: var(--muted); }
+/* A photo with one line on it */
+.su-photo { position: relative; border-radius: 24px; overflow: hidden; aspect-ratio: 4/4.6; }
+.su-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.su-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 50%, rgba(4,30,20,0.9)); }
+.su-photo .cap, .su-selfie .cap { position: absolute; z-index: 2; left: 28px; right: 28px; bottom: 26px; display: flex; flex-direction: column; gap: 6px; color: rgba(255,255,255,0.88); font-size: 17px; }
+.su-photo .cap b, .su-selfie .cap b { font-size: 30px; color: #fff; font-weight: 800; letter-spacing: -0.4px; }
+/* ID: a licence card and a round selfie */
+.su-idart { position: relative; min-height: 520px; border-radius: 24px; overflow: hidden; background: radial-gradient(circle at 30% 20%, #17a673, #0b4a33 70%); }
+.su-idcard { position: absolute; left: 9%; top: 14%; width: 62%; aspect-ratio: 1.58; border-radius: 18px; background: linear-gradient(135deg, #f7f9f4, #dfe8d2); box-shadow: 0 24px 50px rgba(0,0,0,0.35); transform: rotate(-7deg); padding: 18px; }
+.su-idcard .hd { display: block; font-size: 12px; font-weight: 800; letter-spacing: 0.16em; color: #0b4a33; }
+.su-idcard img { position: absolute; left: 18px; top: 42px; width: 30%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: #0e7a55; }
+.su-idcard i { position: absolute; left: 42%; height: 10px; border-radius: 5px; background: #b9c8ae; }
+.su-idcard i:nth-of-type(1) { top: 50px; width: 46%; } .su-idcard i:nth-of-type(2) { top: 72px; width: 34%; } .su-idcard i.s { top: 94px; width: 40%; }
+.su-selfie { position: absolute; right: 7%; bottom: 8%; left: 30%; }
+.su-selfie img { width: 170px; height: 170px; border-radius: 50%; object-fit: cover; object-position: top; background: #d2e34a; border: 6px solid #fff; box-shadow: 0 18px 40px rgba(0,0,0,0.35); margin-left: auto; display: block; }
+.su-selfie .cap { position: static; margin-top: 18px; text-align: right; }
+/* Plan: their own Business card, like the Plus card */
+.su-planart { min-height: 520px; border-radius: 24px; background: radial-gradient(circle at 70% 30%, #17a673, #062e20 72%); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.su-bcard { position: relative; width: 78%; max-width: 440px; aspect-ratio: 1.75; border-radius: 22px; overflow: hidden; color: #2a1d00; transform: rotate(-6deg);
+  background: linear-gradient(135deg, #fff4c2, #f5c518 45%, #d79b06); box-shadow: 0 30px 70px rgba(0,0,0,0.45); }
+.su-bcard img { position: absolute; right: -6%; bottom: -14%; height: 112%; opacity: .2; mix-blend-mode: multiply; }
+.su-bcard .pb-sheen { position: absolute; inset: -40% auto -40% -60%; width: 45%; transform: rotate(18deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.7), transparent); animation: pq-sheen 4.5s ease-in-out infinite; }
+.su-bcard .b { position: absolute; left: 28px; top: 26px; font-size: 14px; font-weight: 700; letter-spacing: .2em; }
+.su-bcard .w { position: absolute; left: 26px; top: 44px; font-size: 64px; font-weight: 800; letter-spacing: -1px; }
+.su-bcard .n { position: absolute; left: 28px; bottom: 24px; font-size: 16px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; opacity: .8; }
+.su-price { display: flex; align-items: baseline; gap: 12px; margin: 0 0 10px; }
+.su-price b { font-size: 60px; font-weight: 800; color: var(--ink); letter-spacing: -1px; }
+.su-price span { font-size: 18px; color: var(--muted); }
+.su-perks { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 18px; }
+.su-perks span { display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; }
+.su-perks i { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; background: #0e7a55; display: flex; align-items: center; justify-content: center; }
+.su-perks b { font-size: 17px; color: var(--ink); } .su-perks small { font-size: 14px; color: var(--muted); }
+/* Ready */
+.su-done { display: flex; flex-direction: column; align-items: flex-start; gap: 22px; }
+.su-done .crew { width: 100%; max-width: 760px; }
+.su-done h2 { margin: 0; font-size: 44px; font-weight: 800; letter-spacing: -0.8px; color: var(--ink); }
+.su-next { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; width: 100%; max-width: 760px; }
+.su-next span { display: flex; flex-direction: column; gap: 6px; }
+.su-next img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 18px; margin-bottom: 8px; }
+.su-next b { font-size: 22px; color: var(--ink); } .su-next small { font-size: 15px; color: var(--muted); }
+.su-done .btn.primary { min-width: 260px; height: 56px; font-size: 18px; }
+@media (prefers-reduced-motion: reduce) { .su-bcard .pb-sheen { animation: none; } }
+/* Setup v3: full screen, no side menu. A top bar, a picture filling one half, the step in the other,
+   and Airbnb-style progress bars with Back and Continue along the bottom. */
+.su3 { position: fixed; inset: 0; display: flex; flex-direction: column; background: #fff; z-index: 5; }
+.su3-top { flex: none; height: 76px; display: flex; align-items: center; gap: 20px; padding: 0 40px; border-bottom: 1px solid #e6e9ed; }
+.su3-brand { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; color: var(--ink); }
+.su3-brand img { width: 40px; height: 40px; object-fit: contain; }
+.su3-who { flex: 1; text-align: center; font-size: 16px; color: var(--muted); }
+.su3-main { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+.su3-main.split .su3-art { flex: 0 0 50%; position: relative; overflow: hidden; }
+.su3-step { flex: 1; overflow-y: auto; display: flex; justify-content: center; }
+.su3-in { width: 100%; max-width: 1040px; padding: 56px 56px 48px; }
+.su3-main.split .su3-in { max-width: 640px; padding: 64px 64px 48px; }
+.su3-n { display: block; font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #0e7a55; margin-bottom: 10px; }
+.su3-in h1 { margin: 0 0 12px; font-size: 44px; line-height: 1.08; font-weight: 800; letter-spacing: -1px; color: var(--ink); }
+.su3-in h1:empty { display: none; }
+.su3-why { margin: 0 0 34px; font-size: 19px; line-height: 1.5; color: var(--muted); }
+.su3-foot { flex: none; border-top: 1px solid #e6e9ed; padding: 0 40px 18px; }
+.su3-bars { display: flex; gap: 8px; }
+.su3-bar { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.su3-bar > span { display: block; height: 6px; background: #e6e9ed; }
+.su3-bar u { display: block; height: 100%; background: #0e7a55; transition: width .35s; }
+.su3-bar small { font-size: 13px; color: var(--muted); }
+.su3-bar small.on { color: var(--ink); font-weight: 700; }
+.su3-btns { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.su3-back { background: none; border: 0; padding: 12px 4px; font-size: 17px; font-weight: 700; color: var(--ink); text-decoration: underline; cursor: pointer; }
+.su3-btns .btn.primary { min-width: 200px; height: 56px; font-size: 18px; }
+/* The pictures fill their half, edge to edge */
+.su3-art > * { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; max-width: none !important; min-height: 0 !important; aspect-ratio: auto !important; border-radius: 0 !important; }
+.su3-art .su-pv, .su3-art .su-planart { display: flex; align-items: center; justify-content: center; }
+.su3 .su-uses { gap: 32px; }
+.su3 .su-use { aspect-ratio: 4/3; }
+.su3 .su-trades { grid-template-columns: repeat(4, 1fr); }
+.su3-main.done .su3-in { max-width: 1040px; }
+.su3-foot { position: relative; z-index: 3; background: #fff; }
+.su3-main { position: relative; }
+.su3 .su-trade { aspect-ratio: 4/3; }
+.su3-err { flex: 1; margin: 0 20px; text-align: right; color: #b3261e; font-size: 16px; font-weight: 600; }
+.su3 button.su-row { width: 100%; background: none; border: 0; border-bottom: 1px solid #e6e9ed; border-radius: 0; text-align: left; cursor: pointer; font: inherit; }
+.su-jobs { display: flex; flex-direction: column; margin-top: 10px; }
+.su-base { position: relative; }
+.su-hits { position: absolute; left: 0; right: 0; top: 100%; z-index: 5; background: #fff; box-shadow: 0 14px 34px rgba(16,24,40,0.16); border-radius: 14px; overflow: hidden; }
+.su-hits button { display: flex; flex-direction: column; gap: 2px; width: 100%; padding: 12px 16px; background: none; border: 0; border-bottom: 1px solid #e6e9ed; text-align: left; cursor: pointer; font: inherit; }
+.su-hits button:hover { background: #f4f7f5; }
+.su-hits b { font-size: 16px; color: var(--ink); } .su-hits small { font-size: 14px; color: var(--muted); }
+.su-area .field.sel select { border: 0; background: none; font: inherit; font-size: 17px; font-weight: 600; color: var(--ink); padding: 0; width: 100%; outline: none; }
+.su-ok { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #0e7a55; display: flex; align-items: center; justify-content: center; }
+.su-wait { flex: none; font-style: normal; font-size: 15px; font-weight: 700; color: #8a6a00; }
+.su-paying { overflow-y: auto; z-index: 80; }
+.su-payin { max-width: 620px; margin: 0 auto; padding: 28px 24px 48px; display: flex; flex-direction: column; gap: 18px; }
+.su-payin > .btn { align-self: flex-start; }
+/* Setup on a tablet or phone: the picture steps aside, everything stacks, nothing squeezes */
+@media (max-width: 900px) {
+  .su3-main.split .su3-art { display: none; }
+  .su3-in, .su3-main.split .su3-in { padding: 28px 20px 32px; }
+  .su3-in h1 { font-size: 32px; }
+  .su3-why { font-size: 17px; margin-bottom: 22px; }
+  .su3-top { height: 64px; padding: 0 16px; padding-top: env(safe-area-inset-top); box-sizing: content-box; }
+  .su3-who { display: none; }
+  .su3-brand { flex: 1; font-size: 20px; }
+  .su3 .su-uses { grid-template-columns: 1fr; gap: 18px; }
+  .su3 .su-use { aspect-ratio: 16/10; }
+  .su3 .su-trades { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .su-area { grid-template-columns: 1fr; }
+  .su-perks { grid-template-columns: 1fr; }
+  .su3-foot { padding: 0 16px calc(14px + env(safe-area-inset-bottom)); }
+  .su3-bar small { font-size: 12px; }
+  .su3-btns .btn.primary { min-width: 0; flex: 1; margin-left: 16px; }
+  .su3-btns { flex-wrap: wrap; }
+  .su3-err { order: -1; flex: 0 0 100%; margin: 0 0 10px; text-align: left; font-size: 15px; }
+  .su-done h2 { font-size: 32px; }
+  .su-next { grid-template-columns: 1fr; }
+}
+.su-form .field.big .bz-phone1 { border-bottom: 0; }
+.su3 .su-trade b { text-align: left; }
+.su-h { margin: 34px 0 6px; padding-top: 26px; border-top: 1px solid #e6e9ed; font-size: 15px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+.su3 button.su-row { display: flex; align-items: center; gap: 14px; padding: 16px 2px; color: var(--ink); }
+.su3 button.su-row b { font-size: 17px; font-weight: 600; }
+.su-chk { flex: none; width: 26px; height: 26px; border-radius: 7px; background: #e6e9ed; display: flex; align-items: center; justify-content: center; }
+.su-row.on .su-chk { background: #0e7a55; }
+.su-note { margin: 14px 0 0; font-size: 15px; color: var(--muted); }
+.su-area .field.sel select { -webkit-appearance: none; appearance: none; }
+.su-jobs .su-row:last-child { border-bottom: 0 !important; }
+@media (max-width: 900px) {
+  .su-next img { aspect-ratio: 16/7 !important; height: auto !important; }
+  .su-done .btn.primary { width: 100%; margin-bottom: calc(16px + env(safe-area-inset-bottom)); }
+}
+/* The empty tick shows on any photo, bright or dark: a white ring on a light shade */
+.su-use .su-tick, .su-trade .su-tick { background: rgba(16,24,40,0.28); box-shadow: inset 0 0 0 2.5px #fff, 0 2px 8px rgba(0,0,0,0.25); }
+.su-use.on .su-tick, .su-trade.on .su-tick { background: #0e7a55; box-shadow: inset 0 0 0 2.5px #fff, 0 2px 8px rgba(0,0,0,0.25); }
+.su-next:has(> span:only-child) { grid-template-columns: 1fr; max-width: 520px; }
+/* Suburb suggestions sit in the page (not floating), so the step scrolls to show them above the bottom bar */
+.su-hits { position: static; margin-top: 8px; }
+.su-area { align-items: start; }

@@ -475,7 +475,7 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
               <input type="date" value={got.expiry} onChange={(e) => setGot({ ...got, expiry: e.target.value })} aria-label="Expires" />
             </label>
             {got.name && <div className="field"><span className="k">Name on {insurance ? "certificate" : "card"}</span>
-              <span className="v row between" style={{ width: "100%" }}>{got.name.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase())}
+              <span className="v row between" style={{ width: "100%" }}>{got.name.toLowerCase().replace(/(^|[\s-])\p{L}|'\p{L}(?=\p{L})/gu, (m) => m.toUpperCase())}
                 {got.name_match ? <span className="cs-ok">{Icon.tick("var(--emerald)", 18)}Matches you</span>
                   : bizMatch ? <span className="cs-ok">{Icon.tick("var(--emerald)", 18)}Matches your business</span>
                   : <span className="cs-bad">{bizName ? "Not you or your business" : "Not your name"}</span>}</span></div>}
@@ -519,9 +519,11 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
           <span>{Icon.layers("var(--emerald)")}Lay it flat on a table</span>
         </div>
         <div className="cs-go">
+          {/* On a computer there's no camera to open: one button picks a photo or a PDF. */}
+          {desk ? <button className="cs-take" onClick={() => pdf.current?.click()}>{Icon.doc("#14211c")}Upload a photo or PDF</button> : <>
           <button className="cs-take" onClick={() => camera.current?.click()}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14211c" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>{desk ? "Upload a photo" : "Take photo"}</button>
-          <button className="btn stone cs-pdf" onClick={() => pdf.current?.click()}>{Icon.doc("var(--emerald)")}{desk ? "Upload a photo or PDF" : "Choose a photo or PDF"}</button>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14211c" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>Take photo</button>
+          <button className="btn stone cs-pdf" onClick={() => pdf.current?.click()}>{Icon.doc("var(--emerald)")}Choose a photo or PDF</button></>}
         </div>
       </div>
       {inputs}
