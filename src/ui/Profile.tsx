@@ -23,34 +23,30 @@ type Form = { name: NameParts; day: string; month: string; year: string; gender:
 type Sub = { id: number; name: string; area: string; state: string; lat: number; lng: number; km: number | null };
 const pad = (s: string) => (s.length === 1 ? `0${s}` : s);
 
-/* Date of birth: tapping it opens the phone's own date picker (wheels on iPhone, a calendar on Android).
-   Shown as "15 March 1992". Nobody under 18 can pick a date. */
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+/* Date of birth: type it as DD / MM / YYYY (the slashes go in as they type), or tap the calendar to pick it.
+   The calendar opens on 1995 when it's empty. */
 function DobField({ day, month, year, onChange }: { day: string; month: string; year: string; onChange: (x: { day: string; month: string; year: string }) => void }) {
-  const has = day && month && year.length === 4;
-  const iso = has ? `${year}-${pad(month)}-${pad(day)}` : "";
-  const take = (v: string) => { const [y, m, d] = v.split("-"); if (y && m && d) onChange({ day: d, month: m, year: y }); };
+  const shown = [day, month, year].filter(Boolean).join(" / ");
+  const has = day.length === 2 && month.length === 2 && year.length === 4;
+  const iso = has ? `${year}-${month}-${day}` : "";
   const t = new Date(); const max = `${t.getFullYear() - 18}-${pad(String(t.getMonth() + 1))}-${pad(String(t.getDate()))}`;
   return (
-    <label className="pf-pick">
+    <div className="pf-pick pf-dob">
       <span className="k">Date of birth</span>
-      <span className={has ? "v" : "v ph"}>{has ? `${Number(day)} ${MONTHS[Number(month) - 1] ?? ""} ${year}` : "Choose your birthday"}</span>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" strokeWidth="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></svg>
-      {/* Empty, the picker opens on 1995 rather than today, so nobody scrolls back 30 years. */}
-      <input type="date" value={iso || "1995-01-01"} max={max} min="1920-01-01" aria-label="Date of birth"
-        onChange={(e) => take(e.target.value)} />
-    </label>
+      <input className="v" inputMode="numeric" autoComplete="bday" value={shown} placeholder="DD / MM / YYYY" aria-label="Date of birth"
+        onChange={(e) => { const d = e.target.value.replace(/\D/g, "").slice(0, 8); onChange({ day: d.slice(0, 2), month: d.slice(2, 4), year: d.slice(4) }); }} />
+      <label className="pf-cal" aria-label="Pick from a calendar">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" strokeWidth="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></svg>
+        <input type="date" value={iso || "1995-01-01"} max={max} min="1920-01-01" tabIndex={-1}
+          onChange={(e) => { const [y, m, d] = e.target.value.split("-"); if (y && m && d) onChange({ day: d, month: m, year: y }); }} />
+      </label>
+    </div>
   );
 }
 
-/* Gender: four buttons, tap one. */
-function GenderChoice({ value, onChange }: { value: string; onChange: (g: string) => void }) {
-  return (
-    <div className="pf-gender" role="radiogroup" aria-label="Gender">
-      <span className="k">Gender</span>
-      <div>{GENDERS.map(([k, label]) => <button key={k} type="button" role="radio" aria-checked={value === k} className={value === k ? "on" : ""} onClick={() => onChange(k)}>{label}</button>)}</div>
-    </div>
-  );
+/* Gender: one row; tapping opens the short list. */
+function GenderChoice({ value, onOpen }: { value: string; onOpen: () => void }) {
+  return <PickRow k="Gender" v={GENDERS.find(([k]) => k === value)?.[1] ?? ""} ph="Choose" onOpen={onOpen} />;
 }
 
 /* Nationality: its flag and name; tapping opens the searchable list with flags. */
@@ -133,7 +129,7 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
       <NameFields value={f.name} onChange={(name) => set({ name })} />
       <h3 className="pf-h sh">About you</h3>
       <DobField day={f.day} month={f.month} year={f.year} onChange={set} />
-      <GenderChoice value={f.gender} onChange={(gender) => set({ gender })} />
+      <GenderChoice value={f.gender} onOpen={() => setPick("gender")} />
       <NationalityField value={f.nationality} onOpen={() => setPick("nationality")} />
       <PickRow k="Your suburb" v={subName} ph="Choose your suburb" onOpen={() => setPick("suburb")} />
       <PickRow k="How you heard about us" v={f.heard} ph="Choose one" onOpen={() => setPick("heard")} />
@@ -148,7 +144,7 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
       {err && <p className="err">{err}</p>}
       <button className="btn primary block" style={{ marginTop: 18 }} disabled={busy} onClick={save}>{busy ? "Saving…" : button}</button>
 
-      {pick === "gender" && <SearchPicker title="Gender" placeholder="Search" value={[f.gender]} options={GENDERS.map(([id, label]) => ({ id, label }))} onClose={() => setPick(null)} onChange={(v) => set({ gender: String(v[0]) })} />}
+      {pick === "gender" && <SearchPicker title="Gender" search={false} value={[f.gender]} options={GENDERS.map(([id, label]) => ({ id, label }))} onClose={() => setPick(null)} onChange={(v) => set({ gender: String(v[0]) })} />}
       {pick === "nationality" && <SearchPicker title="Nationality" placeholder="Search nationalities" value={[f.nationality]} options={natOptions()} onClose={() => setPick(null)} onChange={(v) => set({ nationality: String(v[0]) })} />}
       {pick === "suburb" && <SuburbPicker value={f.suburb} onClose={() => setPick(null)} onPick={(s) => { setSubName(s.name); set({ suburb: s.id }); setPick(null); }} />}
       {pick === "dial" && <SearchPicker title="Country code" placeholder="Search countries" value={[f.country]}
@@ -380,7 +376,7 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
       <div className="screen-body pe-body">
         {d && (<>
           <DobField day={f.day} month={f.month} year={f.year} onChange={set} />
-          <GenderChoice value={f.gender} onChange={(gender) => set({ gender })} />
+          <GenderChoice value={f.gender} onOpen={() => setPick("gender")} />
           <NationalityField value={f.nationality} onOpen={() => setPick("nationality")} />
           {ask.suburb && <PickRow k="Your suburb" v={f.subName} ph="Choose your suburb" onOpen={() => setPick("suburb")} />}
           {ask.heard && <PickRow k="How you heard about us" v={f.heard} ph="Choose one" onOpen={() => setPick("heard")} />}
@@ -388,7 +384,7 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
         {err && <p className="err">{err}</p>}
       </div>
       <div className="pe-foot"><button className="btn primary block" disabled={!d || busy} onClick={save}>{busy ? "Saving…" : "Save"}</button></div>
-      {pick === "gender" && <SearchPicker title="Gender" placeholder="Search" value={[f.gender]} options={GENDERS.map(([id, label]) => ({ id, label }))} onClose={() => setPick(null)} onChange={(v) => set({ gender: String(v[0]) })} />}
+      {pick === "gender" && <SearchPicker title="Gender" search={false} value={[f.gender]} options={GENDERS.map(([id, label]) => ({ id, label }))} onClose={() => setPick(null)} onChange={(v) => set({ gender: String(v[0]) })} />}
       {pick === "nationality" && <SearchPicker title="Nationality" placeholder="Search nationalities" value={[f.nationality]} options={natOptions()} onClose={() => setPick(null)} onChange={(v) => set({ nationality: String(v[0]) })} />}
       {pick === "heard" && <SearchPicker title="How did you hear about us?" placeholder="Search" value={[f.heard]} options={HEARD.map((h) => ({ id: h, label: h }))} onClose={() => setPick(null)} onChange={(v) => set({ heard: String(v[0]) })} />}
       {pick === "suburb" && <SuburbPicker value={f.suburb} onClose={() => setPick(null)} onPick={(s) => { set({ suburb: s.id, subName: s.name }); setPick(null); }} />}
