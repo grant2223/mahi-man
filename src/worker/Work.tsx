@@ -180,6 +180,13 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
   const [covers, setCovers] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<Offer | null>(null);
   const [mine, setMine] = useState<MyOffer[]>([]);
+  // Back from finishing set-up (sent there by I'm available): that job opens again.
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("job");
+    if (!id) return;
+    history.replaceState(history.state, "", "/work");
+    rpc<Offer | null>("job_preview", { p_job: id }).then((o) => { if (o) setOpen(o); else toast("That job is no longer open. Try another one."); }).catch(() => {});
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [waiting, setWaiting] = useState<string | null>(null);
   const [view, setView] = useState<"jobs" | "quotes">("jobs");
   const tq = mine.filter((m) => m.trade);
@@ -340,7 +347,12 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       <TabBar on="work" />
       {open && <OfferScreen o={open} pilot={pilot} trade={trade} onBack={() => setOpen(null)} onOwing={() => { setOpen(null); reloadTrade(); setTradeScreen("fees"); }}
         onPass={async () => { try { await rpc("pass_job", { p_job: open.id }); setOpen(null); poll(); } catch (e) { toast(errText(e), "err"); } }}
-        onOffered={() => { const id = open.id; setOpen(null); setWaiting(id); poll(); }} onGone={() => { setOpen(null); poll(); }} />}
+        onOffered={() => { const id = open.id; setOpen(null); setWaiting(id); poll(); }} onGone={() => { setOpen(null); poll(); }}
+        // Offline and a helping-hand job: saying I'm available puts them online first (needs no second tap).
+        beforeFirst={!online && !open.trade ? async () => {
+          try { await rpc("set_online", { p_online: true }); setOnline(true); return false; }
+          catch (e) { if (needsPay(e)) { setOpen(null); setNeedPay("online"); } else toast(errText(e), "err"); }
+        } : undefined} />}
       {ask && <AlertsAsk role="work" onDone={() => setAsk(false)} />}
       {trade && tradeScreen === "join" && <TradeJoin trade={trade} onBack={() => (isTradie ? setTradeScreen("plan") : tradeLeave())}
         onJoined={(plan) => { reloadTrade(); poll(); setTradeScreen(plan === "premium" ? "plan" : "feed"); }} onNeedPay={() => setNeedPay("trade")} ready={ready} />}
@@ -430,7 +442,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
       <div className="screen-body" style={{ paddingBottom: 0 }}>
         <div className="gallery">
           {cur ? (cur.kind === "video" ? <video src={cur.url} controls playsInline /> : <img src={cur.url} alt="" />)
-            : <div className="jd-nopic">{o.photo_count > 0 && loaded ? <span>{o.photo_count === 1 ? "The customer's photo shows" : `The customer's ${o.photo_count} photos show`} once you're set up to take jobs</span> : null}</div>}
+            : <div className="jd-nopic">{o.photo_count > 0 && loaded ? <span>{o.photo_count === 1 ? "The customer's photo shows" : `The customer's ${o.photo_count} photos show`} once you can take this job</span> : null}</div>}
           <button className="back" onClick={onBack} aria-label="Back">{Icon.back("#101828")}</button>
           {items.length > 1 && <span className="count">{idx + 1} / {items.length}</span>}
         </div>

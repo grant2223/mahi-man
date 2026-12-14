@@ -33,6 +33,11 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
   // The same distance as the list (from where you are), so the two never disagree; the base suburb's is the fallback.
   const openJob = (id: string, km?: number | null) => rpc<Offer | null>("job_preview", { p_job: id }).then((o) => { if (o) setOpen({ ...o, distance_km: km ?? o.distance_km ?? null }); else toast("That job is no longer open. Try another one."); })
     .catch(() => toast("That job didn't open. Check your signal and try again.", "err"));
+  // Back from picking their skills (sent there by I'm available): that job opens again.
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("job");
+    if (id && session) { history.replaceState(history.state, "", "/work"); openJob(id); }
+  }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [jobs, setJobsState] = useState<FeedJob[] | null>(lastJobs);
   const [cats, setCats] = useState<Category[]>(lastCats);
   const setJobs = (j: FeedJob[]) => { lastJobs = j; setJobsState(j); };
@@ -143,7 +148,7 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
         onDone={async () => { const a = auth; setAuth(null); await rpc("become_worker").catch(() => {}); await reload(); if (typeof a === "object" && a) openJob(a.job); else go("/work", true); }} />}
       {open && <OfferScreen o={open} pilot trade={null} onBack={() => setOpen(null)} onPass={() => setOpen(null)} onOffered={() => setOpen(null)} onGone={() => setOpen(null)} onOwing={() => setOpen(null)}
         beforeFirst={needsSetup ? () => { setSetupFor(open); setOpen(null); }
-          : setup?.need?.jobs ? () => { toast("Pick the jobs you do, then say you're available."); setOpen(null); go("/settings?skills=1"); }
+          : setup?.need?.jobs ? () => { const id = open.id; toast("Pick the jobs you do, then say you're available."); setOpen(null); go(`/settings?skills=1&job=${id}`); }
           : idPending ? async () => {
             // Look again first: the ID may have been approved since the app opened.
             const { data } = await sb.from("profiles").select("id_status").eq("id", session!.user.id).single();

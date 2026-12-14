@@ -281,11 +281,12 @@ export function SearchPicker(props: {
   return (
     <Screen title={props.title} onBack={props.onClose}
       right={props.multi ? <button className="btn primary small" onClick={() => { props.onChange(sel); props.onClose(); }}>Save</button> : undefined}>
-      {/* Short lists need no search: a box that opens the keyboard made the first tap on "Yes" only close it. */}
+      {/* Short lists need no search: a box that opens the keyboard made the first tap on "Yes" only close it.
+          Multi-pick lists (skills) don't open the keyboard either: the first tap on a row only closed it. */}
       {searchable && <div style={{ background: "var(--card)" }}>
         <label className="search">
           {Icon.search("var(--muted)")}
-          <input autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder={props.placeholder ?? "Search"} />
+          <input autoCapitalize="none" autoCorrect="off" spellCheck={false} autoFocus={!props.multi} value={q} onChange={(e) => setQ(e.target.value)} placeholder={props.placeholder ?? "Search"} />
         </label>
       </div>}
       <div className="screen-body" style={{ background: "var(--card)" }}>

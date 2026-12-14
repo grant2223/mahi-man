@@ -5767,14 +5767,14 @@ button.tk-row { cursor: pointer; }
 
 /* Fields (14 Dec, Grant): no box, no outline. A small grey capital label, the value dark and heavier,
    one thin line underneath that turns green while typing. Repeated classes so it wins over every older screen rule. */
-.field.field.field, .feed-field.feed-field.feed-field, .wk-say.wk-say.wk-say, .kq-search.kq-search.kq-search, .search2.search2.search2, .code6.code6 span, .cp-select.cp-select {
+.field.field.field, .feed-field.feed-field.feed-field, .wk-say.wk-say.wk-say, .kq-search.kq-search.kq-search, .search2.search2.search2, label.search.search, .code6.code6 span, .cp-select.cp-select {
   background: transparent !important; box-shadow: inset 0 -1px 0 #d6dade !important; border: 0 !important; border-radius: 0 !important;
   padding-left: 0 !important; padding-right: 0 !important;
 }
 .field.field.field.sel { padding-right: 32px !important; }
 .field.field.field.sel::after { right: 2px !important; }
 .wk-say.wk-say textarea { background: transparent !important; border-radius: 0 !important; padding-left: 0 !important; padding-right: 64px !important; }
-.field.field.field:focus-within, .wk-say.wk-say.wk-say:focus-within, .kq-search.kq-search.kq-search:focus-within, .search2.search2.search2:focus-within, .code6.code6 span.cur { background: transparent !important; box-shadow: inset 0 -2px 0 var(--emerald) !important; }
+.field.field.field:focus-within, .wk-say.wk-say.wk-say:focus-within, .kq-search.kq-search.kq-search:focus-within, .search2.search2.search2:focus-within, label.search.search:focus-within, .code6.code6 span.cur { background: transparent !important; box-shadow: inset 0 -2px 0 var(--emerald) !important; }
 .code6.code6.bad span { background: transparent !important; box-shadow: inset 0 -2px 0 var(--danger) !important; color: var(--danger); }
 .field.field .k { font-size: 12px !important; color: #6b7178 !important; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; }
 .field.field .v, .field.field input { font-weight: 600 !important; color: var(--ink); }

@@ -2,6 +2,7 @@ import { useJobNames } from "../lib/jobNames";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, mediaUrls, rpc, sb, type Category, type JobType, myId, confirmWrite, errText, plain } from "../lib/supabase";
 import { useSession } from "../lib/session";
+import { go } from "../lib/router";
 import { blobBase64, photoForReading, shrinkImage } from "../lib/format";
 import { CatIcon, Icon, Loading, Screen, SearchPicker, sure, useToast } from "../ui/kit";
 
@@ -66,7 +67,7 @@ export function JobsAndSkills({ onBack }: { onBack: () => void }) {
   const cat = useCatalog();
   const { mine, load } = useMine();
   const [open, setOpen] = useState<number | null>(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(() => new URLSearchParams(location.search).has("job")); // From a job: the list opens straight away
   const jobNames = useJobNames();
   if (!cat || !mine) return <Screen title="My skills" onBack={onBack}><Loading /></Screen>;
   const myTypes = cat.types.filter((t) => mine.types.some((m) => m.job_type_id === t.id));
@@ -79,7 +80,11 @@ export function JobsAndSkills({ onBack }: { onBack: () => void }) {
     if (!ids.length || !session) return;
     const { error } = await sb.from("worker_job_types").upsert(ids.map((id) => ({ worker_id: session.user.id, job_type_id: id })), { onConflict: "worker_id,job_type_id", ignoreDuplicates: true });
     if (error) { toast(plain(error.message), "err"); return; }
-    toast(ids.length === 1 ? "Added" : `${ids.length} added`); load(); rpc("worker_status").catch(() => {});
+    toast(ids.length === 1 ? "Added" : `${ids.length} added`); load();
+    // Sent here from a job by I'm available: straight back to that job.
+    const job = new URLSearchParams(location.search).get("job");
+    await rpc("worker_status").catch(() => {});
+    if (job) go(`/work?job=${job}`, true);
   }
 
   return (
