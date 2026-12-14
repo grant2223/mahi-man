@@ -6143,3 +6143,13 @@ button.tk-row { cursor: pointer; }
 .bzc.bzc .cx-modebar.help > span:first-child b { background: #fff; color: #0b6b4a; }
 .bzc.bzc .cx-modebar.work .cx-acct { color: #2f3a05 !important; }
 .bzc.bzc .cx-modebar.help .cx-acct { color: #fff !important; }
+/* 15 Dec: the switch lives in the coloured top bar, in that bar's own ink, so the only big colour is the side you're on. */
+.bzc.bzc .cx-right { gap: 16px; }
+.bzc.bzc .cx-acct { padding-right: 16px !important; border-right: 1px solid rgba(0,0,0,.15) !important; }
+.bzc.bzc .cx-modebar.help .cx-acct { border-right-color: rgba(255,255,255,.3) !important; }
+.bzc.bzc .cx-switch2 { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px; border: 0; border-radius: 9px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.bzc.bzc .cx-switch2 svg { width: 15px; height: 15px; }
+.bzc.bzc .cx-modebar.work .cx-switch2 { background: #2f3a05; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.15); }
+.bzc.bzc .cx-modebar.help .cx-switch2 { background: #fff; color: #0b6b4a; box-shadow: 0 2px 6px -2px rgba(0,0,0,.25); }
+.bzc.bzc .cx-modebar.work .cx-switch2:hover, .bzc.bzc .cx-modebar.help .cx-switch2:hover { filter: brightness(1.08); }
+@media (max-width: 860px) { .bzc.bzc .cx-modebar .cx-acct { display: none; } .bzc.bzc .cx-switch2 { height: 30px; padding: 0 10px; font-size: 12px; } }

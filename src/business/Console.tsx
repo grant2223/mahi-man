@@ -1381,8 +1381,6 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
     <div className={`bzc${side ? ` mode-${side.on}` : ""}`}>
       <aside className="cx-side">
         <span className="cx-brand"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
-        {/* The one switch between the two sides, right under the brand. */}
-        {side && <button className={`cx-switch ${side.on}`} onClick={() => side.go(side.on === "help" ? "work" : "help")}>{side.on === "help" ? "Switch to Get work" : "Switch to Get help"}{Icon.arrow("currentColor")}</button>}
         {/* The menu names the business. A line under it only when something needs doing (setting up, plan not active). */}
         {status && <div className="cx-org"><span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span></div>}
         <div className="cx-nav">
@@ -1400,7 +1398,7 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
             every page, saying which side this is, with the one button that switches to the other side. */}
         {side && <div className={`cx-modebar ${side.on}`}>
           <span><b>{side.on === "help" ? "Get help" : "Get work"}</b>{side.on === "help" ? "Post jobs and hire workers for your business" : "Find jobs in your trades and send quotes"}</span>
-          <span className="cx-right">{account}</span>
+          <span className="cx-right">{account}<button className="cx-switch2" onClick={() => side.go(side.on === "help" ? "work" : "help")}>{side.on === "help" ? "Switch to Get work" : "Switch to Get help"}{Icon.arrow("currentColor")}</button></span>
         </div>}
         <header className={`cx-top${side ? ` side-${side.on}` : ""}`}>
           {/* Which side you're on is the first thing on every page: "Get help: Overview", "Get work: Jobs to quote". */}
