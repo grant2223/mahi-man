@@ -1032,6 +1032,12 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   // Each recent job shows its own first photo, so it's recognisable at a glance. The category icon only fills in when there's no photo.
   const [pics, setPics] = useState<Record<string, string>>({});
   useEffect(() => { if (recent?.length) mediaUrls(recent.map((r) => firstPhoto(r.job_media)).filter(Boolean) as string[]).then(setPics); }, [recent]);
+  // A job still finding people says how many can come once anyone replies, not "Finding people" with someone already waiting.
+  const [replies, setReplies] = useState<Record<string, number>>({});
+  useEffect(() => {
+    (recent ?? []).filter((r) => r.status === "searching" && !r.trade).forEach((r) =>
+      rpc<unknown[]>("offers_for_job_v2", { p_job: r.id }).then((o) => setReplies((m) => ({ ...m, [r.id]: (o ?? []).length }))).catch(() => {}));
+  }, [recent]);
 
   // Repeats: jobs that post themselves again.
   const [repeats, setRepeats] = useState<Repeat[]>([]);
@@ -1143,7 +1149,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
                     {p && pics[p] ? <span className="sq pic" style={{ backgroundImage: `url("${pics[p]}")` }} /> : <span className="sq"><CatIcon name={c?.icon} size={28} /></span>}
                     <span className="t">
                       <b>{r.title || r.details}</b>
-                      <span className="live-st">{r.status === "searching" && <i className="live-dot" />}{r.status === "searching" && r.trade ? "Getting quotes" : LIVE[r.status]}</span>
+                      <span className="live-st">{r.status === "searching" && <i className="live-dot" />}{r.status === "searching" && r.trade ? "Getting quotes" : r.status === "searching" && replies[r.id] ? `${replies[r.id]} ${replies[r.id] === 1 ? "person can" : "people can"} come. Choose now` : LIVE[r.status]}</span>
                     </span>
                     <span className="btn primary small">View</span>
                   </button>

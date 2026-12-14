@@ -7,6 +7,7 @@ import { api, isDirectPay, payWay, rpc, sb, type Job, type JobType, type PersonC
 import { useSession } from "../lib/session";
 import { useRules } from "../lib/rules";
 import { go } from "../lib/router";
+import { useUnreadFor } from "../lib/unread";
 import { Capacitor } from "@capacitor/core";
 // In the app, Home is the app's home. In a browser (a business opening its job from the console) it is the console.
 const HOME = Capacitor.isNativePlatform() ? "/" : "/console";
@@ -53,6 +54,7 @@ export function Track({ id }: { id: string }) {
   const [photos, setPhotos] = useState<{ kind: string; url: string }[]>([]);
   const [extras, setExtras] = useState<Extra[]>([]);
   const [screen, setScreen] = useState<null | "chat" | "report" | "cancel" | "edit" | "time" | "pay" | "reportUser" | "help" | { extra: Extra }>(null);
+  const unreadMsgs = useUnreadFor(id, screen);
   const look = useJobLook(id);
   const [busy, setBusy] = useState(false);
   const [reviewed, setReviewed] = useState<boolean | null>(null);
@@ -257,7 +259,7 @@ export function Track({ id }: { id: string }) {
           </span>
           {payid || bank
             ? <button className="btn stone small" onClick={() => { const t = payid ?? `BSB ${bank!.bsb} Account ${bank!.account_number} ${bank!.account_name}`; navigator.clipboard?.writeText(t).then(() => toast("Copied"), () => toast(t)); }}>Copy</button>
-            : <button className="btn stone small" onClick={() => setScreen("chat")}>Message</button>}
+            : <button className="btn stone small" onClick={() => setScreen("chat")}>Message{unreadMsgs > 0 && <b className="msg-n">{unreadMsgs}</b>}</button>}
           </div>
         </div>}
         {jobFee && !(gift > 0 && jobFee.from_balance_cents >= jobFee.amount_cents) && <JobFeeSection fee={jobFee} />}
@@ -396,7 +398,7 @@ export function Track({ id }: { id: string }) {
               </span>
             </div>
             {["accepted", "in_progress", "finished", "disputed"].includes(job.status) && (
-              <button className="btn stone block tk-msg" onClick={() => setScreen("chat")}>{Icon.msg()} Message {wName}</button>
+              <button className="btn stone block tk-msg" onClick={() => setScreen("chat")}>{Icon.msg()} Message {wName}{unreadMsgs > 0 && <b className="msg-n">{unreadMsgs}</b>}</button>
             )}
           </div>
         ) : (

@@ -1,4 +1,5 @@
 import { Capacitor } from "@capacitor/core";
+import { useUnreadFor } from "../lib/unread";
 import { PhotoLink } from "../ui/PhotoView";
 import { useCallback, useEffect, useState } from "react";
 import { isDirectPay, mediaUrls, payWay, rpc, sb, type Job, type JobType, type PersonCard, myId, errText, plain } from "../lib/supabase";
@@ -35,6 +36,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   };
   const [extras, setExtras] = useState<Extra[]>([]);
   const [screen, setScreen] = useState<null | "reportUser" | "chat" | "code" | "extra" | "emergency" | "problem" | "before" | "after" | "cant" | "eta" | "help">(null);
+  const unreadMsgs = useUnreadFor(job.id, screen);
   const [busy, setBusy] = useState(false);
   const [payid, setPayid] = useState<string | null>(null);
   const [bank, setBank] = useState<string | null>(null);
@@ -327,7 +329,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           </span>
         </div>
         <div className="grid2" style={{ padding: "0 20px 16px" }}>
-          <button className="btn stone" style={{ background: "var(--ground)", fontSize: 15, height: 46 }} onClick={() => setScreen("chat")}>{Icon.msg()} Message</button>
+          <button className="btn stone" style={{ background: "var(--ground)", fontSize: 15, height: 46 }} onClick={() => setScreen("chat")}>{Icon.msg()} Message{unreadMsgs > 0 && <b className="msg-n">{unreadMsgs}</b>}</button>
           <a className="btn stone" style={{ background: "var(--ground)", fontSize: 15, height: 46 }} href={maps} target="_blank" rel="noreferrer">{Icon.pin()} Directions</a>
         </div>
         <div className="wj-line" />
@@ -402,7 +404,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         </Screen>
       )}
       {screen === "eta" && <EtaScreen job={j} name={cName} onBack={() => setScreen(null)} onDone={() => { setScreen(null); load(); }} />}
-      {screen === "chat" && <ChatScreen jobId={j.id} me={session.user.id} otherName={cName} onBack={() => setScreen(null)} />}
+      {screen === "chat" && <ChatScreen jobId={j.id} me={session.user.id} otherName={cName} otherPhoto={cust?.photo_path} sub={jobName} onBack={() => setScreen(null)} />}
       {screen === "reportUser" && <ReportScreen name={cName} userId={j.customer_id} jobId={j.id} onBack={() => setScreen(null)} onDone={() => setScreen(null)} />}
       {screen === "code" && <CodeScreen jobId={j.id} name={cName} onBack={() => setScreen(null)} onDone={() => { setScreen(null); stopTrip(j.id); setOnWay(false); load(); }} />}
       {askTrip && <TripAsk name={cName} onBack={() => setAskTrip(false)} onGo={() => { setAskTrip(false); goNow(); }} />}
