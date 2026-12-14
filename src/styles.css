@@ -5954,3 +5954,106 @@ button.tk-row { cursor: pointer; }
 .bzc .ov-row .cx-ph[style*="background-image"] { background-size: cover; background-position: center; }
 .bzc.mode-help .ov-hero { background: radial-gradient(120% 140% at 100% 0%, rgba(210,227,74,.18) 0%, rgba(210,227,74,0) 55%), linear-gradient(135deg, #072a1e 0%, #0b5a3e 100%); }
 @media (max-width: 860px) { .bzc .ov-x small:not(:first-child):not(:last-child) { display: none !important; } .bzc .ov-x small:first-child { transform: none; } .bzc .ov-x small:last-child { transform: translateX(-100%); } }
+
+/* =====================================================================================================================
+   CONSOLE FRAME v2 (15 Dec, Grant: "no segmentation, no sectioning, no UI"). Built the way Stripe and Shopify admin are:
+   a light grey canvas; a white side menu with small grey section labels and a filled active item; a white top bar;
+   a big page title; and every block of content on its own white card with a header row, so titles, sections, tabs and
+   body each read at a different level. Replaces the 11 Dec "no boxes" look for the console only.
+   ===================================================================================================================== */
+.bzc.bzc { --c-ink: #101828; --c-body: #344054; --c-mute: #667085; --c-line: #e4e7ec; --c-canvas: #f3f5f7; --c-acc: #0d6b4a; --c-acc-soft: #e3f1ea; background: var(--c-canvas); }
+.bzc.bzc.mode-work { --c-acc: #4d5a0c; --c-acc-soft: #f1f6c9; }
+
+/* Side menu: white, quiet labels, the open page filled. */
+.bzc.bzc .cx-side { background: #fff !important; border-right: 1px solid var(--c-line); color: var(--c-body); padding: 18px 14px; box-shadow: none; }
+.bzc.bzc .cx-brand { color: var(--c-ink) !important; font-size: 17px; padding: 4px 8px 14px; }
+.bzc.bzc .cx-switch { background: var(--c-ink); color: #fff; border-radius: 10px; height: 40px; min-height: 40px; margin: 0 0 18px; font-size: 13px; }
+.bzc.bzc .cx-switch.work { background: #0d6b4a; color: #fff; }
+.bzc.bzc .cx-switch.help { background: #d2e34a; color: #10241b; }
+.bzc.bzc .adm-group { margin: 0 0 14px; padding: 0; background: none !important; border: 0 !important; }
+.bzc.bzc .adm-label { display: block; margin: 0 0 4px; padding: 6px 10px 4px; background: none !important; border: 0 !important; font-size: 11.5px !important; font-weight: 600; letter-spacing: .02em; text-transform: none; color: #98a2b3 !important; }
+.bzc.bzc .adm-link { height: 38px; margin: 1px 0; padding: 0 10px; border-radius: 9px; font-size: 14px !important; font-weight: 500 !important; color: var(--c-body) !important; background: none !important; box-shadow: none !important; }
+.bzc.bzc .adm-link .adm-ic { color: #98a2b3; }
+.bzc.bzc .adm-link:hover { background: #f2f4f7 !important; color: var(--c-ink) !important; }
+.bzc.bzc .adm-link.on { background: var(--c-acc-soft) !important; color: var(--c-acc) !important; font-weight: 700 !important; }
+.bzc.bzc .adm-link.on .adm-ic { color: var(--c-acc); }
+.bzc.bzc .cx-foot a, .bzc.bzc .cx-foot button { color: var(--c-body) !important; }
+
+/* Top bar: white, which side you're on as a coloured tag, the business on the right. */
+.bzc.bzc .cx-modebar { background: #fff !important; color: var(--c-body) !important; border-bottom: 1px solid var(--c-line); padding: 0 32px; height: 56px; }
+.bzc.bzc .cx-modebar > span:first-child { font-size: 13px; color: var(--c-mute); gap: 12px; align-items: center; }
+.bzc.bzc .cx-modebar > span:first-child b { padding: 5px 10px; border-radius: 6px; font-size: 11.5px !important; letter-spacing: .06em; }
+.bzc.bzc .cx-modebar.work > span:first-child b { background: #d2e34a; color: #2f3a05; }
+.bzc.bzc .cx-modebar.help > span:first-child b { background: #0d6b4a; color: #fff; }
+.bzc.bzc .cx-acct { color: var(--c-ink) !important; }
+
+/* Page header: a real title. */
+.bzc.bzc .cx-top { background: transparent; border: 0; padding: 30px 32px 6px; }
+.bzc.bzc .cx-top h1 { font-size: 28px !important; font-weight: 800; letter-spacing: -.015em; color: var(--c-ink); }
+.bzc.bzc .cx-sidelbl { color: var(--c-mute) !important; font-weight: 600; }
+.bzc.bzc .cx-body { padding: 18px 32px 48px; background: transparent; }
+
+/* Every block of content is a card with its own header row. */
+.bzc.bzc .cx-body > section:not(.ov-hero):not(.cx-band), .bzc.bzc .cx-two > section, .bzc.bzc .cx-three > section, .bzc.bzc .cx-panel, .bzc.bzc .cx-zone, .bzc.bzc .ov-list {
+  background: #fff; border: 1px solid var(--c-line); border-radius: 16px; padding: 22px 24px; margin: 0 0 20px; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.bzc.bzc .cx-two, .bzc.bzc .ov-two { gap: 20px; }
+.bzc.bzc .cx-two > section, .bzc.bzc .ov-two > section { margin: 0; }
+.bzc.bzc .cx-h2, .bzc.bzc .cx-h3, .bzc.bzc .cx-panel > header h2, .bzc.bzc .cx-zh, .bzc.bzc .ov-list h2 {
+  font-size: 16px !important; font-weight: 700; letter-spacing: 0 !important; text-transform: none !important; color: var(--c-ink); }
+.bzc.bzc .ov-list h2 { margin: -2px -24px 4px; padding: 0 24px 16px; border-bottom: 1px solid var(--c-line); }
+.bzc.bzc .ov-list h2 span { background: var(--c-acc-soft); color: var(--c-acc); }
+.bzc.bzc .cx-panel > header { margin: -2px -24px 16px; padding: 0 24px 16px; border-bottom: 1px solid var(--c-line); }
+.bzc.bzc .ov-row:last-child { border-bottom: 0; }
+.bzc.bzc .cx-quiet, .bzc.bzc .cx-body p { color: var(--c-body); }
+
+/* Figures: four cards across, label, big number, note. */
+.bzc.bzc .cx-kfig { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; background: none !important; padding: 0 !important; margin: 0 0 20px; border: 0; }
+.bzc.bzc .cx-kfig > div { background: #fff; border: 1px solid var(--c-line); border-radius: 16px; padding: 18px 20px; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.bzc.bzc .cx-kfig small { font-size: 13px !important; font-weight: 600; text-transform: none; letter-spacing: 0; color: var(--c-mute); }
+.bzc.bzc .cx-kfig b { font-size: 28px !important; margin: 6px 0 2px; color: var(--c-ink); }
+
+/* Tabs: words with a bar under the open one, sitting on the card edge. */
+.bzc.bzc .cx-tabs { border-bottom: 1px solid var(--c-line); gap: 24px; margin-bottom: 18px; }
+.bzc.bzc .cx-tabs button { font-size: 14px; font-weight: 600; color: var(--c-mute); padding: 10px 0 12px; }
+.bzc.bzc .cx-tabs button.on { color: var(--c-ink); box-shadow: inset 0 -2px 0 var(--c-acc); }
+
+/* Overview hero keeps its depth; the gold band becomes a card too. */
+.bzc.bzc .ov-hero { margin: 0 0 20px; }
+.bzc.bzc .cx-band { border-radius: 16px; margin: 0 0 20px; }
+@media (max-width: 860px) {
+  .bzc.bzc .cx-side { padding: 10px 14px; border-right: 0; border-bottom: 1px solid var(--c-line); }
+  .bzc.bzc .cx-modebar { padding: 0 16px; height: 48px; }
+  .bzc.bzc .cx-top { padding: 20px 16px 4px; } .bzc.bzc .cx-top h1 { font-size: 22px !important; }
+  .bzc.bzc .cx-body { padding: 12px 12px 40px; }
+  .bzc.bzc .cx-kfig { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .bzc.bzc .cx-body > section:not(.ov-hero):not(.cx-band), .bzc.bzc .cx-panel, .bzc.bzc .cx-zone, .bzc.bzc .ov-list { padding: 18px 16px; }
+  .bzc.bzc .ov-list h2, .bzc.bzc .cx-panel > header { margin-left: -16px; margin-right: -16px; padding-left: 16px; padding-right: 16px; }
+}
+.bzc.bzc .ov-hero p { color: rgba(255,255,255,.82); }
+.bzc.bzc .cx-kfig.five { grid-template-columns: repeat(5, 1fr); }
+.bzc.bzc .cx-kfig > div { min-width: 0; }
+.bzc.bzc .cx-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; background: none !important; padding: 0 !important; margin: 0 0 20px; border: 0 !important; }
+.bzc.bzc .cx-kpi { display: flex; flex-direction: column; align-items: flex-start; text-align: left; background: #fff !important; border: 1px solid var(--c-line) !important; border-radius: 16px; padding: 18px 20px !important; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.bzc.bzc .cx-kpi small { font-size: 13px !important; font-weight: 600; text-transform: none !important; letter-spacing: 0 !important; color: var(--c-mute); }
+.bzc.bzc .cx-kpi b { font-size: 28px !important; margin: 6px 0 2px; color: var(--c-ink); }
+.bzc.bzc .cx-kpi span, .bzc.bzc .cx-kfig span { font-size: 13px; color: var(--c-mute); }
+.bzc.bzc .cx-kpi:not(:disabled):hover { border-color: #c9ced6 !important; }
+.bzc.bzc .cx-body > .cx-tabs:first-child { margin-top: -6px; }
+@media (max-width: 1200px) { .bzc.bzc .cx-kfig.five { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 860px) { .bzc.bzc .cx-kpis, .bzc.bzc .cx-kfig.five { grid-template-columns: 1fr 1fr; gap: 10px; } }
+.bzc.bzc .cx-kfig, .bzc.bzc .cx-kpis { margin-left: 0 !important; margin-right: 0 !important; width: auto !important; }
+.bzc.bzc .cx-kfig { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+.bzc.bzc .cx-kfig.five { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+.bzc.bzc .cx-body > * + * { margin-top: 0 !important; }
+.bzc.bzc .cx-body > section, .bzc.bzc .cx-body > div { margin-bottom: 20px; }
+.bzc.bzc .cx-band { padding: 20px 24px !important; border: 1px solid var(--c-line); background: #fff; box-shadow: 0 1px 2px rgba(16,24,40,.04); }
+.bzc.bzc .cx-band.gold { background: #fdf8e3; border-color: #f0e2a6; }
+@media (max-width: 1200px) { .bzc.bzc .cx-kfig.five { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+@media (max-width: 860px) { .bzc.bzc .cx-kfig, .bzc.bzc .cx-kfig.five { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+.bzc.bzc .cx-body { row-gap: 20px !important; gap: 20px !important; }
+.bzc.bzc .cx-body > section, .bzc.bzc .cx-body > div, .bzc.bzc .cx-body > .cx-kfig, .bzc.bzc .cx-body > .cx-kpis, .bzc.bzc .cx-body > .ov-hero { margin-bottom: 0 !important; }
+.bzc.bzc .cx-body > .cx-tabs { margin-bottom: 0 !important; }
+.bzc.bzc .cx-panel > header { margin: 0 !important; padding: 0 0 16px !important; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.bzc.bzc .cx-panel > header:last-child { padding-bottom: 0 !important; border-bottom: 0; }
+.bzc.bzc .cx-panel > header small { display: block; margin-top: 4px; font-size: 13.5px; color: var(--c-mute); }
+@media (max-width: 860px) { .bzc.bzc .adm-label { display: none !important; } .bzc.bzc .adm-group { margin: 0; } }
