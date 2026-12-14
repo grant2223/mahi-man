@@ -172,8 +172,8 @@ export function Settings() {
         <div className="p5-sqs four">
           <Sq icon={ln(P.quote)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : "Finish setting up"} tone={tw.plan ? undefined : "red"} onClick={() => (tw.plan || approved ? go("/work?trade=start") : setSub("tradie"))} />
           <Sq icon={ln(P.star)} name="Your level" line={tw.top === "approved" ? "Best quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
-          <Sq icon={ln(P.biz)} name="Business page" line="Video, logo and photos" onClick={() => go("/work/page")} />
-          <Sq icon={ln(P.cert)} name="Business profile" line="Services and licences" onClick={() => go("/work/trade")} />
+          <Sq icon={ln(P.biz)} name="Business page" line="Edit video, logo, photos" onClick={() => go("/work/page")} />
+          <Sq icon={ln(P.cert)} name="Business profile" line="Edit services, licences" onClick={() => go("/work/trade")} />
         </div>
       </>)}
 
@@ -336,7 +336,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
         <Screen title="Edit your details" onBack={() => { setFromMenu(false); setEditing(null); }}>
           <div className="screen-body p5">
             <section className="p5-panel">
-              <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("contact"); }}>{A.phone}<span>Mobile</span><small>{contact ? showPhone(contact.phone, contact.dial) : "Add"}</small>{chev}</button>
+              <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("contact"); }}>{A.phone}<span>Mobile and email</span><small>{contact ? showPhone(contact.phone, contact.dial) : "Add"}</small>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("suburb"); }}>{A.pin}<span>Home suburb</span><small>{me.home_suburb_id ? subName ?? "" : "Add"}</small>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("about"); }}>{A.cake}<span>Birthday, gender, nationality</span>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(false); setEditing(null); file.current?.click(); }}>{A.cam}<span>Photo</span>{chev}</button>
@@ -414,7 +414,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
           <h2 className="p5-h sh p5-hed">Your details<button className="btn small primary" onClick={() => setEditing("menu")}>Edit</button></h2>
           <div className="p5-facts">
           <button onClick={() => setEditing("contact")}><small>Mobile</small><b>{contact ? showPhone(contact.phone, contact.dial) : contact === null ? "Add" : ""}</b>{contact?.whatsapp && <span className="ax-wa">{waMark(16)}</span>}</button>
-          <div><small>Email</small><b>{session.user.email ?? ""}</b></div>
+          <button onClick={() => setEditing("contact")}><small>Email</small><b>{session.user.email ?? ""}</b></button>
           <button onClick={() => setEditing("suburb")}><small>Home suburb</small><b>{me.home_suburb_id ? (subName ? [subName, areas?.find((a) => a.id === subArea)?.name].filter(Boolean).join(", ") : "") : "Add"}</b></button>
           <button onClick={() => setEditing("about")}><small>Birthday</small><b>{bday || "Add"}</b></button>
           <button onClick={() => setEditing("about")}><small>Gender</small><b>{gender || "Add"}</b></button>

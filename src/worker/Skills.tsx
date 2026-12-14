@@ -298,7 +298,7 @@ export function Credentials({ onBack }: { onBack: () => void }) {
           return (
             <button key={c.id} className="opt" onClick={() => c.status !== "pending" && setAdd(c.credential_type_id)}>
               <span className="stack" style={{ gap: 2 }}><b>{cat.creds.find((t) => t.id === c.credential_type_id)?.name ?? "Licence"}</b><span className={s.ok ? "small em" : "small muted light"}>{s.t}</span></span>
-              {s.ok ? Icon.shieldTick("var(--emerald)", 20) : c.status === "pending" ? Icon.clockLine("var(--muted)") : Icon.chevron("var(--faint)")}
+              {s.ok ? <span className="row" style={{ gap: 8, alignItems: "center" }}>{Icon.shieldTick("var(--emerald)", 20)}{Icon.chevron("var(--faint)")}</span> : c.status === "pending" ? Icon.clockLine("var(--muted)") : Icon.chevron("var(--faint)")}
             </button>
           );
         })}

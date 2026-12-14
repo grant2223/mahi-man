@@ -130,7 +130,7 @@ export function OfferPage({ defaults, onUpgrade, upgradeLabel }: { defaults: { n
         <h2 className="sh">The offer</h2>
         <p className="bz-meta">Free with your plan. Plus members see it in Local offers, nearest first. The code shows once they open it.</p>
         <label className="bz-f co-photo"><span>Photo</span>
-          {brandUrl(f.photo_path) ? <img src={brandUrl(f.photo_path)!} alt="" /> : <em>{Icon.plus("var(--emerald)")}Add a photo</em>}
+          {brandUrl(f.photo_path) ? <><img src={brandUrl(f.photo_path)!} alt="" /><em className="chg">Change photo</em></> : <em>{Icon.plus("var(--emerald)")}Add a photo</em>}
           <input type="file" accept="image/*" hidden onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ""; if (file) photo(file); }} />
         </label>
         {In({ k: "offer_title", label: "Offer", ph: "10% off any job" })}
