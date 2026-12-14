@@ -2061,7 +2061,7 @@ const SU_WHY: Record<SuStep, string> = {
   use: "Pick one or both. You set up your business once either way.",
   business: "Asked once, for everything you do on Mahi Man. Customers and workers see your business name.",
   trades: "The jobs you do and where you'll travel. You only get jobs that fit.",
-  licences: "Public liability insurance, and a licence for licensed work. We check them before you can quote.",
+  licences: "Public liability insurance, and a licence for licensed work. We check them, and your ABN, before you can quote.",
   id: "A photo of your ID and one of you holding it, with your webcam or phone. Customers see that you're verified.",
   hire: "Choose who can take the jobs your business posts.",
   plan: "One plan for your whole business. No booking fees on any job, all year.",
@@ -2073,14 +2073,14 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
   onBack?: () => void; onNext?: () => void; at: SuStep; setAt: (k: SuStep) => void;
 }) {
   const u = s.use ?? { work: false, help: false };
-  const list: SuStep[] = ["use", "business", ...(u.work ? ["trades", "licences", "id"] as SuStep[] : []), ...(u.help ? ["hire", "plan"] as SuStep[] : []), "done"];
+  const list: SuStep[] = ["use", "business", ...(u.work ? ["trades", "licences"] as SuStep[] : []), ...(u.help ? ["hire", "plan"] as SuStep[] : []), "done"];
   const ok: Record<SuStep, boolean> = { use: !!s.use && (u.work || u.help), business: s.business, trades: s.trades, licences: s.licences, id: s.id !== "none", hire: s.hire, plan: s.plan !== "none", done: false };
   const n = list.indexOf(at);
   const todo = list.filter((k) => k !== "done" && !ok[k]).length;
   // A step opens only once the ones before it are done, so the order is always clear.
   const open = (k: SuStep) => preview || list.slice(0, list.indexOf(k)).every((x) => ok[x]);
   // Progress in sections, the way Airbnb's host setup shows it: one bar per part, filling as you go.
-  const parts: [string, SuStep[]][] = [["Your business", ["use", "business"]], ...(u.work ? [["Get work", ["trades", "licences", "id"]]] as [string, SuStep[]][] : []), ...(u.help ? [["Get help", ["hire", "plan"]]] as [string, SuStep[]][] : [])];
+  const parts: [string, SuStep[]][] = [["Your business", ["use", "business"]], ...(u.work ? [["Get work", ["trades", "licences"]]] as [string, SuStep[]][] : []), ...(u.help ? [["Get help", ["hire", "plan"]]] as [string, SuStep[]][] : [])];
   void open; void todo;
   return (
     <div className="su3">
@@ -2216,7 +2216,7 @@ export function SetupPreview() {
         <img className="crew" src="/tradies/crew.webp" alt="" />
         <h2>You're set up, {bizName}</h2>
         <div className="su-next">
-          {use.work && <span><img src="/tradies/plumbing.jpg" alt="" /><b>Get work</b><small>New jobs in your trades come to you once your insurance and ID are checked</small></span>}
+          {use.work && <span><img src="/tradies/plumbing.jpg" alt="" /><b>Get work</b><small>New jobs in your trades come to you once your insurance and licences are checked</small></span>}
           {use.help && <span><img src={UNS(CAT_PHOTO.cooking, 600)} alt="" /><b>Get help</b><small>Post a job and book workers once your payment is checked</small></span>}
         </div>
         <button className="btn primary">Open your console {Icon.arrow("#fff")}</button>
