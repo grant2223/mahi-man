@@ -245,7 +245,21 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
 const when = (o: Offer) => (o.asap ? "Today" : dayTime(o.start_at).replace(/^./, (c) => c.toUpperCase()));
 
 // Licensed jobs: the photo first, the job, where and when, Send quote.
-export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, onOpen }: { trade: TradeStatus; jobs: Offer[]; quotes?: MyOffer[]; onQuote?: (job: string) => void; covers: Record<string, string>; onBack: () => void; onOpen: (o: Offer) => void; ready: Ready }) {
+// A fee from a job they won, still to pay: say so where they look for jobs, with Pay now (not only once it blocks new jobs).
+export function FeeDue({ trade, onPay }: { trade: TradeStatus; onPay: () => void }) {
+  const open = trade.owed.filter((x) => x.status !== "claimed");
+  if (!open.length) return null;
+  const sum = open.reduce((a, x) => a + x.amount_cents, 0);
+  return (
+    <div className="wk-owe">
+      <h2 className="sh">Fee to pay: {cents2(sum)}</h2>
+      <p>{open.length === 1 ? `For ${open[0].job}, reference ${open[0].reference}.` : `For ${open.length} jobs you won.`} Pay it within 7 days.</p>
+      <button className="btn primary" onClick={onPay}>{Icon.card("#fff")}Pay now</button>
+    </div>
+  );
+}
+
+export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, onOpen, onPay }: { trade: TradeStatus; jobs: Offer[]; quotes?: MyOffer[]; onQuote?: (job: string) => void; covers: Record<string, string>; onBack: () => void; onOpen: (o: Offer) => void; ready: Ready; onPay?: () => void }) {
   const [view, setView] = useState<"jobs" | "quotes">("jobs");
   const waitingN = quotes.filter((m) => m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).length;
   return (
@@ -256,6 +270,7 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
           <h1>Jobs</h1>
         </section>
         {missing(trade).length > 0 && <div className="tj-sec"><TradeReady trade={trade} /></div>}
+        {onPay && <FeeDue trade={trade} onPay={onPay} />}
         {quotes.length > 0 && (
           <div className="wk-tabs" role="tablist">
             <button role="tab" aria-selected={view === "jobs"} className={view === "jobs" ? "on" : ""} onClick={() => setView("jobs")}>{Icon.pin(view === "jobs" ? "var(--emerald)" : "var(--muted)")} Jobs</button>

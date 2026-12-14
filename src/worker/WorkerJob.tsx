@@ -179,7 +179,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
             {j.pay_method !== "cash" && payKnown && <div className="cp-payid">
               {Icon.card("var(--emerald)")}
               <span className="stack" style={{ flex: 1, gap: 2, minWidth: 0 }}>
-                <span style={{ fontSize: 17, fontWeight: 500 }}>{payid ? `${cName} can see your PayID` : bank ? `${cName} can see your bank account` : "Add your PayID or bank account so we can pay you"}</span>
+                <span style={{ fontSize: 17, fontWeight: 500 }}>{payid ? `${cName} can see your PayID` : bank ? `${cName} can see your bank account` : `Add your PayID or bank account so ${cName} can pay you`}</span>
                 <span className="t15 light muted">{payid ? showPayid(payid) : bank ?? `${cName} sees it once it's saved. You can also ask ${cName} to pay in cash.`}</span>
                 {noPay && addPay}
               </span>
@@ -327,10 +327,10 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
 
       <div className="ticket">
         <div className="pad row">
-          <Tile name={biz || cust?.full_name || "?"} photo={biz ? null : cust?.photo_path} size={48} />
+          <Tile name={biz || cust?.full_name || " "} photo={biz ? null : cust?.photo_path} size={48} />
           <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
             <span style={{ fontSize: 18, fontWeight: 500 }}>{biz || cust?.full_name || ""}</span>
-            <span className="t15 light muted">{j.address}, {suburb}</span>
+            <span className="t15 light muted">{[j.address, suburb].filter(Boolean).join(", ")}</span>
           </span>
         </div>
         <div className="grid2" style={{ padding: "0 20px 16px" }}>

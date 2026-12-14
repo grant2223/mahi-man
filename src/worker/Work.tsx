@@ -23,7 +23,7 @@ import { Standby } from "./Standby";
 import { Offline } from "./Offline";
 import { Feed } from "../customer/Feed";
 import { TopApply } from "./TopTradie";
-import { LEVEL_NAME, feesBlocked, joined, PayFees, premium, winFee, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, useTrade, WithdrawBar, QuoteClosed, closedWords } from "./Trade";
+import { FeeDue, LEVEL_NAME, feesBlocked, joined, PayFees, premium, winFee, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, useTrade, WithdrawBar, QuoteClosed, closedWords } from "./Trade";
 import { UpsellScreen, upsellStatus, wantsPremiumUpsell, type UpsellStatus } from "../ui/Upsell";
 
 
@@ -293,13 +293,13 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
         </div>
       )}
       {view === "quotes" && tq.length > 0 ? <TradeQuotes quotes={tq} covers={covers} onOpen={setWaiting} /> : (<>
-      {blocked && trade && (
+      {blocked && trade ? (
         <div className="wk-owe">
           <h2 className="sh">You owe {money(trade.owing_cents ?? 0)}</h2>
           <p>Pay it to keep taking jobs.</p>
           <button className="btn primary" onClick={() => setTradeScreen("fees")}>{Icon.card("#fff")}Pay now</button>
         </div>
-      )}
+      ) : trade && <FeeDue trade={trade} onPay={() => setTradeScreen("fees")} />}
       {wrapups.length > 0 && (
         <div className="seg seg-pad wrap-list">
           <h2 className="sh">To finish</h2>
@@ -361,7 +361,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       {upsell && !tradeScreen && <UpsellScreen kind="premium" s={upsell} onSelect={() => { setUpsell(null); setTradeScreen("premium"); }} onLater={() => setUpsell(null)} />}
       {needPay && <AbnStep onBack={() => setNeedPay(null)} onSaved={() => { const was = needPay; setNeedPay(null); toast("Saved"); reloadTrade(); if (was === "online") toggle(); }} />}
       {trade && tradeScreen === "plan" && <TradePlan trade={trade} onBack={tradeLeave} onChanged={reloadTrade} onUpgrade={() => setTradeScreen("join")} ready={ready} />}
-      {trade && tradeScreen === "feed" && <TradeFeed trade={trade} jobs={tradeJobs} quotes={mine.filter((m) => m.trade)} onQuote={setWaiting} covers={covers} onBack={tradeLeave} onOpen={(o) => (blocked ? setTradeScreen("fees") : setTradeOpen(o))} ready={ready} />}
+      {trade && tradeScreen === "feed" && <TradeFeed trade={trade} jobs={tradeJobs} quotes={mine.filter((m) => m.trade)} onQuote={setWaiting} covers={covers} onBack={tradeLeave} onOpen={(o) => (blocked ? setTradeScreen("fees") : setTradeOpen(o))} ready={ready} onPay={() => setTradeScreen("fees")} />}
       {tradeOpen && trade && <TradeJob o={tradeOpen} trade={trade} onBack={() => setTradeOpen(null)}
         onSent={() => { const id = tradeOpen.id; setTradeOpen(null); reloadTrade(); poll(); setWaiting(id); }} onGone={() => { setTradeOpen(null); poll(); }} onCreds={() => setTradeCreds(true)}
         onOwing={() => { setTradeOpen(null); reloadTrade(); setTradeScreen("fees"); }} />}

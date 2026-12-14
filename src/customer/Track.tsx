@@ -283,7 +283,7 @@ export function Track({ id }: { id: string }) {
               setBusy(true);
               try { await rpc("customer_mark_paid", { p_job: id }); toast(`We've told ${wName} you paid.`); await load(); }
               catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
-            }}>{busy ? "Saving…" : `I've paid ${wName}`}</button>
+            }}>{busy ? "Saving…" : wName.length > 10 ? "I've paid" : `I've paid ${wName}`}</button>
           )}
         </ActionBar>
         {overlays}
