@@ -2059,7 +2059,7 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
       {at !== "done" && (
         <footer className="su3-foot">
           <div className="su3-bars">{parts.map(([label, ks]) => {
-            const filled = ks.filter((k) => list.indexOf(k) < n || (k === at)).length;
+            const filled = ks.filter((k) => list.indexOf(k) < n || k === at || (!preview && ok[k])).length;
             return <div key={label} className="su3-bar"><span><u style={{ width: `${(filled / ks.length) * 100}%` }} /></span><small className={ks.includes(at) ? "on" : ""}>{label}</small></div>;
           })}</div>
           <div className="su3-btns">
@@ -2116,7 +2116,7 @@ export function SetupPreview() {
     <div className="su-doc"><span className="su-ic">{ic}</span><span><b>{t}</b><small>{sub}</small></span><button className="btn primary">{Icon.camera("#fff")}Add</button></div>);
   const trades: [string, string][] = [["Plumbing", "/tradies/plumbing.jpg"], ["Gas fitting", "/work/gas.jpg"], ["Electrical", "/tradies/electrical.jpg"], ["Carpentry", "/tradies/carpentry.jpg"], ["Roofing", "/tradies/roofing.jpg"], ["Tiling", "/work/tiling.jpg"], ["Painting", "/work/painting.jpg"], ["Landscaping", "/tradies/landscaping.jpg"]];
   const art: Partial<Record<SuStep, React.ReactNode>> = {
-    business: <div className="su-pv"><img className="bg" src="/tradies/plumbing.jpg" alt="" />
+    business: <div className="su-pv"><img className="bg" src={use.work ? "/tradies/plumbing.jpg" : UNS(CAT_PHOTO.cooking, 1200)} alt="" />
       <div className="su-quote"><small>How customers see your quote</small>
         <div className="who"><img src="/mascot.png" alt="" /><span><b>{bizName || "Your business"}</b><em>{Icon.tick("#0e7a55", 14)}ABN and insurance checked</em></span></div>
         <div className="amt"><b>$195</b><span>Thu 9 am, parts included</span></div>
@@ -2127,7 +2127,7 @@ export function SetupPreview() {
       <div className="su-idcard"><span className="hd">DRIVER LICENCE</span><img src="/mahi-head.png" alt="" /><i /><i /><i className="s" /></div>
       <div className="su-selfie"><img src="/mascot.png" alt="" /><span className="cap"><b>Verified</b>Customers see the tick on your quotes</span></div>
     </div>,
-    hire: <div className="su-photo"><img src={UNS(CAT_PHOTO.cooking, 1000)} alt="" /><span className="cap"><b>Your regulars</b>Book the people you liked again in one click</span></div>,
+    hire: <div className="su-photo"><img src={UNS(CAT_PHOTO.cleaning, 1000)} alt="" /><span className="cap"><b>Your regulars</b>Book the people you liked again in one click</span></div>,
     plan: <div className="su-planart"><span className="su-bcard"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Business</span><span className="n">{bizName}</span></span></div>,
   };
   return (
@@ -2210,7 +2210,8 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
   const [only, setOnly] = useState(!!acct?.abn_only);
   const [paying, setPaying] = useState<{ id: number; reference: string; amount: number; pay: PayDetails } | null>(null);
   const tradeRef = useRef<{ save: () => Promise<void> } | null>(null);
-  const next = () => { setErr(""); const n = list.indexOf(at); setAt(list[n + 1]); window.scrollTo(0, 0); };
+  // Continue goes to the next step still to do, skipping parts already finished (adding Get work to a business that has Get help).
+  const next = () => { setErr(""); const n = list.indexOf(at); setAt(list.slice(n + 1).find((k) => k === "done" || !ok(k)) ?? "done"); window.scrollTo(0, 0); };
   const run = async (fn: () => Promise<void>) => { if (busy) return; setBusy(true); setErr(""); try { await fn(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
   const saveBusiness = () => run(async () => {
     const miss = !f.kind ? "Select sole trader or company" : f.name.trim().length < 2 ? "Add your business name" : !validAbn(f.abn) ? "That ABN isn't valid. Check the 11 digits."
@@ -2231,14 +2232,14 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
     : at === "licences" ? () => (d.licences ? next() : setErr("Add each one to start getting jobs, or tap Finish later"))
     : at === "hire" ? saveHire : at === "plan" ? (s.plan !== "none" ? next : startPay) : next;
   const art: Partial<Record<SuStep, React.ReactNode>> = {
-    business: <div className="su-pv"><img className="bg" src="/tradies/plumbing.jpg" alt="" />
+    business: <div className="su-pv"><img className="bg" src={u.work ? "/tradies/plumbing.jpg" : UNS(CAT_PHOTO.cooking, 1200)} alt="" />
       <div className="su-quote"><small>{u.work ? "How customers see your quote" : "How workers see your job"}</small>
         <div className="who"><img src="/mascot.png" alt="" /><span><b>{f.name.trim() || "Your business"}</b><em>{Icon.tick("#0e7a55", 14)}ABN checked</em></span></div>
         {u.work ? <div className="amt"><b>$195</b><span>Thu 9 am, parts included</span></div> : <div className="amt"><b>$40 an hour</b><span>Kitchen hand, Sat 7 am</span></div>}
         <div className="sel">{u.work ? `Select ${f.name.trim() || "them"}` : "Take this job"}</div>
       </div></div>,
     licences: <div className="su-photo"><img src="/tradies/electrical.jpg" alt="" /><span className="cap"><b>Snap it, we read it</b>Take a photo and the details fill in for you</span></div>,
-    hire: <div className="su-photo"><img src={UNS(CAT_PHOTO.cooking, 1000)} alt="" /><span className="cap"><b>Your regulars</b>Book the people you liked again in one click</span></div>,
+    hire: <div className="su-photo"><img src={UNS(CAT_PHOTO.cleaning, 1000)} alt="" /><span className="cap"><b>Your regulars</b>Book the people you liked again in one click</span></div>,
     plan: <div className="su-planart"><span className="su-bcard"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Business</span><span className="n">{acct?.name ?? f.name}</span></span></div>,
   };
   const price = d.bm ? money2(d.bm.price) : "$599";
@@ -2345,7 +2346,10 @@ function SuTrades({ refApi, onErr }: { refApi: React.MutableRefObject<{ save: ()
     },
   };
   if (!cat || !picked || trades == null) return <Loading />;
-  const shown = all.filter((k) => !q.trim() || k.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const hit = (k: { name: string }) => !q.trim() || k.name.toLowerCase().includes(q.trim().toLowerCase());
+  // Picked trades always show, whatever is typed in the search.
+  const shown = all.filter((k) => trades.includes(k.id) || hit(k));
+  const noHits = !!q.trim() && !all.some(hit);
   // Picked trades first, then the ones most businesses do, then the rest A to Z.
   const rank = (n: string) => { const i = SU_POPULAR.findIndex((r) => r.test(n)); return i < 0 ? 99 : i; };
   const sorted = [...shown].sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
@@ -2368,6 +2372,7 @@ function SuTrades({ refApi, onErr }: { refApi: React.MutableRefObject<{ save: ()
         return <button key={k.id} className={`su-trade${on ? " on" : ""}`} onClick={() => toggle(k.id)}>
           {img && <img src={img} alt="" />}<span className="su-tick">{on ? Icon.tick("#fff", 18) : null}</span><b>{k.name}</b></button>;
       })}</div>
+      {noHits && <p className="su-note">No trade called "{q.trim()}". Try another word, like tiling or solar.</p>}
       {!q.trim() && all.length > shownN && <p className="su-note">Can't see yours? Search for it above.</p>}
       {mineT.map((k) => { const ts = types.filter((t) => t.skill_id === k.id); return ts.length > 1 ? (
         <div key={k.id} className="su-jobs"><h2 className="su-h">{k.name}: the jobs you do</h2>
@@ -2379,7 +2384,7 @@ function SuTrades({ refApi, onErr }: { refApi: React.MutableRefObject<{ save: ()
       <div className="su-area">
         <div className="su-base">
           <label className="field big"><span className="k">Your base suburb</span><input value={bq || (base ? `${base.name} ${base.postcode ?? ""}`.trim() : "")} placeholder="Where you work from" onChange={(e) => { setBq(e.target.value); if (!e.target.value) setBHits([]); }} /></label>
-          {bHits.length > 0 && <div className="su-hits">{bHits.slice(0, 6).map((h) => <button key={h.id} onClick={() => { setBase({ id: h.id, name: h.name, postcode: h.postcode ?? null }); setBq(""); setBHits([]); onErr(""); }}><b>{h.name} {h.postcode}</b><small>{h.state}</small></button>)}</div>}
+          {bHits.length > 0 && <div className="su-hits" ref={(el) => el?.scrollIntoView({ block: "nearest", behavior: "smooth" })}>{bHits.slice(0, 6).map((h) => <button key={h.id} onClick={() => { setBase({ id: h.id, name: h.name, postcode: h.postcode ?? null }); setBq(""); setBHits([]); onErr(""); }}><b>{h.name} {h.postcode}</b><small>{h.state}</small></button>)}</div>}
         </div>
         <label className="field big sel"><span className="k">How far you'll travel</span>
           <select value={radius} onChange={(e) => setRadius(Number(e.target.value))}>{[10, 20, 30, 50, 75, 100, 150].map((r) => <option key={r} value={r}>Up to {r} km</option>)}</select></label>

@@ -830,3 +830,14 @@ dl.cx-sum { align-items: baseline; }
 .su-note { margin: 14px 0 0; font-size: 15px; color: var(--muted); }
 .su-area .field.sel select { -webkit-appearance: none; appearance: none; }
 .su-jobs .su-row:last-child { border-bottom: 0 !important; }
+@media (max-width: 900px) {
+  .su-next img { aspect-ratio: 16/7 !important; height: auto !important; }
+  .su-done .btn.primary { width: 100%; margin-bottom: calc(16px + env(safe-area-inset-bottom)); }
+}
+/* The empty tick shows on any photo, bright or dark: a white ring on a light shade */
+.su-use .su-tick, .su-trade .su-tick { background: rgba(16,24,40,0.28); box-shadow: inset 0 0 0 2.5px #fff, 0 2px 8px rgba(0,0,0,0.25); }
+.su-use.on .su-tick, .su-trade.on .su-tick { background: #0e7a55; box-shadow: inset 0 0 0 2.5px #fff, 0 2px 8px rgba(0,0,0,0.25); }
+.su-next:has(> span:only-child) { grid-template-columns: 1fr; max-width: 520px; }
+/* Suburb suggestions sit in the page (not floating), so the step scrolls to show them above the bottom bar */
+.su-hits { position: static; margin-top: 8px; }
+.su-area { align-items: start; }
