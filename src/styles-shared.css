@@ -390,7 +390,7 @@ dl.cx-sum { align-items: baseline; }
 .pr-plus { grid-template-columns: 70px minmax(0, 1fr) auto !important; column-gap: 14px !important; }
 .pr-card { width: 70px; height: 44px; } .pr-card i { font-size: 15px; left: 8px; bottom: 5px; } .pr-card::after { left: 8px; top: 8px; width: 12px; height: 9px; }
 .pr-card img { height: 54px; }
-.pr-plus small { white-space: nowrap; }
+.pr-plus small { white-space: normal; }
 .pr-go { padding-left: 14px !important; padding-right: 14px !important; }
 @media (max-width: 379px) { .pr-plus small { white-space: normal; } }
 /* Account details: labels are small grey capitals, values dark and heavier (brand rule) */
@@ -537,3 +537,7 @@ dl.cx-sum { align-items: baseline; }
 .bz-f.co-photo em.chg { aspect-ratio: auto; background: none; justify-content: flex-start; width: auto; padding: 8px 0 0; text-decoration: underline; }
 /* Console menu (14 Dec): on short windows the menu scrolls inside its own green panel, never spills onto the page */
 @media (min-width: 901px) { .bzc .cx-side { overflow-y: auto; overscroll-behavior: contain; } }
+
+/* Console fields, same 2027 standard as the app (14 Dec): white, thin grey outline, green while typing. */
+.bz-send input, .bz-f input, .bz-f textarea, .bz-f select { background: #fff !important; border: 0 !important; box-shadow: inset 0 0 0 1px #d6dade !important; border-radius: 10px !important; }
+.bz-send input:focus, .bz-f input:focus, .bz-f textarea:focus, .bz-f select:focus { outline: none; box-shadow: inset 0 0 0 1px var(--emerald), 0 0 0 3px rgba(13,138,95,0.12) !important; }
