@@ -81,7 +81,7 @@ export function OfferPage({ defaults, onUpgrade, upgradeLabel }: { defaults: { n
       <div className="of2-two">
         <section className="ov-list">
           <h2>How it works</h2>
-          {[["Write your offer", "Something worth a visit, like 10% off a first job or a free check with any service."],
+          {[["Write your offer", upgradeLabel === "Go Premium" ? "Something worth a visit, like 10% off a first job or a free check with any service." : "Something worth a visit, like a free coffee on a first visit or 10% off a first order."],
             ["Plus members nearby see it", "It shows in Local offers with your business name and photo, nearest first."],
             ["They show your code", "They come to you, show the code, and you give them the offer."]].map(([t, d], i) => (
             <div key={t} className="of2-step"><span className="of2-n">{i + 1}</span><span><b>{t}</b><small>{d}</small></span></div>))}
@@ -90,7 +90,7 @@ export function OfferPage({ defaults, onUpgrade, upgradeLabel }: { defaults: { n
           <h2>How Plus members see it</h2>
           <div className="of2-phone">
             <small className="of2-lbl">LOCAL OFFERS</small>
-            <div className="of2-row"><img src="/tradies/plumbing.jpg" alt="" /><span><b>10% off your first job</b><small>{defaults.name}, 2 km</small></span>{Icon.chevron("#98a2b3")}</div>
+            <div className="of2-row"><img src={upgradeLabel === "Go Premium" ? "/tradies/plumbing.jpg" : "/work/hospitality.jpg"} alt="" /><span><b>{upgradeLabel === "Go Premium" ? "10% off your first job" : "Free coffee on your first visit"}</b><small>{defaults.name}, 2 km</small></span>{Icon.chevron("#98a2b3")}</div>
             <p className="of2-note">An example, with your business name. You write your own offer.</p>
           </div>
           <div className="of2-cost">

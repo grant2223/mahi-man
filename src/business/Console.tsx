@@ -2523,9 +2523,10 @@ export function OverviewPreview() {
   const jobs: BJob[] = empty ? [] : [J({ job: "Barista, Saturday morning", replies: 3 }), J({ job: "Kitchen hand", status: "finished", worker: "Sam Lee", posted_at: d(-100), cents: 16000 }),
     J({ job: "Waiting staff, Friday night", status: "accepted", worker: "Aroha Smith", when: d(30), cents: 24000, posted_at: d(-300) }), J({ job: "Dishwashing", status: "accepted", worker: "Ben Tran", when: d(60), cents: 12000, posted_at: d(-700) }),
     J({ job: "Front counter", status: "confirmed", worker: "Mia Chen", posted_at: d(-1000), cents: 20000 })];
-  const nav: CxNav<"overview" | "jobs"> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs you posted", (c) => Icon.msg(c)]];
-  return <CxShell who="Nina's Cafe" nav={nav} groups={[["Jobs", ["jobs"]]]} side={{ on: "help", go: () => {} }} page="overview" onNav={() => {}} title="Overview"
-    action={<button className="btn primary">Post a job</button>}>
-    <BusinessHome jobs={jobs} a={{ owner: true, active: true, name: "Nina's Cafe", budget_cents: 200000 } as unknown as NonNullable<Mine["account"]> & { budget_cents?: number | null }} onJobs={() => {}} onPost={() => {}} onBudget={() => {}} />
+  const offer = q.get("p") === "offer";
+  const nav: CxNav<"overview" | "jobs" | "offer"> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs you posted", (c) => Icon.msg(c)], ["offer", "Your offer", (c) => <TagIcon c={c} s={22} />]];
+  return <CxShell who="Nina's Cafe" nav={nav} groups={[["Jobs", ["jobs"]], ["Grow", ["offer"]]]} side={{ on: "help", go: () => {} }} page={offer ? "offer" : "overview"} onNav={() => {}} title={offer ? "Your offer" : "Overview"}
+    action={offer ? null : <button className="btn primary">Post a job</button>}>
+    {offer ? <OfferPage defaults={{ name: "Nina's Cafe" }} onUpgrade={() => {}} upgradeLabel="Turn on your Business plan" /> : <BusinessHome jobs={jobs} a={{ owner: true, active: true, name: "Nina's Cafe", budget_cents: 200000 } as unknown as NonNullable<Mine["account"]> & { budget_cents?: number | null }} onJobs={() => {}} onPost={() => {}} onBudget={() => {}} />}
   </CxShell>;
 }
