@@ -145,7 +145,7 @@ export function Console() {
   const u: SetupUse | null = use ?? (bm?.account || biz?.name ? { help: !!bm?.account, work: !!biz?.name } : null);
   // A side opens as soon as its business details are saved. Trades, licences and the plan are done from inside the console.
   const helpDone = !!bm?.account;
-  const workDone = steps.details;
+  const workDone = !!(biz?.kind && biz?.name);
   // Each side opens once its own part is set up. Setup shows when nothing is ready yet, or for the side they've asked for that isn't.
   const ok = { work: !!u?.work && workDone, help: !!u?.help && helpDone };
   const want: "book" | "work" = kind ?? (u?.work ? "work" : "book");
@@ -168,8 +168,8 @@ export function Console() {
     if (!ok[kk]) {
       const ax = bm?.account as (NonNullable<Mine["account"]> & { kind?: string | null; dial?: string | null; phone?: string | null; email?: string | null; address?: string | null }) | null | undefined;
       const f = kk === "help"
-        ? { kind: (biz?.kind ?? "sole") as "sole" | "company", name: biz?.name ?? "", abn: biz?.abn ?? "", dial: biz?.dial ?? "61", phone: biz?.phone ?? "", email: biz?.email ?? session.user.email ?? "", address: biz?.address ?? "" }
-        : { kind: (ax?.kind ?? "sole") as "sole" | "company", name: ax?.name ?? "", abn: ax?.abn ?? "", dial: ax?.dial ?? "61", phone: ax?.phone ?? "", email: ax?.email ?? session.user.email ?? "", address: ax?.address ?? "" };
+        ? { kind: (biz?.kind ?? "sole") as "sole" | "company", name: biz?.name ?? "", dial: biz?.dial ?? "61", phone: biz?.phone ?? "", email: session.user.email ?? "" }
+        : { kind: (ax?.kind ?? "sole") as "sole" | "company", name: ax?.name ?? "", dial: ax?.dial ?? "61", phone: ax?.phone ?? "", email: session.user.email ?? "" };
       try { await saveSide(kk, f); await loadStatus(); } catch { /* details screen shows below, filled in */ }
     }
     setUse({ ...u, [kk]: true }); pickKind(k); window.scrollTo(0, 0);
@@ -1490,7 +1490,7 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, tsFa
     <CxShell who={biz?.name || profileName || "Your business"} status={checking ? { text: "Checking your insurance and licences", ok: false } : null}
       nav={nav} groups={[["Jobs", ["jobs", "customers", "results"]], ["Grow", ["level", "offer"]], ["Money", ["billing"]], ["Account", ["business", "me"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
       action={page === "jobs" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
-      {page === "overview" && <TradieOverview fresh={fresh} failed={freshFailed} onRetry={load} quotes={quotes} ts={ts} live={live} checking={checking} onQuote={(id) => go2("jobs", id)} onOpen={go2} />}
+      {page === "overview" && <TradieOverview fresh={fresh} failed={freshFailed} onRetry={load} quotes={quotes} ts={ts} live={live} checking={checking} details={steps.details} onQuote={(id) => go2("jobs", id)} onOpen={go2} />}
       {page === "jobs" && <TradieJobs fresh={fresh} quotes={quotes} failed={(!fresh && freshFailed) || (!quotes && quotesFailed)} ts={ts} focus={focus} onChanged={load} onOpen={(p, tab) => { if (tab) setBizTab(tab); go2(p); }} />}
       {page === "customers" && <Customers />}
       {page === "results" && <TradeResults onOpen={(p) => { if (p === "business") setBizTab("leads"); go2(p); }} />}
@@ -1826,7 +1826,7 @@ function JobsBoard({ jobs, failed, onRetry, onAgain, onRepeat }: { jobs: BJob[] 
   );
 }
 
-function TradieOverview({ fresh, failed, onRetry, quotes, ts, live, checking, onQuote, onOpen }: { fresh: Offer[] | null; failed?: boolean; onRetry?: () => void; quotes: MyOffer[] | null; ts: TradeStatus | null; live: boolean; checking?: boolean; onQuote: (id: string) => void; onOpen: (p: TPage, id?: string) => void }) {
+function TradieOverview({ fresh, failed, onRetry, quotes, ts, live, checking, details, onQuote, onOpen }: { fresh: Offer[] | null; failed?: boolean; onRetry?: () => void; quotes: MyOffer[] | null; ts: TradeStatus | null; live: boolean; checking?: boolean; details: boolean; onQuote: (id: string) => void; onOpen: (p: TPage, id?: string) => void }) {
   // Same overview pattern as the Get help side: key figures across the top, then the two lists that matter
   // (new jobs to quote, quotes waiting on customers), then what was won over time.
   const list = fresh ?? [];
@@ -1863,13 +1863,13 @@ function TradieOverview({ fresh, failed, onRetry, quotes, ts, live, checking, on
               <span className="ov-wait">Waiting</span></div>))}</div>}
       </OvList>
     </div>
-    <TradieGrow ts={ts} onOpen={onOpen} />
+    <TradieGrow ts={ts} details={details} onOpen={onOpen} />
   </>;
 }
 
 // Overview, below what needs you: the steps that bring more jobs (from the same checks as Best quality jobs, so it
 // never disagrees) and where jobs come from (their trades and area). Real figures only.
-function TradieGrow({ ts, onOpen }: { ts: TradeStatus | null; onOpen: (p: TPage, id?: string) => void }) {
+function TradieGrow({ ts, details, onOpen }: { ts: TradeStatus | null; details: boolean; onOpen: (p: TPage, id?: string) => void }) {
   const cat = useCatalog();
   const [t, setT] = useState<TopState | null>(null);
   const [areas, setAreas] = useState<{ radius_km: number; base: { name: string } | null; extra: Area[] } | null>(null);
@@ -1877,6 +1877,7 @@ function TradieGrow({ ts, onOpen }: { ts: TradeStatus | null; onOpen: (p: TPage,
   if (!ts) return null;
   const ok = (k: string) => !!t?.checks.find((c) => c.key === k)?.ok;
   const steps: { k: string; title: string; why: string; done: boolean; act: string; go: () => void }[] = [
+    ...(details ? [] : [{ k: "abn", title: "Your ABN and address", why: "We check your ABN before you can quote.", done: false, act: "Add", go: () => onOpen("business") }]),
     { k: "trades", title: "Your trades and area", why: "Jobs only come from what you pick here.", done: ts.trades.length > 0 && !!areas?.base, act: "Check", go: () => onOpen("business") },
     { k: "creds", title: "Insurance and licences", why: "Customers see them on every quote.", done: ts.insured && !ts.pending_licences.length, act: "Add", go: () => onOpen("business") },
     { k: "photos", title: `${t?.need.photos ?? 5} photos of your work`, why: "Quotes with photos get picked more.", done: ok("photos"), act: "Add photos", go: () => onOpen("level") },
@@ -2292,7 +2293,7 @@ export function SetupPreview() {
 }
 
 // ---------- The real setup: each step saves where the console's own forms save ----------
-type BizForm = { kind: "sole" | "company" | ""; name: string; abn: string; acn: string; gst: boolean | null; dial: string; phone: string; email: string; address: string };
+type BizForm = { kind: "sole" | "company" | ""; name: string; abn: string; acn: string; gst: boolean | null; dial: string; phone: string; email: string; address: string; first: string; last: string; country: string };
 type SetupData = { biz: Biz | null; bm: Mine | null; trades: boolean; licences: boolean; pendingLic: boolean };
 
 export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, onLater }: {
@@ -2315,8 +2316,18 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const ax = acct as (typeof acct & { kind?: string | null; dial?: string | null; phone?: string | null; email?: string | null; address?: string | null }) | null;
-  const [f, setF] = useState<BizForm>(() => ({ kind: ((d.biz?.kind ?? ax?.kind) as BizForm["kind"]) || "sole", name: d.biz?.name ?? acct?.name ?? "", abn: d.biz?.abn ?? acct?.abn ?? "", acn: "", gst: null,
-    dial: d.biz?.dial ?? ax?.dial ?? "61", phone: d.biz?.phone ?? ax?.phone ?? "", email: d.biz?.email ?? ax?.email ?? email, address: d.biz?.address ?? ax?.address ?? "" }));
+  const { profile } = useSession();
+  const [f, setF] = useState<BizForm>(() => ({ kind: ((d.biz?.kind ?? ax?.kind) as BizForm["kind"]) || "", name: d.biz?.name ?? acct?.name ?? "", abn: d.biz?.abn ?? acct?.abn ?? "", acn: "", gst: null,
+    dial: d.biz?.dial ?? ax?.dial ?? "61", phone: d.biz?.phone ?? ax?.phone ?? "", email, address: d.biz?.address ?? ax?.address ?? "",
+    first: profile?.first_name ?? "", last: profile?.last_name ?? "", country: "AU" }));
+  // Their own mobile, if they've given it, fills in the business mobile.
+  useEffect(() => {
+    if (f.phone || !profile?.id) return;
+    sb.from("profile_contact").select("country,dial,phone").eq("id", profile.id).maybeSingle().then(({ data }) => {
+      if (data?.phone) setF((o) => (o.phone ? o : { ...o, country: data.country || "AU", dial: data.dial || "61", phone: String(data.phone).replace(`+${data.dial}`, "") }));
+    });
+  }, [profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [bad, setBad] = useState<Partial<Record<"kind" | "name" | "first" | "last" | "phone", string>>>({});
   useEffect(() => { rpc<{ acn: string | null; gst: boolean | null } | null>("trade_business").then((x) => x && setF((o) => ({ ...o, acn: x.acn ?? "", gst: x.gst ?? null }))).catch(() => {}); }, []);
   const [only, setOnly] = useState(!!acct?.abn_only);
   const [paying, setPaying] = useState<{ id: number; reference: string; amount: number; pay: PayDetails } | null>(null);
@@ -2325,10 +2336,18 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
   const next = () => { setErr(""); const n = list.indexOf(at); setAt(list.slice(n + 1).find((k) => k === "done" || !ok(k)) ?? "done"); window.scrollTo(0, 0); };
   const run = async (fn: () => Promise<void>) => { if (busy) return; setBusy(true); setErr(""); try { await fn(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
   const saveBusiness = () => run(async () => {
-    const miss = !f.kind ? "Select sole trader or company" : !validAbn(f.abn) ? "That ABN isn't valid. Check the 11 digits." : f.name.trim().length < 2 ? "Add your business name"
-      : f.phone.replace(/\D/g, "").length < 8 ? "Add your mobile" : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim()) ? "Check your email"
-      : f.address.trim().length < 8 ? "Add your business address" : "";
-    if (miss) throw new Error(miss);
+    // Each field is checked on its own, and the problem shows under that field.
+    const digits = f.phone.replace(/\D/g, "").replace(/^0+/, "");
+    const b: typeof bad = {};
+    if (!f.kind) b.kind = "Choose sole trader or company";
+    if (f.name.trim().length < 2) b.name = "Add your business name";
+    if (f.first.trim().replace(/[^\p{L}]/gu, "").length < 2) b.first = "Add your first name";
+    if (f.last.trim().replace(/[^\p{L}]/gu, "").length < 2) b.last = "Add your last name";
+    if (!digits) b.phone = "Add your mobile number"; else if (badMobile(f.country, digits)) b.phone = "That mobile number doesn't look right. Check the digits.";
+    setBad(b);
+    if (Object.keys(b).length) return;
+    await saveName(f.first, f.last);
+    await rpc("save_contact", { p_country: f.country, p_dial: f.dial, p_number: digits, p_whatsapp: false });
     await saveSide(u.work ? "work" : "help", f);
     await onChanged(); onOpen(); window.scrollTo(0, 0);
   });
@@ -2353,9 +2372,9 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
     <>
       <ConsoleSetup who={acct?.name || d.biz?.name || who} s={s} onLater={onLater} at={at} setAt={(k) => { setErr(""); setAt(k); }} onUse={(x) => { setUse(x); }} art={at === "business" ? undefined : art[at]}
         title={at === "business" ? "Your business details" : undefined}
-        why={at === "business" ? "That's all we need. Customers and workers see your business name; your mobile, email and address stay with Mahi Man." : undefined}
+        why={at === "business" ? "Takes a minute, then you're in to look around. Your ABN is checked later, before your first job." : undefined}
         onNext={onNext} nextLabel={busy ? "Saving…" : at === "business" ? "Get started" : at === "plan" ? (s.plan !== "none" ? "Continue" : `Pay ${price} by bank transfer`) : undefined} err={err}>
-        {at === "business" && <SuBizForm f={f} set={(x) => { setErr(""); setF({ ...f, ...x }); }} />}
+        {at === "business" && <SuBizForm f={f} bad={bad} work={u.work} set={(x) => { setErr(""); setBad((o) => { const n = { ...o }; for (const k of Object.keys(x)) delete n[(k === "dial" || k === "country" ? "phone" : k) as keyof typeof bad]; return n; }); setF({ ...f, ...x }); }} />}
         {at === "trades" && <SuTrades refApi={tradeRef} onErr={setErr} />}
         {at === "licences" && <SuLicences onStatus={() => { setErr(""); onChanged(); }} />}
         {at === "hire" && <div className="su-form">
@@ -2391,34 +2410,48 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
   );
 }
 
-function SuBizForm({ f, set }: { f: BizForm; set: (x: Partial<BizForm>) => void }) {
+function SuBizForm({ f, set, bad, work }: { f: BizForm; set: (x: Partial<BizForm>) => void; bad: Partial<Record<"kind" | "name" | "first" | "last" | "phone", string>>; work: boolean }) {
+  const [pick, setPick] = useState(false);
+  const dc = DIAL_CODES.find(([c]) => c === f.country) ?? DIAL_CODES[0];
+  const msg = (k: keyof typeof bad) => bad[k] && <p className="su-bad" role="alert">{bad[k]}</p>;
   return (
-    <div className="su-form">
+    <div className="su-form su-f2">
+      <div className="su-q">
+        <span className="su-lbl">Are you a sole trader or a company?</span>
+        <div className={`su-kind${bad.kind ? " bad" : ""}`} role="radiogroup">
+          {([["sole", "Sole trader", "Just you, under your own ABN"], ["company", "Company", "A Pty Ltd, with staff or partners"]] as const).map(([k, t, sub]) => (
+            <button key={k} role="radio" aria-checked={f.kind === k} className={f.kind === k ? "on" : ""} onClick={() => set({ kind: k })}>
+              <i>{f.kind === k && Icon.tick("#fff", 14)}</i><span><b>{t}</b><small>{sub}</small></span></button>))}
+        </div>
+        {msg("kind")}
+      </div>
+      <label className={`field big${bad.name ? " bad" : ""}`}><span className="k">Business name</span>
+        <input value={f.name} autoComplete="organization" placeholder={work ? "For example, Goes Plumbing" : "For example, Nina's Cafe"} onChange={(e) => set({ name: e.target.value })} /></label>
+      {msg("name")}
       <div className="su-two">
-        <label className="field big"><span className="k">What are you?</span>
-          <select value={f.kind} onChange={(e) => set({ kind: e.target.value as BizForm["kind"] })}><option value="sole">Sole trader</option><option value="company">Company</option></select></label>
-        <label className="field big"><span className="k">ABN</span><input value={f.abn} inputMode="numeric" placeholder="11 digits" onChange={(e) => set({ abn: e.target.value })} /></label>
+        <label className={`field big${bad.first ? " bad" : ""}`}><span className="k">Contact first name</span><input value={f.first} autoComplete="given-name" autoCapitalize="words" placeholder="For example, Sam" onChange={(e) => set({ first: e.target.value })} /></label>
+        <label className={`field big${bad.last ? " bad" : ""}`}><span className="k">Contact last name</span><input value={f.last} autoComplete="family-name" autoCapitalize="words" placeholder="For example, Taylor" onChange={(e) => set({ last: e.target.value })} /></label>
       </div>
-      <label className="field big"><span className="k">Business name</span><input value={f.name} autoComplete="organization" onChange={(e) => set({ name: e.target.value })} /></label>
-      <div className="su-phone">
-        <label className="field big"><span className="k">Code</span><input value={"+" + f.dial.replace(/\D/g, "")} inputMode="tel" onChange={(e) => set({ dial: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></label>
-        <label className="field big"><span className="k">Mobile</span><input value={f.phone} inputMode="tel" autoComplete="tel-national" onChange={(e) => set({ phone: e.target.value })} /></label>
+      {msg("first") || msg("last")}
+      <div className={`su-mob${bad.phone ? " bad" : ""}`}>
+        <button className="field big sel su-cc" onClick={() => setPick(true)} aria-label="Country code"><span className="k">Country</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
+        <label className="field big"><span className="k">Mobile</span><input value={f.phone} inputMode="tel" autoComplete="tel-national" placeholder={dc[0] === "AU" ? "For example, 412 345 678" : "Mobile number"} onChange={(e) => set({ phone: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
       </div>
-      <label className="field big"><span className="k">Email</span><input value={f.email} type="email" inputMode="email" autoComplete="email" onChange={(e) => set({ email: e.target.value })} /></label>
-      <label className="field big"><span className="k">Business address</span><input value={f.address} autoComplete="street-address" onChange={(e) => set({ address: e.target.value })} /></label>
+      {msg("phone")}
+      <div className="field big su-signin"><span className="k">Email</span><span className="v">{f.email}</span>
+        <small>{Icon.info("var(--emerald)")}You sign in to Mahi Man with this email. Change it in Your account.</small></div>
+      {pick && <SearchPicker title="Country code" placeholder="Search countries" value={[f.country]}
+        options={DIAL_CODES.map(([c, n, d]) => ({ id: c, label: `${flag(c)}  ${n}`, right: `+${d}` }))} onClose={() => setPick(false)}
+        onChange={(v) => { const c = DIAL_CODES.find(([x]) => x === String(v[0])); if (c) set({ country: c[0], dial: c[2] }); setPick(false); }} />}
     </div>
   );
 }
 
 // Saves the business details for one side: Get work keeps them on the tradie's business, Get help on the Business account.
 // A company's ACN is the last 9 digits of its ABN. GST is asked later, in Business details.
-async function saveSide(side: "work" | "help", f: Pick<BizForm, "kind" | "name" | "abn" | "dial" | "phone" | "email" | "address">) {
-  const p = { kind: f.kind, name: f.name.trim(), abn: f.abn, dial: f.dial, phone: f.phone, email: f.email.trim(), address: f.address.trim() };
-  if (side === "work") {
-    await rpc("become_worker");
-    await rpc("trade_save_business", { p: { ...p, acn: f.kind === "company" ? f.abn.replace(/\D/g, "").slice(-9) : "" } });
-    await rpc("worker_status").catch(() => {});
-  } else await rpc("business_save_details", { p });
+async function saveSide(side: "work" | "help", f: Pick<BizForm, "kind" | "name" | "dial" | "phone" | "email">) {
+  await rpc("business_signup", { p: { side, kind: f.kind, name: f.name.trim(), dial: f.dial, phone: f.phone, email: f.email.trim() } });
+  if (side === "work") await rpc("worker_status").catch(() => {});
 }
 
 type SuArea = { id: number; name: string; postcode: string | null };
@@ -2555,4 +2588,11 @@ export function OverviewPreview() {
     action={offer ? null : <button className="btn primary">Post a job</button>}>
     {offer ? <OfferPage defaults={{ name: "Nina's Cafe" }} onUpgrade={() => {}} upgradeLabel="Turn on your Business plan" /> : <BusinessHome jobs={jobs} a={{ owner: true, active: true, name: "Nina's Cafe", budget_cents: 200000 } as unknown as NonNullable<Mine["account"]> & { budget_cents?: number | null }} onJobs={() => {}} onPost={() => {}} onBudget={() => {}} />}
   </CxShell>;
+}
+
+// Dev only: the real sign-up details screen, with nothing filled in, for checking the look.
+export function SignupPreview() {
+  const side = new URLSearchParams(location.search).get("u") === "help" ? "help" : "work";
+  const [use, setUse] = useState<SetupUse | null>({ work: side === "work", help: side === "help" });
+  return <BusinessSetup who="" use={use} setUse={setUse} d={{ biz: null, bm: null, trades: false, licences: false, pendingLic: false }} email="sam@example.com" onChanged={() => {}} onOpen={() => {}} />;
 }
