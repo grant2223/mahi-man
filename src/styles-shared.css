@@ -532,3 +532,5 @@ dl.cx-sum { align-items: baseline; }
 .bz-f.co-sub li b { color: var(--ink); font-weight: 500; font-size: 15px; }
 .bz-f.co-sub li small { color: var(--muted); font-size: 14px; }
 .bz-savebar.co-save { position: static; justify-content: flex-end; margin: 24px 0 8px; }
+.p5-hed { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.p5-hed .btn { text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 600; flex: none; }

@@ -241,9 +241,11 @@ export function PlusRow() {
 function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPrefs: (p: Prefs) => void; onBack: () => void; onOpen: (s: Sub) => void }) {
   const { session, profile, reload } = useSession();
   const toast = useToast();
-  const { area } = useArea();
-  const [editing, setEditing] = useState<"contact" | "about" | "suburb" | null>(null);
+  const { areas } = useArea();
+  const [editing, setEditing] = useState<"menu" | "contact" | "about" | "suburb" | null>(null);
   const [subName, setSubName] = useState("");
+  const [subArea, setSubArea] = useState<number | null>(null);
+  const [fromMenu, setFromMenu] = useState(false);
   const [contact, setContact] = useState<{ phone: string; dial: string; whatsapp: boolean } | null | undefined>(undefined);
   const [showBlocked, setShowBlocked] = useState(false);
   const [alerts, setAlerts] = useState(false);
@@ -270,7 +272,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
   }, [session?.user.id, editing]);
   const me = (profile ?? {}) as { birth_date?: string | null; gender?: string | null; nationality?: string | null; home_suburb_id?: number | null; created_at?: string | null };
   useEffect(() => {
-    if (me.home_suburb_id) sb.from("suburbs").select("name").eq("id", me.home_suburb_id).maybeSingle().then(({ data }) => setSubName(data?.name ?? ""));
+    if (me.home_suburb_id) sb.from("suburbs").select("name, area_id").eq("id", me.home_suburb_id).maybeSingle().then(({ data }) => { setSubName(data?.name ?? ""); setSubArea(data?.area_id ?? null); });
   }, [me.home_suburb_id]);
   if (!session || !profile) return null;
   const worker = !!profile.is_worker;
@@ -330,9 +332,21 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
 
   return (
     <Screen title="Account" onBack={onBack} why="Your details are private. Customers and workers only see your photo, first name, age, suburb and whether your ID is checked.">
-      {editing === "contact" && <ContactEdit onBack={() => setEditing(null)} onDone={(m) => { setEditing(null); toast(m); }} />}
-      {editing === "about" && <AboutEdit onBack={() => setEditing(null)} onDone={() => { setEditing(null); toast("Saved"); }} />}
-      {editing === "suburb" && <SuburbEdit value={me.home_suburb_id ?? null} onBack={() => setEditing(null)} onDone={() => { setEditing(null); toast("Saved"); }} />}
+      {editing === "menu" && (
+        <Screen title="Edit your details" onBack={() => { setFromMenu(false); setEditing(null); }}>
+          <div className="screen-body p5">
+            <section className="p5-panel">
+              <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("contact"); }}>{A.phone}<span>Mobile</span><small>{contact ? showPhone(contact.phone, contact.dial) : "Add"}</small>{chev}</button>
+              <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("suburb"); }}>{A.pin}<span>Home suburb</span><small>{me.home_suburb_id ? subName ?? "" : "Add"}</small>{chev}</button>
+              <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("about"); }}>{A.cake}<span>Birthday, gender, nationality</span>{chev}</button>
+              <button className="p5-li" onClick={() => { setFromMenu(false); setEditing(null); file.current?.click(); }}>{A.cam}<span>Photo</span>{chev}</button>
+            </section>
+          </div>
+        </Screen>
+      )}
+      {editing === "contact" && <ContactEdit onBack={() => setEditing(fromMenu ? "menu" : null)} onDone={(m) => { setEditing(fromMenu ? "menu" : null); toast(m); }} />}
+      {editing === "about" && <AboutEdit onBack={() => setEditing(fromMenu ? "menu" : null)} onDone={() => { setEditing(fromMenu ? "menu" : null); toast("Saved"); }} />}
+      {editing === "suburb" && <SuburbEdit value={me.home_suburb_id ?? null} onBack={() => setEditing(fromMenu ? "menu" : null)} onDone={() => { setEditing(fromMenu ? "menu" : null); toast("Saved"); }} />}
       {showBlocked && (
         <Screen title="Blocked people" onBack={() => setShowBlocked(false)}>
           <div className="screen-body p5">
@@ -397,11 +411,11 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
         )}
 
         <section className="p5-panel">
-          <h2 className="p5-h sh">Your details</h2>
+          <h2 className="p5-h sh p5-hed">Your details<button className="btn small primary" onClick={() => setEditing("menu")}>Edit</button></h2>
           <div className="p5-facts">
           <button onClick={() => setEditing("contact")}><small>Mobile</small><b>{contact ? showPhone(contact.phone, contact.dial) : contact === null ? "Add" : ""}</b>{contact?.whatsapp && <span className="ax-wa">{waMark(16)}</span>}</button>
           <div><small>Email</small><b>{session.user.email ?? ""}</b></div>
-          <button onClick={() => setEditing("suburb")}><small>Home suburb</small><b>{me.home_suburb_id ? (subName ? [subName, area?.name].filter(Boolean).join(", ") : "") : "Add"}</b></button>
+          <button onClick={() => setEditing("suburb")}><small>Home suburb</small><b>{me.home_suburb_id ? (subName ? [subName, areas?.find((a) => a.id === subArea)?.name].filter(Boolean).join(", ") : "") : "Add"}</b></button>
           <button onClick={() => setEditing("about")}><small>Birthday</small><b>{bday || "Add"}</b></button>
           <button onClick={() => setEditing("about")}><small>Gender</small><b>{gender || "Add"}</b></button>
           <button onClick={() => setEditing("about")}><small>Nationality</small><b>{me.nationality || "Add"}</b></button>

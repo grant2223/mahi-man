@@ -151,7 +151,7 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
           <div className="bar"><span>Jobs done</span><i><u style={{ width: `${next ? Math.min(100, (d.done / next[0]) * 100) : 100}%` }} /></i><em>{d.done}</em></div>
         </section>
 
-        <h2 className="p5-h sh">Your skills</h2>
+        <h2 className="p5-h sh p5-hed">Your skills<button className="btn small primary" onClick={onSkills}>Edit</button></h2>
         <div className="p5-skills">
           {d.does.map((c) => <button key={c.name} onClick={onSkills}><CatIcon name={c.icon} size={40} color="var(--emerald)" /><b>{c.name.replace(" removal", "")}</b></button>)}
           <button className="add" onClick={onSkills}>{ln(P.plus, 30)}<b>Add skill</b></button>
