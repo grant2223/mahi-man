@@ -91,7 +91,8 @@ export function Offline({ onOpen }: { onOpen?: (quote: boolean) => void } = {}) 
             {/* Quote jobs have no set price, so with nothing priced say how many jobs, not "$0". */}
             {s.missed_count > 0 && (s.missed_cents > 0
               ? <div><span className="k">Missed today</span><b className="em">{money(s.missed_cents)}</b><span>from {s.missed_count} job{s.missed_count === 1 ? "" : "s"} near you</span></div>
-              : <div><span className="k">Missed today</span><b className="em">{s.missed_count}</b><span>job{s.missed_count === 1 ? "" : "s"} near you</span></div>)}
+              // Quote jobs stay open for days and can be quoted offline, so they aren't missed: say they're waiting.
+              : <div><span className="k">Waiting for quotes</span><b className="em">{s.missed_count}</b><span>job{s.missed_count === 1 ? "" : "s"} near you</span></div>)}
             {s.last_paid_cents ? <div><span className="k">Your last job paid</span><b>{money(s.last_paid_cents)}</b></div> : null}
           </div>
           {s.missed_count > 0 && (

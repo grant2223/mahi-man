@@ -239,7 +239,8 @@ export function ShareCard({ onBack }: { onBack: () => void }) {
   // Done loading with no card: the public card only exists once they're approved to work.
   const [none, setNone] = useState(false);
   useEffect(() => {
-    rpc<string>("my_share_slug").then(async (s) => {
+    // Re-check approval first: the last step (often the photo) may have just been done on Profile.
+    rpc("worker_status").catch(() => {}).then(() => rpc<string>("my_share_slug")).then(async (s) => {
       setSlug(s);
       setQr(await QRCode.toString(`https://${SHARE_HOST}/w/${s}`, { type: "svg", margin: 0, color: { dark: "#073f2f", light: "#ffffff" } }));
       const pw = await rpc<PublicWorker | null>("worker_public", { p_key: s });

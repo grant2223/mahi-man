@@ -7,11 +7,11 @@ import { Empty, Loading, StepHero } from "./kit";
 import { TabBar } from "./TabBar";
 
 export interface Thread {
-  job_id: string; title: string; status: string; start_at: string; other_id: string; other_name: string; other_photo: string | null;
+  job_id: string; thread_worker: string | null; title: string; status: string; start_at: string; other_id: string; other_name: string; other_photo: string | null;
   last_body: string | null; last_at: string | null; last_from_me: boolean | null; unread: number;
 }
 
-const STATUS: Record<string, string> = { accepted: "booked", in_progress: "in progress", finished: "finished", disputed: "problem being reviewed", confirmed: "done", cancelled: "cancelled", refunded: "closed" };
+const STATUS: Record<string, string> = { searching: "getting quotes", accepted: "booked", in_progress: "in progress", finished: "finished", disputed: "problem being reviewed", confirmed: "done", cancelled: "cancelled", refunded: "closed" };
 
 const when = (iso: string | null) => {
   if (!iso) return "";
@@ -46,7 +46,8 @@ export function MessagesLink() {
   );
 }
 
-export function MessagesPage({ jobId }: { jobId?: string }) {
+// One job can have a conversation with each tradie who quoted, so a conversation is the job and the tradie (thread).
+export function MessagesPage({ jobId, thread }: { jobId?: string; thread?: string }) {
   const { session } = useSession();
   const [threads, setThreads] = useState<Thread[] | null>(null);
   // Couldn't load: say so with Try again, never "No messages yet".
@@ -54,7 +55,7 @@ export function MessagesPage({ jobId }: { jobId?: string }) {
   const load = () => { setFailed(false); return rpc<Thread[]>("my_threads").then((t) => setThreads(t ?? [])).catch(() => setFailed(true)); };
   useEffect(() => { if (session) load(); }, [session?.user.id]);
   if (!session) return null;
-  const open = jobId ? threads?.find((t) => t.job_id === jobId) : undefined;
+  const open = jobId ? threads?.find((t) => t.job_id === jobId && (!thread || t.thread_worker === thread)) : undefined;
   // Finished or called-off jobs that never had a message are past jobs, not conversations: they stay off this list.
   const shown = threads?.filter((t) => t.last_body || !["confirmed", "cancelled", "refunded"].includes(t.status));
 
@@ -64,7 +65,7 @@ export function MessagesPage({ jobId }: { jobId?: string }) {
       {!threads && <Loading failed={failed} onRetry={load} />}
       {shown && shown.length > 0 && <div className="threads seg seg-pad msg-seg">
         {shown.map((t) => (
-          <button key={t.job_id} className={`thread${Number(t.unread) > 0 ? " unread" : ""}`} onClick={() => go(`/messages/${t.job_id}`)}>
+          <button key={`${t.job_id}/${t.thread_worker}`} className={`thread${Number(t.unread) > 0 ? " unread" : ""}`} onClick={() => go(`/messages/${t.job_id}/${t.thread_worker}`)}>
             <span className="ph">{avatarUrl(t.other_photo) ? <img src={avatarUrl(t.other_photo)!} alt="" /> : (t.other_name ?? "").trim().charAt(0).toUpperCase()}</span>
             <span className="t">
               <span className="row between" style={{ gap: 10 }}><b>{t.other_name}</b><span className="w">{when(t.last_at)}</span></span>
@@ -82,7 +83,7 @@ export function MessagesPage({ jobId }: { jobId?: string }) {
       )}
       <TabBar on="messages" />
       {open && (
-        <ChatScreen jobId={open.job_id} me={session.user.id} otherName={open.other_name} otherPhoto={open.other_photo}
+        <ChatScreen jobId={open.job_id} me={session.user.id} workerId={open.thread_worker ?? undefined} otherName={open.other_name} otherPhoto={open.other_photo}
           sub={`${open.title}, ${STATUS[open.status] ?? open.status}`}
           onBack={() => { load(); go("/messages", true); }}
           onViewJob={async () => {

@@ -1,6 +1,6 @@
 import { AlertsBell } from "../ui/Alerts";
 import { recLine, ScoreStrip, type Scores } from "../ui/Ratings";
-import { pausedOvernight, quotesLine, timeLeft } from "../lib/quotes";
+import { endsAnotherDay, quotesLine, timeLeft } from "../lib/quotes";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { api, mediaUrls, rpc, sb, type IdStatus, type Job, myId, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
@@ -479,7 +479,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
           {/* How long replies stay open, or Full once the cap is reached. */}
           {o.can_reply === false && !full
             ? <span><b>Closed</b><span>to replies</span></span>
-            : <span><b>{full ? `${cap} of ${cap}` : left ?? `${inNow} of ${cap}`}</b><span>{full ? "replied" : left ? (pausedOvernight(o.closes_at, now) ? "replies close" : "left to reply") : "replied"}</span></span>}
+            : <span><b>{full ? `${cap} of ${cap}` : left ?? `${inNow} of ${cap}`}</b><span>{full ? "replied" : left ? (endsAnotherDay(o.closes_at, now) ? "replies close" : "left to reply") : "replied"}</span></span>}
           <span><b>{o.asap ? "Now" : new Date(o.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</b><span>{o.asap ? "start" : new Date(o.start_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric" })}</span></span>
         </div>
         <div className="poster">

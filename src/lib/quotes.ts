@@ -3,6 +3,10 @@
 
 
 // "24 min", "3 h 10 min", or the day and time once it's past tonight.
+// True when the countdown ends on another day, so timeLeft gives a day and time ("Tue 11 am"), not an amount of time.
+export function endsAnotherDay(at: string | null | undefined, now = Date.now()): boolean {
+  return !!at && new Date(at).toDateString() !== new Date(now).toDateString() && new Date(at).getTime() - now >= 60 * 60000;
+}
 export function timeLeft(at: string | null | undefined, now = Date.now()): string | null {
   if (!at) return null;
   const m = Math.ceil((new Date(at).getTime() - now) / 60000);

@@ -7,6 +7,8 @@ import { ActionBar, Note } from "../ui/Completion";
 import { BankPay, claimArgs } from "../ui/Payments";
 import { Credentials } from "./Skills";
 import type { Offer, MyOffer } from "./Work";
+import { ChatScreen } from "../ui/Chat";
+import { useSession } from "../lib/session";
 
 // The customer's choice, shown on every lead so a tradie knows what the customer is after before quoting.
 export const LEVEL_NAME = { good: "Lowest price", better: "Good value", best: "Best quality" } as const;
@@ -328,6 +330,8 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
   // A lead already bought isn't charged again when the quote changes.
   const lead = change ? null : o.lead_cents;
   useEffect(() => { if (!at && times[0]) setAt(times[0].id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Open at the top, with the photo and Back in view, not wherever the list underneath was scrolled to.
+  useEffect(() => { window.scrollTo(0, 0); }, []);
   useEffect(() => {
     sb.from("job_media").select("path,kind,sort").eq("job_id", o.id).eq("kind", "photo").order("sort").then(async ({ data }) => {
       const rows = (data ?? []) as { path: string }[];
@@ -374,7 +378,8 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
           {(showTypes || o.band) && (
             <div className="fq-facts">
               {showTypes ? <span><small>Job</small><b>{o.types?.join(", ")}</b></span> : null}
-              {o.band ? <span><small>Customer's range</small><b>{cents2(o.band[0])} to {cents2(o.band[1])}</b></span> : null}
+              {/* Rounded to $5 exactly as the customer saw it when they picked. */}
+              {o.band ? <span><small>Customer's range</small><b>{money(Math.round(o.band[0] / 500) * 500)} to {money(Math.round(o.band[1] / 500) * 500)}</b></span> : null}
             </div>
           )}
           <p className="fq-d">{o.details}</p>
@@ -481,6 +486,16 @@ export function TradeWaiting({ o: sent, onWithdraw, onClose }: { o: MyOffer; onW
   const [opening, setOpening] = useState(false);
   const [creds, setCreds] = useState(false);
   const o: MyOffer = saved ? { ...sent, pay_cents: saved.price_cents, included: saved.included, can_come_at: saved.can_come_at } : sent;
+  // The customer can ask a question before choosing. Once they've written, the tradie can open the chat and reply.
+  const { session } = useSession();
+  const me = session?.user.id;
+  const [asked, setAsked] = useState(0);
+  const [chat, setChat] = useState(false);
+  useEffect(() => {
+    if (!me || chat) return;
+    sb.from("messages").select("id", { count: "exact", head: true }).eq("job_id", o.job_id).eq("thread_worker", me).neq("sender_id", me)
+      .then(({ count }) => setAsked(count ?? 0));
+  }, [me, o.job_id, chat, now]);
   async function openChange() {
     setOpening(true);
     try {
@@ -505,11 +520,18 @@ export function TradeWaiting({ o: sent, onWithdraw, onClose }: { o: MyOffer; onW
         <h2 className="sh cp-title">Your quote</h2>
         <span className="t15 light muted">{[o.can_come_at ? `You can come ${dayTime(o.can_come_at)}.` : "", o.included ?? ""].filter(Boolean).join(" ") || `${money(o.pay_cents)} for the job.`}</span>
       </div>
+      {asked > 0 && (
+        <div className="cp-sec">
+          <h2 className="sh cp-title">{o.customer_name} sent you a message</h2>
+          <button className="btn primary" style={{ alignSelf: "flex-start", marginTop: 4 }} onClick={() => setChat(true)}>Read and reply</button>
+        </div>
+      )}
       <div className="cp-sec">
         <h2 className="sh cp-title">What happens next</h2>
         <span className="t15 light muted" style={{ lineHeight: 1.5 }}>If {o.customer_name} picks you, the job opens straight away.</span>
       </div>
       <div style={{ flex: 1 }} />
+      {chat && me && <ChatScreen jobId={o.job_id} me={me} workerId={me} otherName={o.customer_name} sub={`${money(o.pay_cents)}, ${o.title}`} onBack={() => setChat(false)} />}
       <WithdrawBar name={o.customer_name} onWithdraw={onWithdraw}>
         <button className="btn primary" style={{ flex: 1 }} disabled={opening || !trade} onClick={openChange}>Change quote</button>
       </WithdrawBar>

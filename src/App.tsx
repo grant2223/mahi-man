@@ -145,7 +145,7 @@ function Routes() {
     if (ready && !session) { go("/", true); return null; }
     return <MyJobs />;
   }
-  if (path === "/messages" || path.startsWith("/messages/")) return <MessagesPage jobId={path.split("/")[2]} />;
+  if (path === "/messages" || path.startsWith("/messages/")) return <MessagesPage jobId={path.split("/")[2]} thread={path.split("/")[3]} />;
   if (path === "/find") return <Feed />;
   if (path === "/offers") return <OffersPage />;
   if (/^\/offers\/\d+$/.test(path)) return <OfferDetail id={Number(path.split("/")[2])} />;

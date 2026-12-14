@@ -616,3 +616,18 @@ dl.cx-sum { align-items: baseline; }
 .sc-none b { font-size: 26px; line-height: 1.15; font-weight: 700; }
 .sc-none span { font-size: 16px; line-height: 1.45; color: rgba(255,255,255,0.85); }
 .sc-none .btn { margin-top: 14px; align-self: flex-start; height: 52px; padding: 0 24px; }
+/* Pay per job vs Premium: no grey box, a thin line under every row. */
+.tj-table.cmp.cmp { background: none; border-radius: 0; padding: 0; }
+.tj-table.cmp > span { border-bottom: 1px solid #e6e9ed; padding-top: 12px; padding-bottom: 12px; }
+/* Trade lists (which trade, what kind of job): plain rows on white with a thin line between, not grey tiles.
+   The chosen one shows by its filled green tick and green name. */
+.jt.jt { gap: 0 !important; }
+.jt.jt > button { background: none !important; color: var(--ink); border-radius: 0 !important; border-bottom: 1px solid #e6e9ed !important; padding: 14px 4px !important; }
+.jt.jt > button.on { background: none !important; color: var(--ink); }
+.jt.jt > button.on b { color: var(--emerald); }
+.jt.jt > button.on .jt-t small, .jt.jt > button.on .jt-t i { color: var(--muted); }
+.jt.jt > button.on .jt-t i { color: var(--emerald); }
+.jt.jt .jt-tick { border: 2px solid #c9cfd4; box-sizing: border-box; background: #fff; }
+.jt.jt > button.on .jt-tick { border-color: var(--emerald); background: var(--emerald); }
+/* Quotes page: the count and countdown sit clear of the green header, not touching it. */
+.qx-bar.qx-bar { padding-top: 16px; padding-bottom: 16px; }
