@@ -61,8 +61,9 @@ export function Console() {
   const [newCount, setNewCount] = useState(0);
   const [bizTab, setBizTab] = useState<"profile" | "leads">("profile");
   const [trades, setTrades] = useState<number | null>(null);
-  const [hasBase, setHasBase] = useState(false);
+  const [hasBase, setHasBase] = useState<boolean | null>(null);
   const [needLic, setNeedLic] = useState<string[]>([]);
+  const [licLoaded, setLicLoaded] = useState(false);
   const [insured, setInsured] = useState<boolean | null>(null);
   // Leads (pay to quote) or quotes (a share of the job when selected): the live setting decides which the console shows.
   const [leadsOn, setLeadsOn] = useState<boolean | null>(null);
@@ -76,11 +77,25 @@ export function Console() {
   // Remembered per account, so a second person signing in on the same computer starts with their own choice.
   const kindKey = `mm-console-kind:${session?.user.id ?? ""}`;
   const [kind, setKind] = useState<"book" | "work" | null>(null);
+  // What the business uses Mahi Man for: Get help, Get work or both. Picked in setup, remembered per account.
+  const useKey = `mm-console-use:${session?.user.id ?? ""}`;
+  const [use, setUseS] = useState<SetupUse | null | undefined>(undefined);
+  const setUse = (u: SetupUse) => { setUseS(u); try { localStorage.setItem(useKey, JSON.stringify(u)); } catch { /* private mode */ } };
+  // Setup runs on its own screen until it's finished; after the last step it stays up to show "You're set up".
+  const [inSetup, setInSetup] = useState(false);
   useEffect(() => {
+    let k: "book" | "work" | null = null;
+    try { k = (localStorage.getItem(kindKey) as "book" | "work" | null) ?? null; } catch { /* private mode */ }
+    let u: SetupUse | null = null;
+    try { const x = localStorage.getItem(useKey); if (x) u = JSON.parse(x); } catch { /* private mode */ }
     // Set up your business on the tradies page opens straight into Get work (?k=work); the business page into Get help (?k=book).
     const asked = new URLSearchParams(location.search).get("k");
-    if (session && (asked === "work" || asked === "book")) { pickKind(asked); history.replaceState(null, "", location.pathname + location.search.replace(/[?&]k=(work|book)/, "").replace(/^&/, "?")); return; }
-    try { setKind((localStorage.getItem(kindKey) as "book" | "work" | null) ?? null); } catch { setKind(null); }
+    if (session && (asked === "work" || asked === "book")) {
+      k = asked; u = { work: asked === "work" || !!u?.work, help: asked === "book" || !!u?.help };
+      try { localStorage.setItem(useKey, JSON.stringify(u)); localStorage.setItem(kindKey, k); } catch { /* private mode */ }
+      history.replaceState(null, "", location.pathname + location.search.replace(/[?&]k=(work|book)/, "").replace(/^&/, "?"));
+    }
+    setKind(k); setUseS(u);
   }, [kindKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const pickKind = (k: "book" | "work") => { setKind(k); try { localStorage.setItem(kindKey, k); } catch { /* private mode */ } if (k === "work") rpc("become_worker").catch(() => {}); };
   const loadStatus = () => {
@@ -103,12 +118,12 @@ export function Console() {
       const sent = new Set(((b.data ?? []) as { credential_type_id: number }[]).map((c) => c.credential_type_id));
       const need = ((a.data ?? []) as unknown as { skills: { credential_type_id: number | null; credential_types: { name: string } | null } }[])
         .filter((r) => r.skills.credential_type_id && !sent.has(r.skills.credential_type_id)).map((r) => r.skills.credential_types?.name ?? "Licence");
-      setNeedLic([...new Set(need)]);
+      setNeedLic([...new Set(need)]); setLicLoaded(true);
     });
   };
   useEffect(loadStatus, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // New leads for Home and the menu badge, once they're taking leads.
-  const live0 = !!(biz?.kind && biz?.abn && biz?.name && biz?.address) && (trades ?? 0) > 0 && hasBase && !!insured && profile?.id_status === "verified";
+  const live0 = !!(biz?.kind && biz?.abn && biz?.name && biz?.address) && (trades ?? 0) > 0 && hasBase && !!insured && needLic.length === 0;
   useEffect(() => {
     if (!live0) return;
     const f = () => availableJobs().then((x) => setNewCount((x ?? []).filter((o) => (o as Offer & { trade?: boolean }).trade !== false && o.can_reply !== false).length)).catch(() => {});
@@ -118,24 +133,38 @@ export function Console() {
   if (!session) return <div className="bz-auth"><AuthScreen title="Business sign in" reason="Sign in with your Mahi Man business account." quick="business" nameTitle="About you" onBack={() => go("/")} onDone={() => {}} /></div>;
   // Signed in but no name yet (an account made before the console asked): name and mobile first, so workers know who they're working for.
   if (profile && !profile.first_name?.trim()) return <div className="bz-auth"><div className="bz-name"><h1>About you</h1><p>Workers see your name, so they know who they're working for.</p><QuickProfileForm button="Continue" onSaved={() => { void reload(); }} /></div></div>;
-  if (isWorker === null || leadsOn === null || bm === undefined) return <div className="bz-auth"><Loading /></div>;
-  // A business that books work (a cafe, an office) and doesn't quote as a tradie: their own console.
-  // One console, two sides: getting help (hire workers, post jobs) and getting work (jobs to quote as a tradie).
-  // The menu always shows both, and switching opens the other side, or sets it up the first time.
-  if (bm?.account && kind !== "work") return <BookerConsole2 m={bm} name={profile?.full_name ?? ""} onChanged={loadStatus} onSwitch={() => pickKind("work")} />;
-  // New to the console: one question, then straight into setting up that kind of business.
-  if (!biz?.name && !bm?.account && !kind) return <KindPick name={profile?.full_name ?? ""} onPick={pickKind} />;
-  if (!bm?.account && kind === "book" && bm) return <BookerSetup m={bm} name={profile?.full_name ?? ""} onBack={() => { setKind(null); try { localStorage.removeItem(kindKey); } catch { /* private mode */ } }} onDone={loadStatus} onSwitch={() => pickKind("work")} />;
-  // Set up means: sign-in (always done here), business details, at least one trade, and insurance sent in.
+  // Wait for every part of the status, so a business that's set up never sees setup flash up (and stick).
+  if (isWorker === null || leadsOn === null || bm === undefined || trades === null || insured === null || hasBase === null || !licLoaded) return <div className="bz-auth"><Loading /></div>;
+  // Set up means: business details, trades and area, insurance and licences sent (Get work); details and the Business plan paid (Get help).
   const details = !!(biz?.kind && biz?.abn && biz?.name && biz?.address);
-  // Jobs only reach a worker whose ID has been checked, so the console asks for it like the app does.
   const idState = profile?.id_status ?? "none";
   const steps = { details, trades: (trades ?? 0) > 0 && hasBase, licences: !!insured && needLic.length === 0, id: idState === "verified", needLic };
   const done = 1 + [steps.details, steps.trades, steps.licences, steps.id].filter(Boolean).length;
+  // Someone set up before this screen existed: what they already have says what they use.
+  const u: SetupUse | null = use ?? (bm?.account || biz?.name ? { help: !!bm?.account, work: !!biz?.name } : null);
+  const helpDone = !!bm?.account && (bm.account.active || bm.order?.status === "claimed" || !bm.account.owner);
+  const workDone = steps.details && steps.trades && steps.licences;
+  // Each side opens once its own part is set up. Setup shows when nothing is ready yet, or for the side they've asked for that isn't.
+  const ok = { work: !!u?.work && workDone, help: !!u?.help && helpDone };
+  const want: "book" | "work" = kind ?? (u?.work ? "work" : "book");
+  const wantK = want === "book" ? "help" : "work";
+  const needSetup = !u || !(u.work || u.help) || (!ok.work && !ok.help) || (!!u[wantK] && !ok[wantK]);
+  if (needSetup || inSetup) {
+    if (!inSetup) setInSetup(true);
+    const back = ok.work || ok.help ? ok[wantK] ? want : ok.work ? "work" : "book" : null;
+    return <BusinessSetup who={profile?.full_name ?? ""} use={u} setUse={(x) => { setUse(x); if (!kind || !x[kind === "book" ? "help" : "work"]) pickKind(x.work ? "work" : "book"); }}
+      d={{ biz, bm: bm ?? null, trades: steps.trades, licences: steps.licences, pendingLic: (ts?.pending_licences?.length ?? 0) > 0 || insured === true && !ts?.insured }}
+      email={session.user.email ?? ""} onChanged={loadStatus} onOpen={() => { setInSetup(false); window.scrollTo(0, 0); }}
+      onLater={back ? () => { pickKind(back); setInSetup(false); window.scrollTo(0, 0); } : undefined} />;
+  }
+  const side: "book" | "work" = u && ok[wantK] ? want : ok.work ? "work" : "book";
+  // Switching to a side they haven't set up adds it, and setup opens for just its steps.
+  const switchTo = (k: "book" | "work") => { pickKind(k); if (!u[k === "book" ? "help" : "work"]) setUse({ ...u, [k === "book" ? "help" : "work"]: true }); };
+  if (side === "book" && bm?.account) return <BookerConsole2 m={bm} name={profile?.full_name ?? ""} onChanged={loadStatus} onSwitch={() => switchTo("work")} />;
   const live = done === SETUP_TOTAL;
   const open = (p: Page, tab?: "profile" | "leads") => { setPage(p); if (tab) setBizTab(tab); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
   // Quoting (pay-per-lead off): the redesigned console.
-  if (!leadsOn) return <TradieConsole biz={biz} profileName={profile?.full_name ?? ""} steps={steps} idState={idState} done={done} ts={ts} tsFailed={tsFailed} onReload={loadStatus} bizTab={bizTab} setBizTab={setBizTab} setBiz={setBiz} onSwitch={() => pickKind("book")} />;
+  if (!leadsOn) return <TradieConsole biz={biz} profileName={profile?.full_name ?? ""} steps={steps} idState={idState} done={done} ts={ts} tsFailed={tsFailed} onReload={loadStatus} bizTab={bizTab} setBizTab={setBizTab} setBiz={setBiz} onSwitch={() => switchTo("book")} />;
   const nav: [Page, string, (c: string) => React.ReactNode][] = [["home", "Home", (c) => Icon.home(c)], ["leads", leadsOn ? "Leads" : "Jobs", (c) => Icon.msg(c)], ["billing", "Billing", (c) => Icon.doc(c)], ["business", "Your business", (c) => bizIcon(c)]];
   return (
     <div className="bz">
@@ -1409,7 +1438,10 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, tsFa
   biz: Biz | null; profileName: string; steps: SetupSteps; idState: string; done: number; ts: TradeStatus | null; tsFailed?: boolean; onReload: () => void;
   bizTab: "profile" | "leads"; setBizTab: (t: "profile" | "leads") => void; setBiz: (b: Biz) => void; onSwitch: () => void;
 }) {
-  const live = done === SETUP_TOTAL;
+  // Set up happens on its own screen before the console opens. Jobs come in once insurance and licences are checked.
+  const checking = (ts?.pending_licences?.length ?? 0) > 0 || (ts != null && !ts.insured);
+  const live = steps.details && steps.trades && steps.licences;
+  void done; void idState;
   // Only a Get work page: a Get help page left in the address (post, people, statement) would open a blank page here.
   const [page, setPage] = useState<TPage>(() => { const p = new URLSearchParams(location.search).get("p") as TPage | null; return p && T_PAGES.includes(p) ? p : "overview"; });
   const [fresh, setFresh] = useState<Offer[] | null>(null);
@@ -1440,14 +1472,11 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, tsFa
   const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs to quote", (c) => Icon.msg(c), fresh?.length], ["customers", "Your customers", (c) => Icon.person(c)], ["results", "Your results", (c) => chartIc(c)], ["level", "Best quality jobs", (c) => starIc(c)], ["offer", "Your offer", (c) => <TagIcon c={c} s={22} />], ["billing", "Fees and billing", (c) => Icon.card(c)], ["business", "Business details", (c) => bizIcon(c)], ["me", "Your account", (c) => Icon.person(c)]];
   const titles: Record<TPage, string> = { overview: "Overview", jobs: "Jobs to quote", customers: "Your customers", results: "Your results", level: "Best quality jobs", offer: "Your offer", help: "Post a job", billing: "Fees and billing", business: "Business details", me: "Your account" };
   return (
-    <CxShell who={biz?.name || profileName || "Your business"} status={live ? null : { text: `Setting up: ${done} of ${SETUP_TOTAL} done`, ok: false }}
+    <CxShell who={biz?.name || profileName || "Your business"} status={checking ? { text: "Checking your insurance and licences", ok: false } : null}
       nav={nav} groups={[["Jobs", ["jobs", "customers", "results"]], ["Grow", ["level", "offer"]], ["Money", ["billing"]], ["Account", ["business", "me"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
       action={page === "jobs" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
-      {page === "overview" && <>
-        {!live && <SetupPanel steps={steps} idState={idState} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />}
-        <TradieOverview fresh={fresh} failed={freshFailed} onRetry={load} quotes={quotes} ts={ts} live={live} onQuote={(id) => go2("jobs", id)} onOpen={go2} />
-      </>}
-      {page === "jobs" && (live ? <TradieJobs fresh={fresh} quotes={quotes} failed={(!fresh && freshFailed) || (!quotes && quotesFailed)} ts={ts} focus={focus} onChanged={load} /> : <SetupPanel steps={steps} idState={idState} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />)}
+      {page === "overview" && <TradieOverview fresh={fresh} failed={freshFailed} onRetry={load} quotes={quotes} ts={ts} live={live} checking={checking} onQuote={(id) => go2("jobs", id)} onOpen={go2} />}
+      {page === "jobs" && <TradieJobs fresh={fresh} quotes={quotes} failed={(!fresh && freshFailed) || (!quotes && quotesFailed)} ts={ts} focus={focus} onChanged={load} />}
       {page === "customers" && <Customers />}
       {page === "results" && <TradeResults onOpen={(p) => { if (p === "business") setBizTab("leads"); go2(p); }} />}
       {page === "level" && <BestQuality ts={ts} tsFailed={tsFailed} onChanged={onReload} onOpen={(p, tab) => { if (tab) setBizTab(tab); go2(p); }} />}
@@ -1456,23 +1485,6 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, tsFa
       {page === "business" && <div className="cx-panel cx-pad"><Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={(b) => { setBiz(b); onReload(); }} onStatus={onReload} /></div>}
       {page === "me" && <div className="cx-panel cx-pad cx-narrow cx-stack"><YourAccount /></div>}
     </CxShell>
-  );
-}
-
-function SetupPanel({ steps, idState, done, onOpen }: { steps: SetupSteps; idState: string; done: number; onOpen: (tab: "profile" | "leads") => void }) {
-  const rows: [string, string, boolean, string, "profile" | "leads" | "id"][] = [
-    ["Business details", "Sole trader or company, ABN, name and address. Customers see your name on every quote.", steps.details, "Add details", "profile"],
-    ["Trades and areas", "The jobs you do and where. You only see jobs that fit.", steps.trades, "Pick trades", "leads"],
-    ["Licences and insurance", steps.needLic.length ? `Add your ${steps.needLic.map((n) => n.toLowerCase()).join(" and ")}. Jobs in that trade only go to licensed businesses.` : "Public liability, plus the licence for licensed work. Checked before you quote.", steps.licences, "Upload", "profile"],
-    ["Verify your ID", idState === "pending" ? "Sent. We check it within a few hours." : "Take a photo of your ID and one of you holding it, using your webcam or phone. Customers then see that you're verified.", steps.id, idState === "pending" ? "" : "Verify", "id"],
-  ];
-  return (
-    <Panel title="Finish setting up" sub={`${done} of ${SETUP_TOTAL} done. Then new jobs in your trades come straight to you.`} className="cx-setup">
-      <div className="cx-prog"><u style={{ width: `${(done / SETUP_TOTAL) * 100}%` }} /></div>
-      <ol className="cx-steps">{rows.map(([t, s, ok, btn, tab]) => (
-        <li key={t} className={ok ? "done" : ""}><i>{ok ? Icon.tick("#fff", 16) : null}</i><span><b>{t}</b><small>{s}</small></span>{!ok && btn && <button className="btn primary small" onClick={() => (tab === "id" ? go("/verify") : onOpen(tab))}>{btn}</button>}</li>
-      ))}</ol>
-    </Panel>
   );
 }
 
@@ -1739,7 +1751,7 @@ function JobsBoard({ jobs, failed, onRetry, onAgain, onRepeat }: { jobs: BJob[] 
   );
 }
 
-function TradieOverview({ fresh, failed, onRetry, quotes, ts, live, onQuote, onOpen }: { fresh: Offer[] | null; failed?: boolean; onRetry?: () => void; quotes: MyOffer[] | null; ts: TradeStatus | null; live: boolean; onQuote: (id: string) => void; onOpen: (p: TPage, id?: string) => void }) {
+function TradieOverview({ fresh, failed, onRetry, quotes, ts, live, checking, onQuote, onOpen }: { fresh: Offer[] | null; failed?: boolean; onRetry?: () => void; quotes: MyOffer[] | null; ts: TradeStatus | null; live: boolean; checking?: boolean; onQuote: (id: string) => void; onOpen: (p: TPage, id?: string) => void }) {
   // Same overview pattern as the Get help side: key figures across the top, then the two lists that matter
   // (new jobs to quote, quotes waiting on customers), then what was won over time.
   const list = fresh ?? [];
@@ -1762,7 +1774,7 @@ function TradieOverview({ fresh, failed, onRetry, quotes, ts, live, onQuote, onO
     <div className="cx-two">
       <section>
         <h2 className="cx-h3">New jobs to quote</h2>
-        {!live ? <p className="cx-quiet">New jobs in your trades show here once you're set up.</p> : !fresh ? <Loading failed={failed} onRetry={onRetry} /> : !list.length ? <p className="cx-quiet">No new jobs right now. You get an alert the moment one is posted.</p> : <div className="cx-list">
+        {!live ? <p className="cx-quiet">New jobs in your trades show here once you're set up.</p> : checking && !fresh?.length ? <p className="cx-quiet">We're checking your insurance and licences, usually within a few hours. New jobs in your trades show here as soon as they're checked.</p> : !fresh ? <Loading failed={failed} onRetry={onRetry} /> : !list.length ? <p className="cx-quiet">No new jobs right now. You get an alert the moment one is posted.</p> : <div className="cx-list">
           {list.map((o) => (
             <div key={o.id} className="cx-lrow" onClick={() => onQuote(o.id)} role="button">{ph((o as Offer & { cover_path?: string | null }).cover_path)}
               <span><b>{o.job_name}</b><small>{o.suburb}, {shortWhen(o.start_at, o.asap)}{range(o.band) ? `. Usual ${range(o.band)}` : ""}</small></span>
@@ -1991,62 +2003,6 @@ function YourAccount() {
 }
 
 // ---------- First time in the console: which kind of business, then set it up here on the computer ----------
-function KindPick({ name, onPick }: { name: string; onPick: (k: "book" | "work") => void }) {
-  return (
-    <div className="cx-first">
-      <span className="cx-brand dark"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
-      <h1>{name ? `Welcome, ${name.split(" ")[0]}. ` : ""}What do you want to use Mahi Man for?</h1>
-      <p>Select one. Your phone uses the Mahi Man app with this same account.</p>
-      <div className="cx-kinds">
-        <button onClick={() => onPick("book")}>
-          <img src={UNS(CAT_PHOTO.cooking, 900)} alt="" />
-          <span><b>Get help</b><small className="lead">Book workers for my business</small><small>For cafés, offices, shops and venues. Post jobs, add your staff, pay no booking fees.</small></span>
-          <em className="btn primary">Select {Icon.arrow("#fff")}</em>
-        </button>
-        <button onClick={() => onPick("work")}>
-          <img src="/tradies/plumbing.jpg" alt="" />
-          <span><b>Get work</b><small className="lead">Get jobs for my trade business</small><small>For plumbers, electricians, cleaners and other trades. Get jobs near you, send quotes, pay a fee only when you win.</small></span>
-          <em className="btn stone">Select {Icon.arrow("currentColor")}</em>
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function BookerSetup({ m, name, onBack, onDone, onSwitch }: { m: Mine; name: string; onBack: () => void; onDone: () => void; onSwitch: () => void }) {
-  const toast = useToast();
-  const [paying, setPaying] = useState<{ id: number; reference: string; amount: number; pay: PayDetails } | null>(null);
-  const [busy, setBusy] = useState(false);
-  const start = async () => {
-    if (busy) return;
-    setBusy(true);
-    try { setPaying(await rpc("business_request")); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
-  };
-  return (
-    <CxShell who={name || "Your business"} sub="Setting up" status={{ text: paying ? "Step 2 of 2, pay" : "Step 1 of 2, your business", ok: false }}
-      nav={[["setup", "Set up", (c) => bizIcon(c)]] as CxNav<"setup">} side={{ on: "help", go: () => onSwitch() }} page="setup" onNav={() => {}} title="Set up your Business plan"
-      action={<button className="btn stone" onClick={paying ? () => setPaying(null) : onBack}>{Icon.back("var(--ink)")}Back</button>}>
-      <div className="cx-grid">
-        {paying ? (
-          <div className="cx-panel cx-pad bz-pay">
-            <BankPay title="Mahi Man for Business" sub={`12 months, ${paying.reference}`} amount={paying.amount} pay={paying.pay} reference={paying.reference}
-              note="Your Business plan starts as soon as you confirm your payment. We check it within 24 hours."
-              onConfirm={async (c) => { await rpc("business_claim", { p_id: paying.id, ...claimArgs(c) }); toast("Your Business plan is on. We'll confirm your payment within 24 hours."); onDone(); }} />
-          </div>
-        ) : (
-          <div className="cx-panel cx-pad"><Details a={null} paid={false} onSaved={async () => { await start(); }} /></div>
-        )}
-        <Panel title={`${money2(m.price)} a year`} sub="Everything your business gets">
-          <ul className="cx-perks">
-            {([["No booking fees", "On every job, all year"], [`Up to ${m.seats} people`, "Owner and staff on one account"], ["A statement every month", "Every job and every worker's ABN"], ["ABN-only workers", "Only workers with a valid ABN take your jobs"], ["Your regulars", "Book the people you liked again in one click"], ["Spend controls", "A monthly budget and a limit for staff"]] as const).map(([b, t]) => (
-              <li key={b}>{Icon.tick("var(--emerald)", 20)}<span><b>{b}</b><small>{t}</small></span></li>
-            ))}
-          </ul>
-        </Panel>
-      </div>
-    </CxShell>
-  );
-}
 const money2 = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { maximumFractionDigits: 0 });
 
 // ---------- Setting up: its own guided screen, one step at a time ----------
@@ -2068,8 +2024,8 @@ const SU_WHY: Record<SuStep, string> = {
   done: "",
 };
 
-export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext, at, setAt, nextLabel, art }: {
-  who: string; s: SetupState; preview?: boolean; onUse: (u: SetupUse) => void; children?: React.ReactNode; nextLabel?: string; art?: React.ReactNode;
+export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext, at, setAt, nextLabel, art, err, onLater }: {
+  onLater?: () => void; who: string; s: SetupState; preview?: boolean; onUse: (u: SetupUse) => void; children?: React.ReactNode; nextLabel?: string; art?: React.ReactNode; err?: string;
   onBack?: () => void; onNext?: () => void; at: SuStep; setAt: (k: SuStep) => void;
 }) {
   const u = s.use ?? { work: false, help: false };
@@ -2087,13 +2043,13 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
       <header className="su3-top">
         <span className="su3-brand"><img src="/mascot.png" alt="" />Mahi Man</span>
         <span className="su3-who">Setting up {who}</span>
-        {at !== "done" ? <button className="btn stone" onClick={() => go("/")}>Finish later</button> : <span style={{ width: 120 }} />}
+        {at !== "done" ? <button className="btn stone" onClick={onLater ?? (() => go("/"))}>Finish later</button> : <span style={{ width: 120 }} />}
       </header>
       <div className={`su3-main${art ? " split" : ""}${at === "done" ? " done" : ""}`}>
         {art && <div className="su3-art">{art}</div>}
         <div className="su3-step">
           <div className="su3-in">
-            <small className="su3-n">Step {n + 1} of {list.length}</small>
+            {at !== "done" && <small className="su3-n">Step {n + 1} of {list.length}</small>}
             <h1>{SU_LABEL[at] === "Ready" ? "" : SU_LABEL[at]}</h1>
             {SU_WHY[at] && <p className="su3-why">{SU_WHY[at]}</p>}
             {at === "use" ? <SuUse u={u} onUse={onUse} /> : children}
@@ -2108,7 +2064,8 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
           })}</div>
           <div className="su3-btns">
             {n > 0 ? <button className="su3-back" onClick={onBack ?? (() => setAt(list[n - 1]))}>Back</button> : <span />}
-            <button className="btn primary" disabled={!preview && !ok[at]} onClick={onNext ?? (() => setAt(list[n + 1]))}>{nextLabel ?? "Continue"}</button>
+            {err && <span className="su3-err" role="alert">{err}</span>}
+            <button className="btn primary" disabled={!preview && at === "use" && !ok.use} onClick={onNext ?? (() => setAt(list[n + 1]))}>{nextLabel ?? "Continue"}</button>
           </div>
         </footer>
       )}
@@ -2222,5 +2179,238 @@ export function SetupPreview() {
         <button className="btn primary">Open your console {Icon.arrow("#fff")}</button>
       </div>}
     </ConsoleSetup>
+  );
+}
+
+// ---------- The real setup: each step saves where the console's own forms save ----------
+type BizForm = { kind: "sole" | "company" | ""; name: string; abn: string; acn: string; gst: boolean | null; dial: string; phone: string; email: string; address: string };
+type SetupData = { biz: Biz | null; bm: Mine | null; trades: boolean; licences: boolean; pendingLic: boolean };
+
+export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, onLater }: {
+  who: string; use: SetupUse | null; setUse: (u: SetupUse) => void; d: SetupData; email: string; onChanged: () => void; onOpen: () => void; onLater?: () => void;
+}) {
+  const toast = useToast();
+  const u = use ?? { work: false, help: false };
+  const acct = d.bm?.account ?? null;
+  const ord = d.bm?.order ?? null;
+  const s: SetupState = {
+    use, business: (!u.work || !!(d.biz?.kind && d.biz?.abn && d.biz?.name && d.biz?.address)) && (!u.help || !!acct?.name || !!d.biz?.name),
+    trades: d.trades, licences: d.licences, id: "verified", hire: !!acct,
+    plan: acct?.active ? "on" : ord?.status === "claimed" ? "checking" : "none",
+  };
+  const list: SuStep[] = ["use", "business", ...(u.work ? ["trades", "licences"] as SuStep[] : []), ...(u.help ? ["hire", "plan"] as SuStep[] : []), "done"];
+  const ok = (k: SuStep) => k === "use" ? !!use && (u.work || u.help) : k === "business" ? s.business : k === "trades" ? s.trades : k === "licences" ? s.licences : k === "hire" ? s.hire : k === "plan" ? s.plan !== "none" : false;
+  // Open at the first step that isn't done; a business that's part-way picks up where it left off.
+  const [at, setAt] = useState<SuStep>(() => list.find((k) => k !== "done" && !ok(k)) ?? "done");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const [f, setF] = useState<BizForm>(() => ({ kind: (d.biz?.kind as BizForm["kind"]) ?? "", name: d.biz?.name ?? acct?.name ?? "", abn: d.biz?.abn ?? acct?.abn ?? "", acn: "", gst: null,
+    dial: d.biz?.dial ?? "61", phone: d.biz?.phone ?? "", email: d.biz?.email ?? email, address: d.biz?.address ?? "" }));
+  useEffect(() => { rpc<{ acn: string | null; gst: boolean | null } | null>("trade_business").then((x) => x && setF((o) => ({ ...o, acn: x.acn ?? "", gst: x.gst ?? null }))).catch(() => {}); }, []);
+  const [only, setOnly] = useState(!!acct?.abn_only);
+  const [paying, setPaying] = useState<{ id: number; reference: string; amount: number; pay: PayDetails } | null>(null);
+  const tradeRef = useRef<{ save: () => Promise<void> } | null>(null);
+  const next = () => { setErr(""); const n = list.indexOf(at); setAt(list[n + 1]); window.scrollTo(0, 0); };
+  const run = async (fn: () => Promise<void>) => { if (busy) return; setBusy(true); setErr(""); try { await fn(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
+  const saveBusiness = () => run(async () => {
+    const miss = !f.kind ? "Select sole trader or company" : f.name.trim().length < 2 ? "Add your business name" : !validAbn(f.abn) ? "That ABN isn't valid. Check the 11 digits."
+      : u.work && f.kind === "company" && f.acn.replace(/\D/g, "").length !== 9 ? "Add your 9-digit ACN" : u.work && f.gst == null ? "Select if you're registered for GST"
+      : u.work && f.phone.replace(/\D/g, "").length < 8 ? "Add your business phone" : u.work && f.address.trim().length < 8 ? "Add your business address" : "";
+    if (miss) throw new Error(miss);
+    if (u.work) {
+      await rpc("become_worker");
+      await rpc("trade_save_business", { p: { kind: f.kind, name: f.name, abn: f.abn, acn: f.acn, gst: f.gst, dial: f.dial, phone: f.phone, email: f.email, address: f.address } });
+      await rpc("worker_status").catch(() => {});
+    }
+    if (u.help) await rpc("business_save", { p_name: f.name, p_abn: f.abn, p_abn_only: acct?.abn_only ?? false });
+    onChanged(); next();
+  });
+  const saveHire = () => run(async () => { await rpc("business_save", { p_name: acct?.name ?? f.name, p_abn: acct?.abn ?? f.abn, p_abn_only: only }); onChanged(); next(); });
+  const startPay = () => run(async () => { setPaying(await rpc("business_request")); });
+  const onNext = at === "business" ? saveBusiness : at === "trades" ? () => run(async () => { await tradeRef.current?.save(); onChanged(); next(); })
+    : at === "licences" ? () => (d.licences ? next() : setErr("Add each one to start getting jobs, or tap Finish later"))
+    : at === "hire" ? saveHire : at === "plan" ? (s.plan !== "none" ? next : startPay) : next;
+  const art: Partial<Record<SuStep, React.ReactNode>> = {
+    business: <div className="su-pv"><img className="bg" src="/tradies/plumbing.jpg" alt="" />
+      <div className="su-quote"><small>{u.work ? "How customers see your quote" : "How workers see your job"}</small>
+        <div className="who"><img src="/mascot.png" alt="" /><span><b>{f.name.trim() || "Your business"}</b><em>{Icon.tick("#0e7a55", 14)}ABN checked</em></span></div>
+        {u.work ? <div className="amt"><b>$195</b><span>Thu 9 am, parts included</span></div> : <div className="amt"><b>$40 an hour</b><span>Kitchen hand, Sat 7 am</span></div>}
+        <div className="sel">{u.work ? `Select ${f.name.trim() || "them"}` : "Take this job"}</div>
+      </div></div>,
+    licences: <div className="su-photo"><img src="/tradies/electrical.jpg" alt="" /><span className="cap"><b>Snap it, we read it</b>Take a photo and the details fill in for you</span></div>,
+    hire: <div className="su-photo"><img src={UNS(CAT_PHOTO.cooking, 1000)} alt="" /><span className="cap"><b>Your regulars</b>Book the people you liked again in one click</span></div>,
+    plan: <div className="su-planart"><span className="su-bcard"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Business</span><span className="n">{acct?.name ?? f.name}</span></span></div>,
+  };
+  const price = d.bm ? money2(d.bm.price) : "$599";
+  return (
+    <>
+      <ConsoleSetup who={acct?.name || d.biz?.name || who} s={s} onLater={onLater} at={at} setAt={(k) => { setErr(""); setAt(k); }} onUse={(x) => { setUse(x); }} art={art[at]}
+        onNext={onNext} nextLabel={busy ? "Saving…" : at === "plan" ? (s.plan !== "none" ? "Continue" : `Pay ${price} by bank transfer`) : undefined} err={err}>
+        {at === "business" && <SuBizForm f={f} set={(x) => { setErr(""); setF({ ...f, ...x }); }} work={u.work} />}
+        {at === "trades" && <SuTrades refApi={tradeRef} onErr={setErr} />}
+        {at === "licences" && <SuLicences onStatus={() => { setErr(""); onChanged(); }} />}
+        {at === "hire" && <div className="su-form">
+          <div className="su-opt"><span className="su-ic">{Icon.shieldTick("#fff")}</span><span><b>ABN-only workers</b><small>Only workers with a valid ABN take your jobs</small></span>
+            <button className={`ax-sw${only ? " on" : ""}`} role="switch" aria-checked={only} aria-label="ABN-only workers" onClick={() => setOnly(!only)}><i /></button></div>
+          <div className="su-opt"><span className="su-ic">{Icon.person("#fff")}</span><span><b>Your staff</b><small>Up to {d.bm?.seats ?? 5} people post jobs on one account. Add them in Team once you're set up.</small></span></div>
+        </div>}
+        {at === "plan" && <div className="su-form">
+          {s.plan === "checking" ? <p className="su-why" style={{ margin: 0 }}>Thanks, your payment is sent. We check it within 24 hours, and your Business plan is on as soon as you confirm.</p> : <>
+            <p className="su-price"><b>{price}</b><span>a year, for your whole business</span></p>
+            <div className="su-perks">
+              {([["No booking fees", "On every job, all year"], [`Up to ${d.bm?.seats ?? 5} people`, "Owner and staff"], ["Monthly statement", "Every job and ABN"], ["Your regulars", "Rebook in one click"]] as const).map(([b, t]) => (
+                <span key={b}><i>{Icon.tick("#fff", 16)}</i><b>{b}</b><small>{t}</small></span>))}
+            </div></>}
+        </div>}
+        {at === "done" && <div className="su-done">
+          <img className="crew" src="/tradies/crew.webp" alt="" />
+          <h2>You're set up{acct?.name || d.biz?.name ? `, ${acct?.name || d.biz?.name}` : ""}</h2>
+          <div className="su-next">
+            {u.work && <span><img src="/tradies/plumbing.jpg" alt="" /><b>Get work</b><small>{d.pendingLic ? "New jobs in your trades come to you once your insurance and licences are checked, usually within a few hours" : "New jobs in your trades come straight to you"}</small></span>}
+            {u.help && <span><img src={UNS(CAT_PHOTO.cooking, 600)} alt="" /><b>Get help</b><small>{s.plan === "on" ? "Post a job and book workers now" : "Post a job and book workers once your payment is checked"}</small></span>}
+          </div>
+          <button className="btn primary" onClick={onOpen}>Open your console {Icon.arrow("#fff")}</button>
+        </div>}
+      </ConsoleSetup>
+      {paying && <div className="bz-overlay su-paying"><div className="su-payin">
+        <button className="btn stone" onClick={() => setPaying(null)}>{Icon.back("currentColor")}Back</button>
+        <BankPay title="Mahi Man for Business" sub={`12 months, ${paying.reference}`} amount={paying.amount} pay={paying.pay} reference={paying.reference}
+          note="Your Business plan starts as soon as we've checked your payment, within 24 hours."
+          onConfirm={async (c) => { await rpc("business_claim", { p_id: paying.id, ...claimArgs(c) }); setPaying(null); toast("Thanks. We're checking your payment."); onChanged(); setAt("done"); }} />
+      </div></div>}
+    </>
+  );
+}
+
+function SuBizForm({ f, set, work }: { f: BizForm; set: (x: Partial<BizForm>) => void; work: boolean }) {
+  return (
+    <div className="su-form">
+      <div className="bz-seg">{(["sole", "company"] as const).map((k) => <button key={k} className={f.kind === k ? "on" : ""} onClick={() => set({ kind: k })}>{k === "sole" ? "Sole trader" : "Company"}</button>)}</div>
+      <label className="field big"><span className="k">Business name</span><input value={f.name} autoComplete="organization" onChange={(e) => set({ name: e.target.value })} /></label>
+      <label className="field big"><span className="k">ABN</span><input value={f.abn} inputMode="numeric" placeholder="11 digits" onChange={(e) => set({ abn: e.target.value })} /></label>
+      {work && f.kind === "company" && <label className="field big"><span className="k">ACN</span><input value={f.acn} inputMode="numeric" placeholder="9 digits" onChange={(e) => set({ acn: e.target.value })} /></label>}
+      {work && <div className="bz-seg">{([true, false] as const).map((g) => <button key={String(g)} className={f.gst === g ? "on" : ""} onClick={() => set({ gst: g })}>{g ? "Registered for GST" : "Not registered for GST"}</button>)}</div>}
+      {work && <div className="field big"><span className="k">Business phone</span><div className="bz-phone1">
+        <input className="cc" aria-label="Country code" value={"+" + f.dial.replace(/\D/g, "")} inputMode="tel" onChange={(e) => set({ dial: e.target.value.replace(/\D/g, "").slice(0, 4) })} />
+        <input aria-label="Phone" value={f.phone} inputMode="tel" autoComplete="tel-national" onChange={(e) => set({ phone: e.target.value })} /></div></div>}
+      {work && <label className="field big"><span className="k">Business email</span><input value={f.email} type="email" inputMode="email" onChange={(e) => set({ email: e.target.value })} /></label>}
+      {work && <label className="field big"><span className="k">Business address</span><input value={f.address} autoComplete="street-address" onChange={(e) => set({ address: e.target.value })} /></label>}
+    </div>
+  );
+}
+
+type SuArea = { id: number; name: string; postcode: string | null };
+const SU_POPULAR = [/^plumbing/i, /^electrical/i, /^carpentry/i, /^painting/i, /^air con/i, /^landscaping/i, /^tiling/i, /^roofing/i, /^concreting/i, /^fencing/i, /^pest/i, /^locksmith/i];
+function SuTrades({ refApi, onErr }: { refApi: React.MutableRefObject<{ save: () => Promise<void> } | null>; onErr: (e: string) => void }) {
+  const cat = useCatalog();
+  const { mine, load } = useMine();
+  const [types, setTypes] = useState<{ id: number; skill_id: number; name: string }[]>([]);
+  const [picked, setPicked] = useState<number[] | null>(null);
+  const [trades, setTrades] = useState<number[] | null>(null);
+  const [base, setBase] = useState<SuArea | null>(null);
+  const [radius, setRadius] = useState(30);
+  const [saved0, setSaved0] = useState<{ base: number | null; radius: number }>({ base: null, radius: 30 });
+  const [q, setQ] = useState("");
+  const [bq, setBq] = useState("");
+  const [bHits, setBHits] = useState<(SuArea & { state: string })[]>([]);
+  useEffect(() => {
+    sb.from("skill_types").select("id,skill_id,name").eq("active", true).order("sort").then(({ data }) => setTypes((data ?? []) as typeof types));
+    rpc<number[]>("my_skill_types").then((x) => setPicked(x ?? [])).catch(() => setPicked([]));
+    rpc<{ radius_km: number; base: SuArea | null } | null>("my_areas").then((a) => { if (a) { setRadius(a.radius_km || 30); setBase(a.base); setSaved0({ base: a.base?.id ?? null, radius: a.radius_km }); } }).catch(() => {});
+  }, []);
+  const icon = useMemo(() => new Map((cat?.types ?? []).map((t) => [t.category_id, t.cat.icon])), [cat]);
+  const all = useMemo(() => (cat?.skills ?? []).filter((k) => (k as { trade?: boolean }).trade && k.kind === "skill"), [cat]);
+  useEffect(() => { if (mine && cat && trades == null) setTrades(mine.skills.filter((id) => all.some((k) => k.id === id))); }, [mine, cat]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const t = bq.trim(); if (t.length < 2) { setBHits([]); return; }
+    const h = setTimeout(() => rpc<typeof bHits>("area_find", { p_q: t }).then((x) => setBHits(x ?? [])).catch(() => setBHits([])), 200);
+    return () => clearTimeout(h);
+  }, [bq]);
+  refApi.current = {
+    save: async () => {
+      const tr = trades ?? [];
+      if (!tr.length) throw new Error("Pick at least one trade");
+      const missing = all.filter((k) => tr.includes(k.id)).find((k) => types.some((t) => t.skill_id === k.id) && !types.some((t) => t.skill_id === k.id && (picked ?? []).includes(t.id)));
+      if (missing) throw new Error(`Tick the jobs you do in ${missing.name.toLowerCase()}`);
+      if (!base) throw new Error("Add your base suburb so you get jobs near you");
+      await rpc("trade_set_trades", { p_skills: tr });
+      await rpc("trade_join", { p_plan: "standard", p_billing: "year", p_business: null });
+      for (const k of all.filter((x) => types.some((t) => t.skill_id === x.id))) {
+        if (!tr.includes(k.id) && !types.some((t) => t.skill_id === k.id && (picked ?? []).includes(t.id))) continue;
+        await rpc("save_skill_types", { p_skill: k.id, p_types: tr.includes(k.id) ? types.filter((t) => t.skill_id === k.id && (picked ?? []).includes(t.id)).map((t) => t.id) : [] });
+      }
+      if (base.id !== saved0.base || radius !== saved0.radius) await api("worker_save", { base_suburb_id: base.id, radius_km: radius });
+      await rpc("worker_status").catch(() => {});
+      await load();
+    },
+  };
+  if (!cat || !picked || trades == null) return <Loading />;
+  const shown = all.filter((k) => !q.trim() || k.name.toLowerCase().includes(q.trim().toLowerCase()));
+  // Picked trades first, then the ones most businesses do, then the rest A to Z.
+  const rank = (n: string) => { const i = SU_POPULAR.findIndex((r) => r.test(n)); return i < 0 ? 99 : i; };
+  const sorted = [...shown].sort((a, b) => rank(a.name) - rank(b.name) || a.name.localeCompare(b.name));
+  const order = [...sorted.filter((k) => trades.includes(k.id)), ...sorted.filter((k) => !trades.includes(k.id))];
+  const toggle = (id: number) => {
+    onErr("");
+    if (trades.includes(id)) { setTrades(trades.filter((x) => x !== id)); return; }
+    setTrades([...trades, id]);
+    // A newly picked trade starts with all its jobs ticked: most trades do them all.
+    setPicked([...new Set([...picked, ...types.filter((t) => t.skill_id === id).map((t) => t.id)])]);
+  };
+  const mineT = all.filter((k) => trades.includes(k.id));
+  // Twelve to start, every picked one always shown, and an even count so no photo sits alone on a row.
+  const n0 = Math.max(12, mineT.length + order.slice(mineT.length, 12).length); const shownN = n0 % 2 ? n0 + 1 : n0;
+  return (
+    <div className="su-form">
+      <label className="field big su-search"><span className="k">Find your trade</span><input value={q} placeholder="Plumbing, tiling, solar…" onChange={(e) => setQ(e.target.value)} /></label>
+      <div className="su-trades">{order.slice(0, q.trim() ? 40 : shownN).map((k) => {
+        const on = trades.includes(k.id); const img = tradePhoto(k.name, icon.get(k.category_id));
+        return <button key={k.id} className={`su-trade${on ? " on" : ""}`} onClick={() => toggle(k.id)}>
+          {img && <img src={img} alt="" />}<span className="su-tick">{on ? Icon.tick("#fff", 18) : null}</span><b>{k.name}</b></button>;
+      })}</div>
+      {!q.trim() && all.length > shownN && <p className="su-note">Can't see yours? Search for it above.</p>}
+      {mineT.map((k) => { const ts = types.filter((t) => t.skill_id === k.id); return ts.length > 1 ? (
+        <div key={k.id} className="su-jobs"><h2 className="su-h">{k.name}: the jobs you do</h2>
+          {ts.map((t) => { const on = picked.includes(t.id); return (
+            <button key={t.id} className={`su-row${on ? " on" : ""}`} onClick={() => { onErr(""); setPicked(on ? picked.filter((x) => x !== t.id) : [...picked, t.id]); }}>
+              <i className="su-chk">{on && Icon.tick("#fff", 16)}</i><span><b>{t.name}</b></span></button>); })}
+        </div>) : null; })}
+      <h2 className="su-h">Where you work</h2>
+      <div className="su-area">
+        <div className="su-base">
+          <label className="field big"><span className="k">Your base suburb</span><input value={bq || (base ? `${base.name} ${base.postcode ?? ""}`.trim() : "")} placeholder="Where you work from" onChange={(e) => { setBq(e.target.value); if (!e.target.value) setBHits([]); }} /></label>
+          {bHits.length > 0 && <div className="su-hits">{bHits.slice(0, 6).map((h) => <button key={h.id} onClick={() => { setBase({ id: h.id, name: h.name, postcode: h.postcode ?? null }); setBq(""); setBHits([]); onErr(""); }}><b>{h.name} {h.postcode}</b><small>{h.state}</small></button>)}</div>}
+        </div>
+        <label className="field big sel"><span className="k">How far you'll travel</span>
+          <select value={radius} onChange={(e) => setRadius(Number(e.target.value))}>{[10, 20, 30, 50, 75, 100, 150].map((r) => <option key={r} value={r}>Up to {r} km</option>)}</select></label>
+      </div>
+    </div>
+  );
+}
+
+function SuLicences({ onStatus }: { onStatus: () => void }) {
+  const cat = useCatalog();
+  const { mine, load } = useMine();
+  const [add, setAdd] = useState<number | null>(null);
+  if (!cat || !mine) return <Loading />;
+  const ins = cat.creds.find((c) => c.name === INSURANCE);
+  const need = [...new Set([...(ins ? [ins.id] : []), ...cat.skills.filter((k) => mine.skills.includes(k.id) && (k as { trade?: boolean }).trade && k.credential_type_id).map((k) => k.credential_type_id as number)])];
+  const latest = latestCreds(mine.creds);
+  const why = (id: number) => id === ins?.id ? "Lets you quote on any job" : `Needed for ${cat.skills.filter((k) => mine.skills.includes(k.id) && k.credential_type_id === id).map((k) => k.name.toLowerCase()).join(" and ")}`;
+  return (
+    <div className="su-form">
+      {need.map((id) => {
+        const c = latest.get(id); const name = cat.creds.find((x) => x.id === id)?.name ?? "Licence";
+        const st = !c || c.status === "rejected" ? "none" : c.status;
+        return (
+          <div key={id} className="su-doc"><span className="su-ic">{id === ins?.id ? Icon.shieldTick("#fff") : Icon.doc("#fff")}</span>
+            <span><b>{name}</b><small>{st === "verified" ? "Checked" : st === "pending" ? "Sent. We're checking it, usually within a few hours." : st === "retake" ? c?.reason ?? "Please send a clearer photo" : why(id)}</small></span>
+            {st === "verified" ? <em className="su-ok">{Icon.tick("#fff", 16)}</em> : st === "pending" ? <em className="su-wait">Checking</em>
+              : <button className="btn primary" onClick={() => setAdd(id)}>{Icon.camera("#fff")}{st === "retake" ? "Send again" : "Add"}</button>}
+          </div>
+        );
+      })}
+      {add != null && <div className="bz-overlay"><AddCredential types={cat.creds} initial={add} onBack={() => setAdd(null)} onSaved={() => { setAdd(null); load(); onStatus(); }} /></div>}
+    </div>
   );
 }
