@@ -2012,9 +2012,9 @@ const money2 = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { maximumF
 export type SetupUse = { work: boolean; help: boolean };
 type SuStep = "use" | "business" | "trades" | "licences" | "id" | "hire" | "plan" | "done";
 export type SetupState = { use: SetupUse | null; business: boolean; trades: boolean; licences: boolean; id: "none" | "pending" | "verified"; hire: boolean; plan: "none" | "checking" | "on" };
-const SU_LABEL: Record<SuStep, string> = { use: "What you need", business: "Your business", trades: "Trades and areas", licences: "Licences and insurance", id: "Verify your ID", hire: "Who works for you", plan: "Business plan", done: "Ready" };
+const SU_LABEL: Record<SuStep, string> = { use: "What do you want to use Mahi Man for?", business: "Tell us about your business", trades: "What work do you do, and where?", licences: "Add your insurance and licences", id: "Verify your ID", hire: "Who can take your shifts?", plan: "Choose your business plan", done: "Ready" };
 const SU_WHY: Record<SuStep, string> = {
-  use: "Pick one or both. You set up your business once either way.",
+  use: "",
   business: "Asked once, for everything you do on Mahi Man. Customers and workers see your business name.",
   trades: "The jobs you do and where you'll travel. You only get jobs that fit.",
   licences: "Public liability insurance, and a licence for licensed work. We check them, and your ABN, before you can quote.",
@@ -2047,19 +2047,19 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
         {art && <div className="su3-art">{art}</div>}
         <div className="su3-step">
           <div className="su3-in">
-            {at !== "done" && <small className="su3-n">Step {n + 1} of {list.length}</small>}
+            {at !== "done" && at !== "use" && <small className="su3-n">Step {n + 1} of {list.length}</small>}
             <h1>{SU_LABEL[at] === "Ready" ? "" : SU_LABEL[at]}</h1>
             {SU_WHY[at] && <p className="su3-why">{SU_WHY[at]}</p>}
-            {at === "use" ? <SuUse u={u} onUse={onUse} /> : children}
+            {at === "use" ? <><SuUse u={u} onPick={(k) => { onUse({ work: k === "work" || (u.work && ok.trades && ok.licences), help: k === "help" || (u.help && ok.hire && ok.plan) }); setAt("business"); }} /><p className="su-both">Need both? Start with one. You can add the other from your console any time.</p></> : children}
           </div>
         </div>
       </div>
-      {at !== "done" && (
+      {at !== "done" && at !== "use" && (
         <footer className="su3-foot">
           <div className="su3-btns">
             {n > 0 ? <button className="su3-back" onClick={onBack ?? (() => setAt(list[n - 1]))}>Back</button> : <span />}
             {err && <span className="su3-err" role="alert">{err}</span>}
-            <button className="btn primary" disabled={!preview && at === "use" && !ok.use} onClick={onNext ?? (() => setAt(list[n + 1]))}>{nextLabel ?? "Continue"}</button>
+            <button className="btn primary" onClick={onNext ?? (() => setAt(list[n + 1]))}>{nextLabel ?? "Continue"}</button>
           </div>
         </footer>
       )}
@@ -2067,18 +2067,18 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
   );
 }
 
-function SuUse({ u, onUse }: { u: SetupUse; onUse: (u: SetupUse) => void }) {
-  const opt = (k: "help" | "work", img: string, t: string, lead: string, sub: string) => (
-    <button className={`su-use${u[k] ? " on" : ""}`} role="checkbox" aria-checked={u[k]} onClick={() => onUse({ ...u, [k]: !u[k] })}>
-      <img src={img} alt="" />
-      <span className="su-tick" aria-hidden="true">{u[k] ? Icon.tick("#fff", 22) : null}</span>
-      <span className="tx"><b>{t}</b><span className="lead">{lead}</span><small>{sub}</small></span>
+function SuUse({ u, onPick }: { u: SetupUse; onPick: (k: "help" | "work") => void }) {
+  const opt = (k: "help" | "work", img: string, t: string, sub: string, cta: string) => (
+    <button className={`su-use${u[k] ? " on" : ""}`} onClick={() => onPick(k)}>
+      <span className="ph"><img src={img} alt="" /></span>
+      <span className="tx"><b>{t}</b><small>{sub}</small></span>
+      <span className={`su-go ${k}`}>{cta}{Icon.arrow("currentColor")}</span>
     </button>
   );
   return (
     <div className="su-uses">
-      {opt("help", UNS(CAT_PHOTO.cooking, 1200), "Get help", "Hire workers for my business", "Cafés, offices, shops and venues")}
-      {opt("work", "/tradies/plumbing.jpg", "Get work", "Get jobs for my trade business", "Plumbers, electricians, cleaners and more")}
+      {opt("help", UNS(CAT_PHOTO.cooking, 1200), "I need staff", "Book workers for shifts at my caf\u00e9, gym, office or shop.", "Hire workers")}
+      {opt("work", "/tradies/plumbing.jpg", "I want jobs", "Quote on customers' jobs in my trade: plumbing, electrical, cleaning and more.", "Get jobs")}
     </div>
   );
 }
@@ -2111,10 +2111,10 @@ export function SetupPreview() {
   const trades: [string, string][] = [["Plumbing", "/tradies/plumbing.jpg"], ["Gas fitting", "/work/gas.jpg"], ["Electrical", "/tradies/electrical.jpg"], ["Carpentry", "/tradies/carpentry.jpg"], ["Roofing", "/tradies/roofing.jpg"], ["Tiling", "/work/tiling.jpg"], ["Painting", "/work/painting.jpg"], ["Landscaping", "/tradies/landscaping.jpg"]];
   const art: Partial<Record<SuStep, React.ReactNode>> = {
     business: <div className="su-pv"><img className="bg" src={use.work ? "/tradies/plumbing.jpg" : UNS(CAT_PHOTO.cooking, 1200)} alt="" />
-      <div className="su-quote"><small>How customers see your quote</small>
-        <div className="who"><img src="/mascot.png" alt="" /><span><b>{bizName || "Your business"}</b><em>{Icon.tick("#0e7a55", 14)}ABN and insurance checked</em></span></div>
-        <div className="amt"><b>$195</b><span>Thu 9 am, parts included</span></div>
-        <div className="sel">Select {bizName || "them"}</div>
+      <div className="su-quote"><small>{use.work ? "How customers see your quote" : "How workers see your job"}</small>
+        <div className="who"><img src="/mascot.png" alt="" /><span><b>{use.work ? bizName : "Nina's Cafe"}</b><em>{Icon.tick("#0e7a55", 14)}ABN checked</em></span></div>
+        {use.work ? <div className="amt"><b>$195</b><span>Thu 9 am, parts included</span></div> : <div className="amt"><b>$40 an hour</b><span>Kitchen hand, Sat 7 am</span></div>}
+        <div className="sel">{use.work ? `Select ${bizName}` : "Take this job"}</div>
       </div></div>,
     licences: <div className="su-photo"><img src="/tradies/electrical.jpg" alt="" /><span className="cap"><b>Snap it, we read it</b>Take a photo and the details fill in for you</span></div>,
     id: <div className="su-idart">
