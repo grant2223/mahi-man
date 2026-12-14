@@ -2104,12 +2104,12 @@ export function SetupPreview() {
   const [at, setAt] = useState<SuStep>((q.get("s") as SuStep) || "use");
   const [use, setUse] = useState<SetupUse>({ work: q.get("u") !== "help", help: q.get("u") !== "work" });
   const [picked, setPicked] = useState<string[]>(["Plumbing", "Gas fitting"]);
-  const [bizName, setBizName] = useState("Goes Plumbing");
+  const [bizName, setBizName] = useState(q.get("u") === "help" ? "Nina's Cafe" : "Goes Plumbing");
   const done: SuStep[] = (q.get("done") ?? "").split(",") as SuStep[];
   const s: SetupState = { use, business: done.includes("business"), trades: done.includes("trades"), licences: done.includes("licences"), id: done.includes("id") ? "pending" : "none", hire: done.includes("hire"), plan: done.includes("plan") ? "checking" : "none" };
   const doc = (t: string, sub: string, ic: React.ReactNode) => (
     <div className="su-doc"><span className="su-ic">{ic}</span><span><b>{t}</b><small>{sub}</small></span><button className="btn primary">{Icon.camera("#fff")}Add</button></div>);
-  const trades: [string, string][] = [["Plumbing", "/tradies/plumbing.jpg"], ["Gas fitting", "/work/gas.jpg"], ["Electrical", "/tradies/electrical.jpg"], ["Carpentry", "/tradies/carpentry.jpg"], ["Roofing", "/tradies/roofing.jpg"], ["Tiling", "/work/tiling.jpg"], ["Painting", "/work/painting.jpg"], ["Landscaping", "/tradies/landscaping.jpg"]];
+  const trades: [string, string][] = [["Plumbing", "/tradies/plumbing.jpg"], ["Gas fitting", "/work/gas.jpg"], ["Electrical", "/tradies/electrical.jpg"], ["Carpentry", "/tradies/carpentry.jpg"], ["Roofing", "/tradies/roofing.jpg"], ["Tiling", "/work/tiling.jpg"], ["Painting", "/work/painting.jpg"], ["Landscaping", "/tradies/landscaping.jpg"], ["Air conditioning", "/work/aircon.jpg"], ["Concreting", "/tradies/concreting.jpg"], ["Fencing", "/work/fencing.jpg"], ["Pest control", "/work/pest.jpg"]];
   const art: Partial<Record<SuStep, React.ReactNode>> = {
     business: <div className="su-pv"><img className="bg" src={use.work ? "/tradies/plumbing.jpg" : UNS(CAT_PHOTO.cooking, 1200)} alt="" />
       <div className="su-quote"><small>{use.work ? "How customers see your quote" : "How workers see your job"}</small>
@@ -2136,13 +2136,15 @@ export function SetupPreview() {
         <label className="field big"><span className="k">Business name</span><input value={bizName} onChange={(e) => setBizName(e.target.value)} /></label>
         <div className="su-phone"><label className="field big"><span className="k">Code</span><input defaultValue="+61" /></label>
           <label className="field big"><span className="k">Mobile</span><input inputMode="tel" defaultValue="412 345 678" /></label></div>
-        <label className="field big"><span className="k">Email</span><input type="email" defaultValue="grant@goesplumbing.com.au" /></label>
+        <label className="field big"><span className="k">Email</span><input type="email" defaultValue={use.work ? "hello@goesplumbing.com.au" : "hello@ninascafe.com.au"} /></label>
         <label className="field big"><span className="k">Business address</span><input defaultValue="14 Grove St, Manunda QLD 4870" /></label>
       </div>}
       {at === "trades" && <div className="su-form">
+        <label className="field big su-search"><span className="k">Find your trade</span><input placeholder="Search all 55 trades and services, like solar or tax returns" /></label>
         <div className="su-trades">{trades.map(([t, img]) => { const on = picked.includes(t); return (
           <button key={t} className={`su-trade${on ? " on" : ""}`} onClick={() => setPicked(on ? picked.filter((x) => x !== t) : [...picked, t])}>
             <img src={img} alt="" /><span className="su-tick">{on ? Icon.tick("#fff", 18) : null}</span><b>{t}</b></button>); })}</div>
+        <button className="su-all">See all 55 trades and services</button>
         <div className="su-two"><label className="field big"><span className="k">Your suburb</span><input defaultValue="Manunda, Cairns" /></label>
           <label className="field big"><span className="k">How far you'll travel</span><select defaultValue="25"><option value="10">Up to 10 km</option><option value="25">Up to 25 km</option><option value="50">Up to 50 km</option></select></label></div>
       </div>}
@@ -2168,7 +2170,7 @@ export function SetupPreview() {
         </div>
       </div>}
       {at === "done" && <div className="su-done">
-        <img className="crew" src="/tradies/crew.webp" alt="" />
+        {use.work ? <img className="crew" src="/tradies/crew.webp" alt="" /> : <img className="su-donepic" src="/work/hospitality.jpg" alt="" />}
         <h2>You're in, {bizName}</h2>
         <p className="su-donep">{use.work ? "One thing left before jobs come to you: add your insurance and licences in your console. It takes a minute with your phone's camera." : "To book your first worker, post a job from your console. You'll set up your business plan when you do."}</p>
         <button className="btn primary">Open your console {Icon.arrow("#fff")}</button>
@@ -2259,7 +2261,7 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
             </div></>}
         </div>}
         {at === "done" && <div className="su-done">
-          <img className="crew" src="/tradies/crew.webp" alt="" />
+          {u.work ? <img className="crew" src="/tradies/crew.webp" alt="" /> : <img className="su-donepic" src="/work/hospitality.jpg" alt="" />}
           <h2>You're set up{acct?.name || d.biz?.name ? `, ${acct?.name || d.biz?.name}` : ""}</h2>
           <div className="su-next">
             {u.work && <span><img src="/tradies/plumbing.jpg" alt="" /><b>Get work</b><small>{d.pendingLic ? "New jobs in your trades come to you once your insurance and licences are checked, usually within a few hours" : "New jobs in your trades come straight to you"}</small></span>}
