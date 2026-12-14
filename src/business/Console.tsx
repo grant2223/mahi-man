@@ -1382,7 +1382,7 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
         {/* The menu names the business. A line under it only when something needs doing (setting up, plan not active). */}
         <div className="cx-org"><b>{who}</b>{sub && <small>{sub}</small>}{status && <span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span>}</div>
         <div className="cx-nav">
-          {loose.length > 0 && <div className="adm-group"><span className="adm-label">Home</span>{loose.map(item)}</div>}
+          {loose.length > 0 && <div className="adm-group">{loose.map(item)}</div>}
           {(groups ?? []).map(([label, ks]) => { const shown = ks.filter((k) => nav.some((x) => x[0] === k)); return shown.length ? (
             <div key={label} className="adm-group"><span className="adm-label">{label}</span>{shown.map(item)}</div>) : null; })}
         </div>
