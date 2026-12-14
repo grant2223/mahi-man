@@ -17,6 +17,7 @@ import { ReportScreen as ReportUser } from "../ui/Report";
 import { ChatScreen } from "../ui/Chat";
 import { PayScreen } from "./Pay";
 import { OffersView } from "./Offers";
+import { ChangeTime, EditJob } from "./Book";
 import { LiveMap, useTrip } from "../ui/LiveMap";
 import { AlertsAsk } from "../ui/AlertsAsk";
 import { alertsState, askedFor } from "../lib/push";
@@ -51,7 +52,7 @@ export function Track({ id }: { id: string }) {
   const [code, setCode] = useState("");
   const [photos, setPhotos] = useState<{ kind: string; url: string }[]>([]);
   const [extras, setExtras] = useState<Extra[]>([]);
-  const [screen, setScreen] = useState<null | "chat" | "report" | "cancel" | "pay" | "reportUser" | "help" | { extra: Extra }>(null);
+  const [screen, setScreen] = useState<null | "chat" | "report" | "cancel" | "edit" | "time" | "pay" | "reportUser" | "help" | { extra: Extra }>(null);
   const look = useJobLook(id);
   const [busy, setBusy] = useState(false);
   const [reviewed, setReviewed] = useState<boolean | null>(null);
@@ -164,9 +165,11 @@ export function Track({ id }: { id: string }) {
     return (
       <>
         <OffersView best={job.priority === "best"} jobId={id} title={jobName} price={priceWords(job)} priceCents={job.price_cents} feeDue={job.fee_status === "due" ? job.fee_cents : 0} feeInvoice={job.fee_status === "invoice" ? job.fee_cents : 0} asap={job.asap} startAt={job.start_at}
-          searchingAt={job.searching_at ?? job.created_at} onBoosted={load} onChosen={load} onCancel={() => setScreen("cancel")}
+          searchingAt={job.searching_at ?? job.created_at} onBoosted={load} onChosen={load} onCancel={() => setScreen("cancel")} onEdit={() => setScreen("edit")} onTime={() => setScreen("time")}
           trade={!!job.trade} cap={job.quote_cap ?? 5} closesAt={job.closes_at ?? null} decideBy={job.decide_by ?? null} widenedAt={job.widened_at ?? null} />
         {screen === "cancel" && <CancelScreen job={job} title={jobName} onBack={() => setScreen(null)} onDone={() => { setScreen(null); load(); }} />}
+        {screen === "edit" && <EditJob job={job} onBack={() => setScreen(null)} onSaved={() => { setScreen(null); load(); }} />}
+        {screen === "time" && <ChangeTime jobId={id} startAt={job.start_at} asap={job.asap} onClose={() => setScreen(null)} onSaved={() => { setScreen(null); load(); }} />}
         {askAlerts && <AlertsAsk role="post" onDone={() => setAskAlerts(false)} />}
       </>
     );

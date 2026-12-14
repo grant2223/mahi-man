@@ -5,6 +5,7 @@ import { dayTime, money } from "../lib/format";
 import { Icon, Screen, SearchPicker, sure, useNow, useToast } from "../ui/kit";
 import { ActionBar, Note } from "../ui/Completion";
 import { BankPay, claimArgs } from "../ui/Payments";
+import { Credentials } from "./Skills";
 import type { Offer, MyOffer } from "./Work";
 
 // The customer's choice, shown on every lead so a tradie knows what the customer is after before quoting.
@@ -288,28 +289,31 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
 }
 
 // Times a business can offer: the next 7 days, every two hours from 7 am, at least an hour from now.
-// skip: the customer's own time, already listed first, so it isn't shown twice.
-export function comeTimes(skip?: string | null) {
+// skip: the customer's own time, already listed first, so it isn't shown twice. also: a time already quoted, listed first too.
+export function comeTimes(skip?: string | null, also?: number) {
   const out: { id: string; label: string }[] = [];
   const skipMs = skip ? new Date(skip).getTime() : NaN;
   const min = Date.now() + 3600e3;
   for (let d = 0; d < 7; d++) for (const h of [7, 9, 11, 13, 15, 17]) {
     const t = new Date(); t.setDate(t.getDate() + d); t.setHours(h, 0, 0, 0);
-    if (t.getTime() >= min && t.getTime() !== skipMs) out.push({ id: t.toISOString(), label: dayTime(t.toISOString()).replace(/^./, (c) => c.toUpperCase()) });
+    if (t.getTime() >= min && t.getTime() !== skipMs && t.getTime() !== also) out.push({ id: t.toISOString(), label: dayTime(t.toISOString()).replace(/^./, (c) => c.toUpperCase()) });
   }
   return out;
 }
 
-// Send a quote: the job's photos first, the job, then the quote.
-export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }: { o: Offer; trade: TradeStatus; onBack: () => void; onSent: () => void; onGone: () => void; onCreds: () => void; onOwing?: () => void }) {
+// A quote already sent, to change while the customer hasn't chosen.
+export type QuoteNow = { price_cents: number; included: string | null; can_come_at: string };
+
+// Send a quote: the job's photos first, the job, then the quote. With `change`, the same form opens prefilled and saves the change.
+export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, onOwing }: { o: Offer; trade: TradeStatus; change?: QuoteNow; onBack: () => void; onSent: (q?: QuoteNow) => void; onGone: () => void; onCreds: () => void; onOwing?: () => void }) {
   const toast = useToast();
   const [pics, setPics] = useState<string[]>([]);
   const [idx, setIdx] = useState(0);
-  const [price, setPrice] = useState("");
-  const [at, setAt] = useState<string | null>(null);
+  const [price, setPrice] = useState(change ? String(Math.round(change.price_cents / 100)) : "");
+  const [at, setAt] = useState<string | null>(change?.can_come_at ?? null);
   // A note is optional: the quote covers the job as the customer posted it.
-  const [note, setNote] = useState("");
-  const [noting, setNoting] = useState(false);
+  const [note, setNote] = useState(change?.included ?? "");
+  const [noting, setNoting] = useState(!!change?.included);
   const [pick, setPick] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -317,7 +321,12 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
   const [confirmLead, setConfirmLead] = useState(false);
   const billMonth = new Date().toLocaleString("en-AU", { month: "long" });
   // The customer's own time is selected already.
-  const times = [...(o.start_at && !o.asap && new Date(o.start_at).getTime() > Date.now() ? [{ id: o.start_at, label: dayTime(o.start_at).replace(/^./, (c) => c.toUpperCase()) }] : []), ...comeTimes(o.asap ? null : o.start_at)];
+  const own = o.start_at && !o.asap && new Date(o.start_at).getTime() > Date.now() ? [{ id: o.start_at, label: dayTime(o.start_at).replace(/^./, (c) => c.toUpperCase()) }] : [];
+  // When changing, the time already quoted stays on the list (and selected).
+  const was = change && !own.some((t) => new Date(t.id).getTime() === new Date(change.can_come_at).getTime()) ? [{ id: change.can_come_at, label: dayTime(change.can_come_at).replace(/^./, (c) => c.toUpperCase()) }] : [];
+  const times = [...was, ...own, ...comeTimes(o.asap ? null : o.start_at, change ? new Date(change.can_come_at).getTime() : undefined)];
+  // A lead already bought isn't charged again when the quote changes.
+  const lead = change ? null : o.lead_cents;
   useEffect(() => { if (!at && times[0]) setAt(times[0].id); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     sb.from("job_media").select("path,kind,sort").eq("job_id", o.id).eq("kind", "photo").order("sort").then(async ({ data }) => {
@@ -334,9 +343,14 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
     const c = Number(price) * 100;
     if (!c) { priceRef.current?.focus(); return shout("Add your price."); }
     if (!at) return shout("Select when you can come.");
-    if (o.lead_cents && !sure) { setConfirmLead(true); return; }
+    if (lead && !sure) { setConfirmLead(true); return; }
     setConfirmLead(false); setErr(""); setBusy(true);
     try {
+      if (change) {
+        const q: QuoteNow = { price_cents: c, included: note.trim() || null, can_come_at: at };
+        await rpc("quote_change", { p_job: o.id, p: q });
+        toast("Quote changed"); onSent(q); return;
+      }
       await rpc("offer_job", { p_job: o.id, p_price_cents: c, p_included: note.trim() || null, p_can_come_at: at });
       const who = o.business_name || (o.customer_name ?? "").trim().split(" ")[0]; toast(who ? `Quote sent to ${who}` : "Quote sent"); onSent();
     } catch (e) {
@@ -370,7 +384,7 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
           <label className="qk-price">
             <span>Your price</span>
             <span className="qk-amt"><b>$</b><input ref={priceRef} inputMode="numeric" pattern="[0-9]*" value={price} placeholder="0" style={{ width: `${Math.max(1, price.length) + 0.1}ch` }} onChange={(e) => { setPrice(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)); setErr(""); }} /></span>
-            <small>{o.lead_cents ? `This lead costs ${cents2(o.lead_cents)} on your ${billMonth} bill` : premium(trade) ? "On Premium, you keep 100%" : `Mahi Man takes ${Number(price) ? cents2(winFee(Number(price) * 100, trade.prices)) : feeRule(trade.prices)} if you're selected`}</small>
+            <small>{lead ? `This lead costs ${cents2(lead)} on your ${billMonth} bill` : premium(trade) ? "On Premium, you keep 100%" : `Mahi Man takes ${Number(price) ? cents2(winFee(Number(price) * 100, trade.prices)) : feeRule(trade.prices)} if you're selected`}</small>
           </label>
           <button className="qk-row" onClick={() => setPick(true)}><span>When</span><b>{at ? times.find((t) => t.id === at)?.label ?? dayTime(at) : "Select a time"}</b>{Icon.chevron("var(--muted)")}</button>
           {noting
@@ -382,14 +396,14 @@ export function TradeJob({ o, trade, onBack, onSent, onGone, onCreds, onOwing }:
         </div>
       </div>
       <div className="bottombar">
-        <button className="btn primary" style={{ width: "100%" }} disabled={busy} onClick={() => send()}>{busy ? "Sending…" : "Send quote"} {Icon.arrow("#fff")}</button>
+        <button className="btn primary" style={{ width: "100%" }} disabled={busy} onClick={() => send()}>{busy ? (change ? "Saving…" : "Sending…") : change ? "Save quote" : "Send quote"} {Icon.arrow("#fff")}</button>
       </div>
       {confirmLead && (
         <div className="screen lc" role="dialog" aria-label="Get this lead">
           <div className="lc-body">
-            <b className="lc-amt">{cents2(o.lead_cents ?? 0)}</b>
+            <b className="lc-amt">{cents2(lead ?? 0)}</b>
             <h2>Get this lead and send your quote?</h2>
-            <p>{cents2(o.lead_cents ?? 0)} is added to your {billMonth} bill, which you pay once a month. Leads can't be refunded.</p>
+            <p>{cents2(lead ?? 0)} is added to your {billMonth} bill, which you pay once a month. Leads can't be refunded.</p>
           </div>
           <div className="lc-btns">
             <button className="btn stone" onClick={() => setConfirmLead(false)}>{Icon.back("var(--ink)")}Back</button>
@@ -457,8 +471,25 @@ export function closedWords(m: MyOffer, left = 0) {
   return `${m.customer_name || "The customer"} went with someone else`;
 }
 
-export function TradeWaiting({ o, onWithdraw, onClose }: { o: MyOffer; onWithdraw: () => void; onClose: () => void }) {
+export function TradeWaiting({ o: sent, onWithdraw, onClose }: { o: MyOffer; onWithdraw: () => void; onClose: () => void }) {
+  const toast = useToast();
   const now = useNow(30000);
+  const { trade } = useTrade();
+  // Change quote reopens the same quote form, prefilled. A saved change shows here straight away.
+  const [saved, setSaved] = useState<QuoteNow | null>(null);
+  const [edit, setEdit] = useState<{ job: Offer; q: QuoteNow } | null>(null);
+  const [opening, setOpening] = useState(false);
+  const [creds, setCreds] = useState(false);
+  const o: MyOffer = saved ? { ...sent, pay_cents: saved.price_cents, included: saved.included, can_come_at: saved.can_come_at } : sent;
+  async function openChange() {
+    setOpening(true);
+    try {
+      const r = await rpc<(Offer & QuoteNow) | null>("quote_for_change", { p_job: o.job_id });
+      if (!r) { toast("This quote can't be changed any more"); return; }
+      const job = r.business_name ? { ...r, customer_name: r.business_name } : r;
+      setEdit({ job, q: { price_cents: r.price_cents, included: r.included, can_come_at: r.can_come_at } });
+    } catch (e) { toast(errText(e), "err"); } finally { setOpening(false); }
+  }
   const hoursLeft = Math.max(0, Math.ceil((new Date(o.expires_at).getTime() - now) / 3600e3));
   // Once the job is cancelled, taken or closed, say so (it kept saying "Waiting" after the customer cancelled).
   if (o.status !== "pending" || !hoursLeft) return <QuoteClosed o={o} words={closedWords(o, hoursLeft)} onClose={onClose} />;
@@ -479,7 +510,12 @@ export function TradeWaiting({ o, onWithdraw, onClose }: { o: MyOffer; onWithdra
         <span className="t15 light muted" style={{ lineHeight: 1.5 }}>If {o.customer_name} picks you, the job opens straight away.</span>
       </div>
       <div style={{ flex: 1 }} />
-      <WithdrawBar name={o.customer_name} onWithdraw={onWithdraw} />
+      <WithdrawBar name={o.customer_name} onWithdraw={onWithdraw}>
+        <button className="btn primary" style={{ flex: 1 }} disabled={opening || !trade} onClick={openChange}>Change quote</button>
+      </WithdrawBar>
+      {edit && trade && <TradeJob o={edit.job} trade={trade} change={edit.q} onBack={() => setEdit(null)}
+        onSent={(q) => { if (q) setSaved(q); setEdit(null); }} onGone={() => { setEdit(null); onClose(); }} onCreds={() => setCreds(true)} />}
+      {creds && <Credentials onBack={() => setCreds(false)} />}
     </div>
   );
 }

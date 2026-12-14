@@ -43,8 +43,8 @@ const clock = (d: Date) => d.toLocaleTimeString("en-AU", { hour: "numeric", minu
 // The customer's job while it's open: people who say they're available, and Yes or Ignore on each.
 const RAISE = 1000;
 
-export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt, searchingAt, feeDue = 0, feeInvoice = 0, onChosen, onCancel, onBoosted, trade, best = false, cap = 5, closesAt = null, decideBy = null, widenedAt = null }: {
-  jobId: string; title: string; price: string; priceCents?: number; asap: boolean; startAt: string; searchingAt: string; feeDue?: number; feeInvoice?: number; onChosen: () => void; onCancel: () => void; onBoosted: () => void;
+export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt, searchingAt, feeDue = 0, feeInvoice = 0, onChosen, onCancel, onEdit, onTime, onBoosted, trade, best = false, cap = 5, closesAt = null, decideBy = null, widenedAt = null }: {
+  jobId: string; title: string; price: string; priceCents?: number; asap: boolean; startAt: string; searchingAt: string; feeDue?: number; feeInvoice?: number; onChosen: () => void; onCancel: () => void; onEdit: () => void; onTime: () => void; onBoosted: () => void;
   trade?: boolean; cap?: number; closesAt?: string | null; decideBy?: string | null; widenedAt?: string | null; best?: boolean;
 }) {
   const { profile: me, reload } = useSession();
@@ -117,30 +117,13 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
     ? (decideLeft ? <span className="qx-st">{shown.length >= cap ? "The list is full" : `${trade ? "Quotes" : "Replies"} have closed`}. Select one by {fmtAt(decideBy!)}.</span> : null)
     : <span className="qx-st">{inLine(shown.length, word)}{left && <span className="qx-c">{Icon.clock("currentColor", 16)}{pausedOvernight(closesAt, now) ? `${left} left, paused overnight` : `${left} left`}</span>}</span>;
   const [rescueBusy, setRescueBusy] = useState(false);
-  const [pickWhen, setPickWhen] = useState<null | "day" | "time">(null);
   const [pickRaise, setPickRaise] = useState(false);
-  const [day, setDay] = useState("");
   async function rescue(run: () => Promise<unknown>, done: string) {
     setRescueBusy(true);
     try { await run(); toast(done); onBoosted(); }
     catch (e) { toast(errText(e), "err"); }
     finally { setRescueBusy(false); }
   }
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const days = Array.from({ length: 6 }, (_, i) => {
-    const x = new Date(); x.setDate(x.getDate() + i);
-    const nice = x.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
-    return { id: `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`, label: i === 0 ? `Today, ${nice}` : i === 1 ? `Tomorrow, ${nice}` : nice };
-  });
-  const times = (d: string) => {
-    const out: { id: string; label: string }[] = [];
-    for (let m = 6 * 60; m <= 20 * 60; m += 30) {
-      const hh = pad(Math.floor(m / 60)), mm = pad(m % 60);
-      if (new Date(`${d}T${hh}:${mm}`).getTime() < Date.now() + 60 * 60000) continue;
-      out.push({ id: `${hh}:${mm}`, label: new Date(2000, 0, 1, m / 60, m % 60).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase() });
-    }
-    return out;
-  };
   const [chat, setChat] = useState<Offer | null>(null);
 
   async function choose(o: Offer) {
@@ -237,6 +220,8 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         <div style={{ flex: 1 }} />
         <div className="ps-foot" style={{ paddingTop: 16 }}>
           <div className="ps-btns">
+            <button className="btn stone" onClick={onEdit}>{Icon.doc("currentColor")}Edit job</button>
+            <button className="btn stone" onClick={onTime}>{Icon.cal("currentColor")}Change time</button>
             <button className="btn stone" onClick={shareThis}>{Icon.share("currentColor")}Share</button>
             <button className="btn out" onClick={onCancel}>{Icon.cancel("currentColor")}Cancel job</button>
           </div>
@@ -253,7 +238,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
   // Nobody free yet: the "job posted" screen. Once people say they're free, they show below instead.
   if (!shown.length && !stuck) return (
     <>
-      <PostedView jobId={jobId} title={title} price={price} when={asap ? "as soon as possible" : startAt ? dayTime(startAt) : ""} onCancel={onCancel} />
+      <PostedView jobId={jobId} title={title} price={price} when={asap ? "as soon as possible" : startAt ? dayTime(startAt) : ""} onCancel={onCancel} onEdit={onEdit} onTime={onTime} />
       {verifying && <VerifyFlow onClose={() => { setVerifying(false); reload(); }} />}
     </>
   );
@@ -283,7 +268,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
             : (widenedAt ? "We've also asked workers further away. Raising your budget or choosing a later day gets the most replies." : "Workers near you are busy right now. Raising your budget or choosing a later day gets the most replies.")}</p>
           <div className={trade ? "nq-btns one" : "nq-btns"}>
             {!trade && <button className="btn primary" disabled={rescueBusy} onClick={() => setPickRaise(true)}>{Icon.plus("#fff")}Raise budget</button>}
-            <button className={trade ? "btn primary" : "btn stone"} disabled={rescueBusy} onClick={() => setPickWhen("day")}>{Icon.clock("currentColor", 20)}{trade ? "Choose a later day" : "Later day"}</button>
+            <button className={trade ? "btn primary" : "btn stone"} disabled={rescueBusy} onClick={onTime}>{Icon.clock("currentColor", 20)}{trade ? "Choose a later day" : "Later day"}</button>
           </div>
           {unverified && (
             <div className="rs-opt">
@@ -295,15 +280,12 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         <div style={{ flex: 1 }} />
         <div className="ps-foot">
           <div className="ps-btns three">
+            <button className="btn stone" onClick={onEdit}>{Icon.doc("currentColor")}Edit job</button>
             <button className="btn stone" onClick={shareJob}>{Icon.share("currentColor")}Share</button>
             <button className="btn out" onClick={onCancel}>{Icon.cancel("currentColor")}Cancel</button>
             <button className="btn primary" onClick={() => go("/", true)}>{Icon.home("currentColor")}Home</button>
           </div>
         </div>
-        {pickWhen === "day" && <SearchPicker title="Which day?" placeholder="Search" value={[]} options={days} onClose={() => setPickWhen(null)}
-          onChange={(v) => { setDay(String(v[0])); setPickWhen("time"); }} />}
-        {pickWhen === "time" && <SearchPicker title="What time?" search={false} value={[]} options={times(day)} onClose={() => setPickWhen(null)}
-          onChange={(v) => { setPickWhen(null); rescue(() => rpc("set_job_time", { p_job: jobId, p_start_at: new Date(`${day}T${v[0]}`).toISOString() }), "Your job is reposted for the new time."); }} />}
         {pickRaise && <SearchPicker title="Raise your budget" value={[]} options={[RAISE, 2 * RAISE, 3 * RAISE, 5 * RAISE].map((c) => ({ id: c, label: `${money(priceCents + c)}`, hint: `${money(c)} more` }))}
           onClose={() => setPickRaise(false)} onChange={(v) => { setPickRaise(false); const c = Number(v[0]); rescue(() => rpc("raise_job_price", { p_job: jobId, p_add_cents: c }), `Your budget is now ${money(priceCents + c)}. We've told the workers.`); }} />}
         {verifying && <VerifyFlow onClose={() => { setVerifying(false); reload(); }} />}
@@ -332,10 +314,6 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
           </>
         )}
       </section>
-      {pickWhen === "day" && <SearchPicker title="Which day?" placeholder="Search" value={[]} options={days} onClose={() => setPickWhen(null)}
-        onChange={(v) => { setDay(String(v[0])); setPickWhen("time"); }} />}
-      {pickWhen === "time" && <SearchPicker title="What time?" search={false} value={[]} options={times(day)} onClose={() => setPickWhen(null)}
-        onChange={(v) => { setPickWhen(null); rescue(() => rpc("set_job_time", { p_job: jobId, p_start_at: new Date(`${day}T${v[0]}`).toISOString() }), "Your new time is set."); }} />}
       {feeDue > 0 && shown.length > 0 && (
         <div className="row" style={{ gap: 10, padding: "14px 16px", alignItems: "center", background: "var(--card)" }}>
           {me?.card_last4 && <CardMark brand={me.card_brand} />}
@@ -470,6 +448,8 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       <div style={{ flex: 1 }} />
       <div className="ps-foot" style={{ paddingTop: 16 }}>
         <div className="ps-btns">
+          <button className="btn stone" onClick={onEdit}>{Icon.doc("currentColor")}Edit job</button>
+          <button className="btn stone" onClick={onTime}>{Icon.cal("currentColor")}Change time</button>
           <button className="btn stone" onClick={shareThis}>{Icon.share("currentColor")}Share</button>
           <button className="btn out" onClick={onCancel}>{Icon.cancel("currentColor")}Cancel job</button>
         </div>

@@ -223,7 +223,7 @@ export function TradieHub({ onBack }: { onBack: () => void }) {
         <div className="p5-photo" style={{ backgroundImage: "url(/tradies/electrical.jpg)" }} />
         <div className="p5-lead"><b>From helping hand to tradie</b><small>We check everything before you quote, so customers can trust your price.</small></div>
         {steps.map(([t, s], i) => (
-          <button key={t} className="p5-panel p5-num" onClick={() => go("/work/trade")}>
+          <button key={t} className="p5-panel p5-num" onClick={() => go(`/work/trade?edit=${["kind", "business", "trades", "licences"][i]}`)}>
             <span className={`n${done[i] ? " done" : i === at ? " now" : ""}`}>{done[i] ? Icon.tick("#fff", 16) : i + 1}</span>
             <span className="t"><b>{t}</b><small>{s}</small></span>
             {i === at && <span className="btn small primary">{at === 0 ? "Start" : "Continue"}</span>}

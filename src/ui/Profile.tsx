@@ -258,6 +258,49 @@ export function ContactEdit({ onBack, onDone }: { onBack: () => void; onDone: (m
   );
 }
 
+/* Your name: first and last. save_basics with no suburb changes only the name (full name follows on the server).
+   Used by Your account in the app and by Your account in the business console. */
+const letters = (s: string) => (s.match(/\p{L}/gu) ?? []).length;
+export const nameProblem = (first: string, last: string) =>
+  letters(first) < 2 ? "Add your first name, at least 2 letters" : letters(last) < 2 ? "Add your last name, at least 2 letters" : "";
+export const saveName = (first: string, last: string) => rpc("save_basics", { p_first: first.trim(), p_last: last.trim(), p_suburb: null });
+
+export function NameEdit({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
+  const { session, profile, reload } = useSession();
+  const [f, setF] = useState<{ first: string; last: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    if (!session) return;
+    sb.from("profiles").select("first_name,last_name").eq("id", session.user.id).single().then(({ data, error }) => {
+      if (error || !data) { setErr("Your name didn't load. Go back and open this again."); return; }
+      setF({ first: String(data.first_name ?? ""), last: String(data.last_name ?? "") });
+    });
+  }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const set = (x: Partial<NonNullable<typeof f>>) => { setErr(""); setF((v) => (v ? { ...v, ...x } : v)); };
+  const save = async () => {
+    if (!f) return;
+    const bad = nameProblem(f.first, f.last);
+    if (bad) return setErr(bad);
+    setBusy(true);
+    try { await saveName(f.first, f.last); await reload(); onDone(); }
+    catch (e) { setErr(errText(e)); setBusy(false); }
+  };
+  return (
+    <Screen title="Your name" onBack={onBack} why="People you work with see your first name and the first letter of your last name.">
+      <div className="screen-body pe-body">
+        {f && (<>
+          <label className="field"><span className="k">First name</span><input autoComplete="given-name" value={f.first} onChange={(e) => set({ first: e.target.value.slice(0, 60) })} /></label>
+          <label className="field pe-gap"><span className="k">Last name</span><input autoComplete="family-name" value={f.last} onChange={(e) => set({ last: e.target.value.slice(0, 60) })} /></label>
+          {profile?.id_status === "verified" && <p className="muted small" style={{ margin: "10px 0 0" }}>Use the name on your ID.</p>}
+        </>)}
+        {err && <p className="err">{err}</p>}
+      </div>
+      <div className="pe-foot"><button className="btn primary block" disabled={!f || busy} onClick={save}>{busy ? "Saving…" : "Save"}</button></div>
+    </Screen>
+  );
+}
+
 /* Your account, About you, Edit: only birthday, gender and nationality. Everything else saved is sent back unchanged. */
 export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
   const { session, reload } = useSession();

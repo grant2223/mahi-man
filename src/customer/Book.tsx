@@ -1336,7 +1336,7 @@ function Wheel({ items, value, onChange }: { items: { id: string; label: string 
     </div>
   );
 }
-function WhenPicker({ days, times, value, onClose, onSet }: {
+export function WhenPicker({ days, times, value, onClose, onSet }: {
   days: { id: string; label: string }[]; times: (day: string) => { id: string; label: string }[]; value: string;
   onClose: () => void; onSet: (at: string) => void;
 }) {
@@ -1718,7 +1718,7 @@ function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photo
 }
 
 // A list you change in place: tap a row to change its words, × removes it, the button adds a new row ready to type.
-function TaskList({ items, onChange, addLabel, placeholder, gold = false }: { items: string[]; onChange: (v: string[]) => void; addLabel: string; placeholder: string; gold?: boolean }) {
+export function TaskList({ items, onChange, addLabel, placeholder, gold = false }: { items: string[]; onChange: (v: string[]) => void; addLabel: string; placeholder: string; gold?: boolean }) {
   const [focus, setFocus] = useState<number | null>(null);
   const refs = useRef<(HTMLInputElement | null)[]>([]);
   useEffect(() => { if (focus != null) refs.current[focus]?.focus(); }, [focus, items.length]);
@@ -1982,5 +1982,128 @@ function FeeRow({ free, plan = false, cents, job, rule }: { free: boolean; plan?
       </span>
       <button className="ck-i" onClick={() => go("/pricing")} aria-label="How payment works">{Icon.help("currentColor", 22)}</button>
     </div>
+  );
+}
+
+// Change a posted job while it's still open (nobody booked yet). The same fields as posting, filled in with the job.
+// Photos stay as posted. Saving tells anyone who already said they're free what changed.
+const pad2e = (n: number) => String(n).padStart(2, "0");
+const localAt = (iso: string) => { const x = new Date(iso); return `${x.getFullYear()}-${pad2e(x.getMonth() + 1)}-${pad2e(x.getDate())}T${pad2e(x.getHours())}:${pad2e(x.getMinutes())}`; };
+export const editDays = () => Array.from({ length: 6 }, (_, i) => {
+  const x = new Date(); x.setDate(x.getDate() + i);
+  const nice = x.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
+  return { id: `${x.getFullYear()}-${pad2e(x.getMonth() + 1)}-${pad2e(x.getDate())}`, label: i === 0 ? `Today, ${nice}` : i === 1 ? `Tomorrow, ${nice}` : nice };
+});
+export const editTimes = (day: string) => {
+  const out: { id: string; label: string }[] = [];
+  const earliest = Date.now() + 60 * 60 * 1000;
+  for (let m = 6 * 60; m <= 20 * 60; m += 15) {
+    const id = `${pad2e(Math.floor(m / 60))}:${pad2e(m % 60)}`;
+    if (new Date(`${day}T${id}`).getTime() < earliest) continue;
+    out.push({ id, label: new Date(2000, 0, 1, m / 60, m % 60).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase() });
+  }
+  return out;
+};
+const whenWords = (at: string) => `${new Date(at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}, ${new Date(at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase()}`;
+
+// Change time: the posting day and time wheels, straight onto the job.
+export function ChangeTime({ jobId, startAt, asap, onClose, onSaved }: { jobId: string; startAt: string; asap: boolean; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast();
+  return <WhenPicker days={editDays()} times={editTimes} value={!asap && new Date(startAt).getTime() > Date.now() + 3600000 ? localAt(startAt) : ""} onClose={onClose}
+    onSet={async (at) => {
+      try { await rpc("job_edit", { p_job: jobId, p: { asap: false, start_at: new Date(at).toISOString() } }); toast(`Your job now starts ${whenWords(at)}.`); onSaved(); }
+      catch (e) { toast(errText(e), "err"); }
+    }} />;
+}
+
+interface EditableJob { id: string; title: string | null; details: string; included?: string[]; excluded?: string[]; address: string; notes: string; suburb_id: number; asap: boolean; start_at: string }
+export function EditJob({ job, onBack, onSaved }: { job: EditableJob; onBack: () => void; onSaved: () => void }) {
+  const toast = useToast();
+  const [title, setTitle] = useState(job.title ?? "");
+  const [details, setDetails] = useState(job.details ?? "");
+  const [included, setIncluded] = useState<string[]>(job.included ?? []);
+  const [excluded, setExcluded] = useState<string[]>(job.excluded ?? []);
+  const [address, setAddress] = useState(job.address ?? "");
+  const [notes, setNotes] = useState(job.notes ?? "");
+  const [suburbId, setSuburbId] = useState(job.suburb_id);
+  const [asap, setAsap] = useState(job.asap);
+  const [at, setAt] = useState(job.asap ? "" : localAt(job.start_at));
+  const [suburbs, setSuburbs] = useState<{ id: number; name: string }[]>([]);
+  const [pick, setPick] = useState<null | "suburb" | "when">(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    sb.from("suburbs").select("area_id").eq("id", job.suburb_id).single().then(({ data }) => {
+      if (data?.area_id != null) areaSuburbs<{ id: number; name: string }>(data.area_id, "id,name").then(setSuburbs).catch(() => {});
+    });
+  }, [job.suburb_id]);
+  const suburb = suburbs.find((x) => x.id === suburbId);
+  // A time already passed (or under an hour away) has to be picked again.
+  const timeOk = asap || (/T\d/.test(at) && new Date(at).getTime() >= Date.now() + 55 * 60000);
+  async function save() {
+    const inc = included.map((x) => x.trim()).filter(Boolean);
+    if (details.trim().length < 15) return setErr("Tell us what you want done.");
+    if (!inc.length) return setErr("Add at least one task.");
+    if (address.trim().length < 3) return setErr("Add the street address.");
+    if (!timeOk) return setErr("Select a day and a start time at least an hour from now.");
+    setErr(""); setBusy(true);
+    const timeSame = asap === job.asap && (asap || localAt(job.start_at) === at);
+    try {
+      await rpc("job_edit", { p_job: job.id, p: {
+        title, details, included: inc, excluded: excluded.map((x) => x.trim()).filter(Boolean), address, notes, suburb_id: suburbId,
+        ...(timeSame ? {} : asap ? { asap: true } : { asap: false, start_at: new Date(at).toISOString() }),
+      } });
+      toast("Your job is updated.");
+      onSaved();
+    } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
+  }
+  return (
+    <Screen title="Edit job" onBack={onBack}>
+      <div className="step-body">
+        <div className="sec">
+          <label className="field job-name">
+            <span className="k">Job</span>
+            <input value={title} maxLength={60} placeholder="Give it a name, like Backyard clean-up" onChange={(e) => setTitle(e.target.value)} />
+          </label>
+          <label className="field" style={{ cursor: "text" }}>
+            <textarea value={details} onChange={(e) => { setDetails(e.target.value); setErr(""); }} style={{ minHeight: 96 }} placeholder="Say exactly what you want done." />
+          </label>
+        </div>
+        <div className="sec">
+          <h2 className="sh">What needs doing</h2>
+          <TaskList items={included} onChange={(v) => { setIncluded(v); setErr(""); }} addLabel="Add a task" placeholder="Like: Sweep the back porch" gold />
+        </div>
+        <div className="sec">
+          <h2 className="sh">Not included <span className="h-opt">Optional</span></h2>
+          <TaskList items={excluded} onChange={setExcluded} addLabel="Add" placeholder="Like: Inside the oven" />
+        </div>
+        <div className="sec">
+          <h2 className="sh">Where</h2>
+          <label className="field"><span className="k">Street address</span>
+            <input value={address} onChange={(e) => { setAddress(e.target.value); setErr(""); }} placeholder="Number and street" autoComplete="street-address" /></label>
+          <button className="field sel" onClick={() => setPick("suburb")} disabled={!suburbs.length}>
+            <span className="stack" style={{ gap: 2 }}><span className="k">Suburb</span><span className="v">{suburb?.name ?? ""}</span></span>
+          </button>
+          <label className="field" style={{ cursor: "text" }}><span className="k">Getting in <span className="h-opt" style={{ fontSize: 13, marginLeft: 2 }}>Optional</span></span>
+            <textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Gate code, parking, pets, where the key is" style={{ minHeight: 64 }} /></label>
+        </div>
+        <div className="sec">
+          <h2 className="sh">When</h2>
+          <button className={`who-opt${asap ? " on" : ""}`} onClick={() => { setAsap(true); setErr(""); }}>
+            <span className="t"><b>As soon as possible</b><span>People who are free now reply, and you choose one.</span></span>
+            <span className="box">{asap && Icon.tick("var(--emerald)", 16)}</span>
+          </button>
+          <button className={`who-opt${!asap ? " on" : ""}`} onClick={() => { setAsap(false); setErr(""); setPick("when"); }}>
+            <span className="t"><b>Select a day and time</b><span>{!asap && timeOk ? whenWords(at) : "Up to 5 days ahead"}</span></span>
+            <span className="box">{!asap && Icon.tick("var(--emerald)", 16)}</span>
+          </button>
+        </div>
+        {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
+      </div>
+      <div className="bottombar wk-bar1"><button className="btn primary block" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save changes"}</button></div>
+      {pick === "suburb" && <SearchPicker title="Suburb" placeholder="Search suburbs" value={[suburbId]} options={suburbs.map((x) => ({ id: x.id, label: x.name }))}
+        onChange={(v) => { setSuburbId(Number(v[0])); setPick(null); }} onClose={() => setPick(null)} />}
+      {pick === "when" && <WhenPicker days={editDays()} times={editTimes} value={timeOk && !asap ? at : ""} onClose={() => setPick(null)} onSet={(v) => { setAt(v); setAsap(false); setPick(null); setErr(""); }} />}
+    </Screen>
   );
 }

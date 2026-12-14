@@ -1,5 +1,5 @@
 import { TaxDetails, useTax } from "./Tax";
-import { AboutEdit, ContactEdit, SuburbEdit } from "./Profile";
+import { AboutEdit, ContactEdit, NameEdit, SuburbEdit } from "./Profile";
 import { GENDERS, showPhone } from "../lib/people";
 import { Capacitor } from "@capacitor/core";
 import { Reliability } from "../worker/Reliability";
@@ -242,7 +242,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
   const { session, profile, reload } = useSession();
   const toast = useToast();
   const { areas } = useArea();
-  const [editing, setEditing] = useState<"menu" | "contact" | "about" | "suburb" | null>(null);
+  const [editing, setEditing] = useState<"menu" | "name" | "contact" | "about" | "suburb" | null>(null);
   const [subName, setSubName] = useState("");
   const [subArea, setSubArea] = useState<number | null>(null);
   const [fromMenu, setFromMenu] = useState(false);
@@ -308,6 +308,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
   const chev = Icon.chevron("var(--faint)");
   const ic = (d: ReactNode, c = "var(--emerald)") => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
   const A = {
+    person: ic(<><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7" /></>),
     phone: ic(<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2" />),
     pin: ic(<><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>),
     id: ic(<><rect x="3" y="5" width="18" height="14" rx="1.5" /><circle cx="9" cy="11" r="2.3" /><path d="M5.8 16c.7-1.6 1.8-2.4 3.2-2.4s2.5.8 3.2 2.4M14.5 10h4M14.5 13h3" /></>),
@@ -336,6 +337,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
         <Screen title="Edit your details" onBack={() => { setFromMenu(false); setEditing(null); }}>
           <div className="screen-body p5">
             <section className="p5-panel">
+              <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("name"); }}>{A.person}<span>Name</span><small>{[profile.first_name, profile.last_name].filter(Boolean).join(" ") || "Add"}</small>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("contact"); }}>{A.phone}<span>Mobile and email</span><small>{contact ? showPhone(contact.phone, contact.dial) : "Add"}</small>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("suburb"); }}>{A.pin}<span>Home suburb</span><small>{me.home_suburb_id ? subName ?? "" : "Add"}</small>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("about"); }}>{A.cake}<span>Birthday, gender, nationality</span>{chev}</button>
@@ -344,6 +346,7 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
           </div>
         </Screen>
       )}
+      {editing === "name" && <NameEdit onBack={() => setEditing(fromMenu ? "menu" : null)} onDone={() => { setEditing(fromMenu ? "menu" : null); toast("Saved"); }} />}
       {editing === "contact" && <ContactEdit onBack={() => setEditing(fromMenu ? "menu" : null)} onDone={(m) => { setEditing(fromMenu ? "menu" : null); toast(m); }} />}
       {editing === "about" && <AboutEdit onBack={() => setEditing(fromMenu ? "menu" : null)} onDone={() => { setEditing(fromMenu ? "menu" : null); toast("Saved"); }} />}
       {editing === "suburb" && <SuburbEdit value={me.home_suburb_id ?? null} onBack={() => setEditing(fromMenu ? "menu" : null)} onDone={() => { setEditing(fromMenu ? "menu" : null); toast("Saved"); }} />}

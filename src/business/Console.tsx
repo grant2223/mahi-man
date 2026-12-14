@@ -5,7 +5,9 @@ import { shrinkImage } from "../lib/format";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { AuthScreen } from "../ui/Auth";
-import { QuickProfileForm } from "../ui/Profile";
+import { QuickProfileForm, nameProblem, saveName } from "../ui/Profile";
+import { DIAL_CODES, flag } from "../lib/people";
+import { signOut } from "../lib/push";
 import { Icon, Loading, SearchPicker, sure, useToast } from "../ui/kit";
 import { loadMapKit } from "../ui/LiveMap";
 import { AddCredential, latestCreds, useCatalog, useMine } from "../worker/Skills";
@@ -1393,8 +1395,8 @@ const shortWhen = (iso: string | null | undefined, asap?: boolean) => asap ? "As
 const range = (b?: [number, number] | null) => b ? `${$k(b[0])} to ${$k(b[1])}` : "";
 
 // ---------- Tradies (quoting) ----------
-type TPage = "overview" | "jobs" | "customers" | "results" | "level" | "offer" | "help" | "billing" | "business";
-const T_PAGES: TPage[] = ["overview", "jobs", "customers", "results", "level", "offer", "billing", "business"];
+type TPage = "overview" | "jobs" | "customers" | "results" | "level" | "offer" | "help" | "billing" | "business" | "me";
+const T_PAGES: TPage[] = ["overview", "jobs", "customers", "results", "level", "offer", "billing", "business", "me"];
 export function TradieConsole({ biz, profileName, steps, idState, done, ts, tsFailed, onReload, bizTab, setBizTab, setBiz, onSwitch }: {
   biz: Biz | null; profileName: string; steps: SetupSteps; idState: string; done: number; ts: TradeStatus | null; tsFailed?: boolean; onReload: () => void;
   bizTab: "profile" | "leads"; setBizTab: (t: "profile" | "leads") => void; setBiz: (b: Biz) => void; onSwitch: () => void;
@@ -1427,11 +1429,11 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, tsFa
   };
   useEffect(() => { load(); const t = setInterval(load, 60000); return () => clearInterval(t); }, [live]); // eslint-disable-line react-hooks/exhaustive-deps
   const go2 = (p: TPage, id?: string) => { setPage(p); if (id !== undefined) setFocus(id); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
-  const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs to quote", (c) => Icon.msg(c), fresh?.length], ["customers", "Your customers", (c) => Icon.person(c)], ["results", "Your results", (c) => chartIc(c)], ["level", "Best quality jobs", (c) => starIc(c)], ["offer", "Your offer", (c) => <TagIcon c={c} s={22} />], ["billing", "Fees and billing", (c) => Icon.card(c)], ["business", "Business details", (c) => bizIcon(c)]];
-  const titles: Record<TPage, string> = { overview: "Overview", jobs: "Jobs to quote", customers: "Your customers", results: "Your results", level: "Best quality jobs", offer: "Your offer", help: "Post a job", billing: "Fees and billing", business: "Business details" };
+  const nav: CxNav<TPage> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs to quote", (c) => Icon.msg(c), fresh?.length], ["customers", "Your customers", (c) => Icon.person(c)], ["results", "Your results", (c) => chartIc(c)], ["level", "Best quality jobs", (c) => starIc(c)], ["offer", "Your offer", (c) => <TagIcon c={c} s={22} />], ["billing", "Fees and billing", (c) => Icon.card(c)], ["business", "Business details", (c) => bizIcon(c)], ["me", "Your account", (c) => Icon.person(c)]];
+  const titles: Record<TPage, string> = { overview: "Overview", jobs: "Jobs to quote", customers: "Your customers", results: "Your results", level: "Best quality jobs", offer: "Your offer", help: "Post a job", billing: "Fees and billing", business: "Business details", me: "Your account" };
   return (
     <CxShell who={biz?.name || profileName || "Your business"} status={live ? null : { text: `Setting up: ${done} of ${SETUP_TOTAL} done`, ok: false }}
-      nav={nav} groups={[["Jobs", ["jobs", "customers", "results"]], ["Grow", ["level", "offer"]], ["Money", ["billing"]], ["Account", ["business"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
+      nav={nav} groups={[["Jobs", ["jobs", "customers", "results"]], ["Grow", ["level", "offer"]], ["Money", ["billing"]], ["Account", ["business", "me"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
       action={page === "jobs" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
       {page === "overview" && <>
         {!live && <SetupPanel steps={steps} idState={idState} done={done} onOpen={(tab) => { setBizTab(tab); go2("business"); }} />}
@@ -1444,6 +1446,7 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, tsFa
       {page === "offer" && <OfferPage defaults={{ name: biz?.name || profileName, phone: biz?.phone ?? undefined, address: biz?.address ?? undefined, website: biz?.website ?? undefined }} onUpgrade={() => go2("billing")} upgradeLabel="Go Premium" />}
       {page === "billing" && <FeesBilling ts={ts} failed={tsFailed} onChanged={onReload} wonThisMonth={quotes ? quotes.filter((x) => x.status === "accepted" && new Date((x as MyOffer & { won_at?: string }).won_at ?? 0) >= monthStart()).length : null} />}
       {page === "business" && <div className="cx-panel cx-pad"><Business biz={biz} tab={bizTab} setTab={setBizTab} onSaved={(b) => { setBiz(b); onReload(); }} onStatus={onReload} /></div>}
+      {page === "me" && <div className="cx-panel cx-pad cx-narrow cx-stack"><YourAccount /></div>}
     </CxShell>
   );
 }
@@ -1516,7 +1519,7 @@ const BSTATE = (j: BJob): [string, string] =>
   : j.status === "finished" ? ["Check and confirm", "act"] : j.status === "confirmed" ? ["Done", "done"]
   : j.status === "cancelled" ? ["Cancelled", "off"] : j.status === "disputed" ? ["Being looked at", "wait"] : [j.status, "off"];
 
-const B_PAGES = ["overview", "post", "jobs", "people", "offer", "statement", "staff", "business"] as const;
+const B_PAGES = ["overview", "post", "jobs", "people", "offer", "statement", "staff", "business", "me"] as const;
 // Spending, Team and Business details are the owner's pages.
 const B_OWNER: BPage[] = ["offer", "statement", "staff", "business"];
 type BPage = typeof B_PAGES[number];
@@ -1547,8 +1550,8 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
   const needs = all.filter((j) => BSTATE(j)[1] === "act");
   // The menu follows what a business does here: get help (post, follow jobs, book people again), see the money, run the account.
   const nav: CxNav<BPage> = [["overview", "Overview", (c) => Icon.home(c)], ["post", "Post a job", (c) => Icon.plus(c)], ["jobs", "Jobs you posted", (c) => Icon.msg(c), needs.length], ["people", "People you've booked", (c) => Icon.person(c)],
-    ...(a.owner ? [["offer", "Your offer", (c: string) => <TagIcon c={c} s={22} />], ["statement", "Spending", (c: string) => Icon.card(c)], ["staff", "Team", (c: string) => Icon.person(c)], ["business", "Business details", (c: string) => bizIcon(c)]] as CxNav<BPage> : [])];
-  const titles: Record<BPage, string> = { overview: "Overview", post: "Post a job", jobs: "Jobs you posted", people: "People you've booked", offer: "Your offer", statement: "Spending", staff: "Team", business: "Business details" };
+    ...(a.owner ? [["offer", "Your offer", (c: string) => <TagIcon c={c} s={22} />], ["statement", "Spending", (c: string) => Icon.card(c)], ["staff", "Team", (c: string) => Icon.person(c)], ["business", "Business details", (c: string) => bizIcon(c)]] as CxNav<BPage> : []), ["me", "Your account", (c) => Icon.person(c)]];
+  const titles: Record<BPage, string> = { overview: "Overview", post: "Post a job", jobs: "Jobs you posted", people: "People you've booked", offer: "Your offer", statement: "Spending", staff: "Team", business: "Business details", me: "Your account" };
   // Repeat weekly: the same job posts itself every week, with the same person asked first.
   const repeat = async (j: BJob) => {
     try { await rpc("repeat_set", { p_job: j.id, p_weeks: 1 }); setJobs((x) => (x ?? []).map((y) => (y.id === j.id ? { ...y, repeat: true } : y))); toast("Repeats every week. Change or stop it in the app, under Home."); }
@@ -1559,7 +1562,7 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
   const post = <><label className="cx-search">{Icon.search("#667085")}<input value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value && page !== "jobs") setPage("jobs"); }} placeholder="Search jobs, people, suburbs" /></label><button className="btn primary" onClick={() => postJob()}>{Icon.plus("#fff")}Post a job</button></>;
   return (
     <CxShell who={a.name || name || "Your business"} sub={a.owner ? undefined : `Staff, ${a.owner_name ?? "business account"}`} status={a.active ? null : { text: "Plan not active", ok: false }}
-      nav={nav} groups={[["Jobs", ["post", "jobs", "people"]], ["Grow", ["offer"]], ["Money", ["statement"]], ["Account", ["staff", "business"]]]} side={{ on: "help", go: () => onSwitch() }} page={page} onNav={(k) => (k === "post" ? postJob(null) : setPage(k))} title={titles[page]} action={page === "post" ? null : post}>
+      nav={nav} groups={[["Jobs", ["post", "jobs", "people"]], ["Grow", ["offer"]], ["Money", ["statement"]], ["Account", ["staff", "business", "me"]]]} side={{ on: "help", go: () => onSwitch() }} page={page} onNav={(k) => (k === "post" ? postJob(null) : setPage(k))} title={titles[page]} action={page === "post" ? null : post}>
       {page === "overview" && <>
         {!a.active && !paying && <Panel title={m.order?.status === "claimed" ? "We're checking your payment" : "Your Business plan isn't on yet"} sub={m.order?.status === "claimed" ? "It's on while we check, usually within 24 hours." : "Jobs still post, but with a booking fee until it's on."} className="cx-warn"
           right={a.owner && m.order?.status !== "claimed" ? <button className="btn primary" disabled={payBusy} onClick={payNow}>{payBusy ? "Opening…" : `Pay ${money2(m.price)} for the year`}</button> : undefined}><span /></Panel>}
@@ -1581,6 +1584,7 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
       {page === "statement" && <div className="cx-panel cx-pad cx-narrow"><StatementView /></div>}
       {page === "staff" && <div className="cx-panel cx-pad cx-narrow"><StaffList a={a} seats={m.seats} onChanged={onChanged} /></div>}
       {page === "business" && <div className="cx-panel cx-pad cx-narrow cx-stack"><Details a={a} paid={a.active} onSaved={async () => { onChanged(); toast("Saved"); }} /><Limits a={a} onSaved={onChanged} /></div>}
+      {page === "me" && <div className="cx-panel cx-pad cx-narrow cx-stack"><YourAccount /></div>}
     </CxShell>
   );
 }
@@ -1871,6 +1875,111 @@ function Limits({ a, onSaved }: { a: NonNullable<Mine["account"]> & { budget_cen
       {changed && <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Saving" : "Save"}</button>}
     </section>
   );
+}
+
+// Your account: the person signed in, not the business. Name, mobile and email, and deleting the account. The same saves
+// as Your account in the app (save_basics, save_contact, a new email confirmed by link, delete_account).
+function YourAccount() {
+  const { session, profile, reload } = useSession();
+  const toast = useToast();
+  const [name, setName] = useState<{ first: string; last: string } | null>(null);
+  const nameWas = useRef("");
+  const [c, setC] = useState<{ country: string; number: string; whatsapp: boolean; email: string } | null>(null);
+  const contactWas = useRef<string | null>(null);
+  const [pick, setPick] = useState(false);
+  const [busy, setBusy] = useState<"" | "name" | "contact" | "delete">("");
+  const [err, setErr] = useState({ name: "", contact: "", del: "" });
+  const [typed, setTyped] = useState("");
+  const loadContact = () => {
+    if (!session) return;
+    sb.from("profile_contact").select("country,dial,phone,whatsapp").eq("id", session.user.id).maybeSingle().then(({ data: x, error }) => {
+      if (error) { setErr((e) => ({ ...e, contact: "Your number didn't load. Reload the page." })); return; }
+      contactWas.current = x ? `${x.country}|${String(x.phone)}|${!!x.whatsapp}` : "";
+      setC({ country: x?.country || "AU", number: x ? String(x.phone).replace(`+${x.dial}`, "").replace(/(\d{3})(?=\d{3,})/g, "$1 ") : "", whatsapp: !!x?.whatsapp, email: session.user.email ?? "" });
+    });
+  };
+  useEffect(() => {
+    if (!session) return;
+    sb.from("profiles").select("first_name,last_name").eq("id", session.user.id).single().then(({ data }) => {
+      const n = { first: String(data?.first_name ?? ""), last: String(data?.last_name ?? "") };
+      nameWas.current = `${n.first}|${n.last}`; setName(n);
+    });
+    loadContact();
+  }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!session) return null;
+  const nameChanged = !!name && `${name.first}|${name.last}` !== nameWas.current;
+  const saveMyName = async () => {
+    if (!name) return;
+    const bad = nameProblem(name.first, name.last);
+    if (bad) return setErr((e) => ({ ...e, name: bad }));
+    setBusy("name");
+    try { await saveName(name.first, name.last); nameWas.current = `${name.first.trim()}|${name.last.trim()}`; setName({ first: name.first.trim(), last: name.last.trim() }); await reload(); toast("Saved"); }
+    catch (e) { setErr((x) => ({ ...x, name: errText(e) })); } finally { setBusy(""); }
+  };
+  const dc = c ? DIAL_CODES.find(([k]) => k === c.country) ?? DIAL_CODES[0] : DIAL_CODES[0];
+  const digits = c ? c.number.replace(/\D/g, "").replace(/^0+/, "") : "";
+  const contactNow = c ? (digits ? `${c.country}|+${dc[2]}${digits}|${!!c.whatsapp}` : "") : "";
+  const email = c ? c.email.trim().toLowerCase() : "";
+  const contactChanged = !!c && (contactNow !== contactWas.current || email !== (session.user.email ?? "").toLowerCase());
+  const saveContact = async () => {
+    if (!c) return;
+    if (digits && (digits.length < 6 || dc[2].length + digits.length > 15)) return setErr((e) => ({ ...e, contact: "Check your mobile number" }));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setErr((e) => ({ ...e, contact: "Check your email" }));
+    setBusy("contact");
+    try {
+      if (contactWas.current !== null && contactNow !== contactWas.current) await rpc("save_contact", { p_country: c.country, p_dial: dc[2], p_number: digits, p_whatsapp: !!digits && c.whatsapp });
+      contactWas.current = contactNow;
+      const newEmail = email !== (session.user.email ?? "").toLowerCase();
+      if (newEmail) { const { error } = await sb.auth.updateUser({ email }); if (error) throw error; }
+      toast(newEmail ? `Saved. Open the link we sent to ${email} to confirm your new email.` : "Saved");
+      if (newEmail) setC({ ...c, email: session.user.email ?? "" });
+    } catch (e) { setErr((x) => ({ ...x, contact: errText(e) })); } finally { setBusy(""); }
+  };
+  const setN = (x: Partial<{ first: string; last: string }>) => { setErr((e) => ({ ...e, name: "" })); setName((v) => (v ? { ...v, ...x } : v)); };
+  const setK = (x: Partial<NonNullable<typeof c>>) => { setErr((e) => ({ ...e, contact: "" })); setC((v) => (v ? { ...v, ...x } : v)); };
+  return (<>
+    <section className="ba-sec">
+      <h2 className="cx-h2 sh">Your name</h2>
+      <p className="ba-why">People you work with see your first name and the first letter of your last name.</p>
+      {name && <div className="bz-qrow">
+        <label className="field big"><span className="k">First name</span><input autoComplete="given-name" value={name.first} onChange={(e) => setN({ first: e.target.value.slice(0, 60) })} /></label>
+        <label className="field big"><span className="k">Last name</span><input autoComplete="family-name" value={name.last} onChange={(e) => setN({ last: e.target.value.slice(0, 60) })} /></label>
+      </div>}
+      {profile?.id_status === "verified" && <p className="ba-note">Use the name on your ID.</p>}
+      {err.name && <p className="err">{err.name}</p>}
+      {nameChanged && <button className="btn primary" disabled={busy === "name"} onClick={saveMyName}>{busy === "name" ? "Saving" : "Save"}</button>}
+    </section>
+    <section className="ba-sec">
+      <h2 className="cx-h2 sh">Mobile and email</h2>
+      <p className="ba-why">The Mahi Man team uses these to reach you about a job. Nobody else sees them.</p>
+      {c && <>
+        <div className="bz-qrow">
+          <button className="field big sel" onClick={() => setPick(true)}><span className="k">Country code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
+          <label className="field big"><span className="k">Mobile number</span><input inputMode="tel" autoComplete="tel-national" value={c.number} placeholder="Mobile number" onChange={(e) => setK({ number: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
+        </div>
+        <div className="pf-wa"><span>This number is on WhatsApp</span>
+          <button className={c.whatsapp ? "on" : ""} role="switch" aria-checked={c.whatsapp} aria-label="This number is on WhatsApp" onClick={() => setK({ whatsapp: !c.whatsapp })}><i /></button></div>
+        <label className="field big"><span className="k">Email</span><input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={c.email} onChange={(e) => setK({ email: e.target.value })} /></label>
+      </>}
+      {err.contact && <p className="err">{err.contact}</p>}
+      {contactChanged && <button className="btn primary" disabled={busy === "contact"} onClick={saveContact}>{busy === "contact" ? "Saving" : "Save"}</button>}
+    </section>
+    <section className="ba-sec">
+      <h2 className="cx-h2 sh">Delete account</h2>
+      <p className="ba-why">This deletes your account straight away and can't be undone. Open bookings are cancelled. You can make a new account later with the same email.</p>
+      <div className="bz-qrow">
+        <label className="field big"><span className="k">Type DELETE to confirm</span><input value={typed} onChange={(e) => { setTyped(e.target.value); setErr((x) => ({ ...x, del: "" })); }} autoCapitalize="characters" /></label>
+      </div>
+      {err.del && <p className="err">{err.del}</p>}
+      <button className="btn danger" disabled={busy === "delete" || typed.trim().toUpperCase() !== "DELETE"} onClick={async () => {
+        setBusy("delete");
+        try { await api("delete_account", { confirm: "DELETE" }); await signOut(); sessionStorage.clear(); go("/", true); }
+        catch (e) { setErr((x) => ({ ...x, del: errText(e) })); setBusy(""); }
+      }}>{busy === "delete" ? "Deleting…" : "Delete account"}</button>
+    </section>
+    {pick && c && <SearchPicker title="Country code" placeholder="Search countries" value={[c.country]}
+      options={DIAL_CODES.map(([k, n, d]) => ({ id: k, label: `${flag(k)}  ${n}`, right: `+${d}` }))} onClose={() => setPick(false)} onChange={(v) => setK({ country: String(v[0]) })} />}
+  </>);
 }
 
 // ---------- First time in the console: which kind of business, then set it up here on the computer ----------

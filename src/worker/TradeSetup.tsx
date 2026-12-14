@@ -2,18 +2,22 @@ import { useEffect, useRef, useState } from "react";
 import { avatarUrl, rpc, sb, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { DIAL_CODES, flag } from "../lib/people";
-import { Icon, SearchPicker, StepHero, useToast } from "../ui/kit";
+import { Icon, Loading, Screen, SearchPicker, StepHero, useToast } from "../ui/kit";
 import { GoldTick } from "../customer/Offers";
 import { AddCredential, latestCreds, lc, useCatalog, useMine } from "./Skills";
 
 /* The business profile: sole trader or company, business details, services, licences and certificates, done.
    Opened from Are you a business? straight after sign-up, or Create Business Profile on their profile.
-   Their ID is already checked at sign-up, so it isn't asked again. Everything is saved before they can quote. */
+   Their ID is already checked at sign-up, so it isn't asked again. Everything is saved before they can quote.
+   Once it's all done, it opens on a summary instead: one row per part, each opening that step, and saving comes back here.
+   /work/trade?edit=kind|business|trades|area|licences opens one part straight away. */
 
 type Kind = "sole" | "company";
 interface Area { id: number; name: string; postcode: string | null }
 interface Business { kind: Kind | null; abn: string | null; acn: string | null; gst: boolean | null; name: string | null; address: string | null; dial: string | null; phone: string | null; email: string | null; website: string | null; established: string | null }
 const INSURANCE = "Public liability insurance";
+// The parts of a finished business profile, by the step that edits each (6 is the area step).
+const SECTIONS: Record<string, number> = { kind: 1, business: 2, trades: 3, area: 6, licences: 4 };
 const spaced = (d: string, at: number[]) => { const x = d.replace(/\D/g, ""); let o = ""; [...x].forEach((c, i) => { if (at.includes(i)) o += " "; o += c; }); return o; };
 const abnOk = (v: string) => {
   const d = v.replace(/\D/g, "");
@@ -27,7 +31,9 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
   const toast = useToast();
   const cat = useCatalog();
   const { mine, load } = useMine();
-  const [step, setStep] = useState(1);
+  const [step, setStep] = useState(1); // 0 is the summary, once setup is done
+  // Opened from the summary: saving or going back returns there, not onward through the steps.
+  const [editing, setEditing] = useState(false);
   const [b, setB] = useState<Business>({ kind: null, abn: "", acn: "", gst: null, name: "", address: "", dial: "AU", phone: "", email: "", website: "", established: "" });
   const [trades, setTrades] = useState<number[] | null>(null);
   const [q, setQ] = useState("");
@@ -61,22 +67,41 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
   const tradeSkills = (cat?.skills ?? []).filter((k) => (k as { trade?: boolean }).trade && k.kind === "skill").sort((x, y) => x.name.localeCompare(y.name));
   useEffect(() => { if (mine && cat && trades == null) setTrades(mine.skills.filter((id) => tradeSkills.some((k) => k.id === id))); }, [mine, cat]); // eslint-disable-line react-hooks/exhaustive-deps
   // Come back to the first step still to do, not "How do you trade?" again. Once, and only if they haven't moved yet.
+  // A finished business profile opens on the summary instead.
   const resumed = useRef(false);
-  useEffect(() => {
-    if (resumed.current || !bizLoaded || trades == null) return;
-    resumed.current = true;
-    if (step !== 1 || !b.kind) return;
-    setStep(!abnOk(b.abn ?? "") || !(b.name ?? "").trim() ? 2 : !trades.length ? 3 : 4);
-  }, [bizLoaded, trades]); // eslint-disable-line react-hooks/exhaustive-deps
+  const [ready, setReady] = useState(false);
   const latest = mine ? latestCreds(mine.creds) : new Map();
   const insurance = cat?.creds.find((c) => c.name === INSURANCE);
+  const insOk = !!insurance && latest.has(insurance.id) && latest.get(insurance.id).status !== "rejected";
+  useEffect(() => {
+    if (resumed.current || !bizLoaded || trades == null) return;
+    resumed.current = true; setReady(true);
+    if (step !== 1 || !b.kind) return;
+    const complete = abnOk(b.abn ?? "") && !!(b.name ?? "").trim() && trades.length > 0 && insOk;
+    if (!complete) { setStep(!abnOk(b.abn ?? "") || !(b.name ?? "").trim() ? 2 : !trades.length ? 3 : 4); return; }
+    const want = SECTIONS[new URLSearchParams(location.search).get("edit") ?? ""];
+    if (want) open(want); else setStep(0);
+  }, [bizLoaded, trades]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!mine || !cat || have != null) return;
     setHave([...new Set([...(insurance ? [insurance.id] : []), ...[...latestCreds(mine.creds).keys()]])]);
   }, [mine, cat]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const set = (x: Partial<Business>) => { setErr(""); setB({ ...b, ...x }); };
-  const back = () => { setErr(""); if (step === 4) setStep(6); else if (step > 1 && step < 6) setStep(step - 1); else onBack(); };
+  // What was saved when a part was opened from the summary, so going back without saving drops the changes.
+  const [snap, setSnap] = useState<{ b: Business; trades: number[] | null; myTypes: number[] | null } | null>(null);
+  const open = (n: number) => { setErr(""); setSnap({ b, trades, myTypes }); setEditing(true); setStep(n); };
+  const toSummary = (saved: boolean) => {
+    setErr(""); setPick(null);
+    if (!saved && snap) { setB(snap.b); setTrades(snap.trades); if (snap.myTypes) setMyTypes(snap.myTypes); }
+    setSnap(null); setEditing(false); setStep(0);
+    if (saved) toast("Saved");
+  };
+  const back = () => {
+    setErr("");
+    if (editing) toSummary(false);
+    else if (step === 4) setStep(6); else if (step === 6) setStep(3); else if (step > 1 && step < 6) setStep(step - 1); else onBack();
+  };
   // A greyed Next still answers a tap: it says what's missing instead of doing nothing.
   const bar = (label: string, ok: boolean, go: () => void, why?: string) => (
     <div className="bottombar" style={{ justifyContent: "flex-end" }}>
@@ -85,6 +110,40 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     </div>
   );
   const dc = DIAL_CODES.find(([c]) => c === b.dial) ?? DIAL_CODES[0];
+
+  // Loading what they've saved, unless they're brand new (then How do you trade? shows straight away).
+  if (!ready && !(bizLoaded && !b.kind)) return <div className="screen" style={{ background: "var(--card)" }}><Loading onRetry={load} /></div>;
+
+  if (step === 0) {
+    const chev = Icon.chevron("var(--faint)");
+    const services = tradeSkills.filter((k) => (trades ?? []).includes(k.id)).map((k) => k.name);
+    const ins = insurance ? latest.get(insurance.id) : undefined;
+    const tradeCreds = new Set(tradeSkills.map((k) => k.credential_type_id).filter(Boolean) as number[]);
+    const licences = [...latest.entries()].filter(([id, c]) => id !== insurance?.id && tradeCreds.has(id) && c.status !== "rejected").length;
+    const extra = areas?.extra.length ?? 0;
+    const area = !areas ? "" : areas.base ? `Within ${areas.radius_km} km of ${areas.base.name}${extra ? `, plus ${extra} suburb${extra === 1 ? "" : "s"}` : ""}`
+      : extra ? `${extra} suburb${extra === 1 ? "" : "s"}` : "Add the areas you cover";
+    const rows: [string, string, number][] = [
+      ["How you trade", b.kind === "company" ? "Company" : "Sole trader", 1],
+      ["Business details", `${b.name}, ABN ${b.abn}`, 2],
+      ["Services", services.join(", ") || "Select your services", 3],
+      ["Area you cover", area, 6],
+      ["Licences and insurance", [ins?.status === "verified" ? "Insured" : "Insurance being checked", licences ? `${licences} licence${licences === 1 ? "" : "s"}` : ""].filter(Boolean).join(", "), 4],
+    ];
+    return (
+      <Screen title="Business profile" onBack={onBack}>
+        <div className="screen-body p5">
+          <section className="p5-panel">
+            {rows.map(([t, v, n]) => (
+              <button key={t} className="p5-li" onClick={() => open(n)}>
+                <span className="stack" style={{ gap: 2 }}><b>{t}</b>{v && <span className="small muted light">{v}</span>}</span>{chev}
+              </button>
+            ))}
+          </section>
+        </div>
+      </Screen>
+    );
+  }
 
   if (step === 1) return (
     <div className="screen" style={{ background: "var(--card)" }}>
@@ -114,7 +173,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
       setBusy(true); setErr("");
       try {
         await rpc("trade_save_business", { p: { kind: b.kind, abn: b.abn, acn: b.acn, gst: b.gst, name: b.name, address: b.address, dial: dc[2], phone: b.phone, email: b.email, website: b.website, established: b.established } });
-        setStep(3);
+        if (editing) toSummary(true); else setStep(3);
       } catch (e) { setErr(errText(e)); }
       setBusy(false);
     };
@@ -143,7 +202,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
             <label className="field"><span className="k">Website <span className="ts-opt">optional</span></span><input inputMode="url" value={b.website ?? ""} placeholder="Your website" onChange={(e) => set({ website: e.target.value.trim() })} /></label>
           </div>
         </div>
-        {bar("Next", ok, save, why)}
+        {bar(editing ? "Save" : "Next", ok, save, why)}
         {pick === "gst" && <SearchPicker title="Registered for GST" value={b.gst == null ? [] : [b.gst ? 1 : 0]} options={[{ id: 1, label: "Yes" }, { id: 0, label: "No" }]}
           onClose={() => setPick(null)} onChange={(v) => set({ gst: v[0] === 1 })} />}
         {pick === "dial" && <SearchPicker title="Country code" placeholder="Search countries" value={[b.dial ?? "AU"]}
@@ -166,7 +225,10 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
         for (const k of tradeSkills.filter((x) => typesOf(x.id).length)) {
           await rpc("save_skill_types", { p_skill: k.id, p_types: sel.includes(k.id) ? typesOf(k.id).filter((t) => picked.includes(t.id)).map((t) => t.id) : [] });
         }
-        await load(); setStep(6);
+        await load();
+        // A new service can need a licence they haven't sent yet: that step comes next, then back to the summary.
+        const lacking = tradeSkills.some((k) => sel.includes(k.id) && k.credential_type_id && !(latest.has(k.credential_type_id) && latest.get(k.credential_type_id).status !== "rejected"));
+        if (editing && lacking) { setSnap({ b, trades: sel, myTypes }); setStep(4); } else if (editing) toSummary(true); else setStep(6);
       }
       catch (e) { setErr(errText(e)); }
       setBusy(false);
@@ -205,7 +267,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
         </div>
         <div className="bottombar">
           <span className="small muted">{err ? <span className="err">{err}</span> : sel.length ? `${sel.length} selected` : ""}</span>
-          <button className="btn primary" disabled={busy} style={sel.length ? undefined : { opacity: 0.45 }} onClick={() => (sel.length ? save() : setErr("Select at least one service."))}>{busy ? "Saving…" : "Next"} {!busy && Icon.arrow("#fff")}</button>
+          <button className="btn primary" disabled={busy} style={sel.length ? undefined : { opacity: 0.45 }} onClick={() => (sel.length ? save() : setErr("Select at least one service."))}>{busy ? "Saving…" : editing ? "Save" : "Next"} {!busy && Icon.arrow("#fff")}</button>
         </div>
       </div>
     );
@@ -213,7 +275,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
 
   // Where they work: everything within their radius, plus suburbs or whole postcodes they add.
   if (step === 6) return (
-    <AreasStep areas={areas} onBack={() => setStep(3)} onSaved={(extra) => { setAreas(areas ? { ...areas, extra } : areas); setStep(4); }} />
+    <AreasStep areas={areas} onBack={back} onSaved={(extra) => { setAreas(areas ? { ...areas, extra } : areas); if (editing) toSummary(true); else setStep(4); }} />
   );
 
   if (step === 4) {
@@ -223,7 +285,6 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     const list = [...new Set([...(have ?? []), ...needed])];
     const tradeIds = new Set(tradeSkills.map((k) => k.credential_type_id).filter(Boolean) as number[]);
     const types = (cat?.creds ?? []).filter((c) => c.name === INSURANCE || needed.has(c.id) || tradeIds.has(c.id) || ["QBCC licence", "White Card", "First aid certificate"].includes(c.name));
-    const insOk = !!insurance && latest.has(insurance.id) && latest.get(insurance.id).status !== "rejected";
     const allOk = list.every((id) => latest.has(id) && latest.get(id).status !== "rejected");
     const missing = list.find((id) => !(latest.has(id) && latest.get(id).status !== "rejected"));
     const missingName = cat?.creds.find((c) => c.id === missing)?.name;
@@ -246,7 +307,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
             );
           })}
         </div>
-        {bar("Next", insOk && allOk, () => setStep(5), !insOk ? "Upload your public liability insurance" : `Upload your ${(missingName ?? "licence").toLowerCase()}`)}
+        {bar(editing ? "Done" : "Next", insOk && allOk, () => (editing ? toSummary(true) : setStep(5)), !insOk ? "Upload your public liability insurance" : `Upload your ${(missingName ?? "licence").toLowerCase()}`)}
         {pick === "doc" && <SearchPicker title="What do you have?" multi placeholder="Search" value={list}
           options={types.map((t) => ({ id: t.id, label: t.name }))}
           onClose={() => setPick(null)} onChange={(v) => setHave([...new Set([...(insurance ? [insurance.id] : []), ...v.map(Number)])])} />}

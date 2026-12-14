@@ -1,6 +1,6 @@
 // Straight after posting, until the first person says they're free.
 // Like an order-placed screen (Uber Eats, DoorDash, Airtasker's "task posted"): a clear "it worked",
-// the job itself, what happens next, then Share, Cancel and Home side by side. No clock.
+// the job itself, what happens next, then Home, Edit job, Change time, Share and Cancel. No clock.
 import { useEffect, useState } from "react";
 import { mediaUrls, sb } from "../lib/supabase";
 import { go } from "../lib/router";
@@ -39,8 +39,8 @@ export function JobLine({ photo, title, parts }: { photo: string | null; title: 
   );
 }
 
-export function PostedView({ jobId, title, price, when, trade, onCancel }: {
-  jobId: string; title: string; price: string; when: string; trade?: boolean; onCancel: () => void;
+export function PostedView({ jobId, title, price, when, trade, onCancel, onEdit, onTime }: {
+  jobId: string; title: string; price: string; when: string; trade?: boolean; onCancel: () => void; onEdit: () => void; onTime: () => void;
 }) {
   const toast = useToast();
   const { suburb, photo } = useJobLook(jobId);
@@ -51,6 +51,8 @@ export function PostedView({ jobId, title, price, when, trade, onCancel }: {
   const job = <JobLine photo={photo} title={title} parts={[price, suburb, when]} />;
   const buttons = (
     <div className="ps-btns three">
+      <button className="btn stone" onClick={onEdit}>{Icon.doc("currentColor")}Edit job</button>
+      <button className="btn stone" onClick={onTime}>{Icon.cal("currentColor")}Change time</button>
       <button className="btn stone" onClick={share}>{Icon.share("currentColor")}Share</button>
       <button className="btn out" onClick={onCancel}>{Icon.cancel("currentColor")}Cancel</button>
       <button className="btn primary" onClick={() => go("/", true)}>{Icon.home("currentColor")}Home</button>
