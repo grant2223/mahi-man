@@ -589,3 +589,5 @@ dl.cx-sum { align-items: baseline; }
   .bzc .cx-foot { top: 18px; }
   .bzc .cx-foot > * { font-size: 0 !important; gap: 0 !important; width: 40px; justify-content: center; padding: 0 !important; }
 }
+/* Picker rows (reasons, types, countries): a thin line between every row, everywhere */
+.screen-body .opt.opt { border-bottom: 1px solid #e6e9ed; }
