@@ -131,8 +131,8 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
 /* ---------- Work ---------- */
 const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds, onDrive, onArea, onReliability, onOnline, onlineBusy }: {
-  d: WorkerHomeData; drive: Driving | null; radius: number | null; alertsOn: boolean; onBack: () => void; onSkills: () => void; onCreds: () => void; onDrive: () => void; onArea: () => void; onReliability: () => void; onOnline: () => void; onlineBusy: boolean;
+export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds, onDrive, onArea, onReliability, onOnline, onlineBusy, onFinish }: {
+  d: WorkerHomeData; drive: Driving | null; radius: number | null; alertsOn: boolean; onBack: () => void; onSkills: () => void; onCreds: () => void; onDrive: () => void; onArea: () => void; onReliability: () => void; onOnline: () => void; onlineBusy: boolean; onFinish?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
   let li = LEVELS.length - 1; while (li > 0 && d.done < LEVELS[li][0]) li--;
@@ -144,6 +144,7 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
   return (
     <Screen title="Work" onBack={onBack} why="Your level grows with every job you do well. Customers see your Turns up score and reviews. You only get jobs for the skills you add.">
       <div className="screen-body p5">
+        {!d.steps.profile && onFinish && <Step n={0} of={1} title="Finish your profile" line="Jobs reach you once it's done" tone="red" btn="Finish" onClick={onFinish} />}
         <section className="p5-panel p5-lv">
           <div className="top"><Badge name="tick" on={d.done > 0} s={48} /><div><b>{d.done > 0 ? LEVELS[li][1] : "New"}</b><small>Your level grows with every job you do well</small></div></div>
           <button className="bar" onClick={onReliability}><span>Turns up</span><i><u style={{ width: `${d.turns_up ?? 0}%` }} /></i><em>{d.turns_up == null ? "New" : `${d.turns_up}%`}</em></button>

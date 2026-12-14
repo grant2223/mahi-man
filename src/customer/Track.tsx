@@ -499,6 +499,29 @@ export function Track({ id }: { id: string }) {
       {/* What to do next, as one block: the same icon, size and weight on every row, space between them. */}
       <section className="tk-list seg seg-pad">
         <h2 className="sh">What's next</h2>
+        {canAskTime(job) && !trip && (job.asked_at_time ? (
+          <button className="tk-row" disabled={busy} onClick={async () => {
+            if (!(await sure({ title: "Keep the original time?", body: `We'll tell ${wName} you no longer need to move it. Your job stays at ${job.asap ? hm(job.eta_at ?? job.start_at) : longWhen(job.start_at)}.`, yes: "Yes, keep it", no: "Go back" }))) return;
+            setBusy(true);
+            try { await rpc("job_ask_time", { p_job: id, p_at: null }); toast(`We've told ${wName}.`); load(); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
+          }}>
+            <Sym name="schedule" />
+            <span className="t">
+              <b>Waiting for {wName} to OK {longWhen(job.asked_at_time)}</b>
+              <span>Your job stays at {job.asap ? hm(job.eta_at ?? job.start_at) : longWhen(job.start_at)} until they do.</span>
+            </span>
+            <em className="tk-go">Take back</em>
+          </button>
+        ) : (
+          <button className="tk-row" onClick={() => setScreen("time")}>
+            <Sym name="event_available" />
+            <span className="t">
+              <b>Change time</b>
+              <span>Booked for {job.asap ? hm(job.eta_at ?? job.start_at) : longWhen(job.start_at)}. {wName} has to OK a new time.</span>
+            </span>
+            <em className="tk-go">Change</em>
+          </button>
+        ))}
         {job.status === "accepted" && code && (
           <div className="tk-row">
             <Sym name="key" />
@@ -542,6 +565,7 @@ export function Track({ id }: { id: string }) {
         onPick={(k) => { if (k === "support") { setScreen(null); go("/support"); } else setScreen(k); }} />}
       {screen === "reportUser" && job.worker_id && <ReportUser name={wName} userId={job.worker_id} jobId={id} onBack={() => setScreen(null)} onDone={() => setScreen(null)} />}
       {screen === "cancel" && <CancelScreen job={job} title={jobName} onBack={() => setScreen(null)} onDone={() => { setScreen(null); load(); reloadOwed(); }} />}
+      {screen === "time" && canAskTime(job) && <ChangeTime jobId={id} startAt={job.start_at} asap={job.asap} ask={wName} onClose={() => setScreen(null)} onSaved={() => { setScreen(null); load(); }} />}
       {paying && owedHere && <FeePayScreen fee={owedHere} onBack={() => setPaying(false)} onPaid={() => { setPaying(false); reloadOwed(); }} />}
     </div>
   );
@@ -741,12 +765,17 @@ function CancelReason({ reason, count }: { reason: string | null; count?: string
   );
 }
 
+// A booked job can move to a new time until the worker sets off (job_ask_time checks the same).
+const canAskTime = (job: Job) => job.status === "accepted" && !!job.worker_id && !job.on_way_at && !job.arrived_at;
+
 // Help, top right of every job screen (the way Uber and DoorDash do it): the less common actions in one full-screen list.
 export function HelpButton({ onClick }: { onClick: () => void }) {
   return <button className="wj-safety" onClick={onClick} aria-label="Help">{Icon.help("#fff")}<span>Help</span></button>;
 }
-function JobHelp({ job, wName, onBack, onPick }: { job: Job; wName: string | null; onBack: () => void; onPick: (k: "cancel" | "report" | "reportUser" | "support") => void }) {
-  const items: { k: "cancel" | "report" | "reportUser" | "support"; icon: ReactNode; t: string; s: string }[] = [];
+function JobHelp({ job, wName, onBack, onPick }: { job: Job; wName: string | null; onBack: () => void; onPick: (k: "time" | "cancel" | "report" | "reportUser" | "support") => void }) {
+  const items: { k: "time" | "cancel" | "report" | "reportUser" | "support"; icon: ReactNode; t: string; s: string }[] = [];
+  if (canAskTime(job) && !job.asked_at_time)
+    items.push({ k: "time", icon: Icon.cal("var(--emerald)", 24), t: "Change time", s: `Pick a new time. ${wName ?? "Your worker"} has to OK it.` });
   if (["awaiting_payment", "searching", "accepted"].includes(job.status))
     items.push({ k: "cancel", icon: Icon.cancel("var(--danger)", 24), t: "Cancel booking", s: job.worker_id ? `It's free until ${wName} is on the way.` : "It's free because nobody has taken it yet." });
   if (job.status === "finished") items.push({ k: "report", icon: Icon.flag("var(--emerald)"), t: "Report a problem with the job", s: "Something wasn't done or went wrong." });

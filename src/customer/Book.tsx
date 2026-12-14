@@ -2007,11 +2007,16 @@ export const editTimes = (day: string) => {
 const whenWords = (at: string) => `${new Date(at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}, ${new Date(at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase()}`;
 
 // Change time: the posting day and time wheels, straight onto the job.
-export function ChangeTime({ jobId, startAt, asap, onClose, onSaved }: { jobId: string; startAt: string; asap: boolean; onClose: () => void; onSaved: () => void }) {
+// On a booked job (ask = the worker's first name) it asks the worker instead, and the job moves once they OK it.
+export function ChangeTime({ jobId, startAt, asap, ask, onClose, onSaved }: { jobId: string; startAt: string; asap: boolean; ask?: string; onClose: () => void; onSaved: () => void }) {
   const toast = useToast();
   return <WhenPicker days={editDays()} times={editTimes} value={!asap && new Date(startAt).getTime() > Date.now() + 3600000 ? localAt(startAt) : ""} onClose={onClose}
     onSet={async (at) => {
-      try { await rpc("job_edit", { p_job: jobId, p: { asap: false, start_at: new Date(at).toISOString() } }); toast(`Your job now starts ${whenWords(at)}.`); onSaved(); }
+      try {
+        if (ask) { await rpc("job_ask_time", { p_job: jobId, p_at: new Date(at).toISOString() }); toast(`We've asked ${ask} to move the job to ${whenWords(at)}.`); }
+        else { await rpc("job_edit", { p_job: jobId, p: { asap: false, start_at: new Date(at).toISOString() } }); toast(`Your job now starts ${whenWords(at)}.`); }
+        onSaved();
+      }
       catch (e) { toast(errText(e), "err"); }
     }} />;
 }

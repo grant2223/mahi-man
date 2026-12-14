@@ -276,6 +276,30 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         </div>
       )}
 
+      {/* The customer asked to move the job: yes moves it, no keeps the time it has. */}
+      {j.status === "accepted" && j.asked_at_time && !j.on_way_at && !j.arrived_at && !onWay && (
+        <div className="confirm-bar">
+          <span className="stack" style={{ gap: 2, flex: 1 }}>
+            <b>{cName} asked to move this to {whenAt(j.asked_at_time)}</b>
+            <span>It's booked for {j.asap ? hm(j.eta_at ?? j.start_at) : whenAt(j.start_at)} now. Accept to move it, or say you can't make it.</span>
+          </span>
+          <span className="row" style={{ gap: 10, width: "100%", justifyContent: "flex-end" }}>
+          <button className="btn stone small" disabled={busy} onClick={async () => {
+            setBusy(true);
+            try { await rpc("job_answer_time", { p_job: j.id, p_ok: false }); toast(`${cName} has been told. The job stays at its time.`); await load(); }
+            catch (e) { toast(errText(e), "err"); }
+            finally { setBusy(false); }
+          }}>Can't make it</button>
+          <button className="btn primary small" disabled={busy} onClick={async () => {
+            setBusy(true);
+            try { await rpc("job_answer_time", { p_job: j.id, p_ok: true }); toast(`Moved to ${whenAt(j.asked_at_time!)}. ${cName} has been told.`); await load(); }
+            catch (e) { toast(errText(e), "err"); }
+            finally { setBusy(false); }
+          }}>Accept</button>
+          </span>
+        </div>
+      )}
+
       {j.status === "accepted" && !j.asap && j.confirm_asked_at && !j.day_confirmed_at && (
         <div className="confirm-bar">
           <span className="stack" style={{ gap: 2, flex: 1 }}>
@@ -390,6 +414,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   );
 }
 
+const whenAt = (d: string) => `${new Date(d).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}, ${hm(d)}`;
 const hm = (d: string | null | undefined) => d ? new Date(d).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase() : "";
 
 interface WorkerTerms { kind: "early" | "soon" | "on_way"; fee_cents: number; strike: boolean; emergency_free: boolean; customer: string; eta_at: string | null; eta_changed: boolean; strikes_30: number; strikes_limit: number }

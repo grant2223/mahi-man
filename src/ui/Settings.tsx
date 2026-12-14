@@ -120,8 +120,9 @@ export function Settings() {
   const finishProfile = () => setSub(profile.id_status !== "verified" ? "verify" : !profile.photo_path ? "account" : "skills");
   const recPct = card?.reviewed ? Math.round(((card.recommended ?? 0) / card.reviewed) * 100) : null;
 
-  // Work door: what still stops jobs reaching them (no skills, tax details, PayID).
-  const workLeft = worker && wh ? (wh.does.length ? 0 : 1) + (tax?.missing.length ? 1 : 0) + (wh.steps.profile ? 0 : 1) : 0;
+  // Work door: what still stops jobs reaching them (no skills, profile not finished). Tax details show on the Money door, where they live.
+  const workLeft = worker && wh ? (wh.does.length ? 0 : 1) + (wh.steps.profile ? 0 : 1) : 0;
+  const taxNeeded = worker && !!tax?.missing.length;
   const s5 = wh?.steps;
   const stepsDone = s5 ? [s5.profile, s5.online, s5.job, s5.review].filter(Boolean).length : 0;
   const nextLine = !s5 ? "" : !wh!.does.length ? "Next: add a skill so jobs can find you" : !s5.profile ? "Next: finish your profile" : !s5.online ? "Next: go online" : "Next: say you're available for a job";
@@ -149,7 +150,7 @@ export function Settings() {
       )}
 
       <div className="p5-doors">
-        <Door icon={P.money} name="Money" line={`${money(bal)} credit`} onClick={() => setSub("money")} />
+        <Door icon={P.money} name="Money" line={taxNeeded ? "Tax details needed" : `${money(bal)} credit`} tone={taxNeeded ? "red" : undefined} onClick={() => setSub("money")} />
         {worker ? <Door icon={P.work} name="Work" line={!wh ? "" : workLeft ? `${workLeft} thing${workLeft === 1 ? "" : "s"} to finish` : `${wh.does.length} skill${wh.does.length === 1 ? "" : "s"}`} tone={workLeft ? "red" : undefined} onClick={() => setSub("work")} />
           : <Door icon={P.jobs} name="Your jobs" line={hub?.jobs_total ? `${hub.jobs_total} posted` : "None yet"} onClick={() => go("/jobs")} />}
         <Door icon={P.me} name="Account" line={idLabel} tone={profile.id_status === "verified" ? "ok" : worker || profile.id_status === "retake" || profile.id_status === "rejected" ? "red" : undefined} onClick={() => setSub("account")} />
@@ -191,7 +192,7 @@ export function Settings() {
         onBack={() => { setSub(null); load(); }} onCards={() => open("cards")} onPayid={() => open("payid")} onTax={() => open("tax")} />}
       {sub === "work" && wh && <WorkPage d={wh} drive={drive} radius={radius} alertsOn={hub?.prefs?.jobs ?? true} onlineBusy={onlineBusy} onOnline={goOnline} onBack={() => { setSub(null); loadWorker(); }}
         onSkills={() => open("skills")} onCreds={() => open("creds")} onDrive={() => open(drive?.status === "verified" || drive?.status === "pending" ? "creds" : "licence")}
-        onArea={() => open("vehicles")} onReliability={() => open("reliability")} />}
+        onArea={() => open("vehicles")} onReliability={() => open("reliability")} onFinish={finishProfile} />}
       {sub === "tradie" && <TradieHub onBack={() => setSub(null)} />}
       {sub === "tax" && <TaxDetails onBack={() => { close(); if (location.search.includes("tax")) history.replaceState(null, "", "/settings"); }} onBank={() => open("payid")} />}
       {sub === "card" && <ShareCard onBack={close} />}
