@@ -800,7 +800,13 @@ dl.cx-sum { align-items: baseline; }
 .su-payin > .btn { align-self: flex-start; }
 /* Setup on a tablet or phone: the picture steps aside, everything stacks, nothing squeezes */
 @media (max-width: 900px) {
-  .su3-main.split .su3-art { display: none; }
+  /* Phones and narrow windows: the picture becomes a banner across the top of the step and scrolls with it */
+  .su3-main.split { flex-direction: column; overflow-y: auto; }
+  .su3-main.split .su3-art { flex: 0 0 260px; }
+  .su3-main.split .su3-step { flex: none; overflow: visible; }
+  .su3-art .su-pv .su-quote { flex: none; width: 340px; transform: scale(.64); }
+  .su3-art .su-planart .su-bcard { flex: none; width: 440px; max-width: none; transform: scale(.6) rotate(-6deg); }
+  .su3-art .su-photo .cap { padding: 16px 18px; }
   .su3-in, .su3-main.split .su3-in { padding: 28px 20px 32px; }
   .su3-in h1 { font-size: 32px; }
   .su3-why { font-size: 17px; margin-bottom: 22px; }
