@@ -34,7 +34,7 @@ export function TabBar({ on }: { on: Tab }) {
   return (
     <>
       <div className="tb-space" aria-hidden="true" />
-      <nav className="tb" aria-label="Main menu">
+      <nav className={`tb${on === "work" ? " tb-work" : ""}`} aria-label="Main menu">
         {(Object.keys(LABEL) as Tab[]).map((t) => (
           <button key={t} className={t === on ? "on" : ""} aria-current={t === on ? "page" : undefined} onClick={() => open(t)}>
             <span className="tb-i"><svg {...S}>{ICON[t]}</svg>{t === "messages" && unread > 0 ? <b>{unread > 9 ? "9+" : unread}</b> : null}</span>

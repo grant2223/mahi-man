@@ -265,7 +265,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
 
   return (
     <>
-      <section className="hero" style={{ paddingBottom: 40 }}>
+      <section className="hero work-hero" style={{ paddingBottom: 40 }}>
         {/* The brand, and across from it the switch that says whether they're available for jobs (top corner, clear of the mascot). */}
         <div className="hero-top" style={{ position: "relative", zIndex: 1 }}>
           <button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button>
