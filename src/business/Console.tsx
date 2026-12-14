@@ -1597,7 +1597,7 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
         </div>}
         {/* What a business owner needs, in order: where every job is up to and what needs them, the people they book again,
             then what it's costing. The full job list lives on Jobs, so it isn't repeated here. */}
-        <BusinessHome jobs={jobs} failed={jobsFailed} onRetry={loadJobs} a={a} onJobs={() => setPage("jobs")} onBudget={() => setPage("business")} />
+        <BusinessHome jobs={jobs} failed={jobsFailed} onRetry={loadJobs} a={a} onJobs={() => setPage("jobs")} onPost={() => setPage("post")} onBudget={() => setPage("business")} />
       </>}
       {page === "post" && <ConsolePost key={JSON.stringify(prefill)} prefill={prefill} business={a.active} onCancel={() => setPage("overview")}
         onPosted={() => { loadJobs(); setPage("jobs"); window.scrollTo(0, 0); }} />}
@@ -1618,6 +1618,47 @@ function useCovers(paths: (string | null | undefined)[]) {
   const key = paths.filter(Boolean).join("|");
   useEffect(() => { const p = paths.filter((x): x is string => !!x); if (p.length) mediaUrls(p).then(setU).catch(() => {}); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return u;
+}
+
+// ---------- Overview, redesigned 15 Dec (Stripe home, Shopify home, Airbnb Today): one hero that answers "how am I
+// going?" in a sentence with the big number and its trend, then what needs you, each list with its count, real photos,
+// and an empty state that says what happens next. ----------
+function TrendChart({ weeks }: { weeks: { label: string; cents: number }[] }) {
+  const n = weeks.length, max = Math.max(1, ...weeks.map((w) => w.cents));
+  const x = (i: number) => (n < 2 ? 50 : (i / (n - 1)) * 100), y = (c: number) => 92 - (c / max) * 80;
+  const line = weeks.map((w, i) => `${i ? "L" : "M"}${x(i)},${y(w.cents)}`).join(" ");
+  return (
+    <div className="ov-chart" role="img" aria-label="Earned by week">
+      <div className="ov-plot">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="ovfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d2e34a" stopOpacity=".55" /><stop offset="1" stopColor="#d2e34a" stopOpacity="0" /></linearGradient></defs>
+          <path d={`${line} L100,100 L0,100 Z`} fill="url(#ovfill)" />
+          <path d={line} fill="none" stroke="#d2e34a" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        </svg>
+        {weeks.map((w, i) => <span key={i} className={`ov-pt${i === n - 1 ? " now" : ""}`} style={{ left: `${x(i)}%`, top: `${y(w.cents)}%` }}>{w.cents > 0 && <em>{$k(w.cents)}</em>}</span>)}
+      </div>
+      <div className="ov-x">{weeks.map((w, i) => <small key={i} style={{ left: `${x(i)}%` }}>{i === n - 1 ? "This week" : w.label}</small>)}</div>
+    </div>
+  );
+}
+function OvHero({ label, big, line, figs, weeks }: { label: string; big: string; line: string; figs: [string, string][]; weeks: { label: string; cents: number }[] }) {
+  return (
+    <section className="ov-hero">
+      <div className="ov-say">
+        <small>{label}</small>
+        <b>{big}</b>
+        <p>{line}</p>
+        <div className="ov-figs">{figs.map(([v, t]) => <span key={t}><b>{v}</b>{t}</span>)}</div>
+      </div>
+      <TrendChart weeks={weeks} />
+    </section>
+  );
+}
+function OvList({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+  return <section className="ov-list"><h2>{title}{count > 0 && <span>{count}</span>}</h2>{children}</section>;
+}
+function OvEmpty({ pic, title, body, act }: { pic: string; title: string; body: string; act?: React.ReactNode }) {
+  return <div className="ov-empty"><img src={pic} alt="" /><span><b>{title}</b><p>{body}</p>{act}</span></div>;
 }
 
 function Bars({ weeks, label }: { weeks: { label: string; cents: number }[]; label: string }) {
@@ -1645,7 +1686,7 @@ function Face({ name, path, size = 36 }: { name: string | null; path?: string | 
 }
 
 // Overview for a business that gets help: what needs them, who's coming, and what this month has cost. Nothing else.
-function BusinessHome({ jobs, failed, onRetry, a, onJobs, onBudget }: { jobs: BJob[] | null; failed?: boolean; onRetry?: () => void; a: NonNullable<Mine["account"]> & { budget_cents?: number | null }; onJobs: () => void; onBudget: () => void }) {
+function BusinessHome({ jobs, failed, onRetry, a, onJobs, onPost, onBudget }: { jobs: BJob[] | null; failed?: boolean; onRetry?: () => void; a: NonNullable<Mine["account"]> & { budget_cents?: number | null }; onJobs: () => void; onPost: () => void; onBudget: () => void }) {
   const all = jobs ?? [];
   const covers = useCovers(all.map((j) => j.cover_path));
   const open = (id: string) => { location.href = `/job/${id}`; };
@@ -1655,7 +1696,6 @@ function BusinessHome({ jobs, failed, onRetry, a, onJobs, onBudget }: { jobs: BJ
   // Spent means someone was booked: a job still finding someone hasn't cost anything yet.
   const spent = (j: BJob) => ["accepted", "in_progress", "finished", "confirmed"].includes(j.status);
   const spend = month.filter(spent).reduce((t, j) => t + (j.cents || 0), 0);
-  const doneMonth = month.filter((j) => j.status === "confirmed");
   const people = new Set(month.filter((j) => j.worker).map((j) => j.worker)).size;
   const choose = all.filter((j) => j.status === "searching" && j.replies);
   const check = all.filter((j) => j.status === "finished");
@@ -1672,49 +1712,44 @@ function BusinessHome({ jobs, failed, onRetry, a, onJobs, onBudget }: { jobs: BJ
   if (!jobs) return <Loading failed={failed} onRetry={onRetry} />;
   const waiting = choose.length + check.length + late.length + stale.length;
   return <>
-    <section className="cx-kfig">
-      <div><small>Spent this month</small><b>{$(spend)}</b><span>{a.budget_cents ? `of your ${$(a.budget_cents)} budget` : a.owner ? <button className="btn stone small" onClick={onBudget}>Set a monthly budget</button> : ""}</span></div>
-      <div><small>Waiting on you</small><b className={waiting ? "hot" : ""}>{waiting}</b><span>{waiting ? `job${waiting === 1 ? "" : "s"} need${waiting === 1 ? "s" : ""} you` : "nothing to do"}</span></div>
-      <div><small>Booked, next 7 days</small><b>{coming.filter((j) => j.worker).length}</b><span>{coming.filter((j) => !j.worker).length ? `${coming.filter((j) => !j.worker).length} still finding someone` : "No one still to find"}</span></div>
-      <div><small>Jobs this month</small><b>{month.length}</b><span>{doneMonth.length} done, {people} {people === 1 ? "person" : "people"} helped</span></div>
-    </section>
-    <div className="cx-two">
-      <section>
-        <h2 className="cx-h3">Waiting on you</h2>
-        {!waiting ? <p className="cx-quiet">Nothing is waiting on you.</p> : <div className="cx-list">
+    <OvHero label="Spent this month" big={$(spend)}
+      line={a.budget_cents ? `Of your ${$(a.budget_cents)} monthly budget${month.length ? `, on ${month.length} ${month.length === 1 ? "job" : "jobs"}` : ""}.` : month.length ? `On ${month.length} ${month.length === 1 ? "job" : "jobs"} this month, ${people} ${people === 1 ? "person" : "people"} helped.` : "Post a job and what you spend shows here."}
+      figs={[[String(waiting), waiting === 1 ? "job needs you" : "jobs need you"], [String(coming.filter((j) => j.worker).length), "booked in the next 7 days"]]}
+      weeks={byWeek(live.filter(spent), (j) => j.posted_at, (j) => j.cents || 0).map((w, i, all2) => ({ ...w, label: i === all2.length - 1 ? "This week" : w.label }))} />
+    {!a.budget_cents && a.owner && <button className="ov-link ov-budget" onClick={onBudget}>Set a monthly budget{Icon.arrow("currentColor")}</button>}
+    <div className="ov-two">
+      <OvList title="Waiting on you" count={waiting}>
+        {!waiting ? <OvEmpty pic="/work/hospitality.jpg" title="Nothing needs you" body="When people reply to a job, or a job is finished and ready to pay, it shows here." act={<button className="btn primary small" onClick={onPost}>Post a job</button>} />
+          : <div className="ov-rows">
           {choose.map((j) => (
-            <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
+            <div key={j.id} className="ov-row" onClick={() => open(j.id)} role="button">{ph(j)}
               <span><b>{j.job}</b><small>{j.replies} {j.replies === 1 ? "person has" : "people have"} replied</small></span>
               <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Select someone</button></div>))}
           {stale.map((j) => (
-            <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
+            <div key={j.id} className="ov-row" onClick={() => open(j.id)} role="button">{ph(j)}
               <span><b>{j.job}</b><small>No one replied in time</small></span>
               <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Get it taken</button></div>))}
           {late.map((j) => (
-            <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
-              <span><b>{j.job}</b><small>{`Booked for ${shortWhen(j.when, false)}${j.worker ? ` with ${j.worker}` : ""}. It hasn't started`}</small></span>
+            <div key={j.id} className="ov-row" onClick={() => open(j.id)} role="button">{ph(j)}
+              <span><b>{j.job}</b><small>{`Booked for ${shortWhen(j.when, false)}${j.worker ? ` with ${j.worker}` : ""}`}</small><em>It hasn't started</em></span>
               <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Open job</button></div>))}
           {check.map((j) => (
-            <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
-              <span><b>{j.job}</b><small>{j.worker ? `${j.worker} has finished. Check the photos, then pay` : "Finished. Check the photos, then pay"}</small></span>
+            <div key={j.id} className="ov-row" onClick={() => open(j.id)} role="button">{ph(j)}
+              <span><b>{j.job}</b><small>{j.worker ? `${j.worker} has finished` : "Finished"}</small><em>Check the photos, then pay</em></span>
               <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Check and pay</button></div>))}
         </div>}
-      </section>
-      <section>
-        <h2 className="cx-h3">Coming up, next 7 days</h2>
-        {!coming.length ? <p className="cx-quiet">No one booked this week.</p> : <div className="cx-list">
+      </OvList>
+      <OvList title="Coming up, next 7 days" count={coming.length}>
+        {!coming.length ? <OvEmpty pic="/work/reception.jpg" title="No one booked this week" body="People you book show here, with when they're coming and when they're on the way." />
+          : <div className="ov-rows">
           {coming.map((j) => { const [st] = BSTATE(j); return (
-            <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
-              <span><b>{j.job}</b><small>{j.asap ? "As soon as possible" : shortWhen(j.when, false)}{j.worker ? `, ${j.worker}` : ""}</small></span>
-              <em className={`cx-stat ${j.status === "accepted" && j.arrived ? "ok" : j.status === "accepted" && j.on_way ? "go" : j.worker ? "set" : "wait"}`}>{j.status === "accepted" && j.arrived ? "Arrived" : j.status === "accepted" && j.on_way ? "On the way" : st}</em></div>); })}
+            <div key={j.id} className="ov-row" onClick={() => open(j.id)} role="button">{ph(j)}
+              <span><b>{j.job}</b><small>{j.asap ? "As soon as possible" : shortWhen(j.when, false)}</small>{j.worker && <em>{j.worker}</em>}</span>
+              <span className={`ov-wait${j.worker ? " ok" : ""}`}>{j.status === "accepted" && j.arrived ? "Arrived" : j.status === "accepted" && j.on_way ? "On the way" : st}</span></div>); })}
         </div>}
-        <button className="btn stone small" onClick={onJobs}>All jobs</button>
-      </section>
+        {coming.length > 0 && <button className="ov-link" style={{ marginTop: 16 }} onClick={onJobs}>All jobs{Icon.arrow("currentColor")}</button>}
+      </OvList>
     </div>
-    <section>
-      <h2 className="cx-h3">Spend by week</h2>
-      <Bars weeks={byWeek(live.filter(spent), (j) => j.posted_at, (j) => j.cents || 0)} label="Spend by week" />
-    </section>
   </>;
 }
 
@@ -1765,39 +1800,32 @@ function TradieOverview({ fresh, failed, onRetry, quotes, ts, live, checking, on
   const { r } = useResults(90);
   const ph = (path: string | null | undefined) => <i className="cx-ph" style={covers[path ?? ""] ? { backgroundImage: `url("${covers[path ?? ""]}")` } : undefined} />;
   return <>
-    <section className="cx-kfig">
-      <div><small>New jobs to quote</small><b className={list.length ? "hot" : ""}>{list.length}</b><span>{list.length ? "quote before others do" : "none right now"}</span></div>
-      <div><small>Quotes waiting</small><b>{waiting.length}</b><span>{$(waiting.reduce((t, x) => t + x.pay_cents, 0))} quoted</span></div>
-      <div><small>Won this month</small><b>{$(r?.month_cents ?? 0)}</b><span>{r?.month_won ?? 0} {(r?.month_won ?? 0) === 1 ? "job" : "jobs"}</span></div>
-      <div><small>Fees to pay</small><b>{$(ts?.owing_cents ?? 0)}</b><span>{!ts ? "" : ts.plan?.premium ? "Premium, no fees" : `${ts.prices.fee_pct ?? ts.prices.win_pct_bp / 100}% of jobs won, up to ${$(ts.prices.win_max_cents)}`}</span></div>
-    </section>
+    <OvHero label="Earned this month" big={$(r?.month_cents ?? 0)}
+      line={(r?.month_won ?? 0) ? `From ${r?.month_won} ${(r?.month_won ?? 0) === 1 ? "job" : "jobs"} won this month.` : "Win a job and what you earn shows here."}
+      figs={[[String(waiting.length), waiting.length === 1 ? "quote waiting for an answer" : "quotes waiting for an answer"], [$(ts?.owing_cents ?? 0), ts?.plan?.premium ? "fees owing (Premium, no fees)" : "fees owing"]]}
+      weeks={(r?.weeks ?? []).slice(-8).map((w) => ({ label: new Date(w.week).toLocaleDateString("en-AU", { day: "numeric", month: "short" }), cents: w.earned }))} />
     {r && r.locked_best > 0 && <section className="cx-band gold">
       <span><b>{r.locked_best} Best quality {r.locked_best === 1 ? "job" : "jobs"} in your trades went to other tradies</b><small>In the last 90 days{r.locked_cents ? `, about ${$(r.locked_cents)} of work` : ""}. Get Best quality to quote on them.</small></span>
       <button className="btn primary" onClick={() => onOpen("level")}>See how{Icon.arrow("currentColor")}</button></section>}
-    <div className="cx-two">
-      <section>
-        <h2 className="cx-h3">New jobs to quote</h2>
-        {!live ? <p className="cx-quiet">New jobs in your trades show here once you're set up.</p> : checking && !fresh?.length ? <p className="cx-quiet">We're checking your insurance and licences, usually within a few hours. New jobs in your trades show here as soon as they're checked.</p> : !fresh ? <Loading failed={failed} onRetry={onRetry} /> : !list.length ? <p className="cx-quiet">No new jobs right now. You get an alert the moment one is posted.</p> : <div className="cx-list">
-          {list.map((o) => (
-            <div key={o.id} className="cx-lrow" onClick={() => onQuote(o.id)} role="button">{ph((o as Offer & { cover_path?: string | null }).cover_path)}
-              <span><b>{o.job_name}</b><small>{o.suburb}, {shortWhen(o.start_at, o.asap)}{range(o.band) ? `. Usual ${range(o.band)}` : ""}</small></span>
-              <button className="btn primary small" onClick={(e) => { e.stopPropagation(); onQuote(o.id); }}>Quote</button></div>))}
-        </div>}
-      </section>
-      <section>
-        <h2 className="cx-h3">Waiting on customers</h2>
-        {!waiting.length ? <p className="cx-quiet">No quotes waiting.</p> : <div className="cx-list">
-          {waiting.map((x) => (
-            <div key={x.job_id} className="cx-lrow" onClick={() => onOpen("jobs", x.job_id)} role="button">{ph(x.cover_path)}
-              <span><b>{x.title}</b><small>{$(x.pay_cents)} quoted, closes {shortDay(x.expires_at)}</small></span>
-              <em className="cx-stat wait">Waiting</em></div>))}
-        </div>}
-      </section>
+    <div className="ov-two">
+      <OvList title="New jobs to quote" count={list.length}>
+        {!live ? <OvEmpty pic="/tradies/electrical.jpg" title="Almost ready for jobs" body="New jobs in your trades show here once your insurance and licences are in." act={<button className="btn primary small" onClick={() => onOpen("business")}>Finish setting up</button>} />
+          : checking && !fresh?.length ? <OvEmpty pic="/tradies/electrical.jpg" title="Checking your insurance and licences" body="Usually within a few hours. New jobs in your trades show here as soon as they're checked." />
+          : !fresh ? <Loading failed={failed} onRetry={onRetry} />
+          : !list.length ? <OvEmpty pic="/tradies/electrical.jpg" title="No new jobs right now" body="We alert you the moment a customer posts a job in your trades and area." act={<button className="ov-link" onClick={() => onOpen("business")}>Check your trades and area{Icon.arrow("currentColor")}</button>} />
+          : <div className="ov-rows">{list.map((o) => (
+            <div key={o.id} className="ov-row" onClick={() => onQuote(o.id)} role="button">{ph((o as Offer & { cover_path?: string | null }).cover_path)}
+              <span><b>{o.job_name}</b><small>{o.suburb}, {shortWhen(o.start_at, o.asap)}</small>{range(o.band) && <em>Usually {range(o.band)}</em>}</span>
+              <button className="btn primary small" onClick={(e) => { e.stopPropagation(); onQuote(o.id); }}>Quote</button></div>))}</div>}
+      </OvList>
+      <OvList title="Waiting on customers" count={waiting.length}>
+        {!waiting.length ? <OvEmpty pic="/tradies/plumbing.jpg" title="No quotes waiting" body="When you send a quote, it waits here until the customer says yes or no." />
+          : <div className="ov-rows">{waiting.map((x) => (
+            <div key={x.job_id} className="ov-row" onClick={() => onOpen("jobs", x.job_id)} role="button">{ph(x.cover_path)}
+              <span><b>{x.title}</b><small>You quoted {$(x.pay_cents)}</small><em>Closes {shortDay(x.expires_at)}</em></span>
+              <span className="ov-wait">Waiting</span></div>))}</div>}
+      </OvList>
     </div>
-    <section>
-      <h2 className="cx-h3">Earned by week</h2>
-      <Bars weeks={(r?.weeks ?? []).slice(-8).map((w) => ({ label: new Date(w.week).toLocaleDateString("en-AU", { day: "numeric", month: "short" }), cents: w.earned }))} label="Earned by week" />
-    </section>
   </>;
 }
 
@@ -2417,4 +2445,19 @@ function SuLicences({ onStatus }: { onStatus: () => void }) {
       {add != null && <div className="bz-overlay"><AddCredential types={cat.creds} initial={add} onBack={() => setAdd(null)} onSaved={() => { setAdd(null); load(); onStatus(); }} /></div>}
     </div>
   );
+}
+
+// Dev only (/overview-preview): the Get help overview with sample jobs, to check its look without a Get help account.
+export function OverviewPreview() {
+  const q = new URLSearchParams(location.search), empty = q.get("empty") === "1";
+  const d = (h: number) => new Date(Date.now() + h * 3600000).toISOString();
+  const J = (x: Partial<BJob>): BJob => ({ id: Math.random().toString(36).slice(2), job: "Barista", suburb: "Cairns City", status: "searching", trade: false, posted_by: "Nina", mine: true, worker: null, when: d(24), asap: false, posted_at: d(-48), cents: 18000, replies: 0, fee_saved_cents: 0, ...x });
+  const jobs: BJob[] = empty ? [] : [J({ job: "Barista, Saturday morning", replies: 3 }), J({ job: "Kitchen hand", status: "finished", worker: "Sam Lee", posted_at: d(-100), cents: 16000 }),
+    J({ job: "Waiting staff, Friday night", status: "accepted", worker: "Aroha Smith", when: d(30), cents: 24000, posted_at: d(-300) }), J({ job: "Dishwashing", status: "accepted", worker: "Ben Tran", when: d(60), cents: 12000, posted_at: d(-700) }),
+    J({ job: "Front counter", status: "confirmed", worker: "Mia Chen", posted_at: d(-1000), cents: 20000 })];
+  const nav: CxNav<"overview" | "jobs"> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs you posted", (c) => Icon.msg(c)]];
+  return <CxShell who="Nina's Cafe" nav={nav} groups={[["Jobs", ["jobs"]]]} side={{ on: "help", go: () => {} }} page="overview" onNav={() => {}} title="Overview"
+    action={<button className="btn primary">Post a job</button>}>
+    <BusinessHome jobs={jobs} a={{ owner: true, active: true, name: "Nina's Cafe", budget_cents: 200000 } as unknown as NonNullable<Mine["account"]> & { budget_cents?: number | null }} onJobs={() => {}} onPost={() => {}} onBudget={() => {}} />
+  </CxShell>;
 }

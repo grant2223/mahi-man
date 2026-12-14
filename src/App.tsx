@@ -15,7 +15,7 @@ import { MyJobs } from "./customer/MyJobs";
 import { Work } from "./worker/Work";
 import { Admin } from "./admin/Admin";
 import { Settings } from "./ui/Settings";
-import { Console, SetupPreview } from "./business/Console";
+import { Console, SetupPreview, OverviewPreview } from "./business/Console";
 import { BusinessAccountPage, sellsBusiness } from "./ui/BusinessAccount";
 import { AuthScreen } from "./ui/Auth";
 import { VerifyPage } from "./ui/Verify";
@@ -60,6 +60,7 @@ function Routes() {
   if (location.hostname.startsWith("admin.") || path.startsWith("/admin")) return <Admin />;
   // The business console: leads, billing and the business profile on a desktop, for businesses that take tradie leads.
   if (import.meta.env.DEV && path === "/setup-preview") return <SetupPreview />;
+  if (import.meta.env.DEV && path === "/overview-preview") return <OverviewPreview />;
   if (location.hostname.startsWith("business.") || path.startsWith("/console")) return <Console />;
   // Signed in on the app with a profile from before these details were asked: finish it first, once.
   // Workers use the app: in a browser, /work is the get-the-app page for workers (phone = app, computer = console).
