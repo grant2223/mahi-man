@@ -637,3 +637,44 @@ dl.cx-sum { align-items: baseline; }
 .wk-owe.due h2.sh { color: var(--ink) !important; }
 /* Paying a fee or plan: the bank details screen opens over the fees screen, not hidden behind it. */
 .app.pq.tp-paying { z-index: 80; }
+
+/* ---------- Console setup: its own guided screen (mock for approval) ---------- */
+.su .su-link .su-n { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%;
+  font-size: 13px; font-weight: 700; font-style: normal; background: rgba(255,255,255,0.16); color: #fff; }
+.su .su-link.ok .su-n { background: #d2e34a; color: #0b3d2b; }
+.su .su-link.on .su-n { background: var(--emerald, #0e7a55); color: #fff; }
+.su .su-link:disabled { opacity: 0.5; cursor: default; }
+.su .su-prog { height: 4px; background: #e6e9ed; }
+.su .su-prog u { display: block; height: 100%; background: var(--emerald, #0e7a55); transition: width 0.3s; }
+.su .su-body { max-width: 720px; }
+.su .su-why { margin: 0 0 28px; font-size: 18px; color: var(--muted); line-height: 1.45; }
+.su .su-bar { display: flex; gap: 12px; margin-top: 36px; padding-top: 24px; border-top: 1px solid #e6e9ed; }
+.su .su-bar .btn.primary { margin-left: auto; min-width: 200px; }
+.su-uses { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; }
+.su-use { position: relative; display: flex; flex-direction: column; gap: 14px; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
+.su-use img { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: 16px; transition: opacity 0.2s; }
+.su-use:not(.on) img { opacity: 0.75; }
+.su-use .su-tick { position: absolute; top: 14px; left: 14px; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,255,255,0.9);
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+.su-use.on .su-tick { background: var(--emerald, #0e7a55); }
+.su-use .tx { display: flex; flex-direction: column; gap: 4px; }
+.su-use .tx b { font-size: 24px; color: var(--ink); }
+.su-use .tx .lead { font-size: 17px; font-weight: 600; color: var(--ink); }
+.su-use .tx small { font-size: 16px; color: var(--muted); line-height: 1.45; }
+.su-form { display: flex; flex-direction: column; gap: 14px; }
+.su-form > .btn { align-self: flex-start; margin-top: 8px; }
+.su-h { margin: 18px 0 0; font-size: 15px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); }
+.su-h:first-child { margin-top: 0; }
+.su-row { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid #e6e9ed; }
+.su-row > span { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.su-row b { font-size: 17px; color: var(--ink); }
+.su-row small { font-size: 15px; color: var(--muted); }
+.su-chk { flex: none; width: 26px; height: 26px; border-radius: 50%; background: #e6e9ed; display: flex; align-items: center; justify-content: center; }
+.su-row.on .su-chk { background: var(--emerald, #0e7a55); }
+.su-note { margin: 4px 0 0; font-size: 15px; color: var(--muted); }
+.su-price { display: flex; align-items: baseline; gap: 12px; margin: 0 0 6px; }
+.su-price b { font-size: 44px; font-weight: 800; color: var(--ink); }
+.su-price span { font-size: 17px; color: var(--muted); }
+.su-use .tx, .su-use .tx * { background: none !important; padding: 0; }
+.su .su-why { display: block; position: relative; z-index: 1; }
+.su .cx-top { top: 0; }
