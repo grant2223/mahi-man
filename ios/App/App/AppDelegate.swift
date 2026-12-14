@@ -17,6 +17,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         let no = UNNotificationAction(identifier: "CANT", title: "Can't make it", options: [.foreground, .destructive])
         let confirm = UNNotificationCategory(identifier: "CONFIRM", actions: [yes, no], intentIdentifiers: [], options: [])
         UNUserNotificationCenter.current().setNotificationCategories([offer, confirm])
+        // A trip to a job that was running when the app closed: iOS relaunches the app for a location update, and it carries on.
+        TripTracker.shared.resume()
         return true
     }
 
