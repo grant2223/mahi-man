@@ -126,8 +126,8 @@ export function Work() {
     const tradeStart = location.search.includes("trade=start");
     return setupOpen || tradeStart
       ? <div className="app"><Signup steps={status.steps} pilot={status.pilot} idStatus={status.id_status} idNote={status.id_note} onChanged={refresh} onBack={() => { setSetupOpen(false); if (tradeStart) go("/work", true); }} /></div>
-      : <Feed setup={{ done, total: 3, onFinish: () => setSetupOpen(true), onChanged: refresh,
-          need: { photo: !status.steps.photo, id: status.id_status !== "verified" && status.id_status !== "pending", pay: false } }} />;
+      : <Feed setup={{ done, total: Object.keys(status.steps).length, onFinish: () => setSetupOpen(true), onChanged: refresh,
+          need: { photo: !status.steps.photo, id: status.id_status !== "verified" && status.id_status !== "pending", pay: false, jobs: !status.steps.jobs } }} />;
   }
   return <div className="app"><Home pilot={status.pilot} onTaken={refresh} wrapups={wrapups} onOpen={(j) => { unhide(j.id); setCurrent(j); }} /></div>;
 }
@@ -375,9 +375,10 @@ function customerLine(o: Offer, since: string) {
 }
 
 // beforeFirst: a worker who hasn't done their photo, ID and getting paid yet. I'm available opens Before your first job instead.
-export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone, onOwing, beforeFirst }: { o: Offer; pilot: boolean; trade: ReturnType<typeof useTrade>["trade"]; onBack: () => void; onPass: () => void; onOffered: () => void; onGone: () => void; onOwing: () => void; beforeFirst?: () => void }) {
+export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone, onOwing, beforeFirst }: { o: Offer; pilot: boolean; trade: ReturnType<typeof useTrade>["trade"]; onBack: () => void; onPass: () => void; onOffered: () => void; onGone: () => void; onOwing: () => void; beforeFirst?: () => boolean | void | Promise<boolean | void> }) {
   const toast = useToast();
   const [items, setItems] = useState<{ kind: string; url: string }[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [idx, setIdx] = useState(0);
   const [eta, setEta] = useState(false);
   // Arrival time worked out from the distance (about 2 minutes a km plus 10 to get going); the worker can change it.
@@ -396,13 +397,14 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
       const urls = await mediaUrls(rows.map((r) => r.path));
       const list = rows.filter((r) => urls[r.path]).map((r) => ({ kind: r.kind, url: urls[r.path] }));
       list.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "photo" ? -1 : 1));
-      setItems(list);
+      setItems(list); setLoaded(true);
     });
     return () => { document.body.style.overflow = prev; };
   }, [o.id]);
 
   async function offer() {
-    if (beforeFirst) { beforeFirst(); return; }
+    // beforeFirst returns false when there turned out to be nothing in the way (their ID was approved meanwhile): carry on.
+    if (beforeFirst && (await beforeFirst()) !== false) return;
     if (!mins) { setEta(true); return; }
     setBusy(true);
     rememberAsap(o.id, o.asap);
@@ -427,7 +429,8 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
     <div className="screen" role="dialog" aria-label={o.job_name}>
       <div className="screen-body" style={{ paddingBottom: 0 }}>
         <div className="gallery">
-          {cur ? (cur.kind === "video" ? <video src={cur.url} controls playsInline /> : <img src={cur.url} alt="" />) : <div className="ph-0" style={{ width: "100%", height: "100%" }} />}
+          {cur ? (cur.kind === "video" ? <video src={cur.url} controls playsInline /> : <img src={cur.url} alt="" />)
+            : <div className="jd-nopic">{o.photo_count > 0 && loaded ? <span>{o.photo_count === 1 ? "The customer's photo shows" : `The customer's ${o.photo_count} photos show`} once you're set up to take jobs</span> : null}</div>}
           <button className="back" onClick={onBack} aria-label="Back">{Icon.back("#101828")}</button>
           {items.length > 1 && <span className="count">{idx + 1} / {items.length}</span>}
         </div>

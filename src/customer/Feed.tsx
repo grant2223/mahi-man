@@ -22,7 +22,7 @@ let lastCats: Category[] = [];
 
 // "Do work": the home screen. Every job open right now, filtered by category.
 // A worker still setting up sees the same jobs first, with their progress and one button to finish.
-export function Feed({ setup }: { setup?: { done: number; total: number; onFinish: () => void; need?: { photo: boolean; id: boolean; pay: boolean }; onChanged?: () => void } } = {}) {
+export function Feed({ setup }: { setup?: { done: number; total: number; onFinish: () => void; need?: { photo: boolean; id: boolean; pay: boolean; jobs?: boolean }; onChanged?: () => void } } = {}) {
   const { session, profile, reload } = useSession();
   const toast = useToast();
   // Signed out: Sign in and Join now sit at the top, and tapping a job asks them to sign in first.
@@ -30,8 +30,8 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
   const [open, setOpen] = useState<Offer | null>(null);
   // I'm available before photo, ID and pay are done: the three steps in one run, then straight back to that job.
   const [setupFor, setSetupFor] = useState<Offer | null>(null);
-  // The list's distance (from where you are) fills in when you have no base suburb yet.
-  const openJob = (id: string, km?: number | null) => rpc<Offer | null>("job_preview", { p_job: id }).then((o) => { if (o) setOpen({ ...o, distance_km: o.distance_km ?? km ?? null }); else toast("That job is no longer open. Try another one."); })
+  // The same distance as the list (from where you are), so the two never disagree; the base suburb's is the fallback.
+  const openJob = (id: string, km?: number | null) => rpc<Offer | null>("job_preview", { p_job: id }).then((o) => { if (o) setOpen({ ...o, distance_km: km ?? o.distance_km ?? null }); else toast("That job is no longer open. Try another one."); })
     .catch(() => toast("That job didn't open. Check your signal and try again.", "err"));
   const [jobs, setJobsState] = useState<FeedJob[] | null>(lastJobs);
   const [cats, setCats] = useState<Category[]>(lastCats);
@@ -143,7 +143,13 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
         onDone={async () => { const a = auth; setAuth(null); await rpc("become_worker").catch(() => {}); await reload(); if (typeof a === "object" && a) openJob(a.job); else go("/work", true); }} />}
       {open && <OfferScreen o={open} pilot trade={null} onBack={() => setOpen(null)} onPass={() => setOpen(null)} onOffered={() => setOpen(null)} onGone={() => setOpen(null)} onOwing={() => setOpen(null)}
         beforeFirst={needsSetup ? () => { setSetupFor(open); setOpen(null); }
-          : idPending ? () => toast("We're checking your ID. You can say you're available once it's verified.") : undefined} />}
+          : setup?.need?.jobs ? () => { toast("Pick the jobs you do, then say you're available."); setOpen(null); go("/settings?skills=1"); }
+          : idPending ? async () => {
+            // Look again first: the ID may have been approved since the app opened.
+            const { data } = await sb.from("profiles").select("id_status").eq("id", session!.user.id).single();
+            if ((data as { id_status?: string } | null)?.id_status === "verified") { await reload(); setup?.onChanged?.(); return false; }
+            toast("We're checking your ID. You can say you're available once it's verified.");
+          } : undefined} />}
       {setupFor && setupNeed && needsSetup && <WorkerSetup need={setupNeed} onClose={() => setSetupFor(null)} onDone={() => { const o = setupFor; setSetupFor(null); setup?.onChanged?.(); setOpen(o); }} />}
 
       {pick && (
