@@ -1632,8 +1632,8 @@ function TrendChart({ weeks }: { weeks: { label: string; cents: number }[] }) {
       <div className="ov-plot">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <defs><linearGradient id="ovfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d2e34a" stopOpacity=".55" /><stop offset="1" stopColor="#d2e34a" stopOpacity="0" /></linearGradient></defs>
-          <path d={`${line} L100,100 L0,100 Z`} fill="url(#ovfill)" />
-          <path d={line} fill="none" stroke="#d2e34a" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+          {n > 0 && <path d={`${line} L100,100 L0,100 Z`} fill="url(#ovfill)" />}
+          {n > 0 && <path d={line} fill="none" stroke="#d2e34a" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />}
         </svg>
         {weeks.map((w, i) => <span key={i} className={`ov-pt${i === n - 1 ? " now" : ""}`} style={{ left: `${x(i)}%`, top: `${y(w.cents)}%` }}>{w.cents > 0 && <em>{$k(w.cents)}</em>}</span>)}
       </div>
