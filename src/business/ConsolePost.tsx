@@ -142,12 +142,13 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
   };
 
   const missing = !(trade ? skill : catId) ? "Select what you need" : details.trim().length < 15 ? "Say a little more about the job" : !photos.length ? "Add a photo"
-    : !sub || address.trim().length < 3 ? "Add the address" : !asap && !day ? "Select a day" : !trade && (jobCents < LO || jobCents > HI) ? `Set a price from ${$(LO)} to ${$(HI)}` : "";
+    : !sub || address.trim().length < 3 ? "Add the address" : !asap && !day ? "Select a day" : !trade && (jobCents < LO || jobCents > HI) ? (unit === "hour" ? `${hours} hours at ${$(cents)} comes to ${$(jobCents)}. The job needs to come to ${$(LO)} to ${$(HI)}.` : `Set a price from ${$(LO)} to ${$(HI)}`) : "";
 
   // A missing step is named plainly and scrolled into view (Post used to look like it did nothing).
   // Fixing what was missing clears its message straight away (it used to stay after the photo was added).
   useEffect(() => { setErr(""); setFlag(""); }, [missing]);
-  const stepOf = (m: string) => m === "Add a photo" ? "photo" : m.startsWith("Select what") || m.startsWith("Say a little") ? "what" : m.startsWith("Set a price") ? "price" : "when";
+  const note = (step: string) => flag === step && err ? <p className="err cp-flag">{err}</p> : null;
+  const stepOf = (m: string) => m === "Add a photo" ? "photo" : m.startsWith("Select what") || m.startsWith("Say a little") ? "what" : m.startsWith("Set a price") || m.includes("needs to come to") ? "price" : "when";
   const post = async () => {
     if (missing) {
       const step = stepOf(missing);
@@ -203,6 +204,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
 
         <section className="cx-panel cp-sec" data-step="what">
           <h2 className="sh">What needs doing?</h2>
+          {note("what")}
           <div className="cp-row">
             {trade ? <>
               <button className="field big sel" onClick={() => setPick("trade")}><span className="k">Which trade?</span><span className="v">{skill?.name.replace(/ work$/, "") ?? "Select"}</span></button>
@@ -225,10 +227,12 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
               : <div className="cp-add0"><button className="btn primary" onClick={() => fileIn.current?.click()}>{Icon.camera("#fff")}Add photos</button><small>or drag them here</small></div>)}
             <input ref={fileIn} type="file" accept="image/*" multiple hidden onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
           </div>
+          {note("photo")}
         </section>
 
         <section className="cx-panel cp-sec" data-step="when">
           <h2 className="sh">When and where?</h2>
+          {note("when")}
           <div className="cp-row">
             <div className="cp-seg small">
               <button className={asap ? "on" : ""} onClick={() => setAsap(true)}><b>Now</b></button>
@@ -271,6 +275,7 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
             {guide && <p className="cp-note">{guide}</p>}
             <div className="cp-seg small"><button className={pay === "cash" ? "on" : ""} onClick={() => setPay("cash")}><b>Cash</b></button><button className={pay === "bank" ? "on" : ""} onClick={() => setPay("bank")}><b>Bank transfer</b></button></div>
           </>}
+        {note("price")}
         </section>
       </div>
 

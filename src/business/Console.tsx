@@ -1868,8 +1868,8 @@ function Limits({ a, onSaved }: { a: NonNullable<Mine["account"]> & { budget_cen
       <h2 className="cx-h2 sh">Spend controls</h2>
       <p className="ba-why">Leave either empty for no limit.</p>
       <div className="bz-qrow">
-        <label className="field big"><span className="k">Monthly budget</span><input inputMode="decimal" placeholder="$" value={budget} onChange={(e) => setBudget(e.target.value)} /></label>
-        <label className="field big"><span className="k">Most a staff member can post a job for</span><input inputMode="decimal" placeholder="$" value={limit} onChange={(e) => setLimit(e.target.value)} /></label>
+        <label className="field big"><span className="k">Monthly budget</span><input inputMode="decimal" placeholder="$" value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^\d.,]/g, "").slice(0, 10))} /></label>
+        <label className="field big"><span className="k">Most a staff member can post a job for</span><input inputMode="decimal" placeholder="$" value={limit} onChange={(e) => setLimit(e.target.value.replace(/[^\d.,]/g, "").slice(0, 10))} /></label>
       </div>
       <p className="ba-note">You get an alert the day your team passes the budget. Jobs over the staff limit, you post yourself.</p>
       {changed && <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Saving" : "Save"}</button>}

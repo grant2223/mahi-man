@@ -1618,8 +1618,8 @@ img.mb-img.mm { object-fit: contain; background: var(--card); }
 .mb-photo .v { color: var(--emerald); }
 .mb-reach .link:disabled, .mb-step .link:disabled { opacity: 0.4; }
 /* Pickers and screens in the admin fill the whole window, with the content kept to a readable width. */
-.admin .screen { max-width: none; }
-.admin .screen > :not(.screen-head) { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; }
+.admin .screen, .bzc .screen { max-width: none; }
+.admin .screen > :not(.screen-head), .bzc .screen > :not(.screen-head) { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; }
 /* Your profile: date of birth in three boxes, the rest two by two */
 .pf-h { margin: 22px 0 8px; font-size: 17px; font-weight: 600; }
 .pf-dob { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
@@ -4596,6 +4596,7 @@ button.p5-panel { cursor: pointer; }
    lifted card; avatars are round. */
 .ba-hero { box-shadow: none; border-radius: 0; padding: 0; }
 .ba-staff li, .ba-jobs li, .ba-desk, .ba-switch { background: none; padding-left: 0; padding-right: 0; border-radius: 0; }
+.ba-staff { gap: 0; } .ba-staff li { border-bottom: 1px solid #e6e9ed; }
 .ba-av { border-radius: 50%; }
 .bz-get-btn { margin-top:24px; display:inline-flex; gap:8px; }
 /* The payment screen in the app's light look (Plus, Business, invoices, gift cards, worker fees): white page,
@@ -4609,19 +4610,25 @@ button.p5-panel { cursor: pointer; }
 .bkp .pq-sum small { color:#667085; }
 .bkp .pq-sum strong { color:#0d8a5f; font-weight:700; }
 .bkp .pq-sh { margin:22px 0 10px; font-size:17px; font-weight:650; letter-spacing:0; text-transform:none; color:#101828; }
-.bkp .pq-tbl { gap:8px; margin-right:0; }
-.bkp .pq-tbl > div { padding:10px 8px 10px 16px; border-radius:var(--r-ui,14px); background:#f2f4f7; }
+.bkp .pq-tbl { gap:0; margin-right:0; }
+.bkp .pq-tbl > div { padding:12px 0; border-radius:0; background:none; border-bottom:1px solid #e6e9ed; }
+.bkp .pq-tbl small { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
 .bkp .pq-tbl small { color:#667085; }
 .bkp .pq-tbl b { color:#101828; font-weight:600; }
 .bkp .pq-tbl .ref b { color:#0d8a5f; }
 .bkp .pq-tbl button { color:#0d8a5f; }
 .bkp .pq-trust { color:#667085; }
 .bkp .pq-trust svg { stroke:#0d8a5f; }
-.bkp .pq-proof { background:#e6f6ee; }
+.bkp .pq-proof { background:none; border-radius:0; padding:14px 0; border-bottom:1px solid #e6e9ed; }
 .bkp .pq-proof b { color:#101828; font-weight:600; } .bkp .pq-proof small { color:#4b5d55; }
 .bkp .pq-proof > svg:first-of-type { stroke:#0d8a5f; }
 .bkp .pq-proof > svg:last-child, .bkp .pq-proof > svg:last-child * { stroke:#0d8a5f; }
-.bkp .pq-sel, .bkp .pq-from { background:#f2f4f7; color:#101828; }
+.bkp .pq-proof.on > svg:last-child { fill:#0d8a5f; } .bkp .pq-proof.on > svg:last-child * { stroke:none; }
+.bkp .pq-sel.pq-sel, .bkp .pq-from { background:none; border-radius:0; border-bottom:1px solid #d6dade; color:#101828; padding-left:0 !important; padding-right:0 !important; }
+.bkp .pq-sel small, .bkp .pq-from small { font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; }
+.bkp .pq-sel b { font-weight:600; }
+.bkp .pq-when { gap:20px; }
+.bkp .pq-from:focus-within { border-bottom:2px solid var(--emerald); }
 .bkp .pq-sel small, .bkp .pq-from small { color:#667085; }
 .bkp .pq-sel svg, .bkp .pq-sel svg * { stroke:#98a2b3; }
 .bkp .pq-from input { color:#101828; } .bkp .pq-from input::placeholder { color:#98a2b3; }
@@ -4806,7 +4813,8 @@ button.p5-panel { cursor: pointer; }
 .cx-save { display:flex; gap:12px; align-items:center; margin:8px 16px 16px; padding:12px 14px; border-radius:10px; background:#f0f9f4; }
 .cx-save span { display:flex; flex-direction:column; gap:1px; } .cx-save b { font-size:13.5px; font-weight:650; } .cx-save small { font-size:12px; color:#667085; }
 .cx-save svg { width:22px; height:22px; flex:none; }
-.cx-search { display:flex; align-items:center; gap:8px; width:320px; height:40px; padding:0 12px; border-radius:10px; background:#f2f4f7; }
+.cx-search { display:flex; align-items:center; gap:8px; width:320px; height:40px; padding:0 2px; border-radius:0; background:none; border-bottom:1px solid #d6dade; }
+.cx-search:focus-within { border-bottom:2px solid var(--emerald); }
 .cx-search svg { width:18px; height:18px; } .cx-search input { flex:1; border:0; background:none; font:inherit; font-size:14px; outline:none; }
 .cx-grid { grid-template-columns:minmax(0,1.75fr) minmax(320px,1fr); }
 /* Console: price that wins, send row, regulars, budget. */
@@ -4902,8 +4910,7 @@ button.p5-panel { cursor: pointer; }
 .bzc .bz-pay { max-width:none; }
 .bzc .bz-pay .bkp { background:none !important; width:100%; max-width:640px; }
 .bzc .bz-pay .bkp > * { background-color:transparent; }
-.bzc .bz-pay .bkp .pq-tbl > div, .bzc .bz-pay .bkp .pq-sel, .bzc .bz-pay .bkp .pq-from { background:#f2f4f7 !important; }
-.bzc .bz-pay .bkp .pq-proof { background:#e6f6ee !important; }
+
 /* Console: post a job on one screen, summary on the right. */
 .cp { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:20px; align-items:start; }
 .cp-form { display:flex; flex-direction:column; gap:16px; }
@@ -5232,7 +5239,10 @@ h2.sh.sh:not(.wk-h) { margin-bottom: 14px; }
 @media (max-width: 860px) { .adm-ic { display: inline-flex; } .adm-ic svg { width: 17px; height: 17px; } }
 .bz-name { max-width: 460px; margin: 0 auto; padding: 48px 24px; }
 .bz-name h1 { margin: 0 0 6px; font-size: 30px; font-weight: 800; letter-spacing: -0.21px; }
-.bz-name > p { margin: 0 0 20px; color: #475467; }
+.bz-name > p:not(.err) { margin: 0 0 20px; color: #475467; }
+.bz-name .err { margin: 14px 0 0; }
+/* Sign-in and About you sit on one white ground, edge to edge. */
+.bz-auth { background: #fff; min-height: 100vh; margin: 0 auto !important; padding-top: 40px; box-shadow: 0 0 0 100vmax #fff; clip-path: inset(0 -100vmax); }
 /* Console tables on smaller laptops and iPads: tighter cells so the last column (the price) is never cut off. */
 @media (max-width:1180px) { .cx-table th, .cx-table td { padding-left:12px; padding-right:12px; } }
 /* A job opened from the console in a browser: the phone job page in a centred column, with the way back on top. */
