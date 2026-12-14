@@ -1,7 +1,7 @@
 import { CAT_PHOTO, UNS, tradePhoto } from "../lib/catPhotos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, avatarUrl, mediaUrls, rpc, sb, errText, confirmWrite } from "../lib/supabase";
-import { shrinkImage } from "../lib/format";
+import { shrinkImage, validAbn } from "../lib/format";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { AuthScreen } from "../ui/Auth";
@@ -584,7 +584,8 @@ function Business({ biz, tab, setTab, onSaved, onStatus }: { biz: Biz | null; ta
 function Saved({ on }: { on: boolean }) { return on ? <div className="bz-saved">{Icon.tick("#fff", 18)}Saved</div> : null; }
 
 function Profile({ biz, onSaved, onStatus }: { biz: Biz | null; onSaved: (b: Biz) => void; onStatus: () => void }) {
-  const [b, setB] = useState({ kind: biz?.kind ?? "", abn: biz?.abn ?? "", acn: "", gst: false, name: biz?.name ?? "", address: biz?.address ?? "", dial: biz?.dial ?? "61", phone: biz?.phone ?? "", email: biz?.email ?? "", website: biz?.website ?? "", established: biz?.established ? String(biz.established) : "" });
+  const { session } = useSession();
+  const [b, setB] = useState({ kind: biz?.kind ?? "", abn: biz?.abn ?? "", acn: "", gst: false, name: biz?.name ?? "", address: biz?.address ?? "", dial: biz?.dial ?? "61", phone: biz?.phone ?? "", email: biz?.email ?? session?.user.email ?? "", website: biz?.website ?? "", established: biz?.established ? String(biz.established) : "" });
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -594,6 +595,8 @@ function Profile({ biz, onSaved, onStatus }: { biz: Biz | null; onSaved: (b: Biz
   useEffect(() => { rpc<{ acn: string | null; gst: boolean | null }>("trade_business").then((x) => x && setB((o) => ({ ...o, acn: x.acn ?? "", gst: !!x.gst }))).catch(() => {}); }, []);
   const set = (x: Partial<typeof b>) => { setErr(""); setB({ ...b, ...x }); };
   const save = async () => {
+    const miss = !b.kind ? "Select sole trader or company" : !b.name.trim() ? "Add your business name" : !validAbn(b.abn) ? "That ABN isn't valid. Check the 11 digits." : "";
+    if (miss) { setErr(miss); return; }
     setBusy(true); setErr("");
     try {
       // A business that picked "Get jobs for my trade business" in the console has no worker record yet (that used to be made

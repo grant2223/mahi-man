@@ -212,7 +212,7 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
         <button className="field big sel" onClick={() => setPick("dial")}><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
         <label className="field big"><input inputMode="tel" autoComplete="tel-national" value={number} placeholder="Mobile number" onChange={(e) => { setNumber(e.target.value.replace(/[^\d ]/g, "").slice(0, 16)); setErr(""); }} /></label>
       </div>
-      <p className="qp-why">{Icon.info("var(--emerald)")}<span>{worker ? "Customers see your first name. Only the customer you're working for and the Mahi Man team can see your mobile number." : "Your worker sees your first name. They can use your mobile number to reach you on the day of the job."}</span></p>
+      <p className="qp-why">{Icon.info("var(--emerald)")}<span>{worker ? "Customers see your first name. Only the Mahi Man team sees your mobile number. You and your customer talk in Messages." : "Your worker sees your first name. Only the Mahi Man team sees your mobile number. You and your worker talk in Messages."}</span></p>
       {worker && <>
         <h3 className="pf-h sh">Where you're based</h3>
         <button className="btn primary block" disabled={locating} onClick={here}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button>

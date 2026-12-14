@@ -1618,8 +1618,8 @@ img.mb-img.mm { object-fit: contain; background: var(--card); }
 .mb-photo .v { color: var(--emerald); }
 .mb-reach .link:disabled, .mb-step .link:disabled { opacity: 0.4; }
 /* Pickers and screens in the admin fill the whole window, with the content kept to a readable width. */
-.admin .screen, .bzc .screen { max-width: none; }
-.admin .screen > :not(.screen-head), .bzc .screen > :not(.screen-head) { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; }
+.admin .screen { max-width: none; }
+.admin .screen > :not(.screen-head) { width: 100%; max-width: 760px; margin-left: auto; margin-right: auto; }
 /* Your profile: date of birth in three boxes, the rest two by two */
 .pf-h { margin: 22px 0 8px; font-size: 17px; font-weight: 600; }
 .pf-dob { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; }
@@ -4984,16 +4984,16 @@ button.p5-panel { cursor: pointer; }
 .cx-acts > * { justify-content:center; text-align:center; }
 .cx-table .cx-acts .btn.small { height:30px; padding:0 12px; }
 /* Pickers in the console cover the whole window, with the list in a readable column in the middle. */
-.bzc .screen { max-width:none; z-index:80; background:#f2f4f7; }
+.bzc .screen { max-width:none; z-index:80; background:#fff; }
 .bzc .screen-head.brand { padding:18px max(24px, calc(50% - 380px)) 20px; }
 .bzc .screen > div:not(.screen-head):not(.screen-body), .bzc .screen-body { width:100%; }
 .bzc .screen label.search { max-width:760px; margin:20px auto 8px; display:flex; }
 .bzc .screen > div:not(.screen-head) { background:transparent !important; }
 .bzc .screen-body > * { max-width:760px; margin-left:auto; margin-right:auto; }
-.bzc .screen-body .opt { background:#fff; border-radius:10px; margin-bottom:6px; }
+.bzc .screen-body .opt { background:none; border-radius:0; margin-bottom:0; }
 .bzc .screen-body { background:transparent !important; padding:0 24px 40px; }
-.bzc .screen-body .opt { border-bottom:0; padding:14px 18px; }
-.bzc .screen-body .opt:hover { background:#e9f5ef; }
+.bzc .screen-body .opt { border-bottom:1px solid #e6e9ed; padding:14px 4px; }
+.bzc .screen-body .opt:hover { background:#f4f8f6; }
 .bzc .screen-body .opt b { font-size:15px; }
 .bzc .screen label.search { background:#fff; }
 .cx-table th, .cx-table td { padding-left:12px; padding-right:12px; }

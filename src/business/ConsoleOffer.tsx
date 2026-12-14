@@ -35,10 +35,16 @@ export function OfferPage({ defaults, onUpgrade, upgradeLabel }: { defaults: { n
   const [paying, setPaying] = useState<Invoice | null>(null);
   const load = () => {
     setFailed(false);
-    rpc<State>("my_offer").then((x) => {
-      setS(x);
+    rpc<State>("my_offer").then(async (x) => {
       const o = x.offer;
-      setF({ business_name: o?.business_name ?? defaults.name, business_type: o?.business_type ?? "", phone: o?.phone ?? defaults.phone ?? "", website: o?.website ?? defaults.website ?? "",
+      // No phone saved for the business yet: start with the mobile on this account.
+      let mine = "";
+      if (!o?.phone && !defaults.phone) {
+        const { data } = await sb.from("profile_contact").select("phone").maybeSingle();
+        mine = data?.phone ?? "";
+      }
+      setS(x);
+      setF({ business_name: o?.business_name ?? defaults.name, business_type: o?.business_type ?? "", phone: o?.phone ?? defaults.phone ?? mine, website: o?.website ?? defaults.website ?? "",
         address: o?.address ?? defaults.address ?? "", suburb_id: o?.suburb_id ?? null, offer_title: o?.offer_title ?? "", terms: (o?.offer_terms ?? []).join("\n"),
         offer_code: o?.offer_code ?? "", offer_until: o?.offer_until ?? "", photo_path: o?.photo_path ?? "" });
     }).catch(() => setFailed(true));

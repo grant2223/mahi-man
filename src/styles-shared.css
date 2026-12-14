@@ -560,3 +560,32 @@ dl.cx-sum { align-items: baseline; }
 .web-job-in .screen { inset: 0 !important; height: auto !important; min-height: 0 !important; }
 /* Cancel reason (and every .cx-sel picker): a line, like every other field */
 .cx-sel.cx-sel.cx-sel { background: none !important; border-radius: 0; padding-left: 0 !important; padding-right: 0 !important; box-shadow: inset 0 -1px 0 #d6dade; }
+/* Console forms (Your offer, business profile): labels are small grey capitals like every other field */
+.bz-f > span:first-child { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #667085; }
+/* Console Get work, Trades and areas: panels line up with the page title, the hint sits on white, the distance row has room */
+.bzc .bz-pn.bz-box { padding-left: 0; padding-right: 0; }
+.bzc .bz-none { background: none; padding: 0; border-radius: 0; }
+.bz-radius { margin: 4px 0 18px; }
+.bz-radius small { max-width: 130px; line-height: 1.3; }
+/* Trades you take: one trade per block on white, its jobs as solid filled ticks (no white tiles inside a grey box); the two columns share the width evenly */
+@media (min-width: 901px) { .bzc .bz-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.bz-trade { background: none !important; padding: 0 0 16px !important; border-radius: 0 !important; border-bottom: 1px solid #e6e9ed; }
+.bz-ticks2 .bz-check { background: #f1f4f3 !important; }
+.bz-radius b { white-space: nowrap; }
+/* Console sheets: content never touches the green header */
+.bzc .screen-head + .screen-body { padding-top: 28px !important; }
+/* Console sheets: the bottom buttons share the column's width at full height, text well clear of the edges */
+.bzc .cs-ft { width: 100%; box-sizing: border-box; max-width: 760px; }
+.bzc .cs-ft .btn { flex: 1 !important; height: 52px; padding: 0 24px; }
+.bzc .cs-ft .btn.primary { flex: 1.6 !important; }
+/* Your customers figures: the same full-width light strip as Overview and Results, same label style */
+.bzc .cx-kpis { border-radius: 0 !important; margin-left: calc(-1 * var(--cx-pad, 32px)) !important; margin-right: calc(-1 * var(--cx-pad, 32px)) !important; padding-left: var(--cx-pad, 32px) !important; padding-right: var(--cx-pad, 32px) !important; }
+.bzc .cx-kpis > * { padding-left: 0 !important; }
+.bzc .cx-kpi small { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: #475467; }
+.bzc .cx-kpi b { font-size: 32px; font-weight: 800; color: #101828; }
+.bzc .cx-kpi span { font-size: 13.5px; color: #475467; }
+/* Phone width: Help and Sign out shrink to their icons, level with the logo, so they never sit on "Mahi Man" */
+@media (max-width: 520px) {
+  .bzc .cx-foot { top: 18px; }
+  .bzc .cx-foot > * { font-size: 0 !important; gap: 0 !important; width: 40px; justify-content: center; padding: 0 !important; }
+}
