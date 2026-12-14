@@ -2029,7 +2029,9 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
   onBack?: () => void; onNext?: () => void; at: SuStep; setAt: (k: SuStep) => void;
 }) {
   const u = s.use ?? { work: false, help: false };
-  const list: SuStep[] = ["use", "business", ...(u.work ? ["trades", "licences"] as SuStep[] : []), ...(u.help ? ["hire", "plan"] as SuStep[] : []), "done"];
+  // Get people started fast, like Airtasker and hipages: what you do, then your details. Insurance, licences and the
+  // plan are asked for later, from the console, when they're needed.
+  const list: SuStep[] = ["use", ...(u.work ? ["trades"] as SuStep[] : []), "business", "done"];
   const ok: Record<SuStep, boolean> = { use: !!s.use && (u.work || u.help), business: s.business, trades: s.trades, licences: s.licences, id: s.id !== "none", hire: s.hire, plan: s.plan !== "none", done: false };
   const n = list.indexOf(at);
   const todo = list.filter((k) => k !== "done" && !ok[k]).length;
@@ -2047,10 +2049,10 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
         <div className="su3-step">
           <div className="su3-in">
             {art && at !== "use" && at !== "done" && <div className="su3-pic">{art}</div>}
-            {at !== "done" && at !== "use" && <small className="su3-n">Step {n + 1} of {list.length}</small>}
+            {at !== "done" && at !== "use" && <small className="su3-n">Step {n + 1} of {list.length - 1}</small>}
             <h1>{title ?? (SU_LABEL[at] === "Ready" ? "" : SU_LABEL[at])}</h1>
             {(why ?? SU_WHY[at]) && <p className="su3-why">{why ?? SU_WHY[at]}</p>}
-            {at === "use" ? <><SuUse u={u} onPick={(k) => { onUse({ work: k === "work" || (u.work && ok.trades && ok.licences), help: k === "help" || (u.help && ok.hire && ok.plan) }); setAt("business"); }} /><p className="su-both">Need both? Start with one. You can add the other from your console any time.</p></> : children}
+            {at === "use" ? <><SuUse u={u} onPick={(k) => { onUse({ work: k === "work" || (u.work && ok.trades && ok.licences), help: k === "help" || (u.help && ok.hire && ok.plan) }); setAt(k === "work" ? "trades" : "business"); }} /><p className="su-both">Need both? Start with one. You can add the other from your console any time.</p></> : children}
             {at !== "done" && at !== "use" && (
               <div className="su3-act">
                 {err && <p className="su3-err" role="alert">{err}</p>}
@@ -2096,27 +2098,6 @@ export function SuBusiness() {
 }
 
 // Business details, one question per screen (Airbnb's way): what it's called, its ABN, its phone, where it is.
-const BIZ_Q: [string, string][] = [
-  ["Tell us about your business", "Customers and workers see your business name."],
-  ["What's your ABN?", "We check it with the ABN register. It's on your quotes and invoices."],
-  ["What's your business phone?", "Only Mahi Man uses it, to reach you about a job."],
-  ["Where is your business?", "Your street address. It's never shown to anyone."],
-];
-
-const TRADE_Q: [string, string][] = [
-  ["What work do you do?", "Tap every trade you do. You only get jobs in these."],
-  ["Where do you work?", "Your base suburb and how far you'll travel for a job."],
-];
-
-// A photo with a short line on it, for the top of a question screen.
-const pic = (src: string, b: string, t: string) => <div className="su-photo"><img src={src.startsWith("/") ? src : UNS(src, 1200)} alt="" /><span className="cap"><b>{b}</b>{t}</span></div>;
-const BIZ_PIC: [string, string, string][] = [
-  ["/tradies/plumbing.jpg", "Your name on every quote", "Customers see your business name and that your ABN is checked"],
-  [CAT_PHOTO.accounting, "Checked in seconds", "Your ABN shows customers you're a real business"],
-  ["/work/reception.jpg", "Never shared", "Customers and workers message you in the app"],
-  ["/work/retail.jpg", "Your local area", "Jobs and workers near you, first"],
-];
-
 // Local preview of the setup screens (sample details, nothing saved). Only on the dev server, for approving the look.
 export function SetupPreview() {
   const q = new URLSearchParams(location.search);
@@ -2124,8 +2105,6 @@ export function SetupPreview() {
   const [use, setUse] = useState<SetupUse>({ work: q.get("u") !== "help", help: q.get("u") !== "work" });
   const [picked, setPicked] = useState<string[]>(["Plumbing", "Gas fitting"]);
   const [bizName, setBizName] = useState("Goes Plumbing");
-  const [bs, setBs] = useState(Number(q.get("b") ?? 0));
-  const [ts, setTs] = useState(Number(q.get("t") ?? 0));
   const done: SuStep[] = (q.get("done") ?? "").split(",") as SuStep[];
   const s: SetupState = { use, business: done.includes("business"), trades: done.includes("trades"), licences: done.includes("licences"), id: done.includes("id") ? "pending" : "none", hire: done.includes("hire"), plan: done.includes("plan") ? "checking" : "none" };
   const doc = (t: string, sub: string, ic: React.ReactNode) => (
@@ -2147,26 +2126,25 @@ export function SetupPreview() {
     plan: <div className="su-planart"><span className="su-bcard"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Business</span><span className="n">{bizName}</span></span></div>,
   };
   return (
-    <ConsoleSetup who={bizName} s={s} preview at={at} setAt={(k) => { setBs(k === "business" && at === "use" ? 0 : bs); setAt(k); }} onUse={setUse}
-      art={at === "business" ? pic(...BIZ_PIC[bs]) : at === "trades" ? (ts === 1 ? pic("/tradies/roofing.jpg", "Jobs near you", "Only jobs inside your area come to you") : undefined) : art[at]} nextLabel={at === "plan" ? "Pay $599 by bank transfer" : undefined}
-      title={at === "business" ? BIZ_Q[bs][0] : at === "trades" ? TRADE_Q[ts][0] : undefined} why={at === "business" ? BIZ_Q[bs][1] : at === "trades" ? TRADE_Q[ts][1] : undefined}
-      onNext={at === "business" && bs < 3 ? () => setBs(bs + 1) : at === "trades" && ts < 1 ? () => setTs(1) : undefined}
-      onBack={at === "business" && bs > 0 ? () => setBs(bs - 1) : at === "trades" && ts > 0 ? () => setTs(0) : undefined}>
+    <ConsoleSetup who={bizName} s={s} preview at={at} setAt={setAt} onUse={setUse} art={at === "business" ? undefined : art[at]}
+      title={at === "business" ? "Your business details" : at === "trades" ? "What work do you do?" : undefined}
+      why={at === "business" ? "Customers and workers see your business name. Your mobile, email and address stay with Mahi Man." : at === "trades" ? "Tap every trade you do, and where you work. You only get jobs that fit." : undefined}
+      nextLabel={at === "business" ? "Get started" : undefined}>
       {at === "business" && <div className="su-form">
-        {bs === 0 && <><label className="field big"><span className="k">What are you?</span><select defaultValue="sole"><option value="sole">Sole trader</option><option value="company">Company</option></select></label>
-          <label className="field big"><span className="k">Business name</span><input value={bizName} onChange={(e) => setBizName(e.target.value)} /></label></>}
-        {bs === 1 && <label className="field big"><span className="k">ABN</span><input inputMode="numeric" defaultValue="51 824 753 556" /></label>}
-        {bs === 2 && <div className="field big"><span className="k">Mobile or landline</span><div className="bz-phone1"><input className="cc" aria-label="Country code" defaultValue="+61" /><input aria-label="Phone" defaultValue="0412 345 678" /></div></div>}
-        {bs === 3 && <label className="field big"><span className="k">Street address</span><input defaultValue="14 Grove St, Manunda QLD 4870" /></label>}
+        <div className="su-two"><label className="field big"><span className="k">What are you?</span><select defaultValue="sole"><option value="sole">Sole trader</option><option value="company">Company</option></select></label>
+          <label className="field big"><span className="k">ABN</span><input inputMode="numeric" defaultValue="51 824 753 556" /></label></div>
+        <label className="field big"><span className="k">Business name</span><input value={bizName} onChange={(e) => setBizName(e.target.value)} /></label>
+        <div className="su-phone"><label className="field big"><span className="k">Code</span><input defaultValue="+61" /></label>
+          <label className="field big"><span className="k">Mobile</span><input inputMode="tel" defaultValue="412 345 678" /></label></div>
+        <label className="field big"><span className="k">Email</span><input type="email" defaultValue="grant@goesplumbing.com.au" /></label>
+        <label className="field big"><span className="k">Business address</span><input defaultValue="14 Grove St, Manunda QLD 4870" /></label>
       </div>}
-      {at === "trades" && ts === 1 && <div className="su-form">
-        <label className="field big"><span className="k">Your base suburb</span><input defaultValue="Manunda, Cairns" /></label>
-        <button className="field big sel"><span className="k">How far you'll travel</span><span className="v">Up to 25 km</span></button>
-      </div>}
-      {at === "trades" && ts === 0 && <div className="su-form">
+      {at === "trades" && <div className="su-form">
         <div className="su-trades">{trades.map(([t, img]) => { const on = picked.includes(t); return (
           <button key={t} className={`su-trade${on ? " on" : ""}`} onClick={() => setPicked(on ? picked.filter((x) => x !== t) : [...picked, t])}>
             <img src={img} alt="" /><span className="su-tick">{on ? Icon.tick("#fff", 18) : null}</span><b>{t}</b></button>); })}</div>
+        <div className="su-two"><label className="field big"><span className="k">Your suburb</span><input defaultValue="Manunda, Cairns" /></label>
+          <label className="field big"><span className="k">How far you'll travel</span><select defaultValue="25"><option value="10">Up to 10 km</option><option value="25">Up to 25 km</option><option value="50">Up to 50 km</option></select></label></div>
       </div>}
       {at === "licences" && <div className="su-form">
         {doc("Public liability insurance", "Lets you quote on any job", Icon.shieldTick("#fff"))}
@@ -2191,11 +2169,8 @@ export function SetupPreview() {
       </div>}
       {at === "done" && <div className="su-done">
         <img className="crew" src="/tradies/crew.webp" alt="" />
-        <h2>You're set up, {bizName}</h2>
-        <div className="su-next">
-          {use.work && <span><img src="/tradies/plumbing.jpg" alt="" /><b>Get work</b><small>New jobs in your trades come to you once your insurance and licences are checked</small></span>}
-          {use.help && <span><img src={UNS(CAT_PHOTO.cooking, 600)} alt="" /><b>Get help</b><small>Post a job and book workers once your payment is checked</small></span>}
-        </div>
+        <h2>You're in, {bizName}</h2>
+        <p className="su-donep">{use.work ? "One thing left before jobs come to you: add your insurance and licences in your console. It takes a minute with your phone's camera." : "To book your first worker, post a job from your console. You'll set up your business plan when you do."}</p>
         <button className="btn primary">Open your console {Icon.arrow("#fff")}</button>
       </div>}
     </ConsoleSetup>
