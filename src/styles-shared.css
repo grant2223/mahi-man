@@ -933,3 +933,22 @@ dl.cx-sum { align-items: baseline; }
 }
 .su3 .su-uses { margin-top: 32px; }
 .su3 .su-use .tx { flex: 1 1 auto; }
+
+/* ---------- One centred column (15 Dec), the way Airbnb and Shopify sign-ups work: one question at a time,
+   in the middle of the screen, nothing beside it. ---------- */
+.su3-in, .su3-main.split .su3-in { max-width: 640px; padding: 72px 24px 48px; }
+.su3-main.done .su3-in { max-width: 760px; }
+.su3-in h1 { font-size: 30px; line-height: 1.15; margin-bottom: 10px; }
+.su3-why { margin-bottom: 32px; }
+.su3 .su-uses { gap: 20px; }
+.su3 .su-use .ph { aspect-ratio: 4/3; border-radius: 14px; }
+.su3 .su-use .tx b { font-size: 19px; }
+.su3 .su-use .tx small { font-size: 14px; }
+.su-go { align-self: stretch; justify-content: center; }
+.su3 .su-trades { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.su3 .su-trade { aspect-ratio: 1; }
+.su3-foot { max-width: 640px; width: 100%; margin: 0 auto; box-sizing: border-box; padding: 12px 24px 24px; }
+@media (max-width: 900px) { .su3-in, .su3-main.split .su3-in { padding: 32px 20px 28px; } .su3 .su-trades { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.su3 .su-trades { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.su3 .su-trade b { font-size: 13px; left: 10px; right: 10px; bottom: 10px; }
+.su3 .su-trade .su-tick { top: 8px; right: 8px; }

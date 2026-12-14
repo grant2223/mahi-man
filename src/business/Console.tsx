@@ -2024,8 +2024,8 @@ const SU_WHY: Record<SuStep, string> = {
   done: "",
 };
 
-export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext, at, setAt, nextLabel, art, err, onLater }: {
-  onLater?: () => void; who: string; s: SetupState; preview?: boolean; onUse: (u: SetupUse) => void; children?: React.ReactNode; nextLabel?: string; art?: React.ReactNode; err?: string;
+export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext, at, setAt, nextLabel, art, err, onLater, title, why }: {
+  title?: string; why?: string; onLater?: () => void; who: string; s: SetupState; preview?: boolean; onUse: (u: SetupUse) => void; children?: React.ReactNode; nextLabel?: string; art?: React.ReactNode; err?: string;
   onBack?: () => void; onNext?: () => void; at: SuStep; setAt: (k: SuStep) => void;
 }) {
   const u = s.use ?? { work: false, help: false };
@@ -2035,7 +2035,7 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
   const todo = list.filter((k) => k !== "done" && !ok[k]).length;
   // A step opens only once the ones before it are done, so the order is always clear.
   const open = (k: SuStep) => preview || list.slice(0, list.indexOf(k)).every((x) => ok[x]);
-  void open; void todo;
+  void open; void todo; void art;
   return (
     <div className="su3">
       <header className="su3-top">
@@ -2043,13 +2043,12 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
         <span className="su3-who">Setting up {who}</span>
         {at !== "done" ? <button className="btn stone" onClick={onLater ?? (() => go("/"))}>Finish later</button> : <span style={{ width: 120 }} />}
       </header>
-      <div className={`su3-main${art ? " split" : ""}${at === "done" ? " done" : ""}`}>
-        {art && <div className="su3-art">{art}</div>}
+      <div className={`su3-main${at === "done" ? " done" : ""}`}>
         <div className="su3-step">
           <div className="su3-in">
             {at !== "done" && at !== "use" && <small className="su3-n">Step {n + 1} of {list.length}</small>}
-            <h1>{SU_LABEL[at] === "Ready" ? "" : SU_LABEL[at]}</h1>
-            {SU_WHY[at] && <p className="su3-why">{SU_WHY[at]}</p>}
+            <h1>{title ?? (SU_LABEL[at] === "Ready" ? "" : SU_LABEL[at])}</h1>
+            {(why ?? SU_WHY[at]) && <p className="su3-why">{why ?? SU_WHY[at]}</p>}
             {at === "use" ? <><SuUse u={u} onPick={(k) => { onUse({ work: k === "work" || (u.work && ok.trades && ok.licences), help: k === "help" || (u.help && ok.hire && ok.plan) }); setAt("business"); }} /><p className="su-both">Need both? Start with one. You can add the other from your console any time.</p></> : children}
           </div>
         </div>
@@ -2097,6 +2096,19 @@ export function SuBusiness() {
   );
 }
 
+// Business details, one question per screen (Airbnb's way): what it's called, its ABN, its phone, where it is.
+const BIZ_Q: [string, string][] = [
+  ["What's your business called?", "Customers and workers see this name."],
+  ["What's your ABN?", "We check it with the ABN register. It's on your quotes and invoices."],
+  ["What's your business phone?", "Only Mahi Man uses it, to reach you about a job."],
+  ["Where is your business?", "Your street address. It's never shown to anyone."],
+];
+
+const TRADE_Q: [string, string][] = [
+  ["What work do you do?", "Tap every trade you do. You only get jobs in these."],
+  ["Where do you work?", "Your base suburb and how far you'll travel for a job."],
+];
+
 // Local preview of the setup screens (sample details, nothing saved). Only on the dev server, for approving the look.
 export function SetupPreview() {
   const q = new URLSearchParams(location.search);
@@ -2104,6 +2116,8 @@ export function SetupPreview() {
   const [use, setUse] = useState<SetupUse>({ work: q.get("u") !== "help", help: q.get("u") !== "work" });
   const [picked, setPicked] = useState<string[]>(["Plumbing", "Gas fitting"]);
   const [bizName, setBizName] = useState("Goes Plumbing");
+  const [bs, setBs] = useState(Number(q.get("b") ?? 0));
+  const [ts, setTs] = useState(Number(q.get("t") ?? 0));
   const done: SuStep[] = (q.get("done") ?? "").split(",") as SuStep[];
   const s: SetupState = { use, business: done.includes("business"), trades: done.includes("trades"), licences: done.includes("licences"), id: done.includes("id") ? "pending" : "none", hire: done.includes("hire"), plan: done.includes("plan") ? "checking" : "none" };
   const doc = (t: string, sub: string, ic: React.ReactNode) => (
@@ -2125,22 +2139,25 @@ export function SetupPreview() {
     plan: <div className="su-planart"><span className="su-bcard"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Business</span><span className="n">{bizName}</span></span></div>,
   };
   return (
-    <ConsoleSetup who={bizName} s={s} preview at={at} setAt={setAt} onUse={setUse} art={art[at]} nextLabel={at === "plan" ? "Pay $599 by bank transfer" : undefined}>
+    <ConsoleSetup who={bizName} s={s} preview at={at} setAt={(k) => { setBs(k === "business" && at === "use" ? 0 : bs); setAt(k); }} onUse={setUse} art={art[at]} nextLabel={at === "plan" ? "Pay $599 by bank transfer" : undefined}
+      title={at === "business" ? BIZ_Q[bs][0] : at === "trades" ? TRADE_Q[ts][0] : undefined} why={at === "business" ? BIZ_Q[bs][1] : at === "trades" ? TRADE_Q[ts][1] : undefined}
+      onNext={at === "business" && bs < 3 ? () => setBs(bs + 1) : at === "trades" && ts < 1 ? () => setTs(1) : undefined}
+      onBack={at === "business" && bs > 0 ? () => setBs(bs - 1) : at === "trades" && ts > 0 ? () => setTs(0) : undefined}>
       {at === "business" && <div className="su-form">
-        <div className="bz-seg"><button className="on">Sole trader</button><button>Company</button></div>
-        <label className="field big"><span className="k">Business name</span><input value={bizName} onChange={(e) => setBizName(e.target.value)} /></label>
-        <label className="field big"><span className="k">ABN</span><input inputMode="numeric" defaultValue="51 824 753 556" /></label>
-        <div className="field big"><span className="k">Business phone</span><div className="bz-phone1"><input className="cc" aria-label="Country code" defaultValue="+61" /><input aria-label="Phone" defaultValue="0412 345 678" /></div></div>
-        <label className="field big"><span className="k">Business address</span><input defaultValue="14 Grove St, Manunda QLD 4870" /></label>
+        {bs === 0 && <><div className="bz-seg"><button className="on">Sole trader</button><button>Company</button></div>
+          <label className="field big"><span className="k">Business name</span><input value={bizName} onChange={(e) => setBizName(e.target.value)} /></label></>}
+        {bs === 1 && <label className="field big"><span className="k">ABN</span><input inputMode="numeric" defaultValue="51 824 753 556" /></label>}
+        {bs === 2 && <div className="field big"><span className="k">Mobile or landline</span><div className="bz-phone1"><input className="cc" aria-label="Country code" defaultValue="+61" /><input aria-label="Phone" defaultValue="0412 345 678" /></div></div>}
+        {bs === 3 && <label className="field big"><span className="k">Street address</span><input defaultValue="14 Grove St, Manunda QLD 4870" /></label>}
       </div>}
-      {at === "trades" && <div className="su-form">
+      {at === "trades" && ts === 1 && <div className="su-form">
+        <label className="field big"><span className="k">Your base suburb</span><input defaultValue="Manunda, Cairns" /></label>
+        <button className="field big sel"><span className="k">How far you'll travel</span><span className="v">Up to 25 km</span></button>
+      </div>}
+      {at === "trades" && ts === 0 && <div className="su-form">
         <div className="su-trades">{trades.map(([t, img]) => { const on = picked.includes(t); return (
           <button key={t} className={`su-trade${on ? " on" : ""}`} onClick={() => setPicked(on ? picked.filter((x) => x !== t) : [...picked, t])}>
             <img src={img} alt="" /><span className="su-tick">{on ? Icon.tick("#fff", 18) : null}</span><b>{t}</b></button>); })}</div>
-        <div className="su-area">
-          <label className="field big"><span className="k">Your base suburb</span><input defaultValue="Manunda, Cairns" /></label>
-          <button className="field big sel"><span className="k">How far you'll travel</span><span className="v">Up to 25 km</span></button>
-        </div>
       </div>}
       {at === "licences" && <div className="su-form">
         {doc("Public liability insurance", "Lets you quote on any job", Icon.shieldTick("#fff"))}
