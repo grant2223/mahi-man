@@ -2012,7 +2012,7 @@ const money2 = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { maximumF
 export type SetupUse = { work: boolean; help: boolean };
 type SuStep = "use" | "business" | "trades" | "licences" | "id" | "hire" | "plan" | "done";
 export type SetupState = { use: SetupUse | null; business: boolean; trades: boolean; licences: boolean; id: "none" | "pending" | "verified"; hire: boolean; plan: "none" | "checking" | "on" };
-const SU_LABEL: Record<SuStep, string> = { use: "What do you want to use Mahi Man for?", business: "Tell us about your business", trades: "What work do you do, and where?", licences: "Add your insurance and licences", id: "Verify your ID", hire: "Who can take your shifts?", plan: "Choose your business plan", done: "Ready" };
+const SU_LABEL: Record<SuStep, string> = { use: "Which best describes you?", business: "Tell us about your business", trades: "What work do you do, and where?", licences: "Add your insurance and licences", id: "Verify your ID", hire: "Who can take your shifts?", plan: "Choose your business plan", done: "Ready" };
 const SU_WHY: Record<SuStep, string> = {
   use: "",
   business: "Asked once, for everything you do on Mahi Man. Customers and workers see your business name.",
@@ -2035,7 +2035,7 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
   const todo = list.filter((k) => k !== "done" && !ok[k]).length;
   // A step opens only once the ones before it are done, so the order is always clear.
   const open = (k: SuStep) => preview || list.slice(0, list.indexOf(k)).every((x) => ok[x]);
-  void open; void todo; void art;
+  void open; void todo;
   return (
     <div className="su3">
       <header className="su3-top">
@@ -2046,6 +2046,7 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
       <div className={`su3-main${at === "done" ? " done" : ""}`}>
         <div className="su3-step">
           <div className="su3-in">
+            {art && at !== "use" && at !== "done" && <div className="su3-pic">{art}</div>}
             {at !== "done" && at !== "use" && <small className="su3-n">Step {n + 1} of {list.length}</small>}
             <h1>{title ?? (SU_LABEL[at] === "Ready" ? "" : SU_LABEL[at])}</h1>
             {(why ?? SU_WHY[at]) && <p className="su3-why">{why ?? SU_WHY[at]}</p>}
@@ -2076,8 +2077,8 @@ function SuUse({ u, onPick }: { u: SetupUse; onPick: (k: "help" | "work") => voi
   );
   return (
     <div className="su-uses">
-      {opt("help", UNS(CAT_PHOTO.cooking, 1200), "I need staff", "Book workers for shifts at my caf\u00e9, gym, office or shop.", "Hire workers")}
-      {opt("work", "/tradies/plumbing.jpg", "I want jobs", "Quote on customers' jobs in my trade: plumbing, electrical, cleaning and more.", "Get jobs")}
+      {opt("help", "/work/hospitality.jpg", "A business looking for help", "Caf\u00e9s, gyms, offices and shops booking workers for shifts.", "Find workers")}
+      {opt("work", "/tradies/electrical.jpg", "A tradie or professional looking for work", "Plumbers, electricians, cleaners and more, quoting on customers' jobs.", "Find work")}
     </div>
   );
 }
@@ -2107,6 +2108,14 @@ const BIZ_Q: [string, string][] = [
 const TRADE_Q: [string, string][] = [
   ["What work do you do?", "Tap every trade you do. You only get jobs in these."],
   ["Where do you work?", "Your base suburb and how far you'll travel for a job."],
+];
+
+// A photo with a short line on it, for the top of a question screen.
+const pic = (src: string, b: string, t: string) => <div className="su-photo"><img src={src.startsWith("/") ? src : UNS(src, 1200)} alt="" /><span className="cap"><b>{b}</b>{t}</span></div>;
+const BIZ_PIC: [string, string, string][] = [
+  [CAT_PHOTO.accounting, "Checked in seconds", "Your ABN shows customers you're a real business"],
+  ["/work/reception.jpg", "Never shared", "Customers and workers message you in the app"],
+  ["/work/retail.jpg", "Your local area", "Jobs and workers near you, first"],
 ];
 
 // Local preview of the setup screens (sample details, nothing saved). Only on the dev server, for approving the look.
@@ -2139,7 +2148,8 @@ export function SetupPreview() {
     plan: <div className="su-planart"><span className="su-bcard"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Business</span><span className="n">{bizName}</span></span></div>,
   };
   return (
-    <ConsoleSetup who={bizName} s={s} preview at={at} setAt={(k) => { setBs(k === "business" && at === "use" ? 0 : bs); setAt(k); }} onUse={setUse} art={art[at]} nextLabel={at === "plan" ? "Pay $599 by bank transfer" : undefined}
+    <ConsoleSetup who={bizName} s={s} preview at={at} setAt={(k) => { setBs(k === "business" && at === "use" ? 0 : bs); setAt(k); }} onUse={setUse}
+      art={at === "business" && bs > 0 ? pic(...BIZ_PIC[bs - 1]) : at === "trades" ? (ts === 1 ? pic("/tradies/roofing.jpg", "Jobs near you", "Only jobs inside your area come to you") : undefined) : art[at]} nextLabel={at === "plan" ? "Pay $599 by bank transfer" : undefined}
       title={at === "business" ? BIZ_Q[bs][0] : at === "trades" ? TRADE_Q[ts][0] : undefined} why={at === "business" ? BIZ_Q[bs][1] : at === "trades" ? TRADE_Q[ts][1] : undefined}
       onNext={at === "business" && bs < 3 ? () => setBs(bs + 1) : at === "trades" && ts < 1 ? () => setTs(1) : undefined}
       onBack={at === "business" && bs > 0 ? () => setBs(bs - 1) : at === "trades" && ts > 0 ? () => setTs(0) : undefined}>
