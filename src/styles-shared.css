@@ -598,3 +598,7 @@ dl.cx-sum { align-items: baseline; }
 .td .td-pr.z > span:not(.on) { background: none; }
 .td .td-pr > span { border-bottom: 1px solid #e6e9ed; }
 .td .td-pr > span.on { border-bottom-color: rgba(255,255,255,0.14); }
+/* Licence photo screens: the tilted photo is painted inside its own dark strip only (Android left copies of it over the fields). */
+.cs-pic { overflow: hidden; contain: paint; }
+.cs-read { contain: paint; }
+.cs-fields { background: #fff; position: relative; }

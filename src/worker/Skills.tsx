@@ -351,8 +351,22 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
     setUnlocks([]);
     if (got.type_id == null) return;
     sb.from("skills").select("name, cat:categories(name)").eq("credential_type_id", got.type_id).eq("active", true)
-      .then(({ data }) => setUnlocks(((data ?? []) as unknown as { name: string; cat: { name: string } | null }[]).map((r) => r.cat ? `${r.name.toLowerCase()} in ${r.cat.name}` : r.name.toLowerCase())));
+      .then(({ data }) => {
+        // Grouped by category: "gutter cleaning and solar panel cleaning in Home maintenance", not the category after every job.
+        const by = new Map<string, string[]>();
+        for (const r of (data ?? []) as unknown as { name: string; cat: { name: string } | null }[]) {
+          const k = r.cat?.name ?? ""; by.set(k, [...(by.get(k) ?? []), r.name.toLowerCase()]);
+        }
+        const and = (xs: string[]) => xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}` : xs[0];
+        setUnlocks([...by].map(([c, xs]) => c ? `${and(xs)} in ${c}` : and(xs)));
+      });
   }, [got.type_id]);
+  // Insurance is in the business's name, so the name on it can match the business as well as the person.
+  const [bizName, setBizName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!session) return;
+    sb.from("workers").select("business_name").eq("id", session.user.id).maybeSingle().then(({ data }) => setBizName((data as { business_name: string | null } | null)?.business_name ?? null));
+  }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
   useEffect(() => () => { if (backUrl) URL.revokeObjectURL(backUrl); }, [backUrl]);
   const desk = typeof window !== "undefined" && !!window.matchMedia?.("(hover: hover) and (pointer: fine)").matches;
@@ -432,6 +446,10 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
 
   if (stage === "check") {
     const inDate = !!got.expiry && got.expiry >= today();
+    const words = (x: string) => x.toLowerCase().replace(/\b(pty|ltd|limited|the|trading as|t\/a)\b/g, " ").replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter((w) => w.length > 1);
+    const bw = bizName ? words(bizName) : [];
+    const gw = got.name ? words(got.name) : [];
+    const bizMatch = bw.length > 0 && bw.every((w) => gw.includes(w));
     return (
       <Screen title="Check the details" onBack={() => setStage("snap")}>
         <div className="screen-body cs-check">
@@ -458,9 +476,12 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
             </label>
             {got.name && <div className="field"><span className="k">Name on {insurance ? "certificate" : "card"}</span>
               <span className="v row between" style={{ width: "100%" }}>{got.name.toLowerCase().replace(/(^|[\s'-])\p{L}/gu, (m) => m.toUpperCase())}
-                {got.name_match ? <span className="cs-ok">{Icon.tick("var(--emerald)", 18)}Matches you</span> : <span className="cs-bad">Not your name</span>}</span></div>}
+                {got.name_match ? <span className="cs-ok">{Icon.tick("var(--emerald)", 18)}Matches you</span>
+                  : bizMatch ? <span className="cs-ok">{Icon.tick("var(--emerald)", 18)}Matches your business</span>
+                  : <span className="cs-bad">{bizName ? "Not you or your business" : "Not your name"}</span>}</span></div>}
             {driver ? <p className="t15 light muted" style={{ lineHeight: 1.45, margin: "4px 0 0" }}>Your driver licence unlocks pick-up and delivery, moving and tip runs. It's separate from your ID check, but you can use the same licence for both.</p>
-              : unlocks.length > 0 && <p className="t15 light muted" style={{ lineHeight: 1.45, margin: "4px 0 0" }}>This unlocks {unlocks.join(", ")}.</p>}
+              : insurance ? <p className="t15 light muted" style={{ lineHeight: 1.45, margin: "4px 0 0" }}>You need this to quote on trade jobs.{unlocks.length > 0 && ` It also unlocks ${unlocks.join("; ")}.`}</p>
+              : unlocks.length > 0 && <p className="t15 light muted" style={{ lineHeight: 1.45, margin: "4px 0 0" }}>This unlocks {unlocks.join("; ")}.</p>}
             {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
           </div>
           <div className="cs-ft">
