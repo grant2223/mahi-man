@@ -1336,9 +1336,9 @@ function Wheel({ items, value, onChange }: { items: { id: string; label: string 
     </div>
   );
 }
-export function WhenPicker({ days, times, value, onClose, onSet }: {
+export function WhenPicker({ days, times, value, onClose, onSet, verb = "Set" }: {
   days: { id: string; label: string }[]; times: (day: string) => { id: string; label: string }[]; value: string;
-  onClose: () => void; onSet: (at: string) => void;
+  onClose: () => void; onSet: (at: string) => void; verb?: string;
 }) {
   const open = days.filter((x) => times(x.id).length > 0).map((x) => ({ id: x.id,
     label: x.id === days[0]?.id ? "Today" : x.id === days[1]?.id ? "Tomorrow" : new Date(`${x.id}T12:00`).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" }) }));
@@ -1360,7 +1360,7 @@ export function WhenPicker({ days, times, value, onClose, onSet }: {
       </div>
       <div style={{ flex: 1 }} />
       <div className="wp-foot">
-        <button className="btn primary block" disabled={!day || !t} onClick={() => onSet(`${day}T${t}`)}>{label ? `Set ${label}` : "Set"}</button>
+        <button className="btn primary block" disabled={!day || !t} onClick={() => onSet(`${day}T${t}`)}>{label ? `${verb} ${label}` : verb}</button>
       </div>
     </div>
   );
@@ -2010,7 +2010,7 @@ const whenWords = (at: string) => `${new Date(at).toLocaleDateString("en-AU", { 
 // On a booked job (ask = the worker's first name) it asks the worker instead, and the job moves once they OK it.
 export function ChangeTime({ jobId, startAt, asap, ask, onClose, onSaved }: { jobId: string; startAt: string; asap: boolean; ask?: string; onClose: () => void; onSaved: () => void }) {
   const toast = useToast();
-  return <WhenPicker days={editDays()} times={editTimes} value={!asap && new Date(startAt).getTime() > Date.now() + 3600000 ? localAt(startAt) : ""} onClose={onClose}
+  return <WhenPicker verb={ask ? `Ask ${ask} for` : "Set"} days={editDays()} times={editTimes} value={!asap && new Date(startAt).getTime() > Date.now() + 3600000 ? localAt(startAt) : ""} onClose={onClose}
     onSet={async (at) => {
       try {
         if (ask) { await rpc("job_ask_time", { p_job: jobId, p_at: new Date(at).toISOString() }); toast(`We've asked ${ask} to move the job to ${whenWords(at)}.`); }

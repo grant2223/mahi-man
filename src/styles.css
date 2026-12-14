@@ -3575,7 +3575,7 @@ button.wk-box span { font-size: 19px; justify-content: space-between; }
 .adm-top-nums small { font-size: 14px; color: var(--muted); }
 .adm-top-pics { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
 .adm-top-pics a { aspect-ratio: 4 / 3; border-radius: 4px; background: var(--ground) center / cover; }
-.fa-lock { flex: 1; min-width: 0; } .fa-need { white-space: nowrap; padding-left: 0; flex-basis: 100%; }
+.fa-lock { flex: 1; min-width: 0; } .fa-need { white-space: normal; padding-left: 0; flex-basis: 100%; }
 button.tt-chk { border: 0; background: none; padding: 8px 0; font: inherit; color: inherit; text-align: left; cursor: pointer; width: 100%; }
 button.tt-chk > span { flex: 1; }
 button.tt-chk:disabled { cursor: default; opacity: 1; }

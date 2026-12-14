@@ -535,3 +535,5 @@ dl.cx-sum { align-items: baseline; }
 .p5-hed { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .p5-hed .btn { text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 600; flex: none; }
 .bz-f.co-photo em.chg { aspect-ratio: auto; background: none; justify-content: flex-start; width: auto; padding: 8px 0 0; text-decoration: underline; }
+/* Console menu (14 Dec): on short windows the menu scrolls inside its own green panel, never spills onto the page */
+@media (min-width: 901px) { .bzc .cx-side { overflow-y: auto; overscroll-behavior: contain; } }
