@@ -5881,3 +5881,28 @@ button.tk-row { cursor: pointer; }
 .bzc .cx-orgav { display: none; }
 .bzc .cx-org, .bzc.mode-work .cx-org { margin: 2px 0 12px; padding: 4px 10px; }
 .bzc .cx-org b { font-size: 18px !important; font-weight: 800; letter-spacing: -.01em; }
+
+/* 15 Dec: the business is the account you're signed in as, top right like Stripe and Shopify. Not in the menu. */
+.bzc .cx-org:not(:has(.cx-status)) { display: none; }
+.bzc .cx-right { display: flex; align-items: center; gap: 18px; flex-direction: row !important; }
+.bzc .cx-acct { display: flex; align-items: center; gap: 6px; background: none; border: 0; padding: 0 18px 0 0; border-right: 1px solid currentColor; border-right-color: rgba(16,36,27,.25); font: inherit; color: inherit; cursor: pointer; text-align: right; }
+.bzc .cx-modebar.help .cx-acct { border-right-color: rgba(255,255,255,.35); }
+.bzc .cx-acct span { display: flex; flex-direction: column; gap: 0 !important; }
+.bzc .cx-acct b { font-size: 14px !important; font-weight: 800; letter-spacing: 0 !important; text-transform: none; white-space: nowrap; }
+.bzc .cx-acct small { font-size: 11px; opacity: .8; }
+.bzc .cx-acct svg { width: 16px; height: 16px; flex: none; }
+.bzc .cx-act .cx-acct { color: #101828; border-right-color: #e6e9ed; }
+@media (max-width: 860px) { .bzc .cx-right { gap: 10px; } .bzc .cx-acct { padding-right: 10px; } .bzc .cx-acct b { font-size: 13px !important; max-width: 140px; overflow: hidden; text-overflow: ellipsis; } }
+/* 15 Dec: the switch sits under the brand in the side menu; the strip at the top only says which side and who you are. */
+.bzc .cx-switch { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; height: 40px; margin: 4px 0 14px; padding: 0 14px; border: 0; border-radius: 10px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; background: #0d6b4a; color: #fff; }
+.bzc .cx-switch.help { background: #d2e34a; color: #10241b; }
+.bzc .cx-switch svg { width: 16px; height: 16px; flex: none; }
+.bzc .cx-acct { border-right: 0 !important; padding-right: 0; }
+@media (max-width: 860px) {
+  .bzc .cx-modebar { flex-wrap: nowrap; align-items: center; }
+  .bzc .cx-modebar > span:first-child { flex-direction: row !important; gap: 8px; min-width: 0; }
+  .bzc .cx-modebar > span:first-child { font-size: 0 !important; }
+  .bzc .cx-modebar > span:first-child b { font-size: 13px !important; }
+  .bzc .cx-switch { width: auto; height: 34px; margin: 6px 0; }
+}
+.bzc .cx-side .cx-switch { flex: none; min-height: 42px; height: 42px; margin: 6px 0 16px; }

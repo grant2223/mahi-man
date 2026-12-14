@@ -1375,13 +1375,16 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
     return <button key={k} className={page === k ? "adm-link on" : "adm-link"} onClick={() => onNav(k)}><i className="adm-ic" aria-hidden="true">{ic("currentColor")}</i><span>{l}</span>{!!n && <span className="adm-count">{n}</span>}</button>; };
   const grouped = new Set((groups ?? []).flatMap(([, ks]) => ks));
   const loose = nav.filter(([k]) => !grouped.has(k)).map(([k]) => k);
+  const account = <button className="cx-acct" onClick={() => nav.some((x) => x[0] === "business") && onNav("business" as K)} title="Business details">
+    <span><b>{who}</b>{sub && <small>{sub}</small>}</span>{Icon.chevron("currentColor")}</button>;
   return (
     <div className={`bzc${side ? ` mode-${side.on}` : ""}`}>
       <aside className="cx-side">
         <span className="cx-brand"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
+        {/* The one switch between the two sides, right under the brand. */}
+        {side && <button className={`cx-switch ${side.on}`} onClick={() => side.go(side.on === "help" ? "work" : "help")}>{side.on === "help" ? "Switch to Get work" : "Switch to Get help"}{Icon.arrow("currentColor")}</button>}
         {/* The menu names the business. A line under it only when something needs doing (setting up, plan not active). */}
-        {/* The business's own name, set apart from the menu by size alone: bigger and heavier than any item, no band. */}
-        <div className="cx-org"><span className="cx-orgtx"><b>{who}</b>{sub && <small>{sub}</small>}{status && <span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span>}</span></div>
+        {status && <div className="cx-org"><span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span></div>}
         <div className="cx-nav">
           {loose.length > 0 && <div className="adm-group">{loose.map(item)}</div>}
           {(groups ?? []).map(([label, ks]) => { const shown = ks.filter((k) => nav.some((x) => x[0] === k)); return shown.length ? (
@@ -1397,11 +1400,11 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
             every page, saying which side this is, with the one button that switches to the other side. */}
         {side && <div className={`cx-modebar ${side.on}`}>
           <span><b>{side.on === "help" ? "Get help" : "Get work"}</b>{side.on === "help" ? "Post jobs and hire workers for your business" : "Find jobs in your trades and send quotes"}</span>
-          <button className="btn" onClick={() => side.go(side.on === "help" ? "work" : "help")}>{side.on === "help" ? "Switch to Get work" : "Switch to Get help"}{Icon.arrow("currentColor")}</button>
+          <span className="cx-right">{account}</span>
         </div>}
         <header className={`cx-top${side ? ` side-${side.on}` : ""}`}>
           {/* Which side you're on is the first thing on every page: "Get help: Overview", "Get work: Jobs to quote". */}
-          <h1>{side && <span className="cx-sidelbl">{side.on === "help" ? "Get help" : "Get work"}:</span>}{title}</h1><div className="cx-act">{action}</div></header>
+          <h1>{side && <span className="cx-sidelbl">{side.on === "help" ? "Get help" : "Get work"}:</span>}{title}</h1><div className="cx-act">{!side && account}{action}</div></header>
         <main className="cx-body">{children}</main>
       </div>
     </div>
@@ -2037,13 +2040,13 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
   const todo = list.filter((k) => k !== "done" && !ok[k]).length;
   // A step opens only once the ones before it are done, so the order is always clear.
   const open = (k: SuStep) => preview || list.slice(0, list.indexOf(k)).every((x) => ok[x]);
-  void open; void todo; void onLater;
+  void open; void todo;
   return (
     <div className="su3">
       <header className="su3-top">
         <span className="su3-brand"><img src="/mascot.png" alt="" />Mahi Man</span>
         <span className="su3-who">Setting up {who}</span>
-        <span style={{ width: 120 }} />
+        {onLater && at !== "done" ? <button className="btn stone" onClick={onLater}>Back to console</button> : <span style={{ width: 120 }} />}
       </header>
       <div className={`su3-main${at === "done" ? " done" : ""}`}>
         <div className="su3-step">
