@@ -2051,18 +2051,16 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
             <h1>{title ?? (SU_LABEL[at] === "Ready" ? "" : SU_LABEL[at])}</h1>
             {(why ?? SU_WHY[at]) && <p className="su3-why">{why ?? SU_WHY[at]}</p>}
             {at === "use" ? <><SuUse u={u} onPick={(k) => { onUse({ work: k === "work" || (u.work && ok.trades && ok.licences), help: k === "help" || (u.help && ok.hire && ok.plan) }); setAt("business"); }} /><p className="su-both">Need both? Start with one. You can add the other from your console any time.</p></> : children}
+            {at !== "done" && at !== "use" && (
+              <div className="su3-act">
+                {err && <p className="su3-err" role="alert">{err}</p>}
+                <button className="btn primary" onClick={onNext ?? (() => setAt(list[n + 1]))}>{nextLabel ?? "Continue"}</button>
+                {n > 0 && <button className="su3-back" onClick={onBack ?? (() => setAt(list[n - 1]))}>Back</button>}
+              </div>
+            )}
           </div>
         </div>
       </div>
-      {at !== "done" && at !== "use" && (
-        <footer className="su3-foot">
-          <div className="su3-btns">
-            {n > 0 ? <button className="su3-back" onClick={onBack ?? (() => setAt(list[n - 1]))}>Back</button> : <span />}
-            {err && <span className="su3-err" role="alert">{err}</span>}
-            <button className="btn primary" onClick={onNext ?? (() => setAt(list[n + 1]))}>{nextLabel ?? "Continue"}</button>
-          </div>
-        </footer>
-      )}
     </div>
   );
 }
@@ -2099,7 +2097,7 @@ export function SuBusiness() {
 
 // Business details, one question per screen (Airbnb's way): what it's called, its ABN, its phone, where it is.
 const BIZ_Q: [string, string][] = [
-  ["What's your business called?", "Customers and workers see this name."],
+  ["Tell us about your business", "Customers and workers see your business name."],
   ["What's your ABN?", "We check it with the ABN register. It's on your quotes and invoices."],
   ["What's your business phone?", "Only Mahi Man uses it, to reach you about a job."],
   ["Where is your business?", "Your street address. It's never shown to anyone."],
@@ -2113,6 +2111,7 @@ const TRADE_Q: [string, string][] = [
 // A photo with a short line on it, for the top of a question screen.
 const pic = (src: string, b: string, t: string) => <div className="su-photo"><img src={src.startsWith("/") ? src : UNS(src, 1200)} alt="" /><span className="cap"><b>{b}</b>{t}</span></div>;
 const BIZ_PIC: [string, string, string][] = [
+  ["/tradies/plumbing.jpg", "Your name on every quote", "Customers see your business name and that your ABN is checked"],
   [CAT_PHOTO.accounting, "Checked in seconds", "Your ABN shows customers you're a real business"],
   ["/work/reception.jpg", "Never shared", "Customers and workers message you in the app"],
   ["/work/retail.jpg", "Your local area", "Jobs and workers near you, first"],
@@ -2149,12 +2148,12 @@ export function SetupPreview() {
   };
   return (
     <ConsoleSetup who={bizName} s={s} preview at={at} setAt={(k) => { setBs(k === "business" && at === "use" ? 0 : bs); setAt(k); }} onUse={setUse}
-      art={at === "business" && bs > 0 ? pic(...BIZ_PIC[bs - 1]) : at === "trades" ? (ts === 1 ? pic("/tradies/roofing.jpg", "Jobs near you", "Only jobs inside your area come to you") : undefined) : art[at]} nextLabel={at === "plan" ? "Pay $599 by bank transfer" : undefined}
+      art={at === "business" ? pic(...BIZ_PIC[bs]) : at === "trades" ? (ts === 1 ? pic("/tradies/roofing.jpg", "Jobs near you", "Only jobs inside your area come to you") : undefined) : art[at]} nextLabel={at === "plan" ? "Pay $599 by bank transfer" : undefined}
       title={at === "business" ? BIZ_Q[bs][0] : at === "trades" ? TRADE_Q[ts][0] : undefined} why={at === "business" ? BIZ_Q[bs][1] : at === "trades" ? TRADE_Q[ts][1] : undefined}
       onNext={at === "business" && bs < 3 ? () => setBs(bs + 1) : at === "trades" && ts < 1 ? () => setTs(1) : undefined}
       onBack={at === "business" && bs > 0 ? () => setBs(bs - 1) : at === "trades" && ts > 0 ? () => setTs(0) : undefined}>
       {at === "business" && <div className="su-form">
-        {bs === 0 && <><div className="bz-seg"><button className="on">Sole trader</button><button>Company</button></div>
+        {bs === 0 && <><label className="field big"><span className="k">What are you?</span><select defaultValue="sole"><option value="sole">Sole trader</option><option value="company">Company</option></select></label>
           <label className="field big"><span className="k">Business name</span><input value={bizName} onChange={(e) => setBizName(e.target.value)} /></label></>}
         {bs === 1 && <label className="field big"><span className="k">ABN</span><input inputMode="numeric" defaultValue="51 824 753 556" /></label>}
         {bs === 2 && <div className="field big"><span className="k">Mobile or landline</span><div className="bz-phone1"><input className="cc" aria-label="Country code" defaultValue="+61" /><input aria-label="Phone" defaultValue="0412 345 678" /></div></div>}
