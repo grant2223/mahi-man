@@ -6057,3 +6057,77 @@ button.tk-row { cursor: pointer; }
 .bzc.bzc .cx-panel > header:last-child { padding-bottom: 0 !important; border-bottom: 0; }
 .bzc.bzc .cx-panel > header small { display: block; margin-top: 4px; font-size: 13.5px; color: var(--c-mute); }
 @media (max-width: 860px) { .bzc.bzc .adm-label { display: none !important; } .bzc.bzc .adm-group { margin: 0; } }
+
+/* =====================================================================================================================
+   CONSOLE SURFACES v3 (15 Dec, Grant: "a box with light colour, opacity, edges, bevels, roundness, design"). Every
+   surface is designed: a soft brand-tinted canvas, cards with a lit top edge (bevel), a faint brand tint, layered soft
+   shadow and large radius; figures each carry their own tint and glow; a frosted top bar; buttons with depth.
+   ===================================================================================================================== */
+.bzc.bzc { --c-acc-rgb: 13,107,74; background: radial-gradient(1200px 500px at 85% -10%, rgba(210,227,74,.16), transparent 60%), radial-gradient(900px 600px at 0% 0%, rgba(13,107,74,.07), transparent 60%), linear-gradient(180deg, #f5f8f6 0%, #eef3f0 100%); background-attachment: fixed; }
+.bzc.bzc.mode-work { --c-acc-rgb: 120,140,20; }
+
+/* Cards: lit top edge, faint tint, soft layered shadow, 20px corners. */
+.bzc.bzc .cx-body > section:not(.ov-hero):not(.cx-band), .bzc.bzc .cx-two > section, .bzc.bzc .cx-three > section, .bzc.bzc .cx-panel, .bzc.bzc .cx-zone, .bzc.bzc .ov-list {
+  position: relative; border-radius: 20px; border: 1px solid rgba(var(--c-acc-rgb), .10);
+  background: linear-gradient(180deg, rgba(255,255,255,.98) 0%, rgba(255,255,255,.92) 100%), linear-gradient(135deg, rgba(var(--c-acc-rgb), .06), rgba(210,227,74,.05));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,1), 0 1px 2px rgba(16,24,40,.05), 0 14px 34px -18px rgba(var(--c-acc-rgb), .28); }
+/* Card heading band: a soft tint fading down from the top edge, with a short brand bar before the title. */
+.bzc.bzc .ov-list h2, .bzc.bzc .cx-panel > header { background: linear-gradient(180deg, rgba(var(--c-acc-rgb), .06), rgba(var(--c-acc-rgb), 0)); border-bottom-color: rgba(var(--c-acc-rgb), .10); }
+.bzc.bzc .ov-list h2 { margin: -22px -24px 6px !important; padding: 20px 24px 16px !important; border-radius: 20px 20px 0 0; }
+.bzc.bzc .ov-list h2::before, .bzc.bzc .cx-zh::before, .bzc.bzc .cx-panel > header h2::before, .bzc.bzc .cx-h3::before { content: ""; display: inline-block; width: 4px; height: 16px; margin-right: 10px; border-radius: 3px; vertical-align: -2px; background: linear-gradient(180deg, #d2e34a, #0d6b4a); }
+.bzc.bzc .ov-list h2::before { margin-right: 0; }
+
+/* Figures: each its own tint, a glow in the corner, the number in ink. */
+.bzc.bzc .cx-kfig > div, .bzc.bzc .cx-kpi { position: relative; overflow: hidden; border-radius: 20px !important; border: 1px solid rgba(var(--c-acc-rgb), .10) !important;
+  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(16,24,40,.05), 0 14px 30px -18px rgba(var(--c-acc-rgb), .3) !important; }
+.bzc.bzc .cx-kfig > div::after, .bzc.bzc .cx-kpi::after { content: ""; position: absolute; right: -40px; top: -40px; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle, var(--glow, rgba(210,227,74,.45)), transparent 70%); pointer-events: none; }
+.bzc.bzc .cx-kfig > div:nth-child(4n+1), .bzc.bzc .cx-kpi:nth-child(4n+1) { background: linear-gradient(160deg, #ffffff 0%, #eef8f2 100%) !important; --glow: rgba(13,107,74,.20); }
+.bzc.bzc .cx-kfig > div:nth-child(4n+2), .bzc.bzc .cx-kpi:nth-child(4n+2) { background: linear-gradient(160deg, #ffffff 0%, #f6f9e2 100%) !important; --glow: rgba(210,227,74,.55); }
+.bzc.bzc .cx-kfig > div:nth-child(4n+3), .bzc.bzc .cx-kpi:nth-child(4n+3) { background: linear-gradient(160deg, #ffffff 0%, #eaf4f6 100%) !important; --glow: rgba(40,140,160,.20); }
+.bzc.bzc .cx-kfig > div:nth-child(4n+4), .bzc.bzc .cx-kpi:nth-child(4n+4) { background: linear-gradient(160deg, #ffffff 0%, #fbf5e6 100%) !important; --glow: rgba(245,197,24,.30); }
+.bzc.bzc .cx-kfig > div > *, .bzc.bzc .cx-kpi > * { position: relative; z-index: 1; }
+
+/* Side menu: white into a faint brand tint, the open page a lit pill. */
+.bzc.bzc .cx-side { background: linear-gradient(180deg, #ffffff 0%, #f7faf8 100%) !important; border-right: 1px solid rgba(var(--c-acc-rgb), .10); box-shadow: 1px 0 0 rgba(255,255,255,.8), 8px 0 30px -24px rgba(var(--c-acc-rgb), .35); }
+.bzc.bzc .adm-link.on { background: linear-gradient(180deg, rgba(var(--c-acc-rgb), .14), rgba(var(--c-acc-rgb), .08)) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 0 0 1px rgba(var(--c-acc-rgb), .12) !important; }
+.bzc.bzc.mode-work .adm-link.on { background: linear-gradient(180deg, #eef5bf, #e3ee9c) !important; color: #3a4608 !important; }
+.bzc.bzc .cx-switch { background: linear-gradient(180deg, #11805a, #0b5f43); box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 8px 18px -10px rgba(11,95,67,.7); }
+.bzc.bzc .cx-switch.help { background: linear-gradient(180deg, #dcec5a, #c5d73c); box-shadow: inset 0 1px 0 rgba(255,255,255,.5), 0 8px 18px -10px rgba(140,160,20,.7); }
+
+/* Top bar: frosted. */
+.bzc.bzc .cx-modebar { background: rgba(255,255,255,.72) !important; backdrop-filter: saturate(160%) blur(14px); -webkit-backdrop-filter: saturate(160%) blur(14px); border-bottom: 1px solid rgba(var(--c-acc-rgb), .10); position: sticky; top: 0; z-index: 5; }
+
+/* Buttons with depth. */
+.bzc.bzc .btn.primary { background: linear-gradient(180deg, #11805a, #0b5f43) !important; border: 0; box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 6px 14px -8px rgba(11,95,67,.75); }
+.bzc.bzc .btn.primary:hover { filter: brightness(1.06); }
+.bzc.bzc .btn.stone { background: linear-gradient(180deg, #ffffff, #eef2f6) !important; box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(16,24,40,.08), 0 2px 6px -3px rgba(16,24,40,.15); }
+
+/* Rows inside cards lift on hover; empty states sit on a soft tinted pad. */
+.bzc.bzc .ov-row { margin: 0 -12px; padding: 14px 12px; border-radius: 14px; border-bottom-color: rgba(var(--c-acc-rgb), .08); transition: background .15s; }
+.bzc.bzc .ov-row:hover { background: rgba(var(--c-acc-rgb), .05); }
+.bzc.bzc .ov-empty { margin-top: 12px; padding: 20px; border-radius: 16px; background: linear-gradient(135deg, rgba(var(--c-acc-rgb), .06), rgba(210,227,74,.08)); }
+.bzc.bzc .ov-empty img { box-shadow: 0 0 0 4px #fff, 0 10px 24px -12px rgba(16,24,40,.4); }
+.bzc.bzc .ov-hero { border-radius: 24px; box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 24px 50px -24px rgba(10,58,42,.65); }
+/* Get more jobs guide and where jobs come from. */
+.bzc.bzc .ov-list h2 em { margin-left: auto; font-style: normal; font-size: 13px; font-weight: 700; color: var(--c-mute); text-transform: none; letter-spacing: 0; }
+.bzc.bzc .ov-prog { height: 8px; margin: 14px 0 6px; border-radius: 6px; background: rgba(var(--c-acc-rgb), .10); overflow: hidden; box-shadow: inset 0 1px 2px rgba(16,24,40,.08); }
+.bzc.bzc .ov-prog i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #0d6b4a, #6fb24a 60%, #d2e34a); box-shadow: 0 0 12px rgba(210,227,74,.7); }
+.bzc.bzc .ov-step { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid rgba(var(--c-acc-rgb), .08); }
+.bzc.bzc .ov-step:last-child { border-bottom: 0; padding-bottom: 2px; }
+.bzc.bzc .ov-step > span:nth-child(2) { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.bzc.bzc .ov-step b { font-size: 14.5px; font-weight: 700; color: var(--c-ink); }
+.bzc.bzc .ov-step small { font-size: 13px; color: var(--c-mute); }
+.bzc.bzc .ov-step.done b { color: var(--c-mute); text-decoration: line-through; text-decoration-color: rgba(102,112,133,.4); }
+.bzc.bzc .ov-tick { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; border: 2px solid rgba(var(--c-acc-rgb), .25); background: #fff; }
+.bzc.bzc .ov-step.done .ov-tick { border: 0; background: linear-gradient(180deg, #14905f, #0b5f43); box-shadow: 0 4px 10px -4px rgba(11,95,67,.7); }
+.bzc.bzc .ov-area { display: flex; align-items: center; gap: 14px; margin: 14px 0 18px; padding: 16px; border-radius: 16px; background: linear-gradient(135deg, rgba(13,107,74,.08), rgba(210,227,74,.14)); box-shadow: inset 0 1px 0 rgba(255,255,255,.8); }
+.bzc.bzc .ov-pin { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #fff; box-shadow: 0 6px 14px -8px rgba(13,107,74,.6); }
+.bzc.bzc .ov-pin svg { width: 22px; height: 22px; }
+.bzc.bzc .ov-area span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.bzc.bzc .ov-area b { font-size: 16px; font-weight: 800; color: var(--c-ink); }
+.bzc.bzc .ov-area small { font-size: 13px; color: var(--c-body); }
+.bzc.bzc .ov-lbl { display: block; margin: 0 0 8px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; color: var(--c-mute); }
+.bzc.bzc .ov-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.bzc.bzc .ov-chips span { padding: 7px 12px; border-radius: 10px; font-size: 13px; font-weight: 600; color: #0b5f43; background: linear-gradient(180deg, #ffffff, #eef6f1); box-shadow: inset 0 1px 0 #fff, 0 0 0 1px rgba(13,107,74,.14), 0 2px 6px -3px rgba(13,107,74,.3); }
+.bzc.bzc .ov-chips p { margin: 0; font-size: 14px; color: var(--c-mute); }
+.bzc.bzc .ov-two + .ov-two { margin-top: 0; }

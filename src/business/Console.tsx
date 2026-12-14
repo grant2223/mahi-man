@@ -1826,7 +1826,52 @@ function TradieOverview({ fresh, failed, onRetry, quotes, ts, live, checking, on
               <span className="ov-wait">Waiting</span></div>))}</div>}
       </OvList>
     </div>
+    <TradieGrow ts={ts} onOpen={onOpen} />
   </>;
+}
+
+// Overview, below what needs you: the steps that bring more jobs (from the same checks as Best quality jobs, so it
+// never disagrees) and where jobs come from (their trades and area). Real figures only.
+function TradieGrow({ ts, onOpen }: { ts: TradeStatus | null; onOpen: (p: TPage, id?: string) => void }) {
+  const cat = useCatalog();
+  const [t, setT] = useState<TopState | null>(null);
+  const [areas, setAreas] = useState<{ radius_km: number; base: { name: string } | null; extra: Area[] } | null>(null);
+  useEffect(() => { rpc<TopState>("top_status").then(setT).catch(() => {}); rpc<typeof areas>("my_areas").then(setAreas).catch(() => {}); }, []);
+  if (!ts) return null;
+  const ok = (k: string) => !!t?.checks.find((c) => c.key === k)?.ok;
+  const steps: { k: string; title: string; why: string; done: boolean; act: string; go: () => void }[] = [
+    { k: "trades", title: "Your trades and area", why: "Jobs only come from what you pick here.", done: ts.trades.length > 0 && !!areas?.base, act: "Check", go: () => onOpen("business") },
+    { k: "creds", title: "Insurance and licences", why: "Customers see them on every quote.", done: ts.insured && !ts.pending_licences.length, act: "Add", go: () => onOpen("business") },
+    { k: "photos", title: `${t?.need.photos ?? 5} photos of your work`, why: "Quotes with photos get picked more.", done: ok("photos"), act: "Add photos", go: () => onOpen("level") },
+    { k: "google", title: "Your Google reviews", why: "Your rating shows beside your name.", done: ok("google"), act: "Add", go: () => onOpen("level") },
+    { k: "premium", title: "Premium", why: "Keep 100% of every job you win.", done: !!ts.plan?.premium, act: "See Premium", go: () => onOpen("billing") },
+  ];
+  const doneN = steps.filter((x) => x.done).length;
+  const names = (cat?.skills ?? []).filter((k) => ts.trades.includes(k.id)).map((k) => k.name);
+  return (
+    <div className="ov-two">
+      <section className="ov-list ov-guide">
+        <h2>Get more jobs<em>{doneN} of {steps.length} done</em></h2>
+        <div className="ov-prog"><i style={{ width: `${(doneN / steps.length) * 100}%` }} /></div>
+        {steps.map((x) => (
+          <div key={x.k} className={`ov-step${x.done ? " done" : ""}`}>
+            <span className="ov-tick">{x.done ? Icon.tick("#fff", 14) : null}</span>
+            <span><b>{x.title}</b><small>{x.why}</small></span>
+            {!x.done && <button className="btn stone small" onClick={x.go}>{x.act}</button>}
+          </div>))}
+      </section>
+      <section className="ov-list ov-where">
+        <h2>Where your jobs come from</h2>
+        <div className="ov-area">
+          <span className="ov-pin">{Icon.pin("#0d6b4a")}</span>
+          <span><b>{areas?.base?.name ?? "No suburb set"}</b><small>{areas?.base ? `Jobs up to ${areas.radius_km} km away${areas.extra?.length ? `, plus ${areas.extra.length} more ${areas.extra.length === 1 ? "area" : "areas"}` : ""}` : "Add your suburb so jobs can reach you."}</small></span>
+        </div>
+        <small className="ov-lbl">YOUR TRADES</small>
+        <div className="ov-chips">{names.length ? names.map((n) => <span key={n}>{n}</span>) : <p>No trades picked yet.</p>}</div>
+        <button className="ov-link" onClick={() => onOpen("business")}>Change your trades and area{Icon.arrow("currentColor")}</button>
+      </section>
+    </div>
+  );
 }
 
 // A short two-note chime, made in the browser (no file to load).
