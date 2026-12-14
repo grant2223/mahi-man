@@ -2077,7 +2077,7 @@ function SuUse({ u, onPick }: { u: SetupUse; onPick: (k: "help" | "work") => voi
   );
   return (
     <div className="su-uses">
-      {opt("help", "/work/hospitality.jpg", "A business looking for help", "Caf\u00e9s, gyms, offices and shops booking workers for shifts.", "Find workers")}
+      {opt("help", "/work/hospitality.jpg", "A business looking for help", "Caf\u00e9s, gyms, offices and shops booking workers for shifts.", "Find helpers")}
       {opt("work", "/tradies/electrical.jpg", "A tradie or professional looking for work", "Plumbers, electricians, cleaners and more, quoting on customers' jobs.", "Find work")}
     </div>
   );
