@@ -1477,7 +1477,7 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, tsFa
       nav={nav} groups={[["Jobs", ["jobs", "customers", "results"]], ["Grow", ["level", "offer"]], ["Money", ["billing"]], ["Account", ["business", "me"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
       action={page === "jobs" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
       {page === "overview" && <TradieOverview fresh={fresh} failed={freshFailed} onRetry={load} quotes={quotes} ts={ts} live={live} checking={checking} onQuote={(id) => go2("jobs", id)} onOpen={go2} />}
-      {page === "jobs" && <TradieJobs fresh={fresh} quotes={quotes} failed={(!fresh && freshFailed) || (!quotes && quotesFailed)} ts={ts} focus={focus} onChanged={load} />}
+      {page === "jobs" && <TradieJobs fresh={fresh} quotes={quotes} failed={(!fresh && freshFailed) || (!quotes && quotesFailed)} ts={ts} focus={focus} onChanged={load} onOpen={(p, tab) => { if (tab) setBizTab(tab); go2(p); }} />}
       {page === "customers" && <Customers />}
       {page === "results" && <TradeResults onOpen={(p) => { if (p === "business") setBizTab("leads"); go2(p); }} />}
       {page === "level" && <BestQuality ts={ts} tsFailed={tsFailed} onChanged={onReload} onOpen={(p, tab) => { if (tab) setBizTab(tab); go2(p); }} />}
@@ -1489,7 +1489,30 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, tsFa
   );
 }
 
-function TradieJobs({ fresh, quotes, failed, ts, focus, onChanged }: { fresh: Offer[] | null; quotes: MyOffer[] | null; failed?: boolean; ts: TradeStatus | null; focus: string | null; onChanged: () => void }) {
+// Jobs to quote, while there's nothing to open: the things that bring more jobs in, each with its own button.
+function JobsHelp({ ts, onOpen }: { ts: TradeStatus | null; onOpen: (p: TPage, tab?: "profile" | "leads") => void }) {
+  const [areas, setAreas] = useState<{ radius_km: number; base: { name: string } | null } | null>(null);
+  useEffect(() => { rpc<typeof areas>("my_areas").then(setAreas).catch(() => {}); }, []);
+  const n = ts?.trades.length ?? 0;
+  const tips: { ic: React.ReactNode; t: string; b: string; act: React.ReactNode }[] = [
+    { ic: Icon.pin("#0d6b4a"), t: "Reach more customers", b: areas?.base ? `You get jobs up to ${areas.radius_km} km from ${areas.base.name}. Go further and more jobs reach you.` : "Add your suburb and how far you'll travel, so jobs can reach you.",
+      act: <button className="btn stone small" onClick={() => onOpen("business", "leads")}>Change your area</button> },
+    { ic: Icon.msg("#0d6b4a"), t: "Add every trade you do", b: `You have ${n} ${n === 1 ? "trade" : "trades"} picked. Each one you add brings in its own jobs.`,
+      act: <button className="btn stone small" onClick={() => onOpen("business", "leads")}>Add trades</button> },
+    { ic: starIc("#0d6b4a"), t: "Show your best work", b: "Photos of your work and your Google reviews sit beside your quotes, so customers pick you.",
+      act: <button className="btn stone small" onClick={() => onOpen("level")}>Add photos and reviews</button> },
+    { ic: Icon.bell("#0d6b4a"), t: "Get job alerts on your phone", b: "The Mahi Man app tells you the moment a job comes in, wherever you are.",
+      act: <span className="jh-apps"><a className="btn stone small" href="https://apps.apple.com/au/app/mahi-man/id6832797588" target="_blank" rel="noreferrer">App Store</a><a className="btn stone small" href="https://play.google.com/store/apps/details?id=com.mahiman.app" target="_blank" rel="noreferrer">Google Play</a></span> },
+  ];
+  return (
+    <div className="jh">
+      <div className="jh-hero"><img src="/tradies/crew.webp" alt="" /><span><b>While you wait for the next job</b><small>Four ways to get more jobs coming to you.</small></span></div>
+      {tips.map((x) => <div key={x.t} className="jh-tip"><span className="jh-ic">{x.ic}</span><span className="jh-tx"><b>{x.t}</b><small>{x.b}</small>{x.act}</span></div>)}
+    </div>
+  );
+}
+
+function TradieJobs({ fresh, quotes, failed, ts, focus, onChanged, onOpen }: { fresh: Offer[] | null; quotes: MyOffer[] | null; failed?: boolean; ts: TradeStatus | null; focus: string | null; onChanged: () => void; onOpen: (p: TPage, tab?: "profile" | "leads") => void }) {
   type Tab = "new" | "waiting" | "won" | "lost";
   const q = quotes ?? [];
   const lists: Record<Tab, { id: string; title: string; sub: string; right: string }[]> = {
@@ -1510,7 +1533,9 @@ function TradieJobs({ fresh, quotes, failed, ts, focus, onChanged }: { fresh: Of
     <div className="cx-split">
       <section className="cx-panel cx-listpane">
         <div className="cx-seg">{names.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}<i>{lists[k].length}</i></button>)}</div>
-        {failed ? <Loading failed onRetry={onChanged} /> : !fresh && tab === "new" ? <Loading /> : !list.length ? <p className="cx-empty">{tab === "new" ? "No new jobs right now." : tab === "waiting" ? "No quotes waiting." : tab === "won" ? "Jobs you win show here with the customer's details." : "Nothing here."}</p> : (
+        {failed ? <Loading failed onRetry={onChanged} /> : !fresh && tab === "new" ? <Loading /> : !list.length ? <OvEmpty pic={tab === "won" ? "/work/hospitality.jpg" : tab === "waiting" ? "/tradies/plumbing.jpg" : "/tradies/electrical.jpg"}
+          title={tab === "new" ? "No new jobs right now" : tab === "waiting" ? "No quotes waiting" : tab === "won" ? "No jobs won yet" : "Nothing here"}
+          body={tab === "new" ? "You get an alert the moment a customer posts a job in your trades and area." : tab === "waiting" ? "Quotes you send wait here until the customer says yes or no." : tab === "won" ? "Jobs you win show here, with the customer's details." : "Quotes that weren't picked show here."} /> : (
           <ul className="cx-rows">{list.map((x) => (
             <li key={x.id} className={sel === x.id ? "on" : ""} onClick={() => setSel(x.id)}><span><b>{x.title}</b><small>{x.sub}</small></span><em>{x.right}</em></li>
           ))}</ul>
@@ -1526,7 +1551,7 @@ function TradieJobs({ fresh, quotes, failed, ts, focus, onChanged }: { fresh: Of
             <div className="bz-ticks">{o.customer_verified && <span>{Icon.tick("var(--emerald)", 16)}ID checked customer</span>}</div>
           </div>
           <QuoteForm o={o} ts={ts} onSent={() => { onChanged(); setTab("waiting"); }} onGone={onChanged} />
-        </> : my ? <YourQuote q={{ ...my, id: my.job_id }} ts={ts} /> : <p className="cx-empty">Select a job.</p>}
+        </> : my ? <YourQuote q={{ ...my, id: my.job_id }} ts={ts} /> : list.length ? <p className="cx-empty">Select a job.</p> : <JobsHelp ts={ts} onOpen={onOpen} />}
       </section>
     </div>
   );
