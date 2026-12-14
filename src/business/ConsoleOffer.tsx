@@ -69,11 +69,37 @@ export function OfferPage({ defaults, onUpgrade, upgradeLabel }: { defaults: { n
   }, [subQ]);
   if (!s || !f) return <Loading failed={failed} onRetry={load} />;
 
+  // Not on a plan yet: what an offer does for them, how it works, how Plus members see it, and what it costs.
   if (!s.member) return (
-    <section className="cx-panel">
-      <header><span><h2>Offers come with your plan</h2><small>List an offer for Mahi Man Plus members for free with Get work Premium or Mahi Man for Business. Featuring it is {$(s.feature_cents)} a month on top.</small></span>
-        <button className="btn primary" onClick={onUpgrade}>{upgradeLabel}</button></header>
-    </section>
+    <div className="of2">
+      <section className="of2-hero">
+        <span><small>YOUR OFFER</small><b>Bring in new customers with an offer</b>
+          <p>Mahi Man Plus members near you see your offer in Local offers, then show your code when they come to you.</p>
+          <button className="btn of2-go" onClick={onUpgrade}>{upgradeLabel}{Icon.arrow("currentColor")}</button></span>
+        <img src="/work/retail.jpg" alt="" />
+      </section>
+      <div className="of2-two">
+        <section className="ov-list">
+          <h2>How it works</h2>
+          {[["Write your offer", upgradeLabel === "Go Premium" ? "Something worth a visit, like 10% off a first job or a free check with any service." : "Something worth a visit, like a free coffee on a first visit or 10% off a first order."],
+            ["Plus members nearby see it", "It shows in Local offers with your business name and photo, nearest first."],
+            ["They show your code", "They come to you, show the code, and you give them the offer."]].map(([t, d], i) => (
+            <div key={t} className="of2-step"><span className="of2-n">{i + 1}</span><span><b>{t}</b><small>{d}</small></span></div>))}
+        </section>
+        <section className="ov-list">
+          <h2>How Plus members see it</h2>
+          <div className="of2-phone">
+            <small className="of2-lbl">LOCAL OFFERS</small>
+            <div className="of2-row"><img src={upgradeLabel === "Go Premium" ? "/tradies/plumbing.jpg" : "/work/hospitality.jpg"} alt="" /><span><b>{upgradeLabel === "Go Premium" ? "10% off your first job" : "Free coffee on your first visit"}</b><small>{defaults.name}, 2 km</small></span>{Icon.chevron("#98a2b3")}</div>
+            <p className="of2-note">An example, with your business name. You write your own offer.</p>
+          </div>
+          <div className="of2-cost">
+            <span><b>Free</b><small>with {upgradeLabel === "Go Premium" ? "Get work Premium" : "Mahi Man for Business"}</small></span>
+            <span><b>{$(s.feature_cents)}</b><small>a month to feature it at the top</small></span>
+          </div>
+        </section>
+      </div>
+    </div>
   );
 
   const o = s.offer;

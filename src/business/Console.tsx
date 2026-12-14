@@ -1366,7 +1366,7 @@ function WorkPhotos({ onBack }: { onBack: () => void }) {
 // =====================================================================================================================
 
 type CxNav<K extends string> = [K, string, (c: string) => React.ReactNode, number?][];
-// The side menu is built exactly like the admin menu (same classes, same look): the first item on its own, then sections,
+// The side menu is built like the admin menu (same classes, same look): every item sits in a section, Overview under Home,
 // each opening with a full-width green band and a bold heading, an icon on every item, the page you're on as a white bar.
 function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, onNav, title, action, children }: {
   who: string; sub?: string; status?: { text: string; ok: boolean } | null; nav: CxNav<K>; groups?: [string, K[]][]; side?: { on: "help" | "work"; go: (s: "help" | "work") => void }; page: K; onNav: (k: K) => void; title: string; action?: React.ReactNode; children: React.ReactNode;
@@ -1375,13 +1375,14 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
     return <button key={k} className={page === k ? "adm-link on" : "adm-link"} onClick={() => onNav(k)}><i className="adm-ic" aria-hidden="true">{ic("currentColor")}</i><span>{l}</span>{!!n && <span className="adm-count">{n}</span>}</button>; };
   const grouped = new Set((groups ?? []).flatMap(([, ks]) => ks));
   const loose = nav.filter(([k]) => !grouped.has(k)).map(([k]) => k);
+  const account = <button className="cx-acct" onClick={() => nav.some((x) => x[0] === "business") && onNav("business" as K)} title="Business details">
+    <span><b>{who}</b>{sub && <small>{sub}</small>}</span>{Icon.chevron("currentColor")}</button>;
   return (
     <div className={`bzc${side ? ` mode-${side.on}` : ""}`}>
       <aside className="cx-side">
         <span className="cx-brand"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
         {/* The menu names the business. A line under it only when something needs doing (setting up, plan not active). */}
-        <div className="cx-org"><b>{who}</b>{sub && <small>{sub}</small>}{status && <span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span>}</div>
-        {side && <div className="cx-mode"><small>You're in</small><b>{side.on === "help" ? "Get help" : "Get work"}</b><span>{side.on === "help" ? "Hiring workers" : "Quoting on jobs"}</span></div>}
+        {status && <div className="cx-org"><span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span></div>}
         <div className="cx-nav">
           {loose.length > 0 && <div className="adm-group">{loose.map(item)}</div>}
           {(groups ?? []).map(([label, ks]) => { const shown = ks.filter((k) => nav.some((x) => x[0] === k)); return shown.length ? (
@@ -1397,11 +1398,11 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
             every page, saying which side this is, with the one button that switches to the other side. */}
         {side && <div className={`cx-modebar ${side.on}`}>
           <span><b>{side.on === "help" ? "Get help" : "Get work"}</b>{side.on === "help" ? "Post jobs and hire workers for your business" : "Find jobs in your trades and send quotes"}</span>
-          <button className="btn" onClick={() => side.go(side.on === "help" ? "work" : "help")}>{side.on === "help" ? "Switch to Get work" : "Switch to Get help"}{Icon.arrow("currentColor")}</button>
+          <span className="cx-right">{account}<button className="cx-switch2" onClick={() => side.go(side.on === "help" ? "work" : "help")}>{side.on === "help" ? "Switch to Get work" : "Switch to Get help"}{Icon.arrow("currentColor")}</button></span>
         </div>}
         <header className={`cx-top${side ? ` side-${side.on}` : ""}`}>
           {/* Which side you're on is the first thing on every page: "Get help: Overview", "Get work: Jobs to quote". */}
-          <h1>{side && <span className="cx-sidelbl">{side.on === "help" ? "Get help" : "Get work"}:</span>}{title}</h1><div className="cx-act">{action}</div></header>
+          <h1>{side && <span className="cx-sidelbl">{side.on === "help" ? "Get help" : "Get work"}:</span>}{title}</h1><div className="cx-act">{!side && account}{action}</div></header>
         <main className="cx-body">{children}</main>
       </div>
     </div>
@@ -1476,7 +1477,7 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, tsFa
       nav={nav} groups={[["Jobs", ["jobs", "customers", "results"]], ["Grow", ["level", "offer"]], ["Money", ["billing"]], ["Account", ["business", "me"]]]} side={{ on: "work", go: () => onSwitch() }} page={page} onNav={(k) => go2(k)} title={titles[page]}
       action={page === "jobs" ? <button className="btn stone" onClick={() => { setBizTab("leads"); go2("business"); }}>{Icon.filter("var(--ink)")}Trades and areas</button> : live ? <button className="btn primary" onClick={() => go2("jobs")}>See new jobs {Icon.arrow("#fff")}</button> : null}>
       {page === "overview" && <TradieOverview fresh={fresh} failed={freshFailed} onRetry={load} quotes={quotes} ts={ts} live={live} checking={checking} onQuote={(id) => go2("jobs", id)} onOpen={go2} />}
-      {page === "jobs" && <TradieJobs fresh={fresh} quotes={quotes} failed={(!fresh && freshFailed) || (!quotes && quotesFailed)} ts={ts} focus={focus} onChanged={load} />}
+      {page === "jobs" && <TradieJobs fresh={fresh} quotes={quotes} failed={(!fresh && freshFailed) || (!quotes && quotesFailed)} ts={ts} focus={focus} onChanged={load} onOpen={(p, tab) => { if (tab) setBizTab(tab); go2(p); }} />}
       {page === "customers" && <Customers />}
       {page === "results" && <TradeResults onOpen={(p) => { if (p === "business") setBizTab("leads"); go2(p); }} />}
       {page === "level" && <BestQuality ts={ts} tsFailed={tsFailed} onChanged={onReload} onOpen={(p, tab) => { if (tab) setBizTab(tab); go2(p); }} />}
@@ -1488,7 +1489,30 @@ export function TradieConsole({ biz, profileName, steps, idState, done, ts, tsFa
   );
 }
 
-function TradieJobs({ fresh, quotes, failed, ts, focus, onChanged }: { fresh: Offer[] | null; quotes: MyOffer[] | null; failed?: boolean; ts: TradeStatus | null; focus: string | null; onChanged: () => void }) {
+// Jobs to quote, while there's nothing to open: the things that bring more jobs in, each with its own button.
+function JobsHelp({ ts, onOpen }: { ts: TradeStatus | null; onOpen: (p: TPage, tab?: "profile" | "leads") => void }) {
+  const [areas, setAreas] = useState<{ radius_km: number; base: { name: string } | null } | null>(null);
+  useEffect(() => { rpc<typeof areas>("my_areas").then(setAreas).catch(() => {}); }, []);
+  const n = ts?.trades.length ?? 0;
+  const tips: { ic: React.ReactNode; t: string; b: string; act: React.ReactNode }[] = [
+    { ic: Icon.pin("#0d6b4a"), t: "Reach more customers", b: areas?.base ? `You get jobs up to ${areas.radius_km} km from ${areas.base.name}. Go further and more jobs reach you.` : "Add your suburb and how far you'll travel, so jobs can reach you.",
+      act: <button className="btn stone small" onClick={() => onOpen("business", "leads")}>Change your area</button> },
+    { ic: Icon.msg("#0d6b4a"), t: "Add every trade you do", b: `You have ${n} ${n === 1 ? "trade" : "trades"} picked. Each one you add brings in its own jobs.`,
+      act: <button className="btn stone small" onClick={() => onOpen("business", "leads")}>Add trades</button> },
+    { ic: starIc("#0d6b4a"), t: "Show your best work", b: "Photos of your work and your Google reviews sit beside your quotes, so customers pick you.",
+      act: <button className="btn stone small" onClick={() => onOpen("level")}>Add photos and reviews</button> },
+    { ic: Icon.bell("#0d6b4a"), t: "Get job alerts on your phone", b: "The Mahi Man app tells you the moment a job comes in, wherever you are.",
+      act: <span className="jh-apps"><a className="btn stone small" href="https://apps.apple.com/au/app/mahi-man/id6832797588" target="_blank" rel="noreferrer">App Store</a><a className="btn stone small" href="https://play.google.com/store/apps/details?id=com.mahiman.app" target="_blank" rel="noreferrer">Google Play</a></span> },
+  ];
+  return (
+    <div className="jh">
+      <div className="jh-hero"><img src="/tradies/crew.webp" alt="" /><span><b>While you wait for the next job</b><small>Four ways to get more jobs coming to you.</small></span></div>
+      {tips.map((x) => <div key={x.t} className="jh-tip"><span className="jh-ic">{x.ic}</span><span className="jh-tx"><b>{x.t}</b><small>{x.b}</small>{x.act}</span></div>)}
+    </div>
+  );
+}
+
+function TradieJobs({ fresh, quotes, failed, ts, focus, onChanged, onOpen }: { fresh: Offer[] | null; quotes: MyOffer[] | null; failed?: boolean; ts: TradeStatus | null; focus: string | null; onChanged: () => void; onOpen: (p: TPage, tab?: "profile" | "leads") => void }) {
   type Tab = "new" | "waiting" | "won" | "lost";
   const q = quotes ?? [];
   const lists: Record<Tab, { id: string; title: string; sub: string; right: string }[]> = {
@@ -1509,7 +1533,9 @@ function TradieJobs({ fresh, quotes, failed, ts, focus, onChanged }: { fresh: Of
     <div className="cx-split">
       <section className="cx-panel cx-listpane">
         <div className="cx-seg">{names.map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}<i>{lists[k].length}</i></button>)}</div>
-        {failed ? <Loading failed onRetry={onChanged} /> : !fresh && tab === "new" ? <Loading /> : !list.length ? <p className="cx-empty">{tab === "new" ? "No new jobs right now." : tab === "waiting" ? "No quotes waiting." : tab === "won" ? "Jobs you win show here with the customer's details." : "Nothing here."}</p> : (
+        {failed ? <Loading failed onRetry={onChanged} /> : !fresh && tab === "new" ? <Loading /> : !list.length ? <OvEmpty pic={tab === "won" ? "/work/hospitality.jpg" : tab === "waiting" ? "/tradies/plumbing.jpg" : "/tradies/electrical.jpg"}
+          title={tab === "new" ? "No new jobs right now" : tab === "waiting" ? "No quotes waiting" : tab === "won" ? "No jobs won yet" : "Nothing here"}
+          body={tab === "new" ? "You get an alert the moment a customer posts a job in your trades and area." : tab === "waiting" ? "Quotes you send wait here until the customer says yes or no." : tab === "won" ? "Jobs you win show here, with the customer's details." : "Quotes that weren't picked show here."} /> : (
           <ul className="cx-rows">{list.map((x) => (
             <li key={x.id} className={sel === x.id ? "on" : ""} onClick={() => setSel(x.id)}><span><b>{x.title}</b><small>{x.sub}</small></span><em>{x.right}</em></li>
           ))}</ul>
@@ -1525,7 +1551,7 @@ function TradieJobs({ fresh, quotes, failed, ts, focus, onChanged }: { fresh: Of
             <div className="bz-ticks">{o.customer_verified && <span>{Icon.tick("var(--emerald)", 16)}ID checked customer</span>}</div>
           </div>
           <QuoteForm o={o} ts={ts} onSent={() => { onChanged(); setTab("waiting"); }} onGone={onChanged} />
-        </> : my ? <YourQuote q={{ ...my, id: my.job_id }} ts={ts} /> : <p className="cx-empty">Select a job.</p>}
+        </> : my ? <YourQuote q={{ ...my, id: my.job_id }} ts={ts} /> : list.length ? <p className="cx-empty">Select a job.</p> : <JobsHelp ts={ts} onOpen={onOpen} />}
       </section>
     </div>
   );
@@ -1594,7 +1620,7 @@ export function BookerConsole2({ m, name, onChanged, onSwitch }: { m: Mine; name
         </div>}
         {/* What a business owner needs, in order: where every job is up to and what needs them, the people they book again,
             then what it's costing. The full job list lives on Jobs, so it isn't repeated here. */}
-        <BusinessHome jobs={jobs} failed={jobsFailed} onRetry={loadJobs} a={a} onJobs={() => setPage("jobs")} onBudget={() => setPage("business")} />
+        <BusinessHome jobs={jobs} failed={jobsFailed} onRetry={loadJobs} a={a} onJobs={() => setPage("jobs")} onPost={() => setPage("post")} onBudget={() => setPage("business")} />
       </>}
       {page === "post" && <ConsolePost key={JSON.stringify(prefill)} prefill={prefill} business={a.active} onCancel={() => setPage("overview")}
         onPosted={() => { loadJobs(); setPage("jobs"); window.scrollTo(0, 0); }} />}
@@ -1615,6 +1641,47 @@ function useCovers(paths: (string | null | undefined)[]) {
   const key = paths.filter(Boolean).join("|");
   useEffect(() => { const p = paths.filter((x): x is string => !!x); if (p.length) mediaUrls(p).then(setU).catch(() => {}); }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return u;
+}
+
+// ---------- Overview, redesigned 15 Dec (Stripe home, Shopify home, Airbnb Today): one hero that answers "how am I
+// going?" in a sentence with the big number and its trend, then what needs you, each list with its count, real photos,
+// and an empty state that says what happens next. ----------
+function TrendChart({ weeks }: { weeks: { label: string; cents: number }[] }) {
+  const n = weeks.length, max = Math.max(1, ...weeks.map((w) => w.cents));
+  const x = (i: number) => (n < 2 ? 50 : (i / (n - 1)) * 100), y = (c: number) => 92 - (c / max) * 80;
+  const line = weeks.map((w, i) => `${i ? "L" : "M"}${x(i)},${y(w.cents)}`).join(" ");
+  return (
+    <div className="ov-chart" role="img" aria-label="Earned by week">
+      <div className="ov-plot">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id="ovfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#d2e34a" stopOpacity=".55" /><stop offset="1" stopColor="#d2e34a" stopOpacity="0" /></linearGradient></defs>
+          {n > 0 && <path d={`${line} L100,100 L0,100 Z`} fill="url(#ovfill)" />}
+          {n > 0 && <path d={line} fill="none" stroke="#d2e34a" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />}
+        </svg>
+        {weeks.map((w, i) => <span key={i} className={`ov-pt${i === n - 1 ? " now" : ""}`} style={{ left: `${x(i)}%`, top: `${y(w.cents)}%` }}>{w.cents > 0 && <em>{$k(w.cents)}</em>}</span>)}
+      </div>
+      <div className="ov-x">{weeks.map((w, i) => <small key={i} style={{ left: `${x(i)}%` }}>{i === n - 1 ? "This week" : w.label}</small>)}</div>
+    </div>
+  );
+}
+function OvHero({ label, big, line, figs, weeks }: { label: string; big: string; line: string; figs: [string, string][]; weeks: { label: string; cents: number }[] }) {
+  return (
+    <section className="ov-hero">
+      <div className="ov-say">
+        <small>{label}</small>
+        <b>{big}</b>
+        <p>{line}</p>
+        <div className="ov-figs">{figs.map(([v, t]) => <span key={t}><b>{v}</b>{t}</span>)}</div>
+      </div>
+      <TrendChart weeks={weeks} />
+    </section>
+  );
+}
+function OvList({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
+  return <section className="ov-list"><h2>{title}{count > 0 && <span>{count}</span>}</h2>{children}</section>;
+}
+function OvEmpty({ pic, title, body, act }: { pic: string; title: string; body: string; act?: React.ReactNode }) {
+  return <div className="ov-empty"><img src={pic} alt="" /><span><b>{title}</b><p>{body}</p>{act}</span></div>;
 }
 
 function Bars({ weeks, label }: { weeks: { label: string; cents: number }[]; label: string }) {
@@ -1642,7 +1709,7 @@ function Face({ name, path, size = 36 }: { name: string | null; path?: string | 
 }
 
 // Overview for a business that gets help: what needs them, who's coming, and what this month has cost. Nothing else.
-function BusinessHome({ jobs, failed, onRetry, a, onJobs, onBudget }: { jobs: BJob[] | null; failed?: boolean; onRetry?: () => void; a: NonNullable<Mine["account"]> & { budget_cents?: number | null }; onJobs: () => void; onBudget: () => void }) {
+function BusinessHome({ jobs, failed, onRetry, a, onJobs, onPost, onBudget }: { jobs: BJob[] | null; failed?: boolean; onRetry?: () => void; a: NonNullable<Mine["account"]> & { budget_cents?: number | null }; onJobs: () => void; onPost: () => void; onBudget: () => void }) {
   const all = jobs ?? [];
   const covers = useCovers(all.map((j) => j.cover_path));
   const open = (id: string) => { location.href = `/job/${id}`; };
@@ -1652,7 +1719,6 @@ function BusinessHome({ jobs, failed, onRetry, a, onJobs, onBudget }: { jobs: BJ
   // Spent means someone was booked: a job still finding someone hasn't cost anything yet.
   const spent = (j: BJob) => ["accepted", "in_progress", "finished", "confirmed"].includes(j.status);
   const spend = month.filter(spent).reduce((t, j) => t + (j.cents || 0), 0);
-  const doneMonth = month.filter((j) => j.status === "confirmed");
   const people = new Set(month.filter((j) => j.worker).map((j) => j.worker)).size;
   const choose = all.filter((j) => j.status === "searching" && j.replies);
   const check = all.filter((j) => j.status === "finished");
@@ -1669,49 +1735,44 @@ function BusinessHome({ jobs, failed, onRetry, a, onJobs, onBudget }: { jobs: BJ
   if (!jobs) return <Loading failed={failed} onRetry={onRetry} />;
   const waiting = choose.length + check.length + late.length + stale.length;
   return <>
-    <section className="cx-kfig">
-      <div><small>Spent this month</small><b>{$(spend)}</b><span>{a.budget_cents ? `of your ${$(a.budget_cents)} budget` : a.owner ? <button className="btn stone small" onClick={onBudget}>Set a monthly budget</button> : ""}</span></div>
-      <div><small>Waiting on you</small><b className={waiting ? "hot" : ""}>{waiting}</b><span>{waiting ? `job${waiting === 1 ? "" : "s"} need${waiting === 1 ? "s" : ""} you` : "nothing to do"}</span></div>
-      <div><small>Booked, next 7 days</small><b>{coming.filter((j) => j.worker).length}</b><span>{coming.filter((j) => !j.worker).length ? `${coming.filter((j) => !j.worker).length} still finding someone` : "No one still to find"}</span></div>
-      <div><small>Jobs this month</small><b>{month.length}</b><span>{doneMonth.length} done, {people} {people === 1 ? "person" : "people"} helped</span></div>
-    </section>
-    <div className="cx-two">
-      <section>
-        <h2 className="cx-h3">Waiting on you</h2>
-        {!waiting ? <p className="cx-quiet">Nothing is waiting on you.</p> : <div className="cx-list">
+    <OvHero label="Spent this month" big={$(spend)}
+      line={a.budget_cents ? `Of your ${$(a.budget_cents)} monthly budget${month.length ? `, on ${month.length} ${month.length === 1 ? "job" : "jobs"}` : ""}.` : month.length ? `On ${month.length} ${month.length === 1 ? "job" : "jobs"} this month, ${people} ${people === 1 ? "person" : "people"} helped.` : "Post a job and what you spend shows here."}
+      figs={[[String(waiting), waiting === 1 ? "job needs you" : "jobs need you"], [String(coming.filter((j) => j.worker).length), "booked in the next 7 days"]]}
+      weeks={byWeek(live.filter(spent), (j) => j.posted_at, (j) => j.cents || 0).map((w, i, all2) => ({ ...w, label: i === all2.length - 1 ? "This week" : w.label }))} />
+    {!a.budget_cents && a.owner && <button className="ov-link ov-budget" onClick={onBudget}>Set a monthly budget{Icon.arrow("currentColor")}</button>}
+    <div className="ov-two">
+      <OvList title="Waiting on you" count={waiting}>
+        {!waiting ? <OvEmpty pic="/work/hospitality.jpg" title="Nothing needs you" body="When people reply to a job, or a job is finished and ready to pay, it shows here." act={<button className="btn primary small" onClick={onPost}>Post a job</button>} />
+          : <div className="ov-rows">
           {choose.map((j) => (
-            <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
+            <div key={j.id} className="ov-row" onClick={() => open(j.id)} role="button">{ph(j)}
               <span><b>{j.job}</b><small>{j.replies} {j.replies === 1 ? "person has" : "people have"} replied</small></span>
               <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Select someone</button></div>))}
           {stale.map((j) => (
-            <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
+            <div key={j.id} className="ov-row" onClick={() => open(j.id)} role="button">{ph(j)}
               <span><b>{j.job}</b><small>No one replied in time</small></span>
               <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Get it taken</button></div>))}
           {late.map((j) => (
-            <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
-              <span><b>{j.job}</b><small>{`Booked for ${shortWhen(j.when, false)}${j.worker ? ` with ${j.worker}` : ""}. It hasn't started`}</small></span>
+            <div key={j.id} className="ov-row" onClick={() => open(j.id)} role="button">{ph(j)}
+              <span><b>{j.job}</b><small>{`Booked for ${shortWhen(j.when, false)}${j.worker ? ` with ${j.worker}` : ""}`}</small><em>It hasn't started</em></span>
               <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Open job</button></div>))}
           {check.map((j) => (
-            <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
-              <span><b>{j.job}</b><small>{j.worker ? `${j.worker} has finished. Check the photos, then pay` : "Finished. Check the photos, then pay"}</small></span>
+            <div key={j.id} className="ov-row" onClick={() => open(j.id)} role="button">{ph(j)}
+              <span><b>{j.job}</b><small>{j.worker ? `${j.worker} has finished` : "Finished"}</small><em>Check the photos, then pay</em></span>
               <button className="btn primary small" onClick={(e) => { e.stopPropagation(); open(j.id); }}>Check and pay</button></div>))}
         </div>}
-      </section>
-      <section>
-        <h2 className="cx-h3">Coming up, next 7 days</h2>
-        {!coming.length ? <p className="cx-quiet">No one booked this week.</p> : <div className="cx-list">
+      </OvList>
+      <OvList title="Coming up, next 7 days" count={coming.length}>
+        {!coming.length ? <OvEmpty pic="/work/reception.jpg" title="No one booked this week" body="People you book show here, with when they're coming and when they're on the way." />
+          : <div className="ov-rows">
           {coming.map((j) => { const [st] = BSTATE(j); return (
-            <div key={j.id} className="cx-lrow" onClick={() => open(j.id)} role="button">{ph(j)}
-              <span><b>{j.job}</b><small>{j.asap ? "As soon as possible" : shortWhen(j.when, false)}{j.worker ? `, ${j.worker}` : ""}</small></span>
-              <em className={`cx-stat ${j.status === "accepted" && j.arrived ? "ok" : j.status === "accepted" && j.on_way ? "go" : j.worker ? "set" : "wait"}`}>{j.status === "accepted" && j.arrived ? "Arrived" : j.status === "accepted" && j.on_way ? "On the way" : st}</em></div>); })}
+            <div key={j.id} className="ov-row" onClick={() => open(j.id)} role="button">{ph(j)}
+              <span><b>{j.job}</b><small>{j.asap ? "As soon as possible" : shortWhen(j.when, false)}</small>{j.worker && <em>{j.worker}</em>}</span>
+              <span className={`ov-wait${j.worker ? " ok" : ""}`}>{j.status === "accepted" && j.arrived ? "Arrived" : j.status === "accepted" && j.on_way ? "On the way" : st}</span></div>); })}
         </div>}
-        <button className="btn stone small" onClick={onJobs}>All jobs</button>
-      </section>
+        {coming.length > 0 && <button className="ov-link" style={{ marginTop: 16 }} onClick={onJobs}>All jobs{Icon.arrow("currentColor")}</button>}
+      </OvList>
     </div>
-    <section>
-      <h2 className="cx-h3">Spend by week</h2>
-      <Bars weeks={byWeek(live.filter(spent), (j) => j.posted_at, (j) => j.cents || 0)} label="Spend by week" />
-    </section>
   </>;
 }
 
@@ -1762,40 +1823,78 @@ function TradieOverview({ fresh, failed, onRetry, quotes, ts, live, checking, on
   const { r } = useResults(90);
   const ph = (path: string | null | undefined) => <i className="cx-ph" style={covers[path ?? ""] ? { backgroundImage: `url("${covers[path ?? ""]}")` } : undefined} />;
   return <>
-    <section className="cx-kfig">
-      <div><small>New jobs to quote</small><b className={list.length ? "hot" : ""}>{list.length}</b><span>{list.length ? "quote before others do" : "none right now"}</span></div>
-      <div><small>Quotes waiting</small><b>{waiting.length}</b><span>{$(waiting.reduce((t, x) => t + x.pay_cents, 0))} quoted</span></div>
-      <div><small>Won this month</small><b>{$(r?.month_cents ?? 0)}</b><span>{r?.month_won ?? 0} {(r?.month_won ?? 0) === 1 ? "job" : "jobs"}</span></div>
-      <div><small>Fees to pay</small><b>{$(ts?.owing_cents ?? 0)}</b><span>{!ts ? "" : ts.plan?.premium ? "Premium, no fees" : `${ts.prices.fee_pct ?? ts.prices.win_pct_bp / 100}% of jobs won, up to ${$(ts.prices.win_max_cents)}`}</span></div>
-    </section>
+    <OvHero label="Earned this month" big={$(r?.month_cents ?? 0)}
+      line={(r?.month_won ?? 0) ? `From ${r?.month_won} ${(r?.month_won ?? 0) === 1 ? "job" : "jobs"} won this month.` : "Win a job and what you earn shows here."}
+      figs={[[String(waiting.length), waiting.length === 1 ? "quote waiting for an answer" : "quotes waiting for an answer"], [$(ts?.owing_cents ?? 0), ts?.plan?.premium ? "fees owing (Premium, no fees)" : "fees owing"]]}
+      weeks={(r?.weeks ?? []).slice(-8).map((w) => ({ label: new Date(w.week).toLocaleDateString("en-AU", { day: "numeric", month: "short" }), cents: w.earned }))} />
     {r && r.locked_best > 0 && <section className="cx-band gold">
       <span><b>{r.locked_best} Best quality {r.locked_best === 1 ? "job" : "jobs"} in your trades went to other tradies</b><small>In the last 90 days{r.locked_cents ? `, about ${$(r.locked_cents)} of work` : ""}. Get Best quality to quote on them.</small></span>
       <button className="btn primary" onClick={() => onOpen("level")}>See how{Icon.arrow("currentColor")}</button></section>}
-    <div className="cx-two">
-      <section>
-        <h2 className="cx-h3">New jobs to quote</h2>
-        {!live ? <p className="cx-quiet">New jobs in your trades show here once you're set up.</p> : checking && !fresh?.length ? <p className="cx-quiet">We're checking your insurance and licences, usually within a few hours. New jobs in your trades show here as soon as they're checked.</p> : !fresh ? <Loading failed={failed} onRetry={onRetry} /> : !list.length ? <p className="cx-quiet">No new jobs right now. You get an alert the moment one is posted.</p> : <div className="cx-list">
-          {list.map((o) => (
-            <div key={o.id} className="cx-lrow" onClick={() => onQuote(o.id)} role="button">{ph((o as Offer & { cover_path?: string | null }).cover_path)}
-              <span><b>{o.job_name}</b><small>{o.suburb}, {shortWhen(o.start_at, o.asap)}{range(o.band) ? `. Usual ${range(o.band)}` : ""}</small></span>
-              <button className="btn primary small" onClick={(e) => { e.stopPropagation(); onQuote(o.id); }}>Quote</button></div>))}
-        </div>}
+    <div className="ov-two">
+      <OvList title="New jobs to quote" count={list.length}>
+        {!live ? <OvEmpty pic="/tradies/electrical.jpg" title="Almost ready for jobs" body="New jobs in your trades show here once your insurance and licences are in." act={<button className="btn primary small" onClick={() => onOpen("business")}>Finish setting up</button>} />
+          : checking && !fresh?.length ? <OvEmpty pic="/tradies/electrical.jpg" title="Checking your insurance and licences" body="Usually within a few hours. New jobs in your trades show here as soon as they're checked." />
+          : !fresh ? <Loading failed={failed} onRetry={onRetry} />
+          : !list.length ? <OvEmpty pic="/tradies/electrical.jpg" title="No new jobs right now" body="We alert you the moment a customer posts a job in your trades and area." act={<button className="ov-link" onClick={() => onOpen("business")}>Check your trades and area{Icon.arrow("currentColor")}</button>} />
+          : <div className="ov-rows">{list.map((o) => (
+            <div key={o.id} className="ov-row" onClick={() => onQuote(o.id)} role="button">{ph((o as Offer & { cover_path?: string | null }).cover_path)}
+              <span><b>{o.job_name}</b><small>{o.suburb}, {shortWhen(o.start_at, o.asap)}</small>{range(o.band) && <em>Usually {range(o.band)}</em>}</span>
+              <button className="btn primary small" onClick={(e) => { e.stopPropagation(); onQuote(o.id); }}>Quote</button></div>))}</div>}
+      </OvList>
+      <OvList title="Waiting on customers" count={waiting.length}>
+        {!waiting.length ? <OvEmpty pic="/tradies/plumbing.jpg" title="No quotes waiting" body="When you send a quote, it waits here until the customer says yes or no." />
+          : <div className="ov-rows">{waiting.map((x) => (
+            <div key={x.job_id} className="ov-row" onClick={() => onOpen("jobs", x.job_id)} role="button">{ph(x.cover_path)}
+              <span><b>{x.title}</b><small>You quoted {$(x.pay_cents)}</small><em>Closes {shortDay(x.expires_at)}</em></span>
+              <span className="ov-wait">Waiting</span></div>))}</div>}
+      </OvList>
+    </div>
+    <TradieGrow ts={ts} onOpen={onOpen} />
+  </>;
+}
+
+// Overview, below what needs you: the steps that bring more jobs (from the same checks as Best quality jobs, so it
+// never disagrees) and where jobs come from (their trades and area). Real figures only.
+function TradieGrow({ ts, onOpen }: { ts: TradeStatus | null; onOpen: (p: TPage, id?: string) => void }) {
+  const cat = useCatalog();
+  const [t, setT] = useState<TopState | null>(null);
+  const [areas, setAreas] = useState<{ radius_km: number; base: { name: string } | null; extra: Area[] } | null>(null);
+  useEffect(() => { rpc<TopState>("top_status").then(setT).catch(() => {}); rpc<typeof areas>("my_areas").then(setAreas).catch(() => {}); }, []);
+  if (!ts) return null;
+  const ok = (k: string) => !!t?.checks.find((c) => c.key === k)?.ok;
+  const steps: { k: string; title: string; why: string; done: boolean; act: string; go: () => void }[] = [
+    { k: "trades", title: "Your trades and area", why: "Jobs only come from what you pick here.", done: ts.trades.length > 0 && !!areas?.base, act: "Check", go: () => onOpen("business") },
+    { k: "creds", title: "Insurance and licences", why: "Customers see them on every quote.", done: ts.insured && !ts.pending_licences.length, act: "Add", go: () => onOpen("business") },
+    { k: "photos", title: `${t?.need.photos ?? 5} photos of your work`, why: "Quotes with photos get picked more.", done: ok("photos"), act: "Add photos", go: () => onOpen("level") },
+    { k: "google", title: "Your Google reviews", why: "Your rating shows beside your name.", done: ok("google"), act: "Add", go: () => onOpen("level") },
+    { k: "premium", title: "Premium", why: "Keep 100% of every job you win.", done: !!ts.plan?.premium, act: "See Premium", go: () => onOpen("billing") },
+  ];
+  const doneN = steps.filter((x) => x.done).length;
+  const names = (cat?.skills ?? []).filter((k) => ts.trades.includes(k.id)).map((k) => k.name);
+  return (
+    <div className="ov-two">
+      <section className="ov-list ov-guide">
+        <h2>Get more jobs<em>{doneN} of {steps.length} done</em></h2>
+        <div className="ov-prog"><i style={{ width: `${(doneN / steps.length) * 100}%` }} /></div>
+        {steps.map((x) => (
+          <div key={x.k} className={`ov-step${x.done ? " done" : ""}`}>
+            <span className="ov-tick">{x.done ? Icon.tick("#fff", 14) : null}</span>
+            <span><b>{x.title}</b><small>{x.why}</small></span>
+            {!x.done && <button className="btn stone small" onClick={x.go}>{x.act}</button>}
+          </div>))}
       </section>
-      <section>
-        <h2 className="cx-h3">Waiting on customers</h2>
-        {!waiting.length ? <p className="cx-quiet">No quotes waiting.</p> : <div className="cx-list">
-          {waiting.map((x) => (
-            <div key={x.job_id} className="cx-lrow" onClick={() => onOpen("jobs", x.job_id)} role="button">{ph(x.cover_path)}
-              <span><b>{x.title}</b><small>{$(x.pay_cents)} quoted, closes {shortDay(x.expires_at)}</small></span>
-              <em className="cx-stat wait">Waiting</em></div>))}
-        </div>}
+      <section className="ov-list ov-where">
+        <h2>Where your jobs come from</h2>
+        <div className="ov-area">
+          <span className="ov-pin">{Icon.pin("#0d6b4a")}</span>
+          <span><b>{areas?.base?.name ?? "No suburb set"}</b><small>{areas?.base ? `Jobs up to ${areas.radius_km} km away${areas.extra?.length ? `, plus ${areas.extra.length} more ${areas.extra.length === 1 ? "area" : "areas"}` : ""}` : "Add your suburb so jobs can reach you."}</small></span>
+        </div>
+        <small className="ov-lbl">YOUR TRADES</small>
+        <div className="ov-chips">{names.length ? names.map((n) => <span key={n}>{n}</span>) : <p>No trades picked yet.</p>}</div>
+        <button className="ov-link" onClick={() => onOpen("business")}>Change your trades and area{Icon.arrow("currentColor")}</button>
       </section>
     </div>
-    <section>
-      <h2 className="cx-h3">Earned by week</h2>
-      <Bars weeks={(r?.weeks ?? []).slice(-8).map((w) => ({ label: new Date(w.week).toLocaleDateString("en-AU", { day: "numeric", month: "short" }), cents: w.earned }))} label="Earned by week" />
-    </section>
-  </>;
+  );
 }
 
 // A short two-note chime, made in the browser (no file to load).
@@ -2012,9 +2111,9 @@ const money2 = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { maximumF
 export type SetupUse = { work: boolean; help: boolean };
 type SuStep = "use" | "business" | "trades" | "licences" | "id" | "hire" | "plan" | "done";
 export type SetupState = { use: SetupUse | null; business: boolean; trades: boolean; licences: boolean; id: "none" | "pending" | "verified"; hire: boolean; plan: "none" | "checking" | "on" };
-const SU_LABEL: Record<SuStep, string> = { use: "What you need", business: "Your business", trades: "Trades and areas", licences: "Licences and insurance", id: "Verify your ID", hire: "Who works for you", plan: "Business plan", done: "Ready" };
+const SU_LABEL: Record<SuStep, string> = { use: "Which best describes you?", business: "Tell us about your business", trades: "What work do you do, and where?", licences: "Add your insurance and licences", id: "Verify your ID", hire: "Who can take your shifts?", plan: "Choose your business plan", done: "Ready" };
 const SU_WHY: Record<SuStep, string> = {
-  use: "Pick one or both. You set up your business once either way.",
+  use: "",
   business: "Asked once, for everything you do on Mahi Man. Customers and workers see your business name.",
   trades: "The jobs you do and where you'll travel. You only get jobs that fit.",
   licences: "Public liability insurance, and a licence for licensed work. We check them, and your ABN, before you can quote.",
@@ -2024,12 +2123,14 @@ const SU_WHY: Record<SuStep, string> = {
   done: "",
 };
 
-export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext, at, setAt, nextLabel, art, err, onLater }: {
-  onLater?: () => void; who: string; s: SetupState; preview?: boolean; onUse: (u: SetupUse) => void; children?: React.ReactNode; nextLabel?: string; art?: React.ReactNode; err?: string;
+export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext, at, setAt, nextLabel, art, err, onLater, title, why }: {
+  title?: string; why?: string; onLater?: () => void; who: string; s: SetupState; preview?: boolean; onUse: (u: SetupUse) => void; children?: React.ReactNode; nextLabel?: string; art?: React.ReactNode; err?: string;
   onBack?: () => void; onNext?: () => void; at: SuStep; setAt: (k: SuStep) => void;
 }) {
   const u = s.use ?? { work: false, help: false };
-  const list: SuStep[] = ["use", "business", ...(u.work ? ["trades", "licences"] as SuStep[] : []), ...(u.help ? ["hire", "plan"] as SuStep[] : []), "done"];
+  // Get people started fast, like Airtasker and hipages: what you do, then your details. Insurance, licences and the
+  // plan are asked for later, from the console, when they're needed.
+  const list: SuStep[] = ["use", "business", "done"];
   const ok: Record<SuStep, boolean> = { use: !!s.use && (u.work || u.help), business: s.business, trades: s.trades, licences: s.licences, id: s.id !== "none", hire: s.hire, plan: s.plan !== "none", done: false };
   const n = list.indexOf(at);
   const todo = list.filter((k) => k !== "done" && !ok[k]).length;
@@ -2041,44 +2142,41 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
       <header className="su3-top">
         <span className="su3-brand"><img src="/mascot.png" alt="" />Mahi Man</span>
         <span className="su3-who">Setting up {who}</span>
-        {at !== "done" ? <button className="btn stone" onClick={onLater ?? (() => go("/"))}>Finish later</button> : <span style={{ width: 120 }} />}
+        {onLater && at !== "done" ? <button className="btn stone" onClick={onLater}>Back to console</button> : <span style={{ width: 120 }} />}
       </header>
-      <div className={`su3-main${art ? " split" : ""}${at === "done" ? " done" : ""}`}>
-        {art && <div className="su3-art">{art}</div>}
+      <div className={`su3-main${at === "done" ? " done" : ""}`}>
         <div className="su3-step">
           <div className="su3-in">
-            {at !== "done" && <small className="su3-n">Step {n + 1} of {list.length}</small>}
-            <h1>{SU_LABEL[at] === "Ready" ? "" : SU_LABEL[at]}</h1>
-            {SU_WHY[at] && <p className="su3-why">{SU_WHY[at]}</p>}
-            {at === "use" ? <SuUse u={u} onUse={onUse} /> : children}
+            {art && at !== "use" && at !== "done" && <div className="su3-pic">{art}</div>}
+            <h1>{title ?? (SU_LABEL[at] === "Ready" ? "" : SU_LABEL[at])}</h1>
+            {(why ?? SU_WHY[at]) && <p className="su3-why">{why ?? SU_WHY[at]}</p>}
+            {at === "use" ? <><SuUse u={u} onPick={(k) => { onUse({ work: k === "work" || (u.work && ok.trades && ok.licences), help: k === "help" || (u.help && ok.hire && ok.plan) }); setAt("business"); }} /><p className="su-both">Need both? Start with one. You can add the other from your console any time.</p></> : children}
+            {at !== "done" && at !== "use" && (
+              <div className="su3-act">
+                {err && <p className="su3-err" role="alert">{err}</p>}
+                <button className="btn primary" onClick={onNext ?? (() => setAt(list[n + 1]))}>{nextLabel ?? "Continue"}</button>
+                {n > 0 && <button className="su3-back" onClick={onBack ?? (() => setAt(list[n - 1]))}>Back</button>}
+              </div>
+            )}
           </div>
         </div>
       </div>
-      {at !== "done" && (
-        <footer className="su3-foot">
-          <div className="su3-btns">
-            {n > 0 ? <button className="su3-back" onClick={onBack ?? (() => setAt(list[n - 1]))}>Back</button> : <span />}
-            {err && <span className="su3-err" role="alert">{err}</span>}
-            <button className="btn primary" disabled={!preview && at === "use" && !ok.use} onClick={onNext ?? (() => setAt(list[n + 1]))}>{nextLabel ?? "Continue"}</button>
-          </div>
-        </footer>
-      )}
     </div>
   );
 }
 
-function SuUse({ u, onUse }: { u: SetupUse; onUse: (u: SetupUse) => void }) {
-  const opt = (k: "help" | "work", img: string, t: string, lead: string, sub: string) => (
-    <button className={`su-use${u[k] ? " on" : ""}`} role="checkbox" aria-checked={u[k]} onClick={() => onUse({ ...u, [k]: !u[k] })}>
-      <img src={img} alt="" />
-      <span className="su-tick" aria-hidden="true">{u[k] ? Icon.tick("#fff", 22) : null}</span>
-      <span className="tx"><b>{t}</b><span className="lead">{lead}</span><small>{sub}</small></span>
+function SuUse({ u, onPick }: { u: SetupUse; onPick: (k: "help" | "work") => void }) {
+  const opt = (k: "help" | "work", img: string, t: string, sub: string, cta: string) => (
+    <button className={`su-use${u[k] ? " on" : ""}`} onClick={() => onPick(k)}>
+      <span className="ph"><img src={img} alt="" /></span>
+      <span className="tx"><b>{t}</b><small>{sub}</small></span>
+      <span className={`su-go ${k}`}>{cta}{Icon.arrow("currentColor")}</span>
     </button>
   );
   return (
     <div className="su-uses">
-      {opt("help", UNS(CAT_PHOTO.cooking, 1200), "Get help", "Hire workers for my business", "Cafés, offices, shops and venues")}
-      {opt("work", "/tradies/plumbing.jpg", "Get work", "Get jobs for my trade business", "Plumbers, electricians, cleaners and more")}
+      {opt("help", "/work/hospitality.jpg", "A business looking for help", "Caf\u00e9s, gyms, offices and shops booking workers for shifts.", "Find helpers")}
+      {opt("work", "/tradies/electrical.jpg", "A tradie or professional looking for work", "Plumbers, electricians, cleaners and more, quoting on customers' jobs.", "Find work")}
     </div>
   );
 }
@@ -2097,24 +2195,25 @@ export function SuBusiness() {
   );
 }
 
+// Business details, one question per screen (Airbnb's way): what it's called, its ABN, its phone, where it is.
 // Local preview of the setup screens (sample details, nothing saved). Only on the dev server, for approving the look.
 export function SetupPreview() {
   const q = new URLSearchParams(location.search);
   const [at, setAt] = useState<SuStep>((q.get("s") as SuStep) || "use");
   const [use, setUse] = useState<SetupUse>({ work: q.get("u") !== "help", help: q.get("u") !== "work" });
   const [picked, setPicked] = useState<string[]>(["Plumbing", "Gas fitting"]);
-  const [bizName, setBizName] = useState("Goes Plumbing");
+  const [bizName, setBizName] = useState(q.get("u") === "help" ? "Nina's Cafe" : "Goes Plumbing");
   const done: SuStep[] = (q.get("done") ?? "").split(",") as SuStep[];
   const s: SetupState = { use, business: done.includes("business"), trades: done.includes("trades"), licences: done.includes("licences"), id: done.includes("id") ? "pending" : "none", hire: done.includes("hire"), plan: done.includes("plan") ? "checking" : "none" };
   const doc = (t: string, sub: string, ic: React.ReactNode) => (
     <div className="su-doc"><span className="su-ic">{ic}</span><span><b>{t}</b><small>{sub}</small></span><button className="btn primary">{Icon.camera("#fff")}Add</button></div>);
-  const trades: [string, string][] = [["Plumbing", "/tradies/plumbing.jpg"], ["Gas fitting", "/work/gas.jpg"], ["Electrical", "/tradies/electrical.jpg"], ["Carpentry", "/tradies/carpentry.jpg"], ["Roofing", "/tradies/roofing.jpg"], ["Tiling", "/work/tiling.jpg"], ["Painting", "/work/painting.jpg"], ["Landscaping", "/tradies/landscaping.jpg"]];
+  const trades: [string, string][] = [["Plumbing", "/tradies/plumbing.jpg"], ["Gas fitting", "/work/gas.jpg"], ["Electrical", "/tradies/electrical.jpg"], ["Carpentry", "/tradies/carpentry.jpg"], ["Roofing", "/tradies/roofing.jpg"], ["Tiling", "/work/tiling.jpg"], ["Painting", "/work/painting.jpg"], ["Landscaping", "/tradies/landscaping.jpg"], ["Air conditioning", "/work/aircon.jpg"], ["Concreting", "/tradies/concreting.jpg"], ["Fencing", "/work/fencing.jpg"], ["Pest control", "/work/pest.jpg"]];
   const art: Partial<Record<SuStep, React.ReactNode>> = {
     business: <div className="su-pv"><img className="bg" src={use.work ? "/tradies/plumbing.jpg" : UNS(CAT_PHOTO.cooking, 1200)} alt="" />
-      <div className="su-quote"><small>How customers see your quote</small>
-        <div className="who"><img src="/mascot.png" alt="" /><span><b>{bizName || "Your business"}</b><em>{Icon.tick("#0e7a55", 14)}ABN and insurance checked</em></span></div>
-        <div className="amt"><b>$195</b><span>Thu 9 am, parts included</span></div>
-        <div className="sel">Select {bizName || "them"}</div>
+      <div className="su-quote"><small>{use.work ? "How customers see your quote" : "How workers see your job"}</small>
+        <div className="who"><img src="/mascot.png" alt="" /><span><b>{use.work ? bizName : "Nina's Cafe"}</b><em>{Icon.tick("#0e7a55", 14)}ABN checked</em></span></div>
+        {use.work ? <div className="amt"><b>$195</b><span>Thu 9 am, parts included</span></div> : <div className="amt"><b>$40 an hour</b><span>Kitchen hand, Sat 7 am</span></div>}
+        <div className="sel">{use.work ? `Select ${bizName}` : "Take this job"}</div>
       </div></div>,
     licences: <div className="su-photo"><img src="/tradies/electrical.jpg" alt="" /><span className="cap"><b>Snap it, we read it</b>Take a photo and the details fill in for you</span></div>,
     id: <div className="su-idart">
@@ -2125,22 +2224,27 @@ export function SetupPreview() {
     plan: <div className="su-planart"><span className="su-bcard"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Business</span><span className="n">{bizName}</span></span></div>,
   };
   return (
-    <ConsoleSetup who={bizName} s={s} preview at={at} setAt={setAt} onUse={setUse} art={art[at]} nextLabel={at === "plan" ? "Pay $599 by bank transfer" : undefined}>
+    <ConsoleSetup who={bizName} s={s} preview at={at} setAt={setAt} onUse={setUse} art={at === "business" ? undefined : art[at]}
+      title={at === "business" ? "Your business details" : undefined}
+      why={at === "business" ? "That's all we need. Customers and workers see your business name; your mobile, email and address stay with Mahi Man." : undefined}
+      nextLabel={at === "business" ? "Get started" : undefined}>
       {at === "business" && <div className="su-form">
-        <div className="bz-seg"><button className="on">Sole trader</button><button>Company</button></div>
+        <div className="su-two"><label className="field big"><span className="k">What are you?</span><select defaultValue="sole"><option value="sole">Sole trader</option><option value="company">Company</option></select></label>
+          <label className="field big"><span className="k">ABN</span><input inputMode="numeric" defaultValue="51 824 753 556" /></label></div>
         <label className="field big"><span className="k">Business name</span><input value={bizName} onChange={(e) => setBizName(e.target.value)} /></label>
-        <label className="field big"><span className="k">ABN</span><input inputMode="numeric" defaultValue="51 824 753 556" /></label>
-        <div className="field big"><span className="k">Business phone</span><div className="bz-phone1"><input className="cc" aria-label="Country code" defaultValue="+61" /><input aria-label="Phone" defaultValue="0412 345 678" /></div></div>
+        <div className="su-phone"><label className="field big"><span className="k">Code</span><input defaultValue="+61" /></label>
+          <label className="field big"><span className="k">Mobile</span><input inputMode="tel" defaultValue="412 345 678" /></label></div>
+        <label className="field big"><span className="k">Email</span><input type="email" defaultValue={use.work ? "hello@goesplumbing.com.au" : "hello@ninascafe.com.au"} /></label>
         <label className="field big"><span className="k">Business address</span><input defaultValue="14 Grove St, Manunda QLD 4870" /></label>
       </div>}
       {at === "trades" && <div className="su-form">
+        <label className="field big su-search"><span className="k">Find your trade</span><input placeholder="Search all 55 trades and services, like solar or tax returns" /></label>
         <div className="su-trades">{trades.map(([t, img]) => { const on = picked.includes(t); return (
           <button key={t} className={`su-trade${on ? " on" : ""}`} onClick={() => setPicked(on ? picked.filter((x) => x !== t) : [...picked, t])}>
             <img src={img} alt="" /><span className="su-tick">{on ? Icon.tick("#fff", 18) : null}</span><b>{t}</b></button>); })}</div>
-        <div className="su-area">
-          <label className="field big"><span className="k">Your base suburb</span><input defaultValue="Manunda, Cairns" /></label>
-          <button className="field big sel"><span className="k">How far you'll travel</span><span className="v">Up to 25 km</span></button>
-        </div>
+        <button className="su-all">See all 55 trades and services</button>
+        <div className="su-two"><label className="field big"><span className="k">Your suburb</span><input defaultValue="Manunda, Cairns" /></label>
+          <label className="field big"><span className="k">How far you'll travel</span><select defaultValue="25"><option value="10">Up to 10 km</option><option value="25">Up to 25 km</option><option value="50">Up to 50 km</option></select></label></div>
       </div>}
       {at === "licences" && <div className="su-form">
         {doc("Public liability insurance", "Lets you quote on any job", Icon.shieldTick("#fff"))}
@@ -2164,12 +2268,9 @@ export function SetupPreview() {
         </div>
       </div>}
       {at === "done" && <div className="su-done">
-        <img className="crew" src="/tradies/crew.webp" alt="" />
-        <h2>You're set up, {bizName}</h2>
-        <div className="su-next">
-          {use.work && <span><img src="/tradies/plumbing.jpg" alt="" /><b>Get work</b><small>New jobs in your trades come to you once your insurance and licences are checked</small></span>}
-          {use.help && <span><img src={UNS(CAT_PHOTO.cooking, 600)} alt="" /><b>Get help</b><small>Post a job and book workers once your payment is checked</small></span>}
-        </div>
+        {use.work ? <img className="crew" src="/tradies/crew.webp" alt="" /> : <img className="su-donepic" src="/work/hospitality.jpg" alt="" />}
+        <h2>You're in, {bizName}</h2>
+        <p className="su-donep">{use.work ? "One thing left before jobs come to you: add your insurance and licences in your console. It takes a minute with your phone's camera." : "To book your first worker, post a job from your console. You'll set up your business plan when you do."}</p>
         <button className="btn primary">Open your console {Icon.arrow("#fff")}</button>
       </div>}
     </ConsoleSetup>
@@ -2258,7 +2359,7 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
             </div></>}
         </div>}
         {at === "done" && <div className="su-done">
-          <img className="crew" src="/tradies/crew.webp" alt="" />
+          {u.work ? <img className="crew" src="/tradies/crew.webp" alt="" /> : <img className="su-donepic" src="/work/hospitality.jpg" alt="" />}
           <h2>You're set up{acct?.name || d.biz?.name ? `, ${acct?.name || d.biz?.name}` : ""}</h2>
           <div className="su-next">
             {u.work && <span><img src="/tradies/plumbing.jpg" alt="" /><b>Get work</b><small>{d.pendingLic ? "New jobs in your trades come to you once your insurance and licences are checked, usually within a few hours" : "New jobs in your trades come straight to you"}</small></span>}
@@ -2412,4 +2513,20 @@ function SuLicences({ onStatus }: { onStatus: () => void }) {
       {add != null && <div className="bz-overlay"><AddCredential types={cat.creds} initial={add} onBack={() => setAdd(null)} onSaved={() => { setAdd(null); load(); onStatus(); }} /></div>}
     </div>
   );
+}
+
+// Dev only (/overview-preview): the Get help overview with sample jobs, to check its look without a Get help account.
+export function OverviewPreview() {
+  const q = new URLSearchParams(location.search), empty = q.get("empty") === "1";
+  const d = (h: number) => new Date(Date.now() + h * 3600000).toISOString();
+  const J = (x: Partial<BJob>): BJob => ({ id: Math.random().toString(36).slice(2), job: "Barista", suburb: "Cairns City", status: "searching", trade: false, posted_by: "Nina", mine: true, worker: null, when: d(24), asap: false, posted_at: d(-48), cents: 18000, replies: 0, fee_saved_cents: 0, ...x });
+  const jobs: BJob[] = empty ? [] : [J({ job: "Barista, Saturday morning", replies: 3 }), J({ job: "Kitchen hand", status: "finished", worker: "Sam Lee", posted_at: d(-100), cents: 16000 }),
+    J({ job: "Waiting staff, Friday night", status: "accepted", worker: "Aroha Smith", when: d(30), cents: 24000, posted_at: d(-300) }), J({ job: "Dishwashing", status: "accepted", worker: "Ben Tran", when: d(60), cents: 12000, posted_at: d(-700) }),
+    J({ job: "Front counter", status: "confirmed", worker: "Mia Chen", posted_at: d(-1000), cents: 20000 })];
+  const offer = q.get("p") === "offer";
+  const nav: CxNav<"overview" | "jobs" | "offer"> = [["overview", "Overview", (c) => Icon.home(c)], ["jobs", "Jobs you posted", (c) => Icon.msg(c)], ["offer", "Your offer", (c) => <TagIcon c={c} s={22} />]];
+  return <CxShell who="Nina's Cafe" nav={nav} groups={[["Jobs", ["jobs"]], ["Grow", ["offer"]]]} side={{ on: "help", go: () => {} }} page={offer ? "offer" : "overview"} onNav={() => {}} title={offer ? "Your offer" : "Overview"}
+    action={offer ? null : <button className="btn primary">Post a job</button>}>
+    {offer ? <OfferPage defaults={{ name: "Nina's Cafe" }} onUpgrade={() => {}} upgradeLabel="Turn on your Business plan" /> : <BusinessHome jobs={jobs} a={{ owner: true, active: true, name: "Nina's Cafe", budget_cents: 200000 } as unknown as NonNullable<Mine["account"]> & { budget_cents?: number | null }} onJobs={() => {}} onPost={() => {}} onBudget={() => {}} />}
+  </CxShell>;
 }

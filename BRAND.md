@@ -29,12 +29,17 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
 - No payment notes, BETA labels, upsells or explainers on a screen whose purpose is something else.
 - Each section carries one message.
 
-## 4. Layout: full-width sections, never boxed
-- Pages are **white**. Never grey under white, never a white top and grey bottom.
-- Every section runs the **full width** of the page with its bold capital heading, 24px of space around it, and **one thin
-  line** (#e6e9ed, 1px) between it and the next section. That line is the only line allowed.
-- **No boxes**: no rounded tinted blocks around sections, no box inside a box, no cards, no tiles around rows, no lifted
-  shadows, no outlines.
+## 4. Layout: designed surfaces, never plain boxes (15 Dec)
+- The rule was never "no boxes". It is **no plain, boring boxes**: no flat white rectangle with a grey outline, no grey
+  tile around a row, no box inside a box. A block is allowed when it is **designed**: light brand tint or gradient, a lit
+  top edge (bevel), soft layered shadow in the brand colour, generous rounded corners (16 to 24px), a heading row with a
+  short lime-to-emerald bar, and room to breathe.
+- **Console and admin** (working dashboards, like Stripe and Shopify): a soft tinted canvas, a white-to-tint side menu
+  with a lit pill on the open page, a frosted top bar, a big page title, and each block of content on its own designed
+  card. Key figures each sit on their own card with their own soft tint and a glow in the corner. Every page shows real,
+  useful content: what needs you, what to do next, and where things stand. Never an empty card with one grey line.
+- **App screens** keep full-width sections on white with one thin line (#e6e9ed) between them, and depth in the hero,
+  photos, faces and icons.
 - **Repeated items are always separated**: every job, person, invoice or setting row gets one thin line (#e6e9ed) under
   it, at every screen width. Two items must never run together as loose stacked text (11 Dec).
 - **One line, never two**: a line never sits within a few pixels of another line. No line under the last row when the next
@@ -57,8 +62,9 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
 | Filled fields and secondary buttons on white | `--ground` #eef2f6 |
 | Danger | `#c0392b`: only for cancel, delete, overdue and real problems. Never for an optional step. |
 
-Business console: **Get help** mode is green, **Get work** mode is lime green `#d2e34a` (not gold, 11 Dec). The menu, the strip across the top and every page title
-("Get help: Overview") take the mode's colour.
+Business console: **Get help** mode is green, **Get work** mode is lime green `#d2e34a` (not gold, 11 Dec). The mode shows
+as a coloured tag in the top bar, the switch button under the brand, the tint of the open menu item, and the page title prefix
+("Get help: Overview"). The business name sits top right, as the account (15 Dec).
 
 ## 6. Type
 - Montserrat throughout.
