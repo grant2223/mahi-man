@@ -4,7 +4,7 @@ import { go } from "../lib/router";
 import { money } from "../lib/format";
 import { Icon, Logo, SearchPicker } from "./kit";
 import { TagIcon } from "./LocalOffers";
-import { SiteFooter, StoreBadges } from "./Landing";
+import { LdLinks, SiteFooter } from "./Landing";
 import { CAT_PHOTO, UNS } from "../lib/catPhotos";
 
 /* mahiman.app/partners: how a local business becomes a partner. What they get, the plans, and the form.
@@ -76,8 +76,7 @@ export function PartnerPage() {
       <style>{".pa-hero{grid-template-columns:minmax(0,1fr) minmax(0,400px)!important}.pa-form .field input{font-weight:400}@media(max-width:860px){.pa-hero{grid-template-columns:1fr!important;padding-top:36px!important;padding-bottom:40px!important}}"}</style>
       <header className="ld-nav"><div className="ld-wrap ld-nav-in">
         <a className="brand" href="/" onClick={(e) => { e.preventDefault(); go("/"); }}><Logo /> Mahi Man</a>
-        <nav className="ld-links"><a href="#how" onClick={scrollTo("how")}>How it works</a><a href="#plans" onClick={scrollTo("plans")}>Plans</a><a href="#apply" onClick={scrollTo("apply")}>Apply</a></nav>
-        <StoreBadges small />
+        <LdLinks />
       </div></header>
 
       <section className="ld-hero">

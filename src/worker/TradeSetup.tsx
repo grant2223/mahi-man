@@ -27,7 +27,7 @@ const abnOk = (v: string) => {
 };
 
 export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
-  const { profile } = useSession();
+  const { profile, session } = useSession();
   const toast = useToast();
   const cat = useCatalog();
   const { mine, load } = useMine();
@@ -58,7 +58,15 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
   useEffect(() => {
     rpc<Business | null>("trade_business").then((x) => {
       setBizLoaded(true);
-      if (!x) return;
+      if (!x) {
+        // Brand new: start the business phone and email with the ones on their account.
+        const email = session?.user.email ?? "";
+        sb.from("profile_contact").select("country,dial,phone").maybeSingle().then(({ data: c }) => {
+          setB((v) => ({ ...v, email: v.email || email,
+            ...(c?.phone && !v.phone ? { dial: c.country || "AU", phone: String(c.phone).replace(`+${c.dial}`, "").replace(/(\d{3})(?=\d{3,})/g, "$1 ") } : {}) }));
+        });
+        return;
+      }
       const dial = DIAL_CODES.find(([, , d]) => d === (x.dial ?? "61"))?.[0] ?? "AU";
       setB({ kind: x.kind, abn: x.abn ? spaced(x.abn, [2, 5, 8]) : "", acn: x.acn ? spaced(x.acn, [3, 6]) : "", gst: x.gst, name: x.name ?? "", address: x.address ?? "",
         dial, phone: x.phone ?? "", email: x.email ?? "", website: x.website ?? "", established: x.established ? String(x.established) : "" });

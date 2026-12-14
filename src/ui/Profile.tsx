@@ -3,7 +3,7 @@ import { rpc, sb, type Profile, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { useArea, useHere } from "../lib/area";
 import { currentPosition } from "../lib/trip";
-import { DIAL_CODES, GENDERS, HEARD, NATIONALITIES, flag } from "../lib/people";
+import { DIAL_CODES, GENDERS, HEARD, NATIONALITIES, badMobile, flag } from "../lib/people";
 import { loadMapKit } from "./LiveMap";
 import { Icon, NameFields, Screen, SearchPicker, useToast, type NameParts } from "./kit";
 // The latest birthday that is 18 today. The server checks the same rule (save_profile); this says it before the rest of the form.
@@ -111,7 +111,7 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
     if (!f.heard) return setErr("Tell us how you heard about us");
     const dial = DIAL_CODES.find(([c]) => c === f.country)?.[2] ?? "";
     const digits = f.number.replace(/\D/g, "").replace(/^0+/, "");
-    if (digits && (digits.length < 6 || dial.length + digits.length > 15)) return setErr("Check your mobile number");
+    if (digits && badMobile(f.country, digits)) return setErr("Check your mobile number");
     setBusy(true);
     try {
       await rpc("save_profile", { p_first: f.name.first, p_middle: f.name.middle, p_last: f.name.last, p_birth: `${f.year}-${pad(f.month)}-${pad(f.day)}`,
@@ -188,7 +188,8 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
     if (!last.trim()) return setErr("Add your last name");
     const dial = DIAL_CODES.find(([c]) => c === country)?.[2] ?? "";
     const digits = number.replace(/\D/g, "").replace(/^0+/, "");
-    if (digits.length < 6 || dial.length + digits.length > 15) return setErr("Add your mobile number");
+    if (!digits) return setErr("Add your mobile number");
+    if (badMobile(country, digits)) return setErr("That mobile number doesn't look right. Check the digits.");
     if (worker && !sub) return setErr("Add where you're based");
     setBusy(true);
     try {
@@ -251,7 +252,7 @@ export function ContactEdit({ onBack, onDone }: { onBack: () => void; onDone: (m
     if (!f || !session) return;
     const dial = DIAL_CODES.find(([c]) => c === f.country)?.[2] ?? "";
     const digits = f.number.replace(/\D/g, "").replace(/^0+/, "");
-    if (digits && (digits.length < 6 || dial.length + digits.length > 15)) return setErr("Check your mobile number");
+    if (digits && badMobile(f.country, digits)) return setErr("Check your mobile number");
     const email = f.email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setErr("Check your email");
     setBusy(true);

@@ -299,15 +299,16 @@ export function WebShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-export function LdLinks({ cta }: { cta?: React.ReactNode }) {
+// The one top menu for every page of the website. Never pass a page its own version.
+export function LdLinks() {
   const urls = useStores();
   return (
     <>
       <nav className="ld-links"><a href="/#how" onClick={(e) => { if (location.pathname === "/") return; e.preventDefault(); go("/#how"); window.setTimeout(() => document.getElementById("how")?.scrollIntoView({ behavior: "smooth" }), 300); }}>How it works</a>
         <a href="/services" onClick={(e) => { e.preventDefault(); go("/services"); }}>Services</a>
         <a href="/business" onClick={(e) => { e.preventDefault(); go("/business"); }}>For business</a>
-        {location.pathname !== "/tradies" && <a className="ld-tr" href="/tradies" onClick={(e) => { e.preventDefault(); go("/tradies"); }}>For tradies</a>}</nav>
-      {cta ?? (urls && STORES.some(([, k]) => urls[k])
+        <a className="ld-tr" href="/tradies" onClick={(e) => { e.preventDefault(); go("/tradies"); }}>For tradies</a></nav>
+      {(urls && STORES.some(([, k]) => urls[k])
         ? <StoreBadges small />
         : <a className="btn small ld-nav-cta" href="#app" onClick={(e) => { e.preventDefault(); if (document.getElementById("app")) toApp(); }}>Join the launch</a>)}
     </>

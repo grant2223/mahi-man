@@ -6,7 +6,7 @@ import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { AuthScreen } from "../ui/Auth";
 import { QuickProfileForm, nameProblem, saveName } from "../ui/Profile";
-import { DIAL_CODES, flag } from "../lib/people";
+import { DIAL_CODES, badMobile, flag } from "../lib/people";
 import { signOut } from "../lib/push";
 import { Icon, Loading, SearchPicker, sure, useToast } from "../ui/kit";
 import { loadMapKit } from "../ui/LiveMap";
@@ -76,7 +76,12 @@ export function Console() {
   // Remembered per account, so a second person signing in on the same computer starts with their own choice.
   const kindKey = `mm-console-kind:${session?.user.id ?? ""}`;
   const [kind, setKind] = useState<"book" | "work" | null>(null);
-  useEffect(() => { try { setKind((localStorage.getItem(kindKey) as "book" | "work" | null) ?? null); } catch { setKind(null); } }, [kindKey]);
+  useEffect(() => {
+    // Set up your business on the tradies page opens straight into Get work (?k=work); the business page into Get help (?k=book).
+    const asked = new URLSearchParams(location.search).get("k");
+    if (session && (asked === "work" || asked === "book")) { pickKind(asked); history.replaceState(null, "", location.pathname + location.search.replace(/[?&]k=(work|book)/, "").replace(/^&/, "?")); return; }
+    try { setKind((localStorage.getItem(kindKey) as "book" | "work" | null) ?? null); } catch { setKind(null); }
+  }, [kindKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const pickKind = (k: "book" | "work") => { setKind(k); try { localStorage.setItem(kindKey, k); } catch { /* private mode */ } if (k === "work") rpc("become_worker").catch(() => {}); };
   const loadStatus = () => {
     if (!session) return;
@@ -1926,7 +1931,7 @@ function YourAccount() {
   const contactChanged = !!c && (contactNow !== contactWas.current || email !== (session.user.email ?? "").toLowerCase());
   const saveContact = async () => {
     if (!c) return;
-    if (digits && (digits.length < 6 || dc[2].length + digits.length > 15)) return setErr((e) => ({ ...e, contact: "Check your mobile number" }));
+    if (digits && badMobile(c.country, digits)) return setErr((e) => ({ ...e, contact: "Check your mobile number" }));
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setErr((e) => ({ ...e, contact: "Check your email" }));
     setBusy("contact");
     try {

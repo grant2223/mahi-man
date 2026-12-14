@@ -26,3 +26,11 @@ export const showPhone = (full: string, dial: string) => {
   const rest = full.replace(`+${dial}`, "");
   return `+${dial} ${rest.replace(/(\d{3})(?=\d{3,})/g, "$1 ")}`;
 };
+
+// True when a mobile number (digits only, leading 0 dropped) can't be right for its country.
+// Australian mobiles are 9 digits starting with 4 (0412 345 678); elsewhere, 6 to 15 digits with the dial code.
+export function badMobile(country: string, digits: string): boolean {
+  if (country === "AU") return !/^4\d{8}$/.test(digits);
+  const dial = DIAL_CODES.find(([c]) => c === country)?.[2] ?? "";
+  return digits.length < 6 || dial.length + digits.length > 15;
+}

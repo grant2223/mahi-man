@@ -1,12 +1,17 @@
+import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
 import { money } from "../lib/format";
 import { go } from "../lib/router";
 import { Icon, Logo } from "./kit";
-import { LdLinks, SiteFooter, StoreBadges, useSiteFees, workerLine } from "./Landing";
+import { LdLinks, SiteFooter, useSiteFees } from "./Landing";
 
 /* mahiman.app/tradies: one job, get businesses and tradespeople to download Mahi Man and finish a business profile.
    Every price and number comes from the live settings. */
 
-const JOIN = "/get?utm_source=web&utm_campaign=tradies";
+// Like the business page: on a computer, set up the business in the console (Get work); on a phone, get the app.
+const onPhone = !Capacitor.isNativePlatform() && /iPhone|iPad|iPod|Android/.test(navigator.userAgent);
+const SETUP = onPhone ? "/get?utm_source=web&utm_campaign=tradies" : "/console?k=work";
+const SETUP_LABEL = onPhone ? "Get the app" : "Set up your business";
 const TRADES: [string, string][] = [
   ["Electrical", "electrical"], ["Plumbing", "plumbing"], ["Carpentry", "carpentry"],
   ["Concreting", "concreting"], ["Roofing", "roofing"], ["Landscaping", "landscaping"],
@@ -18,7 +23,8 @@ const cents2 = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { minimumF
 const fee = (price: number, t: T) => Math.min(t.wmax, Math.round((price * t.wpct) / 100));
 const rule = (t: T) => `${t.wpct}%, up to ${money(t.wmax)}`;
 
-const join = (e: React.MouseEvent) => { e.preventDefault(); location.href = JOIN; };
+const setup = (e: React.MouseEvent) => { e.preventDefault(); if (onPhone) location.href = SETUP; else go(SETUP); };
+const SetupBtn = () => <a className="btn lime" href={SETUP} onClick={setup}>{SETUP_LABEL} {Icon.arrow("var(--ink)")}</a>;
 
 export function TradiesPage() {
   const t = useSiteFees();
@@ -26,9 +32,9 @@ export function TradiesPage() {
     <div className="ld td">
       <header className="ld-nav"><div className="ld-wrap ld-nav-in">
         <a className="brand" href="/" onClick={(e) => { e.preventDefault(); go("/"); }}><Logo /> Mahi Man</a>
-        <LdLinks cta={<a className="btn small td-gold td-nav-cta" href={JOIN} onClick={join}>Join free</a>} />
+        <LdLinks />
       </div></header>
-      <Hero t={t} />
+      <Hero />
       {/* How it works, the trades we need, then the money. */}
       <div className="td-flow">
         <Steps />
@@ -41,28 +47,24 @@ export function TradiesPage() {
       </div>
       <Final />
       <SiteFooter />
-      <div className="td-sticky"><a className="btn td-gold" href={JOIN} onClick={join}>Join free</a></div>
     </div>
   );
 }
 
-function Hero({ t }: { t: T }) {
+// The same hero as the business page: a full-width photo of the work, changing every 2.5 seconds, the trade named on it.
+function Hero() {
+  const [slide, setSlide] = useState(0);
+  const [hold, setHold] = useState(false);
+  useEffect(() => { if (hold) return; const t = setInterval(() => setSlide((x) => (x + 1) % TRADES.length), 2500); return () => clearInterval(t); }, [hold]);
+  const pick = (k: number) => { setSlide(k); setHold(true); window.setTimeout(() => setHold(false), 6000); };
   return (
-    <section className="td-hero2">
-      <div className="ld-wrap td-hero2-in">
-        <div className="td-hero2-text">
-          <h1>Receive job alerts directly on your phone</h1>
-          <p>{workerLine(t)}</p>
-          <a className="btn td-gold" href={JOIN} onClick={join}>Join free {Icon.arrow("var(--ink)")}</a>
-        </div>
-        <div className="td-hero2-pic">
-          <img src="/tradies/roofing.jpg" alt="A roofer at work" />
-          <div className="td-notif">
-            <img src="/mahi-head.png" alt="" />
-            <span><b>Mahi Man</b><span>New job in Edge Hill: re-sheet a garage roof. Send your quote.</span></span>
-            <small>now</small>
-          </div>
-        </div>
+    <section className="bz-hero3" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
+      {TRADES.map(([label, f], k) => <img key={f} className={k === slide ? "on" : ""} src={`/tradies/${f}.jpg`} alt={label} loading={k < 2 ? "eager" : "lazy"} />)}
+      <div className="bz-hero3-in ld-wrap">
+        <h1>Job alerts for your trade</h1>
+        <p className="bz-use" key={slide}>{TRADES[slide][0]}</p>
+        <SetupBtn />
+        <div className="bz-dots">{TRADES.map(([label], k) => <button key={label} className={k === slide ? "on" : ""} onClick={() => pick(k)} aria-label={label} />)}</div>
       </div>
     </section>
   );
@@ -147,7 +149,7 @@ function Faq({ t }: { t: T }) {
   const groups: [string, [string, string][]][] = [
     ["Joining", [
       ["Who can join as a business?", "Sole traders and companies with an ABN and public liability insurance can join. Work that always needs a licence, like electrical, plumbing, gas, air conditioning or locksmithing, also needs that licence."],
-      ["How do I sign up?", "Download Mahi Man and create your account with your photo. Verify your ID, then tap Register as a tradie on your Profile. Tell us whether you're a sole trader or a company, and add your details, your services, and your licences and certificates. We check your ABN, insurance and any licence by hand before you can quote."],
+      ["How do I sign up?", "Tap Set up your business on a computer and sign in with your email. Then add whether you're a sole trader or a company, your business details, your trades and where you work, and your licences and insurance. You can also do it in the Mahi Man app, under Register as a tradie on your Profile. We check your ABN, insurance and any licence by hand before you can quote. Then see jobs and send quotes from the console or the app."],
       ["What does it cost to join?", "It costs nothing. Joining, job alerts and quoting are all free."],
       ["What kind of work comes through?", "The work is done at the customer's place. It includes electrical, plumbing, gas, carpentry, concreting, roofing, landscaping, painting, tiling, fencing, decking, air conditioning, bond and carpet cleaning, pressure washing, window cleaning, mobile mechanic work, appliance repairs and locksmithing. You always go to the customer."],
       ["Can I still do normal jobs?", "Yes. Lawn mowing, yard tidy-ups, moving help and similar work stay as normal jobs at the customer's price, and your account can take them too."],
@@ -191,8 +193,7 @@ function Final() {
         <img src="/mascot.png" alt="Mahi Man" />
         <div>
           <h2>Get your first job alert</h2>
-          <a className="btn td-gold" href={JOIN} onClick={join}>Join free {Icon.arrow("var(--ink)")}</a>
-          <StoreBadges />
+          <SetupBtn />
         </div>
       </div>
     </section>

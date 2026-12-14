@@ -591,3 +591,10 @@ dl.cx-sum { align-items: baseline; }
 }
 /* Picker rows (reasons, types, countries): a thin line between every row, everywhere */
 .screen-body .opt.opt { border-bottom: 1px solid #e6e9ed; }
+.sp-list.sp-list button + button { border-top: 1px solid #e6e9ed; }
+/* Tradies page: the same white ground as the business page, and the closing button sized to its words like every other. */
+.ld.td { background: #fff; }
+.td-final-in > div > .btn { align-self: flex-start; }
+.td .td-pr.z > span:not(.on) { background: none; }
+.td .td-pr > span { border-bottom: 1px solid #e6e9ed; }
+.td .td-pr > span.on { border-bottom-color: rgba(255,255,255,0.14); }

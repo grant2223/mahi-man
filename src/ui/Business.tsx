@@ -84,7 +84,7 @@ export function BusinessPage() {
           <h1>Extra hands for business</h1>
           <p className="bz-use" key={slide}>{USES[slide][0]}</p>
           {onPhone ? <a className="btn lime" href="/get">Get the app {Icon.arrow("var(--ink)")}</a>
-            : <a className="btn lime" href="/console" onClick={nav("/console")}>Set up your business {Icon.arrow("var(--ink)")}</a>}
+            : <a className="btn lime" href="/console?k=book" onClick={nav("/console?k=book")}>Set up your business {Icon.arrow("var(--ink)")}</a>}
           <div className="bz-dots">{USES.map((u, k) => <button key={u[0]} className={k === slide ? "on" : ""} onClick={() => pickSlide(k)} aria-label={u[0]} />)}</div>
         </div>
       </section>
