@@ -2031,28 +2031,27 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
   const u = s.use ?? { work: false, help: false };
   // Get people started fast, like Airtasker and hipages: what you do, then your details. Insurance, licences and the
   // plan are asked for later, from the console, when they're needed.
-  const list: SuStep[] = ["use", ...(u.work ? ["trades"] as SuStep[] : []), "business", "done"];
+  const list: SuStep[] = ["use", "business", "done"];
   const ok: Record<SuStep, boolean> = { use: !!s.use && (u.work || u.help), business: s.business, trades: s.trades, licences: s.licences, id: s.id !== "none", hire: s.hire, plan: s.plan !== "none", done: false };
   const n = list.indexOf(at);
   const todo = list.filter((k) => k !== "done" && !ok[k]).length;
   // A step opens only once the ones before it are done, so the order is always clear.
   const open = (k: SuStep) => preview || list.slice(0, list.indexOf(k)).every((x) => ok[x]);
-  void open; void todo;
+  void open; void todo; void onLater;
   return (
     <div className="su3">
       <header className="su3-top">
         <span className="su3-brand"><img src="/mascot.png" alt="" />Mahi Man</span>
         <span className="su3-who">Setting up {who}</span>
-        {at !== "done" ? <button className="btn stone" onClick={onLater ?? (() => go("/"))}>Finish later</button> : <span style={{ width: 120 }} />}
+        <span style={{ width: 120 }} />
       </header>
       <div className={`su3-main${at === "done" ? " done" : ""}`}>
         <div className="su3-step">
           <div className="su3-in">
             {art && at !== "use" && at !== "done" && <div className="su3-pic">{art}</div>}
-            {at !== "done" && at !== "use" && <small className="su3-n">Step {n + 1} of {list.length - 1}</small>}
             <h1>{title ?? (SU_LABEL[at] === "Ready" ? "" : SU_LABEL[at])}</h1>
             {(why ?? SU_WHY[at]) && <p className="su3-why">{why ?? SU_WHY[at]}</p>}
-            {at === "use" ? <><SuUse u={u} onPick={(k) => { onUse({ work: k === "work" || (u.work && ok.trades && ok.licences), help: k === "help" || (u.help && ok.hire && ok.plan) }); setAt(k === "work" ? "trades" : "business"); }} /><p className="su-both">Need both? Start with one. You can add the other from your console any time.</p></> : children}
+            {at === "use" ? <><SuUse u={u} onPick={(k) => { onUse({ work: k === "work" || (u.work && ok.trades && ok.licences), help: k === "help" || (u.help && ok.hire && ok.plan) }); setAt("business"); }} /><p className="su-both">Need both? Start with one. You can add the other from your console any time.</p></> : children}
             {at !== "done" && at !== "use" && (
               <div className="su3-act">
                 {err && <p className="su3-err" role="alert">{err}</p>}
@@ -2127,8 +2126,8 @@ export function SetupPreview() {
   };
   return (
     <ConsoleSetup who={bizName} s={s} preview at={at} setAt={setAt} onUse={setUse} art={at === "business" ? undefined : art[at]}
-      title={at === "business" ? "Your business details" : at === "trades" ? "What work do you do?" : undefined}
-      why={at === "business" ? "Customers and workers see your business name. Your mobile, email and address stay with Mahi Man." : at === "trades" ? "Tap every trade you do, and where you work. You only get jobs that fit." : undefined}
+      title={at === "business" ? "Your business details" : undefined}
+      why={at === "business" ? "That's all we need. Customers and workers see your business name; your mobile, email and address stay with Mahi Man." : undefined}
       nextLabel={at === "business" ? "Get started" : undefined}>
       {at === "business" && <div className="su-form">
         <div className="su-two"><label className="field big"><span className="k">What are you?</span><select defaultValue="sole"><option value="sole">Sole trader</option><option value="company">Company</option></select></label>
