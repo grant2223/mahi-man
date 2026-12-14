@@ -2320,6 +2320,10 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
   const [f, setF] = useState<BizForm>(() => ({ kind: ((d.biz?.kind ?? ax?.kind) as BizForm["kind"]) || "", name: d.biz?.name ?? acct?.name ?? "", abn: d.biz?.abn ?? acct?.abn ?? "", acn: "", gst: null,
     dial: d.biz?.dial ?? ax?.dial ?? "61", phone: d.biz?.phone ?? ax?.phone ?? "", email, address: d.biz?.address ?? ax?.address ?? "",
     first: profile?.first_name ?? "", last: profile?.last_name ?? "", country: "AU" }));
+  // Their own name fills in the contact name, once it's loaded.
+  useEffect(() => {
+    if (profile?.first_name || profile?.last_name) setF((o) => (o.first || o.last ? o : { ...o, first: profile.first_name ?? "", last: profile.last_name ?? "" }));
+  }, [profile?.first_name, profile?.last_name]); // eslint-disable-line react-hooks/exhaustive-deps
   // Their own mobile, if they've given it, fills in the business mobile.
   useEffect(() => {
     if (f.phone || !profile?.id) return;
