@@ -1064,3 +1064,37 @@ dl.cx-sum { align-items: baseline; }
 .su3 .su-f2 .su-mrow input { height: 26px; }
 .su3 .su-f2 .su-kic svg { width: 24px !important; height: 24px !important; }
 .su3 .su-f2 .su-grp { margin: 10px 0 -2px; }
+/* ===== Form standard (BRAND.md 7a). The only form pieces: use these classes, never restyle them per screen. ===== */
+.mm-form { display: flex; flex-direction: column; gap: 12px; }
+.mm-form h2.sh.mm-sh { margin: 28px 0 0 !important; font-size: 19px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #101828; }
+.mm-form h2.sh.mm-sh:first-child { margin-top: 0 !important; }
+.su3 .su-form.mm-form .field.mm-field, .mm-form .field.mm-field {
+  display: flex; flex-direction: row; align-items: center; min-height: 58px; padding: 0 16px !important; gap: 12px;
+  background: #eef2f6 !important; border: 0 !important; border-radius: 16px !important; box-shadow: none !important; cursor: text; }
+.su3 .su-form.mm-form .field.mm-field:focus-within, .mm-form .field.mm-field:focus-within { box-shadow: inset 0 0 0 2px #0b6b4f !important; }
+.su3 .su-form.mm-form .field.mm-field input, .mm-form .field.mm-field input { flex: 1; min-width: 0; height: 56px; border: 0; background: transparent; outline: 0; padding: 0;
+  font: inherit; font-size: 17px; font-weight: 500; color: #101828; }
+.su3 .su-form.mm-form .field.mm-field input::placeholder, .mm-form .field.mm-field input::placeholder { color: #9a978c; font-weight: 400; }
+.su3 .su-form.mm-form .field.mm-field.bad, .mm-form .field.mm-field.bad { background: #fef3f2 !important; box-shadow: inset 0 0 0 2px #f04438 !important; }
+.mm-form .mm-bad { margin: -4px 4px 0; font-size: 14px; color: #b42318; }
+.mm-form .mm-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+/* Phone: code inside the field, a thin divider, then the number. */
+.mm-form .mm-cc { display: inline-flex; align-items: center; gap: 6px; flex: none; height: 28px; padding: 0 12px 0 0; border: 0; border-right: 1px solid #c9d1da;
+  background: none; cursor: pointer; font: inherit; font-size: 17px; font-weight: 500; color: #101828; white-space: nowrap; }
+.mm-form .mm-cc svg { color: #0b6b4f; }
+.mm-form .mm-flag { font-size: 20px; line-height: 1; }
+/* Choice cards: white, outlined, shadowed, a bare icon. Never the look of a field. */
+.mm-form .mm-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.mm-form .mm-choice { position: relative; display: flex; align-items: center; gap: 14px; padding: 18px; text-align: left; cursor: pointer;
+  background: #fff; border: 1.5px solid #e4e7ec; border-radius: 18px; box-shadow: 0 6px 18px -12px rgba(16,24,40,.25); transition: border-color .15s, background .15s; }
+.mm-form .mm-choice:hover { border-color: #b9d8c8; }
+.mm-form .mm-choice.on { border: 2px solid #0b6b4f; padding: 17.5px; background: #f1faf4; }
+.mm-form .mm-cic { flex: none; display: flex; color: #0b6b4f; }
+.mm-form .mm-ctx { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-right: 20px; }
+.mm-form .mm-ctx b { font-size: 17px; font-weight: 700; color: #101828; }
+.mm-form .mm-ctx small { font-size: 14px; line-height: 1.4; color: #6b6960; }
+.mm-form .mm-ctick { position: absolute; top: 10px; right: 10px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #0b6b4f; }
+.mm-form .mm-choices.bad .mm-choice { border-color: #f04438; background: #fef3f2; }
+@media (max-width: 560px) { .mm-form .mm-choices { grid-template-columns: 1fr; } }
+.su3 .su-form.mm-form .field.mm-field input, .su3 .su-form.mm-form .mm-cc { font-size: 17px !important; font-weight: 500 !important; }
+.su3 .su-form.mm-form .field.mm-field input::placeholder { font-size: 17px; font-weight: 400 !important; }

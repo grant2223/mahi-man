@@ -104,6 +104,26 @@ as a coloured tag in the top bar, the switch button under the brand, the tint of
   time with the day under it); the reason underneath at full width (it can be long); then who was told, on its own light
   green strip. No red badge or X mark.
 
+## 7a. Forms: the exact standard (15 Dec, locked)
+Every form in the app, console, admin and website is built from these four pieces and nothing else. Check each one
+against this list before showing it. Never restyle them per screen.
+
+| Piece | Exact look |
+| --- | --- |
+| **Page title** | Montserrat 800, 34px on web (28px phone), ink `#101828`, tight line height. One per screen. |
+| **Line under the title** | 16px, `--muted`, one or two sentences. Never "takes a minute" (section 1). |
+| **Section heading** (sits OUTSIDE and above its fields, names a group: "Your business", "Contact details") | 19px, 800, UPPERCASE, letter spacing .04em, ink. 28px above, 12px below. This is `h2.sh`. |
+| **Input field** | Solid `--ground` `#eef2f6` fill, no border, no outline, radius 16px, 58px tall, 16px side padding. Its name sits INSIDE as the placeholder ("First name"), 17px `--faint`; once typed, 17px weight 500 ink. Focus: 2px emerald inner ring, fill stays. Never white with a grey outline. Never small capital labels inside. |
+| **Phone field** | One input field: flag and "+61" with one small down chevron on the left, a thin divider, then the number. Tapping the code opens the full-screen country picker. Never up/down arrows, never a browser select. |
+| **Choice card** (pick one of a few: "Sole trader" / "Company") | Must never look like an input. White card, 1.5px `#e4e7ec` border, radius 18px, soft shadow `0 6px 18px -12px rgba(16,24,40,.25)`, 18px padding. A bare 28px emerald line icon (no circle behind it), title 17px 700 ink, one 14px muted line. Picked: 2px emerald border, light emerald tint `#f1faf4`, small emerald tick top right. Sit side by side, stack on phone. |
+| **Problem with a field** | Field fill turns `#fef3f2` with a 2px red inner ring; one 14px red line under it saying what to do ("Add your business name"). |
+| **Main button** | Full width, emerald, white 17px 700 text, radius 16px, 58px tall. Busy state while saving. |
+
+## 7b. App bottom menu (15 Dec, proposal shown to Grant)
+The bottom menu is its own bar, clearly apart from the page: white, a thin `#e6e9ed` line on top and a soft upward shadow,
+icons 26px with a 12px label. The open tab is emerald (on Do work, the worker side, the open tab and that page's header
+are lime with dark ink). Pages scroll under it; it never blends into the page.
+
 ## 8. Platform rules
 - iPhone: Mahi Man for Business has no price or buy screen in the app (Apple 3.1.3(c)).
 - Test accounts never meet real customers or workers.
