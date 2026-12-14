@@ -1366,7 +1366,7 @@ function WorkPhotos({ onBack }: { onBack: () => void }) {
 // =====================================================================================================================
 
 type CxNav<K extends string> = [K, string, (c: string) => React.ReactNode, number?][];
-// The side menu is built exactly like the admin menu (same classes, same look): the first item on its own, then sections,
+// The side menu is built like the admin menu (same classes, same look): every item sits in a section, Overview under Home,
 // each opening with a full-width green band and a bold heading, an icon on every item, the page you're on as a white bar.
 function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, onNav, title, action, children }: {
   who: string; sub?: string; status?: { text: string; ok: boolean } | null; nav: CxNav<K>; groups?: [string, K[]][]; side?: { on: "help" | "work"; go: (s: "help" | "work") => void }; page: K; onNav: (k: K) => void; title: string; action?: React.ReactNode; children: React.ReactNode;
@@ -1381,9 +1381,8 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
         <span className="cx-brand"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
         {/* The menu names the business. A line under it only when something needs doing (setting up, plan not active). */}
         <div className="cx-org"><b>{who}</b>{sub && <small>{sub}</small>}{status && <span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span>}</div>
-        {side && <div className="cx-mode"><small>You're in</small><b>{side.on === "help" ? "Get help" : "Get work"}</b><span>{side.on === "help" ? "Hiring workers" : "Quoting on jobs"}</span></div>}
         <div className="cx-nav">
-          {loose.length > 0 && <div className="adm-group">{loose.map(item)}</div>}
+          {loose.length > 0 && <div className="adm-group"><span className="adm-label">Home</span>{loose.map(item)}</div>}
           {(groups ?? []).map(([label, ks]) => { const shown = ks.filter((k) => nav.some((x) => x[0] === k)); return shown.length ? (
             <div key={label} className="adm-group"><span className="adm-label">{label}</span>{shown.map(item)}</div>) : null; })}
         </div>
