@@ -5822,3 +5822,49 @@ button.tk-row { cursor: pointer; }
   background: transparent !important; border-radius: 0 !important; box-shadow: inset 0 -1px 0 #d6dade; padding-left: 0; padding-right: 0;
 }
 .cp-text.cp-text:focus, .qk-price.qk-price:focus-within, .wk-box.wk-box:focus-within, .cl-r.cl-r:focus-within { box-shadow: inset 0 -2px 0 var(--emerald); }
+
+/* ---------- Console type scale (14 Dec): the same tight scale as setup, like Stripe's dashboard.
+   Page title 22, figures 24, section heads 14, body 14, labels 11, menu 14, buttons 36 tall. ---------- */
+.bzc { font-size: 14px; }
+.bzc .cx-brand { font-size: 17px; } .bzc .cx-brand img { width: 30px; height: 30px; }
+.bzc .cx-org b { font-size: 14px; } .bzc .cx-org small { font-size: 12px; }
+.bzc .cx-mode { padding: 12px 22px; }
+.bzc .cx-mode small { font-size: 10.5px; }
+.bzc .cx-mode b { font-size: 19px; }
+.bzc .cx-mode span { font-size: 12.5px; }
+.bzc .adm-link, .bzc .adm-link span { font-size: 14px !important; }
+.bzc .adm-label { font-size: 11px !important; }
+.bzc .cx-modebar { padding: 8px 32px; }
+.bzc .cx-modebar span { font-size: 13px; gap: 10px; }
+.bzc .cx-modebar b { font-size: 13px; letter-spacing: .06em; }
+.bzc .cx-modebar .btn { height: 32px; padding: 0 14px; font-size: 13px; }
+.bzc .cx-top h1 { font-size: 22px; letter-spacing: -0.3px; gap: 8px; }
+.bzc .bz-business h1 { font-size: 20px !important; }
+.bzc .cx-plan b, .bzc .cx-band b { font-size: 16px; }
+.bzc main h2, .bzc main h2.sh, .bzc main .cx-zh, .bzc main .cx-h2, .bzc main .cx-h3 { font-size: 14px !important; }
+.bzc main p, .bzc main .cx-quiet, .bzc main li { font-size: 14px; }
+.bzc .cx-kfig, .bzc .cx-kpi { padding-top: 16px; padding-bottom: 16px; }
+.bzc .cx-kfig small, .bzc .cx-kpi small { font-size: 11px; }
+.bzc .cx-kfig b, .bzc .cx-kpi b { font-size: 24px !important; letter-spacing: -0.3px; }
+.bzc .cx-kpi small { font-size: 11px !important; } .bzc .cx-kpi span { font-size: 12.5px !important; }
+.bzc .cx-kfig span, .bzc .cx-kpi span { font-size: 12.5px; }
+.bzc .btn.primary:not(.small), .bzc .btn.stone:not(.small), .bzc .btn.gold:not(.small), .bzc .btn.danger:not(.small) { height: 36px !important; min-height: 0 !important; font-size: 13.5px !important; padding: 0 14px !important; border-radius: 9px; }
+.bzc .cx-seg button, .bzc .bz-seg button, .bzc .bz-seg2 button, .bzc .cx-tabs button { font-size: 13.5px !important; }
+.bzc .field .k { font-size: 11px; }
+.bzc .field .v, .bzc .field input, .bzc .field select, .bzc .field textarea { font-size: 14px !important; }
+@media (max-width: 860px) {
+  /* Phone: the title takes its own line and the page's button sits under it, full width, so nothing runs off the screen */
+  .bzc .cx-top h1 { font-size: 19px !important; white-space: normal !important; flex: 1 1 100% !important; }
+  .bzc .cx-top .cx-act { flex: 1 1 100%; }
+  .bzc .cx-top .cx-act .btn { flex: 1 1 auto; }
+  .bzc .cx-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
+  .bzc .cx-table { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .bzc { grid-template-rows: auto minmax(0, 1fr); }
+  .bzc .cx-kfig b, .bzc .cx-kfig.five b, .bzc .cx-kpi b { font-size: 20px !important; }
+  .bzc .cx-plan, .bzc .cx-band { flex-direction: column; align-items: stretch; gap: 12px; }
+  .bzc .cx-plan > *, .bzc .cx-band > * { max-width: none; width: auto; }
+  .bzc .cx-plan .btn, .bzc .cx-band .btn { width: 100%; justify-content: center; }
+  .bzc.mode-work .cx-nav .adm-link.on { color: #10241b; background: rgba(16,36,27,.12); }
+  .bzc .cx-kfig b, .bzc .cx-kfig.five b { font-size: 20px; }
+  .bzc .cx-modebar { padding: 8px 16px; }
+}

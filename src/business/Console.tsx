@@ -2035,8 +2035,6 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
   const todo = list.filter((k) => k !== "done" && !ok[k]).length;
   // A step opens only once the ones before it are done, so the order is always clear.
   const open = (k: SuStep) => preview || list.slice(0, list.indexOf(k)).every((x) => ok[x]);
-  // Progress in sections, the way Airbnb's host setup shows it: one bar per part, filling as you go.
-  const parts: [string, SuStep[]][] = [["Your business", ["use", "business"]], ...(u.work ? [["Get work", ["trades", "licences"]]] as [string, SuStep[]][] : []), ...(u.help ? [["Get help", ["hire", "plan"]]] as [string, SuStep[]][] : [])];
   void open; void todo;
   return (
     <div className="su3">
@@ -2058,10 +2056,6 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
       </div>
       {at !== "done" && (
         <footer className="su3-foot">
-          <div className="su3-bars">{parts.map(([label, ks]) => {
-            const filled = ks.filter((k) => list.indexOf(k) < n || k === at || (!preview && ok[k])).length;
-            return <div key={label} className="su3-bar"><span><u style={{ width: `${(filled / ks.length) * 100}%` }} /></span><small className={ks.includes(at) ? "on" : ""}>{label}</small></div>;
-          })}</div>
           <div className="su3-btns">
             {n > 0 ? <button className="su3-back" onClick={onBack ?? (() => setAt(list[n - 1]))}>Back</button> : <span />}
             {err && <span className="su3-err" role="alert">{err}</span>}

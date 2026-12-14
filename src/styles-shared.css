@@ -905,3 +905,7 @@ dl.cx-sum { align-items: baseline; }
   .su3-foot { padding: 0 16px calc(12px + env(safe-area-inset-bottom)); }
   .su3-btns .btn.primary { margin-left: 14px; }
 }
+/* Setup footer: just Back and Continue under one thin line (the progress strips are gone, "Step n of N" already says where you are) */
+.su3-foot { padding: 12px 32px 14px; }
+.su3-btns { margin-top: 0; }
+@media (max-width: 900px) { .su3-foot { padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); } }
