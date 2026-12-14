@@ -1380,9 +1380,8 @@ function CxShell<K extends string>({ who, sub, status, nav, groups, side, page, 
       <aside className="cx-side">
         <span className="cx-brand"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
         {/* The menu names the business. A line under it only when something needs doing (setting up, plan not active). */}
-        {/* The business itself, set apart from the menu: its initials in a round badge, then its name. */}
-        <div className="cx-org"><span className="cx-orgav" aria-hidden="true">{who.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase()}</span>
-          <span className="cx-orgtx"><b>{who}</b>{sub && <small>{sub}</small>}{status && <span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span>}</span></div>
+        {/* The business's own name, set apart from the menu by size alone: bigger and heavier than any item, no band. */}
+        <div className="cx-org"><span className="cx-orgtx"><b>{who}</b>{sub && <small>{sub}</small>}{status && <span className={`cx-status${status.ok ? " ok" : ""}`}><i />{status.text}</span>}</span></div>
         <div className="cx-nav">
           {loose.length > 0 && <div className="adm-group">{loose.map(item)}</div>}
           {(groups ?? []).map(([label, ks]) => { const shown = ks.filter((k) => nav.some((x) => x[0] === k)); return shown.length ? (

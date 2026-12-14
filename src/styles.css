@@ -5877,3 +5877,7 @@ button.tk-row { cursor: pointer; }
 .bzc .cx-org b { font-size: 15px !important; font-weight: 700; text-transform: none; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 860px) { .bzc .cx-org, .bzc.mode-work .cx-org { margin: 0; padding: 4px 0; } .bzc .cx-orgav { width: 32px; height: 32px; font-size: 12px; } }
 .bzc .cx-org b { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.25; }
+/* 15 Dec: no initials circle. The name alone, larger and heavier than any menu item. */
+.bzc .cx-orgav { display: none; }
+.bzc .cx-org, .bzc.mode-work .cx-org { margin: 2px 0 12px; padding: 4px 10px; }
+.bzc .cx-org b { font-size: 18px !important; font-weight: 800; letter-spacing: -.01em; }
