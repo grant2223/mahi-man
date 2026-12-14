@@ -98,13 +98,13 @@ export function Console() {
     setKind(k); setUseS(u);
   }, [kindKey]); // eslint-disable-line react-hooks/exhaustive-deps
   const pickKind = (k: "book" | "work") => { setKind(k); try { localStorage.setItem(kindKey, k); } catch { /* private mode */ } if (k === "work") rpc("become_worker").catch(() => {}); };
-  const loadStatus = () => {
-    if (!session) return;
+  const loadStatus = (): Promise<unknown> => {
+    if (!session) return Promise.resolve();
     rpc<{ on: boolean }>("my_leads").then((x) => setLeadsOn(!!x?.on)).catch(() => setLeadsOn(false));
     setTsFailed(false);
     rpc<TradeStatus>("trade_status").then(setTs).catch(() => setTsFailed(true));
-    rpc<Mine>("business_mine").then((x) => setBm(x ?? null)).catch(() => setBm(null));
-    rpc<Biz | null>("trade_business").then((b) => { setBiz(b); setIsWorker(true); }).catch(() => setIsWorker(false));
+    const pm = rpc<Mine>("business_mine").then((x) => setBm(x ?? null)).catch(() => setBm(null));
+    const pb = rpc<Biz | null>("trade_business").then((b) => { setBiz(b); setIsWorker(true); }).catch(() => setIsWorker(false));
     rpc<{ trades?: number[] }>("trade_status").then((t) => setTrades(t?.trades?.length ?? 0)).catch(() => setTrades(0));
     // Trades only count as set up with a base suburb too: without one no job can reach them.
     rpc<{ base: unknown } | null>("my_areas").then((a) => setHasBase(!!a?.base)).catch(() => setHasBase(false));
@@ -120,8 +120,9 @@ export function Console() {
         .filter((r) => r.skills.credential_type_id && !sent.has(r.skills.credential_type_id)).map((r) => r.skills.credential_types?.name ?? "Licence");
       setNeedLic([...new Set(need)]); setLicLoaded(true);
     });
+    return Promise.all([pm, pb]);
   };
-  useEffect(loadStatus, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { void loadStatus(); }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   // New leads for Home and the menu badge, once they're taking leads.
   const live0 = !!(biz?.kind && biz?.abn && biz?.name && biz?.address) && (trades ?? 0) > 0 && hasBase && !!insured && needLic.length === 0;
   useEffect(() => {
@@ -142,8 +143,9 @@ export function Console() {
   const done = 1 + [steps.details, steps.trades, steps.licences, steps.id].filter(Boolean).length;
   // Someone set up before this screen existed: what they already have says what they use.
   const u: SetupUse | null = use ?? (bm?.account || biz?.name ? { help: !!bm?.account, work: !!biz?.name } : null);
-  const helpDone = !!bm?.account && (bm.account.active || bm.order?.status === "claimed" || !bm.account.owner);
-  const workDone = steps.details && steps.trades && steps.licences;
+  // A side opens as soon as its business details are saved. Trades, licences and the plan are done from inside the console.
+  const helpDone = !!bm?.account;
+  const workDone = steps.details;
   // Each side opens once its own part is set up. Setup shows when nothing is ready yet, or for the side they've asked for that isn't.
   const ok = { work: !!u?.work && workDone, help: !!u?.help && helpDone };
   const want: "book" | "work" = kind ?? (u?.work ? "work" : "book");
@@ -159,12 +161,24 @@ export function Console() {
   }
   const side: "book" | "work" = u && ok[wantK] ? want : ok.work ? "work" : "book";
   // Switching to a side they haven't set up adds it, and setup opens for just its steps.
-  const switchTo = (k: "book" | "work") => { pickKind(k); if (!u[k === "book" ? "help" : "work"]) setUse({ ...u, [k === "book" ? "help" : "work"]: true }); };
-  if (side === "book" && bm?.account) return <BookerConsole2 m={bm} name={profile?.full_name ?? ""} onChanged={loadStatus} onSwitch={() => switchTo("work")} />;
+  // Switching to the other side copies the business details across, so it opens straight away. Only if they can't be
+  // copied (something missing) does the details screen show, filled in with what's there.
+  const switchTo = async (k: "book" | "work") => {
+    const kk = k === "book" ? "help" : "work";
+    if (!ok[kk]) {
+      const ax = bm?.account as (NonNullable<Mine["account"]> & { kind?: string | null; dial?: string | null; phone?: string | null; email?: string | null; address?: string | null }) | null | undefined;
+      const f = kk === "help"
+        ? { kind: (biz?.kind ?? "sole") as "sole" | "company", name: biz?.name ?? "", abn: biz?.abn ?? "", dial: biz?.dial ?? "61", phone: biz?.phone ?? "", email: biz?.email ?? session.user.email ?? "", address: biz?.address ?? "" }
+        : { kind: (ax?.kind ?? "sole") as "sole" | "company", name: ax?.name ?? "", abn: ax?.abn ?? "", dial: ax?.dial ?? "61", phone: ax?.phone ?? "", email: ax?.email ?? session.user.email ?? "", address: ax?.address ?? "" };
+      try { await saveSide(kk, f); await loadStatus(); } catch { /* details screen shows below, filled in */ }
+    }
+    setUse({ ...u, [kk]: true }); pickKind(k); window.scrollTo(0, 0);
+  };
+  if (side === "book" && bm?.account) return <BookerConsole2 m={bm} name={profile?.full_name ?? ""} onChanged={loadStatus} onSwitch={() => void switchTo("work")} />;
   const live = done === SETUP_TOTAL;
   const open = (p: Page, tab?: "profile" | "leads") => { setPage(p); if (tab) setBizTab(tab); history.replaceState(null, "", `/console?p=${p}`); window.scrollTo(0, 0); };
   // Quoting (pay-per-lead off): the redesigned console.
-  if (!leadsOn) return <TradieConsole biz={biz} profileName={profile?.full_name ?? ""} steps={steps} idState={idState} done={done} ts={ts} tsFailed={tsFailed} onReload={loadStatus} bizTab={bizTab} setBizTab={setBizTab} setBiz={setBiz} onSwitch={() => switchTo("book")} />;
+  if (!leadsOn) return <TradieConsole biz={biz} profileName={profile?.full_name ?? ""} steps={steps} idState={idState} done={done} ts={ts} tsFailed={tsFailed} onReload={loadStatus} bizTab={bizTab} setBizTab={setBizTab} setBiz={setBiz} onSwitch={() => void switchTo("book")} />;
   const nav: [Page, string, (c: string) => React.ReactNode][] = [["home", "Home", (c) => Icon.home(c)], ["leads", leadsOn ? "Leads" : "Jobs", (c) => Icon.msg(c)], ["billing", "Billing", (c) => Icon.doc(c)], ["business", "Your business", (c) => bizIcon(c)]];
   return (
     <div className="bz">
@@ -2150,7 +2164,7 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
             {art && at !== "use" && at !== "done" && <div className="su3-pic">{art}</div>}
             <h1>{title ?? (SU_LABEL[at] === "Ready" ? "" : SU_LABEL[at])}</h1>
             {(why ?? SU_WHY[at]) && <p className="su3-why">{why ?? SU_WHY[at]}</p>}
-            {at === "use" ? <><SuUse u={u} onPick={(k) => { onUse({ work: k === "work" || (u.work && ok.trades && ok.licences), help: k === "help" || (u.help && ok.hire && ok.plan) }); setAt("business"); }} /><p className="su-both">Need both? Start with one. You can add the other from your console any time.</p></> : children}
+            {at === "use" ? <><SuUse u={u} onPick={(k) => { onUse({ work: k === "work", help: k === "help" }); setAt("business"); }} /><p className="su-both">Need both? Start with one. You can add the other from your console any time.</p></> : children}
             {at !== "done" && at !== "use" && (
               <div className="su3-act">
                 {err && <p className="su3-err" role="alert">{err}</p>}
@@ -2282,7 +2296,7 @@ type BizForm = { kind: "sole" | "company" | ""; name: string; abn: string; acn: 
 type SetupData = { biz: Biz | null; bm: Mine | null; trades: boolean; licences: boolean; pendingLic: boolean };
 
 export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, onLater }: {
-  who: string; use: SetupUse | null; setUse: (u: SetupUse) => void; d: SetupData; email: string; onChanged: () => void; onOpen: () => void; onLater?: () => void;
+  who: string; use: SetupUse | null; setUse: (u: SetupUse) => void; d: SetupData; email: string; onChanged: () => unknown; onOpen: () => void; onLater?: () => void;
 }) {
   const toast = useToast();
   const u = use ?? { work: false, help: false };
@@ -2293,14 +2307,16 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
     trades: d.trades, licences: d.licences, id: "verified", hire: !!acct,
     plan: acct?.active ? "on" : ord?.status === "claimed" ? "checking" : "none",
   };
-  const list: SuStep[] = ["use", "business", ...(u.work ? ["trades", "licences"] as SuStep[] : []), ...(u.help ? ["hire", "plan"] as SuStep[] : []), "done"];
+  // Two screens: which side, then the business details. Trades, licences and the plan are done later, in the console.
+  const list: SuStep[] = ["use", "business"];
   const ok = (k: SuStep) => k === "use" ? !!use && (u.work || u.help) : k === "business" ? s.business : k === "trades" ? s.trades : k === "licences" ? s.licences : k === "hire" ? s.hire : k === "plan" ? s.plan !== "none" : false;
   // Open at the first step that isn't done; a business that's part-way picks up where it left off.
-  const [at, setAt] = useState<SuStep>(() => list.find((k) => k !== "done" && !ok(k)) ?? "done");
+  const [at, setAt] = useState<SuStep>(() => (use && (u.work || u.help) ? "business" : "use"));
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [f, setF] = useState<BizForm>(() => ({ kind: (d.biz?.kind as BizForm["kind"]) ?? "", name: d.biz?.name ?? acct?.name ?? "", abn: d.biz?.abn ?? acct?.abn ?? "", acn: "", gst: null,
-    dial: d.biz?.dial ?? "61", phone: d.biz?.phone ?? "", email: d.biz?.email ?? email, address: d.biz?.address ?? "" }));
+  const ax = acct as (typeof acct & { kind?: string | null; dial?: string | null; phone?: string | null; email?: string | null; address?: string | null }) | null;
+  const [f, setF] = useState<BizForm>(() => ({ kind: ((d.biz?.kind ?? ax?.kind) as BizForm["kind"]) || "sole", name: d.biz?.name ?? acct?.name ?? "", abn: d.biz?.abn ?? acct?.abn ?? "", acn: "", gst: null,
+    dial: d.biz?.dial ?? ax?.dial ?? "61", phone: d.biz?.phone ?? ax?.phone ?? "", email: d.biz?.email ?? ax?.email ?? email, address: d.biz?.address ?? ax?.address ?? "" }));
   useEffect(() => { rpc<{ acn: string | null; gst: boolean | null } | null>("trade_business").then((x) => x && setF((o) => ({ ...o, acn: x.acn ?? "", gst: x.gst ?? null }))).catch(() => {}); }, []);
   const [only, setOnly] = useState(!!acct?.abn_only);
   const [paying, setPaying] = useState<{ id: number; reference: string; amount: number; pay: PayDetails } | null>(null);
@@ -2309,17 +2325,12 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
   const next = () => { setErr(""); const n = list.indexOf(at); setAt(list.slice(n + 1).find((k) => k === "done" || !ok(k)) ?? "done"); window.scrollTo(0, 0); };
   const run = async (fn: () => Promise<void>) => { if (busy) return; setBusy(true); setErr(""); try { await fn(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); } };
   const saveBusiness = () => run(async () => {
-    const miss = !f.kind ? "Select sole trader or company" : f.name.trim().length < 2 ? "Add your business name" : !validAbn(f.abn) ? "That ABN isn't valid. Check the 11 digits."
-      : u.work && f.kind === "company" && f.acn.replace(/\D/g, "").length !== 9 ? "Add your 9-digit ACN" : u.work && f.gst == null ? "Select if you're registered for GST"
-      : u.work && f.phone.replace(/\D/g, "").length < 8 ? "Add your business phone" : u.work && f.address.trim().length < 8 ? "Add your business address" : "";
+    const miss = !f.kind ? "Select sole trader or company" : !validAbn(f.abn) ? "That ABN isn't valid. Check the 11 digits." : f.name.trim().length < 2 ? "Add your business name"
+      : f.phone.replace(/\D/g, "").length < 8 ? "Add your mobile" : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email.trim()) ? "Check your email"
+      : f.address.trim().length < 8 ? "Add your business address" : "";
     if (miss) throw new Error(miss);
-    if (u.work) {
-      await rpc("become_worker");
-      await rpc("trade_save_business", { p: { kind: f.kind, name: f.name, abn: f.abn, acn: f.acn, gst: f.gst, dial: f.dial, phone: f.phone, email: f.email, address: f.address } });
-      await rpc("worker_status").catch(() => {});
-    }
-    if (u.help) await rpc("business_save", { p_name: f.name, p_abn: f.abn, p_abn_only: acct?.abn_only ?? false });
-    onChanged(); next();
+    await saveSide(u.work ? "work" : "help", f);
+    await onChanged(); onOpen(); window.scrollTo(0, 0);
   });
   const saveHire = () => run(async () => { await rpc("business_save", { p_name: acct?.name ?? f.name, p_abn: acct?.abn ?? f.abn, p_abn_only: only }); onChanged(); next(); });
   const startPay = () => run(async () => { setPaying(await rpc("business_request")); });
@@ -2340,9 +2351,11 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
   const price = d.bm ? money2(d.bm.price) : "$599";
   return (
     <>
-      <ConsoleSetup who={acct?.name || d.biz?.name || who} s={s} onLater={onLater} at={at} setAt={(k) => { setErr(""); setAt(k); }} onUse={(x) => { setUse(x); }} art={art[at]}
-        onNext={onNext} nextLabel={busy ? "Saving…" : at === "plan" ? (s.plan !== "none" ? "Continue" : `Pay ${price} by bank transfer`) : undefined} err={err}>
-        {at === "business" && <SuBizForm f={f} set={(x) => { setErr(""); setF({ ...f, ...x }); }} work={u.work} />}
+      <ConsoleSetup who={acct?.name || d.biz?.name || who} s={s} onLater={onLater} at={at} setAt={(k) => { setErr(""); setAt(k); }} onUse={(x) => { setUse(x); }} art={at === "business" ? undefined : art[at]}
+        title={at === "business" ? "Your business details" : undefined}
+        why={at === "business" ? "That's all we need. Customers and workers see your business name; your mobile, email and address stay with Mahi Man." : undefined}
+        onNext={onNext} nextLabel={busy ? "Saving…" : at === "business" ? "Get started" : at === "plan" ? (s.plan !== "none" ? "Continue" : `Pay ${price} by bank transfer`) : undefined} err={err}>
+        {at === "business" && <SuBizForm f={f} set={(x) => { setErr(""); setF({ ...f, ...x }); }} />}
         {at === "trades" && <SuTrades refApi={tradeRef} onErr={setErr} />}
         {at === "licences" && <SuLicences onStatus={() => { setErr(""); onChanged(); }} />}
         {at === "hire" && <div className="su-form">
@@ -2378,21 +2391,34 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
   );
 }
 
-function SuBizForm({ f, set, work }: { f: BizForm; set: (x: Partial<BizForm>) => void; work: boolean }) {
+function SuBizForm({ f, set }: { f: BizForm; set: (x: Partial<BizForm>) => void }) {
   return (
     <div className="su-form">
-      <div className="bz-seg">{(["sole", "company"] as const).map((k) => <button key={k} className={f.kind === k ? "on" : ""} onClick={() => set({ kind: k })}>{k === "sole" ? "Sole trader" : "Company"}</button>)}</div>
+      <div className="su-two">
+        <label className="field big"><span className="k">What are you?</span>
+          <select value={f.kind} onChange={(e) => set({ kind: e.target.value as BizForm["kind"] })}><option value="sole">Sole trader</option><option value="company">Company</option></select></label>
+        <label className="field big"><span className="k">ABN</span><input value={f.abn} inputMode="numeric" placeholder="11 digits" onChange={(e) => set({ abn: e.target.value })} /></label>
+      </div>
       <label className="field big"><span className="k">Business name</span><input value={f.name} autoComplete="organization" onChange={(e) => set({ name: e.target.value })} /></label>
-      <label className="field big"><span className="k">ABN</span><input value={f.abn} inputMode="numeric" placeholder="11 digits" onChange={(e) => set({ abn: e.target.value })} /></label>
-      {work && f.kind === "company" && <label className="field big"><span className="k">ACN</span><input value={f.acn} inputMode="numeric" placeholder="9 digits" onChange={(e) => set({ acn: e.target.value })} /></label>}
-      {work && <div className="bz-seg">{([true, false] as const).map((g) => <button key={String(g)} className={f.gst === g ? "on" : ""} onClick={() => set({ gst: g })}>{g ? "Registered for GST" : "Not registered for GST"}</button>)}</div>}
-      {work && <div className="field big"><span className="k">Business phone</span><div className="bz-phone1">
-        <input className="cc" aria-label="Country code" value={"+" + f.dial.replace(/\D/g, "")} inputMode="tel" onChange={(e) => set({ dial: e.target.value.replace(/\D/g, "").slice(0, 4) })} />
-        <input aria-label="Phone" value={f.phone} inputMode="tel" autoComplete="tel-national" onChange={(e) => set({ phone: e.target.value })} /></div></div>}
-      {work && <label className="field big"><span className="k">Business email</span><input value={f.email} type="email" inputMode="email" onChange={(e) => set({ email: e.target.value })} /></label>}
-      {work && <label className="field big"><span className="k">Business address</span><input value={f.address} autoComplete="street-address" onChange={(e) => set({ address: e.target.value })} /></label>}
+      <div className="su-phone">
+        <label className="field big"><span className="k">Code</span><input value={"+" + f.dial.replace(/\D/g, "")} inputMode="tel" onChange={(e) => set({ dial: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></label>
+        <label className="field big"><span className="k">Mobile</span><input value={f.phone} inputMode="tel" autoComplete="tel-national" onChange={(e) => set({ phone: e.target.value })} /></label>
+      </div>
+      <label className="field big"><span className="k">Email</span><input value={f.email} type="email" inputMode="email" autoComplete="email" onChange={(e) => set({ email: e.target.value })} /></label>
+      <label className="field big"><span className="k">Business address</span><input value={f.address} autoComplete="street-address" onChange={(e) => set({ address: e.target.value })} /></label>
     </div>
   );
+}
+
+// Saves the business details for one side: Get work keeps them on the tradie's business, Get help on the Business account.
+// A company's ACN is the last 9 digits of its ABN. GST is asked later, in Business details.
+async function saveSide(side: "work" | "help", f: Pick<BizForm, "kind" | "name" | "abn" | "dial" | "phone" | "email" | "address">) {
+  const p = { kind: f.kind, name: f.name.trim(), abn: f.abn, dial: f.dial, phone: f.phone, email: f.email.trim(), address: f.address.trim() };
+  if (side === "work") {
+    await rpc("become_worker");
+    await rpc("trade_save_business", { p: { ...p, acn: f.kind === "company" ? f.abn.replace(/\D/g, "").slice(-9) : "" } });
+    await rpc("worker_status").catch(() => {});
+  } else await rpc("business_save_details", { p });
 }
 
 type SuArea = { id: number; name: string; postcode: string | null };
