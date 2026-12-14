@@ -30,7 +30,9 @@ export function useUnread() {
     const load = () => rpc<Thread[]>("my_threads").then((t) => live && setN(t.reduce((a, x) => a + Number(x.unread), 0))).catch(() => {});
     load();
     const t = window.setInterval(load, 20000);
-    return () => { live = false; window.clearInterval(t); };
+    // Reading a conversation clears the tab's count straight away, not at the next 20-second check.
+    window.addEventListener("mm:read", load);
+    return () => { live = false; window.clearInterval(t); window.removeEventListener("mm:read", load); };
   }, [session?.user.id]);
   return n;
 }

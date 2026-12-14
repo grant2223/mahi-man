@@ -54,13 +54,13 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
     if (!thread) return;
     sb.from("messages").select("id,sender_id,body,created_at,photo_path,thread_worker").eq("job_id", jobId).eq("thread_worker", thread).order("created_at")
       .then(({ data, error }) => { if (error) { setLoadFailed(true); return; } setLoadFailed(false); setMsgs((data ?? []) as Msg[]); }, () => setLoadFailed(true));
-    rpc("mark_read", { p_job: jobId }).catch(() => {});
+    rpc("mark_read", { p_job: jobId }).then(() => window.dispatchEvent(new Event("mm:read"))).catch(() => {});
     const ch = sb.channel(`msgs-${jobId}-${thread}`)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages", filter: `job_id=eq.${jobId}` }, (p) => {
         const n = p.new as Msg;
         if (n.thread_worker !== thread) return;
         setMsgs((m) => (m.some((x) => x.id === n.id) ? m : [...m, n]));
-        rpc("mark_read", { p_job: jobId }).catch(() => {});
+        rpc("mark_read", { p_job: jobId }).then(() => window.dispatchEvent(new Event("mm:read"))).catch(() => {});
       })
       .subscribe();
     return () => { sb.removeChannel(ch); };
