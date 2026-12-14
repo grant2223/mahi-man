@@ -28,7 +28,9 @@ import { BusinessPage } from "./ui/Business";
 import { HowYouPay, InvoicePage, PaymentsPage, PlusPage } from "./ui/Payments";
 import { lastSide } from "./ui/SideSwitch";
 import { GetAppPage, Landing, WebShell } from "./ui/Landing";
-import { useEffect } from "react";
+import { ProfileScreen } from "./ui/Profile";
+const nameOf = (p: unknown) => String((p as { first_name?: string } | null)?.first_name ?? "").trim();
+import { useEffect, useState } from "react";
 import { sb } from "./lib/supabase";
 import { startPush } from "./lib/push";
 
@@ -51,6 +53,8 @@ function GetRedirect() {
 function Routes() {
   const path = usePath().split("?")[0];
   const { session, ready, profile } = useSession();
+  const [unfinished, setUnfinished] = useState<boolean | null>(null);
+  useEffect(() => { if (unfinished === null && ready && (!session || profile)) setUnfinished(!!session && !nameOf(profile)); }, [ready, session, profile, unfinished]);
   if (path === "/reset") return Capacitor.isNativePlatform() ? <div className="app"><ResetPassword onDone={() => go("/", true)} /></div> : <WebShell><div className="app"><ResetPassword onDone={() => go("/", true)} /></div></WebShell>;
   // Admin lives on its own address (admin.mahiman.app) and opens for anyone with the admin role. /admin keeps working on the main site until that address is connected.
   if (location.hostname.startsWith("admin.") || path.startsWith("/admin")) return <Admin />;
@@ -107,6 +111,10 @@ function Routes() {
   }
   // Mahi Man is an app. The website is the landing page only; any app screen opened in a browser points to the app.
   if (!Capacitor.isNativePlatform()) return path === "/" ? <Landing /> : <GetAppPage />;
+  // Signed in but sign-up was never finished (the app closed on the profile form): bring the form back until they have a name.
+  // Only when the app opens like that, never in the middle of signing in, where the sign-in screen asks for it itself.
+  if (unfinished && session && profile && !nameOf(profile) && !path.startsWith("/reset"))
+    return <div className="app"><ProfileScreen mode="finish" onDone={() => go("/", true)} onBack={() => { sb.auth.signOut().finally(() => go("/", true)); }} /></div>;
   if (path === "/settings") {
     if (ready && !session) { go("/", true); return null; }
     return <Settings />;

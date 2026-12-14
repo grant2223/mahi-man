@@ -29,14 +29,16 @@ const MONTHS = ["January", "February", "March", "April", "May", "June", "July", 
 function DobField({ day, month, year, onChange }: { day: string; month: string; year: string; onChange: (x: { day: string; month: string; year: string }) => void }) {
   const has = day && month && year.length === 4;
   const iso = has ? `${year}-${pad(month)}-${pad(day)}` : "";
+  const take = (v: string) => { const [y, m, d] = v.split("-"); if (y && m && d) onChange({ day: d, month: m, year: y }); };
   const t = new Date(); const max = `${t.getFullYear() - 18}-${pad(String(t.getMonth() + 1))}-${pad(String(t.getDate()))}`;
   return (
     <label className="pf-pick">
       <span className="k">Date of birth</span>
       <span className={has ? "v" : "v ph"}>{has ? `${Number(day)} ${MONTHS[Number(month) - 1] ?? ""} ${year}` : "Choose your birthday"}</span>
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" strokeWidth="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 9.5h17M8 3v4M16 3v4" /></svg>
-      <input type="date" value={iso} max={max} min="1920-01-01" aria-label="Date of birth"
-        onChange={(e) => { const [y, m, d] = e.target.value.split("-"); if (y && m && d) onChange({ day: d, month: m, year: y }); }} />
+      {/* Empty, the picker opens on 1995 rather than today, so nobody scrolls back 30 years. */}
+      <input type="date" value={iso || "1995-01-01"} max={max} min="1920-01-01" aria-label="Date of birth"
+        onChange={(e) => take(e.target.value)} />
     </label>
   );
 }
@@ -54,6 +56,9 @@ function GenderChoice({ value, onChange }: { value: string; onChange: (g: string
 /* Nationality: its flag and name; tapping opens the searchable list with flags. */
 const natFlag = (n: string) => { const i = NATIONALITIES.indexOf(n); return i >= 0 && DIAL_CODES[i] ? flag(DIAL_CODES[i][0]) : ""; };
 export const natOptions = () => NATIONALITIES.map((n) => ({ id: n, label: natFlag(n) ? `${natFlag(n)}  ${n}` : n }));
+function PickRow({ k, v, ph, onOpen }: { k: string; v: string; ph: string; onOpen: () => void }) {
+  return <button type="button" className="pf-pick" onClick={onOpen}><span className="k">{k}</span><span className={v ? "v" : "v ph"}>{v || ph}</span>{Icon.chevron("var(--emerald)")}</button>;
+}
 function NationalityField({ value, onOpen }: { value: string; onOpen: () => void }) {
   return (
     <button type="button" className="pf-pick" onClick={onOpen}>
@@ -130,10 +135,8 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
       <DobField day={f.day} month={f.month} year={f.year} onChange={set} />
       <GenderChoice value={f.gender} onChange={(gender) => set({ gender })} />
       <NationalityField value={f.nationality} onOpen={() => setPick("nationality")} />
-      <div className="pf-about one">
-        <button className="field sel" onClick={() => setPick("suburb")}><span className="k">Your suburb</span><span className={subName ? "v" : "v ph"}>{subName || "Select"}</span></button>
-        <button className="field sel" onClick={() => setPick("heard")}><span className="k">How you heard about us</span><span className={f.heard ? "v" : "v ph"}>{f.heard || "Select"}</span></button>
-      </div>
+      <PickRow k="Your suburb" v={subName} ph="Choose your suburb" onOpen={() => setPick("suburb")} />
+      <PickRow k="How you heard about us" v={f.heard} ph="Choose one" onOpen={() => setPick("heard")} />
       <h3 className="pf-h sh">Mobile</h3>
       <div className="pf-mob">
         <button className="field sel" onClick={() => setPick("dial")}><span className="k">Country code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
@@ -379,8 +382,8 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
           <DobField day={f.day} month={f.month} year={f.year} onChange={set} />
           <GenderChoice value={f.gender} onChange={(gender) => set({ gender })} />
           <NationalityField value={f.nationality} onOpen={() => setPick("nationality")} />
-          {ask.suburb && <button className="field sel pe-gap" onClick={() => setPick("suburb")}><span className="k">Your suburb</span><span className={f.subName ? "v" : "v ph"}>{f.subName || "Select"}</span></button>}
-          {ask.heard && <button className="field sel pe-gap" onClick={() => setPick("heard")}><span className="k">How you heard about us</span><span className={f.heard ? "v" : "v ph"}>{f.heard || "Select"}</span></button>}
+          {ask.suburb && <PickRow k="Your suburb" v={f.subName} ph="Choose your suburb" onOpen={() => setPick("suburb")} />}
+          {ask.heard && <PickRow k="How you heard about us" v={f.heard} ph="Choose one" onOpen={() => setPick("heard")} />}
         </>)}
         {err && <p className="err">{err}</p>}
       </div>
