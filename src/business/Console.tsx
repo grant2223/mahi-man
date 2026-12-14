@@ -2079,45 +2079,39 @@ export function ConsoleSetup({ who, s, preview, onUse, children, onBack, onNext,
   const todo = list.filter((k) => k !== "done" && !ok[k]).length;
   // A step opens only once the ones before it are done, so the order is always clear.
   const open = (k: SuStep) => preview || list.slice(0, list.indexOf(k)).every((x) => ok[x]);
-  const groups: [string, SuStep[]][] = [["Start", ["use", "business"]], ...(u.work ? [["Get work", ["trades", "licences", "id"]]] as [string, SuStep[]][] : []), ...(u.help ? [["Get help", ["hire", "plan"]]] as [string, SuStep[]][] : []), ["Finish", ["done"]]];
+  // Progress in sections, the way Airbnb's host setup shows it: one bar per part, filling as you go.
+  const parts: [string, SuStep[]][] = [["Your business", ["use", "business"]], ...(u.work ? [["Get work", ["trades", "licences", "id"]]] as [string, SuStep[]][] : []), ...(u.help ? [["Get help", ["hire", "plan"]]] as [string, SuStep[]][] : [])];
+  void open; void todo;
   return (
-    <div className="bzc su">
-      <aside className="cx-side">
-        <span className="cx-brand"><img src="/mascot.png" alt="" />Mahi Man<em>Console</em></span>
-        <div className="cx-org"><b>{who}</b><small>Setting up</small><span className="cx-status"><i />{todo ? `${todo} step${todo === 1 ? "" : "s"} to go` : "All done"}</span></div>
-        <div className="cx-nav">
-          {groups.map(([label, ks]) => (
-            <div key={label} className="adm-group"><span className="adm-label">{label}</span>
-              {ks.map((k) => (
-                <button key={k} className={`adm-link su-link${at === k ? " on" : ""}${ok[k] ? " ok" : ""}`} disabled={!open(k)} onClick={() => setAt(k)}>
-                  <i className="adm-ic su-n" aria-hidden="true">{ok[k] ? Icon.tick("currentColor", 16) : list.indexOf(k) + 1}</i><span>{SU_LABEL[k]}</span>
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-        <div className="cx-foot">
-          <a href="mailto:hello@mahiman.app">{Icon.help("currentColor")}<span>Help</span></a>
-          <button onClick={() => go("/")}>{outIcon("currentColor")}<span>Finish later</span></button>
-        </div>
-      </aside>
-      <div className="cx-main">
-        <div className="su-prog" aria-label={`Step ${n + 1} of ${list.length}`}><u style={{ width: `${((n + 1) / list.length) * 100}%` }} /></div>
-        <header className="cx-top"><h1><span className="cx-sidelbl">Step {n + 1} of {list.length}:</span>{SU_LABEL[at]}</h1></header>
-        <main className={`cx-body su-body${art ? " has-art" : ""}`}>
-          <div className="su-l">
-            {SU_WHY[at] && <p className="su-why">{SU_WHY[at]}</p>}
+    <div className="su3">
+      <header className="su3-top">
+        <span className="su3-brand"><img src="/mascot.png" alt="" />Mahi Man</span>
+        <span className="su3-who">Setting up {who}</span>
+        {at !== "done" ? <button className="btn stone" onClick={() => go("/")}>Finish later</button> : <span style={{ width: 120 }} />}
+      </header>
+      <div className={`su3-main${art ? " split" : ""}${at === "done" ? " done" : ""}`}>
+        {art && <div className="su3-art">{art}</div>}
+        <div className="su3-step">
+          <div className="su3-in">
+            <small className="su3-n">Step {n + 1} of {list.length}</small>
+            <h1>{SU_LABEL[at] === "Ready" ? "" : SU_LABEL[at]}</h1>
+            {SU_WHY[at] && <p className="su3-why">{SU_WHY[at]}</p>}
             {at === "use" ? <SuUse u={u} onUse={onUse} /> : children}
-            {at !== "done" && (
-              <div className="su-bar">
-                {n > 0 && <button className="btn stone" onClick={onBack ?? (() => setAt(list[n - 1]))}>{Icon.back("currentColor")}Back</button>}
-                <button className="btn primary" disabled={!preview && !ok[at]} onClick={onNext ?? (() => setAt(list[n + 1]))}>{nextLabel ?? "Continue"} {Icon.arrow("#fff")}</button>
-              </div>
-            )}
           </div>
-          {art && <div className="su-art">{art}</div>}
-        </main>
+        </div>
       </div>
+      {at !== "done" && (
+        <footer className="su3-foot">
+          <div className="su3-bars">{parts.map(([label, ks]) => {
+            const filled = ks.filter((k) => list.indexOf(k) < n || (k === at)).length;
+            return <div key={label} className="su3-bar"><span><u style={{ width: `${(filled / ks.length) * 100}%` }} /></span><small className={ks.includes(at) ? "on" : ""}>{label}</small></div>;
+          })}</div>
+          <div className="su3-btns">
+            {n > 0 ? <button className="su3-back" onClick={onBack ?? (() => setAt(list[n - 1]))}>Back</button> : <span />}
+            <button className="btn primary" disabled={!preview && !ok[at]} onClick={onNext ?? (() => setAt(list[n + 1]))}>{nextLabel ?? "Continue"}</button>
+          </div>
+        </footer>
+      )}
     </div>
   );
 }

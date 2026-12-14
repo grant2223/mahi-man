@@ -748,3 +748,39 @@ dl.cx-sum { align-items: baseline; }
 .su-next b { font-size: 22px; color: var(--ink); } .su-next small { font-size: 15px; color: var(--muted); }
 .su-done .btn.primary { min-width: 260px; height: 56px; font-size: 18px; }
 @media (prefers-reduced-motion: reduce) { .su-bcard .pb-sheen { animation: none; } }
+/* Setup v3: full screen, no side menu. A top bar, a picture filling one half, the step in the other,
+   and Airbnb-style progress bars with Back and Continue along the bottom. */
+.su3 { position: fixed; inset: 0; display: flex; flex-direction: column; background: #fff; z-index: 5; }
+.su3-top { flex: none; height: 76px; display: flex; align-items: center; gap: 20px; padding: 0 40px; border-bottom: 1px solid #e6e9ed; }
+.su3-brand { display: flex; align-items: center; gap: 10px; font-size: 22px; font-weight: 800; color: var(--ink); }
+.su3-brand img { width: 40px; height: 40px; object-fit: contain; }
+.su3-who { flex: 1; text-align: center; font-size: 16px; color: var(--muted); }
+.su3-main { flex: 1; min-height: 0; display: flex; overflow: hidden; }
+.su3-main.split .su3-art { flex: 0 0 50%; position: relative; overflow: hidden; }
+.su3-step { flex: 1; overflow-y: auto; display: flex; justify-content: center; }
+.su3-in { width: 100%; max-width: 1040px; padding: 56px 56px 48px; }
+.su3-main.split .su3-in { max-width: 640px; padding: 64px 64px 48px; }
+.su3-n { display: block; font-size: 14px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #0e7a55; margin-bottom: 10px; }
+.su3-in h1 { margin: 0 0 12px; font-size: 44px; line-height: 1.08; font-weight: 800; letter-spacing: -1px; color: var(--ink); }
+.su3-in h1:empty { display: none; }
+.su3-why { margin: 0 0 34px; font-size: 19px; line-height: 1.5; color: var(--muted); }
+.su3-foot { flex: none; border-top: 1px solid #e6e9ed; padding: 0 40px 18px; }
+.su3-bars { display: flex; gap: 8px; }
+.su3-bar { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+.su3-bar > span { display: block; height: 6px; background: #e6e9ed; }
+.su3-bar u { display: block; height: 100%; background: #0e7a55; transition: width .35s; }
+.su3-bar small { font-size: 13px; color: var(--muted); }
+.su3-bar small.on { color: var(--ink); font-weight: 700; }
+.su3-btns { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+.su3-back { background: none; border: 0; padding: 12px 4px; font-size: 17px; font-weight: 700; color: var(--ink); text-decoration: underline; cursor: pointer; }
+.su3-btns .btn.primary { min-width: 200px; height: 56px; font-size: 18px; }
+/* The pictures fill their half, edge to edge */
+.su3-art > * { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; max-width: none !important; min-height: 0 !important; aspect-ratio: auto !important; border-radius: 0 !important; }
+.su3-art .su-pv, .su3-art .su-planart { display: flex; align-items: center; justify-content: center; }
+.su3 .su-uses { gap: 32px; }
+.su3 .su-use { aspect-ratio: 4/3; }
+.su3 .su-trades { grid-template-columns: repeat(4, 1fr); }
+.su3-main.done .su3-in { max-width: 1040px; }
+.su3-foot { position: relative; z-index: 3; background: #fff; }
+.su3-main { position: relative; }
+.su3 .su-trade { aspect-ratio: 4/3; }
