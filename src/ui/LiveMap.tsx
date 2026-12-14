@@ -54,12 +54,16 @@ export function useTrip(jobId: string, enabled: boolean) {
   return loc;
 }
 
-export function LiveMap({ loc, address, initials, onRoute, onShown }: {
-  loc: TripPoint; address: string; initials: string; onRoute: (r: { minutes: number; km: number } | null) => void; onShown: (shown: boolean) => void;
+export function LiveMap({ loc, address, near, initials, onRoute, onShown }: {
+  loc: TripPoint; address: string; near?: { lat: number; lng: number } | null; initials: string; onRoute: (r: { minutes: number; km: number } | null) => void; onShown: (shown: boolean) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const st = useRef<{ mk: MK; map: MK; me: MK; dest: MK | null; destCoord: MK | null; line: MK | null; lastRoute: number } | null>(null);
   const [noMap, setNoMap] = useState(false);
+  const nearRef = useRef(near); nearRef.current = near;
+  // The worker's initials can arrive after the map: the badge follows them.
+  const meEl = useRef<HTMLDivElement | null>(null);
+  useEffect(() => { if (meEl.current) meEl.current.textContent = initials; }, [initials]);
 
   useEffect(() => {
     let dead = false;
@@ -71,17 +75,27 @@ export function LiveMap({ loc, address, initials, onRoute, onShown }: {
       const el = document.createElement("div");
       el.className = "trip-me";
       el.textContent = initials;
+      meEl.current = el;
       const me = new mk.Annotation(new mk.Coordinate(loc.lat, loc.lng), () => el, { anchorOffset: new DOMPoint(0, 0) });
       map.addAnnotation(me);
       st.current = { mk, map, me, dest: null, destCoord: null, line: null, lastRoute: 0 };
-      new mk.Geocoder({ language: "en-AU" }).lookup(address, (err: unknown, data: MK) => {
-        if (err || !st.current || !data?.results?.length) return;
-        const c = data.results[0].coordinate;
+      // The address is looked up near the job's suburb. A street name that also exists across the country
+      // ("Grafton Street" put a Cairns job in Victoria) falls back to the suburb itself.
+      const pin = (c: MK) => {
+        if (!st.current) return;
         st.current.destCoord = c;
         st.current.dest = new mk.MarkerAnnotation(c, { color: "#1f2421", glyphColor: "#d4f04c", title: "" });
         map.addAnnotation(st.current.dest);
         route();
-      }, { limitToCountries: "AU,NZ" });
+      };
+      const near = nearRef.current;
+      const farFromSuburb = (c: MK) => !!near && (c.latitude - near.lat) ** 2 + (c.longitude - near.lng) ** 2 > 0.3 ** 2;
+      new mk.Geocoder({ language: "en-AU" }).lookup(address, (err: unknown, data: MK) => {
+        if (!st.current) return;
+        const c = !err && data?.results?.length ? data.results[0].coordinate : null;
+        if (c && !farFromSuburb(c)) pin(c);
+        else if (near) pin(new mk.Coordinate(near.lat, near.lng));
+      }, { limitToCountries: "AU,NZ", ...(near ? { coordinate: new mk.Coordinate(near.lat, near.lng) } : {}) });
     });
     return () => { dead = true; st.current?.map?.destroy?.(); st.current = null; onShown(false); };
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -1038,6 +1038,12 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
     (recent ?? []).filter((r) => r.status === "searching" && !r.trade).forEach((r) =>
       rpc<unknown[]>("offers_for_job_v2", { p_job: r.id }).then((o) => setReplies((m) => ({ ...m, [r.id]: (o ?? []).length }))).catch(() => {}));
   }, [recent]);
+  // A booked job whose worker has left says so.
+  const [onWay, setOnWay] = useState<Record<string, boolean>>({});
+  useEffect(() => {
+    (recent ?? []).filter((r) => r.status === "accepted").forEach((r) =>
+      rpc<unknown[]>("job_location", { p_job: r.id }).then((t) => setOnWay((m) => ({ ...m, [r.id]: (t ?? []).length > 0 }))).catch(() => {}));
+  }, [recent]);
 
   // Repeats: jobs that post themselves again.
   const [repeats, setRepeats] = useState<Repeat[]>([]);
@@ -1149,7 +1155,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
                     {p && pics[p] ? <span className="sq pic" style={{ backgroundImage: `url("${pics[p]}")` }} /> : <span className="sq"><CatIcon name={c?.icon} size={28} /></span>}
                     <span className="t">
                       <b>{r.title || r.details}</b>
-                      <span className="live-st">{r.status === "searching" && <i className="live-dot" />}{r.status === "searching" && r.trade ? "Getting quotes" : r.status === "searching" && replies[r.id] ? `${replies[r.id]} ${replies[r.id] === 1 ? "person can" : "people can"} come. Choose now` : LIVE[r.status]}</span>
+                      <span className="live-st">{r.status === "searching" && <i className="live-dot" />}{r.status === "searching" && r.trade ? "Getting quotes" : r.status === "searching" && replies[r.id] ? `${replies[r.id]} ${replies[r.id] === 1 ? "person can" : "people can"} come. Choose now` : r.status === "accepted" && onWay[r.id] ? "On the way" : LIVE[r.status]}</span>
                     </span>
                     <span className="btn primary small">View</span>
                   </button>

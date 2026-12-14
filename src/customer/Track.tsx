@@ -42,6 +42,7 @@ export function Track({ id }: { id: string }) {
   const [jt, setJt] = useState<JobType | null>(null);
   const [suburb, setSuburb] = useState("");
   const [region, setRegion] = useState("Australia");
+  const [nearPt, setNearPt] = useState<{ lat: number; lng: number } | null>(null);
   const [askAlerts, setAskAlerts] = useState(false);
   const searching = job?.status === "searching";
   useEffect(() => {
@@ -97,8 +98,9 @@ export function Track({ id }: { id: string }) {
     if (!jt) {
       const { data: t } = await sb.from("job_types").select("*").eq("id", j.job_type_id).single();
       setJt(t as JobType);
-      const { data: s } = await sb.from("suburbs").select("name, areas(state, country)").eq("id", j.suburb_id).single();
+      const { data: s } = await sb.from("suburbs").select("name, lat, lng, areas(state, country)").eq("id", j.suburb_id).single();
       setSuburb(s?.name ?? "");
+      if (s?.lat != null && s?.lng != null) setNearPt({ lat: Number(s.lat), lng: Number(s.lng) });
       const a = s?.areas as unknown as { state: string; country: string } | null;
       setRegion(a ? `${a.state}, ${a.country === "NZ" ? "New Zealand" : "Australia"}` : "Australia");
     }
@@ -381,7 +383,7 @@ export function Track({ id }: { id: string }) {
           </>
         )}
       </section>
-      {trip && job.status === "accepted" && <LiveMap loc={trip} address={`${job.address}, ${suburb}, ${region}`} initials={initials(worker?.full_name ?? wName)} onRoute={setRoute} onShown={setMapOn} />}
+      {trip && job.status === "accepted" && <LiveMap loc={trip} address={`${job.address}, ${suburb}, ${region}`} near={nearPt} initials={initials(worker?.full_name ?? wName)} onRoute={setRoute} onShown={setMapOn} />}
 
       {/* The job, one section per block: who's doing it, any change to the time, the fee, extras, photos, then what's next. */}
       <div className="ticket tk-segs" style={trip && mapOn && job.status === "accepted" ? { marginTop: 12 } : undefined}>

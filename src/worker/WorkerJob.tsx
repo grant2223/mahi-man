@@ -24,6 +24,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   const [j, setJ] = useState(job);
   const [jt, setJt] = useState<JobType | null>(null);
   const [suburb, setSuburb] = useState("");
+  const [place, setPlace] = useState("Australia"); // state and country, for Directions: the job may not be in Queensland
   const [cust, setCust] = useState<PersonCard | null>(null);
   const [photos, setPhotos] = useState<{ before: number; after: number }>({ before: 0, after: 0 });
   const [done, setDone] = useState<string[]>(job.done_items ?? []);
@@ -75,7 +76,11 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   const [biz, setBiz] = useState<string | null>(null);
   useEffect(() => {
     sb.from("job_types").select("*").eq("id", job.job_type_id).single().then(({ data }) => setJt(data as JobType));
-    sb.from("suburbs").select("name").eq("id", job.suburb_id).single().then(({ data }) => setSuburb(data?.name ?? ""));
+    sb.from("suburbs").select("name, areas(state, country)").eq("id", job.suburb_id).single().then(({ data }) => {
+      setSuburb(data?.name ?? "");
+      const a = data?.areas as unknown as { state: string; country: string } | null;
+      if (a) setPlace(`${a.state} ${a.country === "NZ" ? "New Zealand" : "Australia"}`);
+    });
     rpc<PersonCard[]>("person_card", { p_person: job.customer_id }).then((c) => setCust(c?.[0] ?? null)).catch(() => {});
     rpc<string | null>("job_business_name", { p_job: job.id }).then((n) => setBiz(n ?? null)).catch(() => setBiz(null));
     loadPay();
@@ -97,7 +102,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   const cName = biz || (cust ? firstName(cust.full_name) : "The customer");
   const earn = j.price_cents + j.extra_cents;
   const pending = extras.find((e) => e.status === "pending");
-  const maps = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${j.address}, ${suburb} QLD`)}`;
+  const maps = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${j.address}, ${suburb} ${place}`)}`;
 
   async function finish() {
     setBusy(true);
