@@ -847,3 +847,61 @@ dl.cx-sum { align-items: baseline; }
 /* Suburb suggestions sit in the page (not floating), so the step scrolls to show them above the bottom bar */
 .su-hits { position: static; margin-top: 8px; }
 .su-area { align-items: start; }
+
+/* ---------- Setup type scale (14 Dec): one tight, professional scale, like Stripe and Airbnb onboarding.
+   Desktop: title 32, body 15, labels 11, buttons 15 at 44 tall. Phones: title 24, body 14. ---------- */
+.su3-top { height: 60px; padding: 0 32px; }
+.su3-brand { font-size: 17px; gap: 8px; } .su3-brand img { width: 30px; height: 30px; }
+.su3-who { font-size: 13px; }
+.su3-top .btn { height: 36px; min-height: 0; padding: 0 16px; font-size: 14px; border-radius: 10px; }
+.su3-in, .su3-main.split .su3-in { padding-top: 48px; }
+.su3-n { font-size: 11px; margin-bottom: 8px; }
+.su3-in h1 { font-size: 32px; letter-spacing: -0.6px; margin-bottom: 8px; }
+.su3-why { font-size: 15px; margin-bottom: 26px; }
+.su3 .field .k { font-size: 11px; }
+.su3 .field input, .su3 .field select, .su3 .bz-phone1 input { font-size: 15px !important; }
+.su3 .bz-seg button { font-size: 14px; height: 40px; }
+.su3-foot { padding: 0 32px 14px; }
+.su3-bar > span { height: 4px; }
+.su3-bar small { font-size: 12px; }
+.su3-btns { margin-top: 10px; }
+.su3-back { font-size: 14px; padding: 10px 2px; }
+.su3-btns .btn.primary { min-width: 160px; height: 44px; min-height: 0; font-size: 15px; border-radius: 10px; padding: 0 22px; }
+.su3-err { font-size: 14px; }
+.su-use .tx b { font-size: 24px; letter-spacing: -0.3px; }
+.su-use .tx .lead { font-size: 14px; }
+.su-use .tx small { font-size: 13px; }
+.su-use .su-tick { width: 30px; height: 30px; top: 14px; right: 14px; }
+.su-trade b { font-size: 14px; }
+.su-trade .su-tick { width: 24px; height: 24px; }
+.su-doc b, .su-opt b { font-size: 15px; } .su-doc small, .su-opt small { font-size: 13px; }
+.su-doc .su-ic, .su-opt .su-ic { width: 40px; height: 40px; flex: none; }
+.su-doc .btn { height: 36px; min-height: 0; padding: 0 14px; font-size: 14px; border-radius: 10px; }
+.su-wait { font-size: 13px; }
+.su-ok { width: 28px; height: 28px; }
+.su-h { font-size: 12px; margin-top: 28px; padding-top: 22px; }
+.su3 button.su-row { padding: 12px 2px; gap: 12px; } .su3 button.su-row b { font-size: 15px; }
+.su-chk { width: 20px; height: 20px; border-radius: 6px; }
+.su-note, .su-hits small { font-size: 13px; } .su-hits b { font-size: 15px; }
+.su-photo .cap { font-size: 14px; } .su-photo .cap b { font-size: 22px; }
+.su-price b { font-size: 44px; letter-spacing: -0.8px; } .su-price span { font-size: 15px; }
+.su-perks b { font-size: 15px; } .su-perks small { font-size: 13px; }
+.su-perks i { width: 28px; height: 28px; }
+.su-done h2 { font-size: 32px; letter-spacing: -0.6px; }
+.su-next b { font-size: 17px; } .su-next small { font-size: 14px; }
+.su-done .btn.primary { min-width: 0; height: 44px; min-height: 0; font-size: 15px; padding: 0 22px; border-radius: 10px; }
+@media (max-width: 900px) {
+  .su3-top { height: 56px; padding: 0 16px; padding-top: env(safe-area-inset-top); }
+  .su3-in, .su3-main.split .su3-in { padding: 24px 20px 28px; }
+  .su3-in h1 { font-size: 24px; letter-spacing: -0.4px; }
+  .su3-why { font-size: 14px; margin-bottom: 20px; }
+  .su3-main.split .su3-art { flex: 0 0 200px; }
+  .su3-art .su-pv .su-quote { transform: scale(.56); }
+  .su3-art .su-planart .su-bcard { transform: scale(.5) rotate(-6deg); }
+  .su-photo .cap b { font-size: 18px; } .su-photo .cap { font-size: 13px; left: 18px; right: 18px; bottom: 16px; }
+  .su-use .tx b { font-size: 22px; }
+  .su-price b { font-size: 36px; }
+  .su-done h2 { font-size: 24px; }
+  .su3-foot { padding: 0 16px calc(12px + env(safe-area-inset-bottom)); }
+  .su3-btns .btn.primary { margin-left: 14px; }
+}
