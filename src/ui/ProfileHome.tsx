@@ -106,7 +106,7 @@ const CAT_SVG: Record<string, string> = {
 
 
 export type Driving = { status: "verified" | "pending" | "retake" | "rejected" | "expired" | null; expiry: string | null; vehicles: string[] };
-export type TradeWork = { tradie: boolean; business: string | null; plan: "standard" | "premium" | null; top?: "none" | "applied" | "approved" | "declined" };
+export type TradeWork = { checking?: boolean; tradie: boolean; business: string | null; plan: "standard" | "premium" | null; top?: "none" | "applied" | "approved" | "declined" };
 /* ---------- The share card ---------- */
 export type PublicWorker = { id: string; name: string; first: string; age: number | null; photo: string | null; verified: boolean; suburb: string | null; area: string | null;
   jobs: number; reviewed: number; recommended: number; turns_up: number | null; does: { name: string; icon: string }[]; online?: boolean };
@@ -236,12 +236,15 @@ export function ShareCard({ onBack }: { onBack: () => void }) {
   const [slug, setSlug] = useState("");
   const [qr, setQr] = useState("");
   const [busy, setBusy] = useState<"" | "phone" | "print">("");
+  // Done loading with no card: the public card only exists once they're approved to work.
+  const [none, setNone] = useState(false);
   useEffect(() => {
     rpc<string>("my_share_slug").then(async (s) => {
       setSlug(s);
       setQr(await QRCode.toString(`https://${SHARE_HOST}/w/${s}`, { type: "svg", margin: 0, color: { dark: "#073f2f", light: "#ffffff" } }));
-      setW(await rpc<PublicWorker>("worker_public", { p_key: s }));
-    }).catch((e) => toast(errText(e), "err"));
+      const pw = await rpc<PublicWorker | null>("worker_public", { p_key: s });
+      setW(pw); setNone(!pw);
+    }).catch((e) => { toast(errText(e), "err"); setNone(true); });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { const prev = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = prev; }; }, []);
   const save = async (k: "phone" | "print") => {
@@ -274,11 +277,18 @@ export function ShareCard({ onBack }: { onBack: () => void }) {
           </div>
         </div>
       )}
-      <div className="sc-acts">
+      {none && !w && (
+        <div className="sc-none">
+          <b>Your card is ready once you're set up</b>
+          <span>Finish your profile on the Profile tab. Once you're approved to work, customers can scan your card to book you.</span>
+          <button className="btn sc-share" onClick={onBack}>Back to your profile</button>
+        </div>
+      )}
+      {!none && <div className="sc-acts">
         <button className="btn stone" disabled={!w || !!busy} onClick={() => save("print")}>{busy === "print" ? "Making…" : "Print card"}</button>
         <button className="btn stone" disabled={!w || !!busy} onClick={() => save("phone")}>{busy === "phone" ? "Making…" : "Save image"}</button>
         <button className="btn sc-share" disabled={!w} onClick={async () => { try { const r = await shareLink(`Book me on Mahi Man`, `https://${SHARE_HOST}/w/${slug}`); if (r === "copied") toast("Link copied"); } catch (e) { toast(errText(e), "err"); } }}>Share</button>
-      </div>
+      </div>}
     </div>
   );
 }

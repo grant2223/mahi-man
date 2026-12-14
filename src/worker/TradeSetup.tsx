@@ -328,6 +328,11 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
   const pic = avatarUrl(profile?.photo_path);
   const ins = insurance ? latest.get(insurance.id) : undefined;
   const services = tradeSkills.filter((k) => (trades ?? []).includes(k.id)).map((k) => k.name);
+  // Insurance first, then the licence each of their services needs.
+  const needIds = [...new Set([...(insurance ? [insurance.id] : []), ...tradeSkills.filter((k) => (trades ?? []).includes(k.id) && k.credential_type_id).map((k) => k.credential_type_id as number)])];
+  const list4 = needIds.map((id) => ({ id, name: cat?.creds.find((c) => c.id === id)?.name ?? "Licence" }));
+  const allChecked = profile?.id_status === "verified" && needIds.every((id) => latest.get(id)?.status === "verified");
+  void ins;
   return (
     <div className="screen" style={{ background: "var(--card)" }}>
       <div className="ts-done">
@@ -336,12 +341,19 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
           <span className="ts-name">{b.name} {profile?.id_status === "verified" && <GoldTick s={26} />}</span>
           <span className="ts-sub">{profile?.full_name}</span>
         </div>
-        <div className="ts-checks">
-          {profile?.id_status === "verified" && <span>{Icon.tick("var(--emerald)", 20)}ID</span>}
-          <span>{Icon.tick("var(--emerald)", 20)}ABN</span>
-          {ins?.status === "verified" ? <span>{Icon.tick("var(--emerald)", 20)}Insured</span> : <span className="ts-wait">We're checking your insurance</span>}
+        {/* Every check on its own line with where it's at, so nothing reads as part of something else. */}
+        <div className="ts-checks ts-list">
+          <span>{Icon.tick("var(--emerald)", 20)}<b>ABN</b><em className="ok">Valid</em></span>
+          <span>{profile?.id_status === "verified" ? Icon.tick("var(--emerald)", 20) : <i />}<b>Your ID</b>
+            <em className={profile?.id_status === "verified" ? "ok" : "wait"}>{profile?.id_status === "verified" ? "Verified" : profile?.id_status === "pending" ? "Checking" : "Not verified yet"}</em></span>
+          {list4.map(({ id, name }) => {
+            const c = latest.get(id);
+            return <span key={id}>{c?.status === "verified" ? Icon.tick("var(--emerald)", 20) : <i />}<b>{name}</b>
+              <em className={c?.status === "verified" ? "ok" : "wait"}>{c?.status === "verified" ? "Verified" : c?.status === "rejected" ? "Send it again" : c ? "Checking" : "Not sent"}</em></span>;
+          })}
         </div>
-        <p className="ts-svc">{services.join(", ")}</p>
+        <p className="ts-svc"><small>Your services</small>{services.join(", ")}</p>
+        <p className="ts-next">{allChecked ? "You're all set. Trade jobs in your area come straight to you." : "We check these within a few hours. You can quote as soon as they're approved."}</p>
       </div>
       <div className="bottombar" style={{ justifyContent: "flex-end" }}><button className="btn primary" onClick={onDone}>Next {Icon.arrow("#fff")}</button></div>
     </div>

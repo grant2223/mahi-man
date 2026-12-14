@@ -602,3 +602,17 @@ dl.cx-sum { align-items: baseline; }
 .cs-pic { overflow: hidden; contain: paint; }
 .cs-read { contain: paint; }
 .cs-fields { background: #fff; position: relative; }
+/* Tradie setup summary: one line per check, name on the left, where it's at on the right. */
+.ts-checks.ts-list { flex-direction: column; gap: 0; padding: 6px 20px 8px; }
+.ts-checks.ts-list > span { display: flex; align-items: center; gap: 10px; min-height: 54px; border-bottom: 1px solid #e6e9ed; }
+.ts-checks.ts-list > span > i { width: 20px; height: 20px; border-radius: 50%; border: 2px solid #c9cfd4; box-sizing: border-box; flex: none; }
+.ts-checks.ts-list b { flex: 1; font-size: 16px; font-weight: 600; }
+.ts-checks.ts-list em { font-style: normal; font-size: 15px; font-weight: 500; }
+.ts-checks.ts-list em.ok { color: var(--emerald); } .ts-checks.ts-list em.wait { color: #8a6d00; }
+.ts-svc { margin: 18px 20px 0; } .ts-svc small { display: block; font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #6b7480; margin-bottom: 4px; }
+.ts-next { margin: 18px 20px 0; font-size: 15px; line-height: 1.45; color: var(--muted); }
+/* QR card before they're approved: say so in the middle of the screen, never a blank page with dead buttons. */
+.sc-none { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; padding: 0 28px; color: #fff; text-align: left; }
+.sc-none b { font-size: 26px; line-height: 1.15; font-weight: 700; }
+.sc-none span { font-size: 16px; line-height: 1.45; color: rgba(255,255,255,0.85); }
+.sc-none .btn { margin-top: 14px; align-self: flex-start; height: 52px; padding: 0 24px; }

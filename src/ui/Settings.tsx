@@ -79,10 +79,10 @@ export function Settings() {
   // Trade jobs only open for an approved worker: until then Do work shows the sign-up, so "Finish setting up" opens the tradie steps instead.
   const [approved, setApproved] = useState(false);
   useEffect(() => {
-    if (profile?.is_worker) rpc<{ trades?: number[]; business_name: string | null; plan: { plan: "standard" | "premium"; premium: boolean } | null }>("trade_status")
+    if (profile?.is_worker) rpc<{ trades?: number[]; pending_licences?: string[]; business_name: string | null; plan: { plan: "standard" | "premium"; premium: boolean } | null }>("trade_status")
       .then(async (t) => {
         const top = t?.trades?.length ? await rpc<{ status: TradeWork["top"] }>("top_status").then((x) => x?.status).catch(() => undefined) : undefined;
-        setTw({ tradie: !!t?.trades?.length, business: t?.business_name ?? null, plan: t?.plan ? (t.plan.premium ? "premium" : "standard") : null, top });
+        setTw({ tradie: !!t?.trades?.length, business: t?.business_name ?? null, plan: t?.plan ? (t.plan.premium ? "premium" : "standard") : null, top, checking: !!t?.pending_licences?.length });
       }).catch(() => {});
   }, [profile?.is_worker]);
 
@@ -171,7 +171,7 @@ export function Settings() {
       {worker && tw?.tradie && (<>
         <h2 className="p5-h sh">{tw.business ?? "Your trade business"}</h2>
         <div className="p5-sqs four">
-          <Sq icon={ln(P.quote)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : "Finish setting up"} tone={tw.plan ? undefined : "red"} onClick={() => (tw.plan || approved ? go("/work?trade=start") : setSub("tradie"))} />
+          <Sq icon={ln(P.quote)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : tw.checking ? "Being checked" : "Finish setting up"} tone={tw.plan || tw.checking ? undefined : "red"} onClick={() => (tw.plan || approved ? go("/work?trade=start") : setSub("tradie"))} />
           <Sq icon={ln(P.star)} name="Your level" line={tw.top === "approved" ? "Best quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
           <Sq icon={ln(P.biz)} name="Business page" line="Edit video, logo, photos" onClick={() => go("/work/page")} />
           <Sq icon={ln(P.cert)} name="Business profile" line="Edit services, licences" onClick={() => go("/work/trade")} />
