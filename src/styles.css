@@ -5868,3 +5868,12 @@ button.tk-row { cursor: pointer; }
   .bzc .cx-kfig b, .bzc .cx-kfig.five b { font-size: 20px; }
   .bzc .cx-modebar { padding: 8px 16px; }
 }
+
+/* The business's own name (15 Dec): not a band like the section headings. A round badge with its initials and the
+   name beside it, on the menu's own ground, so it reads as "this is you", not as a heading or a thing to click. */
+.bzc .cx-org, .bzc.mode-work .cx-org { flex-direction: row; align-items: center; gap: 12px; margin: 4px 0 14px; padding: 6px 10px; background: none !important; border-radius: 0; }
+.bzc .cx-orgav { flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 800; letter-spacing: .02em; background: #fff; color: #0d6b4a; box-shadow: 0 1px 3px rgba(16,24,40,.18); }
+.bzc .cx-orgtx { display: flex; flex-direction: column; min-width: 0; gap: 1px; }
+.bzc .cx-org b { font-size: 15px !important; font-weight: 700; text-transform: none; letter-spacing: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 860px) { .bzc .cx-org, .bzc.mode-work .cx-org { margin: 0; padding: 4px 0; } .bzc .cx-orgav { width: 32px; height: 32px; font-size: 12px; } }
+.bzc .cx-org b { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.25; }
