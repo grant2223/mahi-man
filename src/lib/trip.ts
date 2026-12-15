@@ -6,6 +6,10 @@ import { rpc, sb, SUPABASE_KEY, SUPABASE_URL } from "./supabase";
    It keeps going while the worker drives with Maps open (iOS shows the blue location pill). */
 
 const BG = registerPlugin<BackgroundGeolocationPlugin>("BackgroundGeolocation");
+// Mahi Man's own native trip sharing (TripService on Android, TripTracker on iPhone): it sends the location itself,
+// with a key for this one trip, so it carries on when the worker swipes the app closed.
+const Trip = registerPlugin<{ start(o: { key: string; url: string; apikey: string }): Promise<void>; stop(): Promise<void>; running(): Promise<{ on: boolean }> }>("Trip");
+let nativeTrip = false;
 const KEY = "mm-trip";
 let watcher: string | null = null;
 let webWatch: number | null = null;
@@ -43,6 +47,19 @@ export async function startTrip(jobId: string): Promise<void> {
   setTripJob(jobId);
   lastSent = 0;
   if (Capacitor.isNativePlatform()) {
+    try {
+      // Location permission first (Mahi Man's own prompt), and the first dot on the customer's map straight away.
+      const here = await currentPosition(15000);
+      if (!here) { setTripJob(null); throw new Error("Allow location for Mahi Man to share your trip."); }
+      const key = await rpc<string>("trip_key", { p_job: jobId });
+      await Trip.start({ key, url: SUPABASE_URL, apikey: SUPABASE_KEY });
+      nativeTrip = true;
+      send(jobId, here.lat, here.lng, null, null);
+      return;
+    } catch (e) {
+      if (e instanceof Error && e.message.startsWith("Allow location")) throw e;
+      // An app build without the native trip piece, or the server without trip keys: share the old way.
+    }
     watcher = await BG.addWatcher(
       { backgroundMessage: "Sharing your location with your customer until you arrive.", backgroundTitle: "Mahi Man", requestPermissions: true, stale: false, distanceFilter: 25 },
       (loc, err) => {
@@ -94,6 +111,7 @@ export function currentPosition(timeoutMs = 10000): Promise<{ lat: number; lng: 
 }
 
 async function stopWatching() {
+  if (nativeTrip || Capacitor.isNativePlatform()) { await Trip.stop().catch(() => {}); nativeTrip = false; }
   if (watcher) { await BG.removeWatcher({ id: watcher }).catch(() => {}); watcher = null; }
   if (webWatch !== null) { navigator.geolocation.clearWatch(webWatch); webWatch = null; }
 }
@@ -109,7 +127,9 @@ export async function stopTrip(jobId?: string): Promise<void> {
 export async function resumeTrip(jobId: string, stillOnTheWay: boolean): Promise<boolean> {
   if (tripJob() !== jobId) return false;
   if (!stillOnTheWay) { await stopTrip(jobId); return false; }
-  if (!watcher && webWatch === null) await startTrip(jobId).catch(() => {});
+  const native = Capacitor.isNativePlatform() ? (await Trip.running().catch(() => ({ on: false }))).on : false;
+  if (native) nativeTrip = true;
+  else if (!watcher && webWatch === null) await startTrip(jobId).catch(() => {});
   return true;
 }
 
