@@ -283,7 +283,6 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
           <h1 className="mid" style={{ margin: "18px 0 8px" }}>{online ? <>Jobs<br />near you</> : <>You're<br />offline</>}</h1>
         </div>
         {view === "jobs" && online && jobs.length > 0 && <p className="lede" style={{ position: "relative", maxWidth: 210 }}>Which job could you help with?</p>}
-        {view === "jobs" && !online && <button className="btn of-hero-go" onClick={toggle}>Go online</button>}
       </section>
 
       {tq.length > 0 && (

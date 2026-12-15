@@ -6210,11 +6210,8 @@ button.tk-row { cursor: pointer; }
 .hero.work-hero .lede { color: rgba(18,33,10,.8); }
 .hero.work-hero .switch.on { background: #0b6b4f; }
 .hero.work-hero svg { color: #1c2a06; stroke: currentColor; }
-.tb { background: #fff; border-top: 1px solid #e6e9ed; box-shadow: 0 -10px 28px -14px rgba(16,24,40,.22); padding-top: 4px; }
-.tb button { position: relative; color: #8a8f98; }
-.tb button.on::before { content: ""; position: absolute; top: -4px; left: 50%; width: 34px; height: 3px; margin-left: -17px; border-radius: 0 0 3px 3px; background: var(--emerald); }
 .tb.tb-work button.on { color: #2f3a05; }
-.tb.tb-work button.on::before { background: #c5d73c; height: 4px; }
+.tb.tb-work button.on svg { color: #9fb31e; stroke: #9fb31e; }
 .hero.work-hero .of-hero-go { background: linear-gradient(180deg, #11835f, #0b6b4f); color: #fff; box-shadow: 0 10px 22px -10px rgba(11,107,79,.7); }
 .hero.work-hero .hero-icon .count { background: #0b6b4f; color: #fff; }
 .hero.work-hero .switch { background: rgba(18,33,10,.18); }
