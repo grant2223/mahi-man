@@ -29,3 +29,6 @@ export async function openBizApp() {
   }
   window.open(url || "https://mahiman.app/console", "_blank");
 }
+
+// Lets the stylesheet tell the two apps apart (the business app's status bar strip is dark ink, not green).
+if (isBizApp && typeof document !== "undefined") document.documentElement.classList.add("biz");

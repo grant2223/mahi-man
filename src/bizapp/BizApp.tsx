@@ -14,7 +14,6 @@ import { BusinessPage } from "../worker/BusinessPage";
 import { Credentials } from "../worker/Skills";
 import { TopApply } from "../worker/TopTradie";
 import { Band, BizHero } from "./parts";
-import { DEMO_COVERS, DEMO_JOBS, DEMO_QUOTES, demoOn } from "./demo";
 
 // An invoice, drawn like the Profile icons.
 const DOC = <><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5M10 13h6M10 17h4" /></>;
@@ -32,7 +31,11 @@ function useTradeWork(on: boolean) {
   const [covers, setCovers] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false);
   const poll = useCallback(async () => {
-    if (demoOn) { setJobs(DEMO_JOBS); setMine(DEMO_QUOTES); setCovers(DEMO_COVERS); setLoaded(true); return; }
+    // Sample leads for the dev server only (?demo=1); store builds never load this file.
+    if (import.meta.env.DEV) {
+      const d = await import("./demo");
+      if (d.demoOn) { setJobs(d.DEMO_JOBS); setMine(d.DEMO_QUOTES); setCovers(d.DEMO_COVERS); setLoaded(true); return; }
+    }
     try {
       const [list, my, lk] = await Promise.all([availableJobs(), rpc<MyOffer[]>("my_offers"), rpc<Offer[]>("locked_best_jobs").catch(() => [] as Offer[])]);
       setJobs([...list.filter((o) => o.trade), ...(lk ?? []).map((o) => ({ ...o, trade: true, locked: true }))]);

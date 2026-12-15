@@ -1639,3 +1639,5 @@ p.err:is(*, .x.x.x.x.x) { color: #b42318 !important; font-size: 14px !important;
 .tb.tb.tb-work button.on .tb-i:is(*, .x) { background: none; }
 .tb.tb.tb-work button.on .tb-i svg:is(*, .x) { color: #d2e34a; stroke: #d2e34a; }
 .bw-steps .i:is(*, .x.x.x.x) { display: none !important; }
+/* Mahi Man for Business: dark ink behind the status bar, never the green strip. */
+html.biz body::after { background: #101828 !important; }

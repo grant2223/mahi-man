@@ -22,3 +22,8 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+dist-business
+apps/business/ios/App/App/public
+apps/business/ios/App/App/capacitor.config.json
+apps/business/android/local.properties

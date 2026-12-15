@@ -64,3 +64,21 @@ Built so far for the mocks:
 
 Open for Grant: both apps' Profile now shows two things called "Mahi Man for Business" (the app row under Do work, and the
 $599 plan under Get help), because the plan keeps its name.
+
+## Native build (15 Dec 2026, after Grant approved the screens)
+
+- `capacitor.config.ts` reads `CAP_APP=business`: app id `com.mahiman.business`, name "Mahi Man for Business", web build
+  `dist-business`, native projects in `apps/business/ios` and `apps/business/android` (copied from App 1, version 1.0, build 1).
+- Commands: `npm run ios:business`, `npm run android:business` (build the web with `VITE_APP=business` and sync).
+  iOS archive: `xcodebuild -project apps/business/ios/App/App.xcodeproj -scheme App ...` (same keys and team as App 1).
+  Android: `cd apps/business/android && ./gradlew bundleRelease` (same upload keystore).
+- Launch splash and status bar strip are dark ink (#101828) with "Mahi Man for Business"; App 1 is unchanged.
+- No universal links or /w/ /g/ link handling in App 2 (those stay with App 1). Sample leads (`?demo=1`) never ship.
+- Sign in with Apple uses client id `com.mahiman.business` in App 2.
+
+Still needed before store upload (Grant):
+1. Supabase Auth, Apple provider: add `com.mahiman.business` to the allowed client IDs, or Sign in with Apple fails in App 2.
+2. Firebase: add an Android app `com.mahiman.business` and drop its `google-services.json` in `apps/business/android/app/`
+   (until then Android push is skipped in App 2).
+3. App Store Connect and Play Console: create the new app "Mahi Man for Business" (bundle `com.mahiman.business`).
+4. App icon: App 2 uses App 1's icon for now; a business icon needs a design and approval.

@@ -9,7 +9,10 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "ios": "npm run build && npx cap sync ios",
-    "android": "npm run build && npx cap sync android"
+    "android": "npm run build && npx cap sync android",
+    "build:business": "tsc -b && VITE_APP=business vite build --outDir dist-business",
+    "ios:business": "npm run build:business && CAP_APP=business npx cap sync ios",
+    "android:business": "npm run build:business && CAP_APP=business npx cap sync android"
   },
   "dependencies": {
     "@capacitor-community/apple-sign-in": "^7.1.0",
