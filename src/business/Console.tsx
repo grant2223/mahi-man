@@ -5,7 +5,7 @@ import { shrinkImage, validAbn } from "../lib/format";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { AuthScreen } from "../ui/Auth";
-import { QuickProfileForm, nameProblem, saveName } from "../ui/Profile";
+import { PhoneField, QuickProfileForm, nameProblem, saveName } from "../ui/Profile";
 import { DIAL_CODES, badMobile, flag } from "../lib/people";
 import { signOut } from "../lib/push";
 import { Icon, Loading, SearchPicker, sure, useToast } from "../ui/kit";
@@ -2421,7 +2421,6 @@ function SuBizForm({ f, set, bad, work }: { f: BizForm; set: (x: Partial<BizForm
   const [pick, setPick] = useState(false);
   const dc = DIAL_CODES.find(([c]) => c === f.country) ?? DIAL_CODES[0];
   const msg = (k: keyof typeof bad) => bad[k] && <p className="mm-bad" role="alert">{bad[k]}</p>;
-  const down = <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>;
   const person = <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>;
   const building = <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3" /></svg>;
   return (
@@ -2434,22 +2433,19 @@ function SuBizForm({ f, set, bad, work }: { f: BizForm; set: (x: Partial<BizForm
             {f.kind === k && <i className="mm-ctick">{Icon.tick("#fff", 12)}</i>}</button>))}
       </div>
       {msg("kind")}
-      <label className={`field mm-field${bad.name ? " bad" : ""}`}>
-        <input value={f.name} autoComplete="organization" aria-label="Business name" placeholder={work ? "Business name, like Goes Plumbing" : "Business name, like Nina's Cafe"} onChange={(e) => set({ name: e.target.value })} /></label>
+      <label className={`field mm-field${bad.name ? " bad" : ""}`}><span className="k">Business name</span>
+        <input value={f.name} autoComplete="organization" placeholder={work ? "For example, Goes Plumbing" : "For example, Nina's Cafe"} onChange={(e) => set({ name: e.target.value })} /></label>
       {msg("name")}
       <h2 className="sh mm-sh">Contact details</h2>
       <div className="mm-two">
-        <label className={`field mm-field${bad.first ? " bad" : ""}`}><input value={f.first} autoComplete="given-name" autoCapitalize="words" aria-label="First name" placeholder="First name" onChange={(e) => set({ first: e.target.value })} /></label>
-        <label className={`field mm-field${bad.last ? " bad" : ""}`}><input value={f.last} autoComplete="family-name" autoCapitalize="words" aria-label="Last name" placeholder="Last name" onChange={(e) => set({ last: e.target.value })} /></label>
+        <label className={`field mm-field${bad.first ? " bad" : ""}`}><span className="k">First name</span><input value={f.first} autoComplete="given-name" autoCapitalize="words" placeholder="For example, Sam" onChange={(e) => set({ first: e.target.value })} /></label>
+        <label className={`field mm-field${bad.last ? " bad" : ""}`}><span className="k">Last name</span><input value={f.last} autoComplete="family-name" autoCapitalize="words" placeholder="For example, Taylor" onChange={(e) => set({ last: e.target.value })} /></label>
       </div>
       {msg("first") || msg("last")}
-      <div className={`field mm-field mm-phone${bad.phone ? " bad" : ""}`}>
-        <button type="button" className="mm-cc" onClick={() => setPick(true)} aria-label={`Country code, ${dc[1]}`}><span className="mm-flag">{flag(dc[0])}</span>+{dc[2]}{down}</button>
-        <input value={f.phone} inputMode="tel" autoComplete="tel-national" aria-label="Mobile number" placeholder="Mobile number" onChange={(e) => set({ phone: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} />
-      </div>
+      <div className={bad.phone ? "pf-bad" : ""}><PhoneField label="Mobile" dc={dc} number={f.phone} onPick={() => setPick(true)} onNumber={(n) => set({ phone: n })} /></div>
       {msg("phone")}
-      <label className={`field mm-field${bad.email ? " bad" : ""}`}>
-        <input value={f.email} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" aria-label="Business email" placeholder="Business email (optional)" onChange={(e) => set({ email: e.target.value })} /></label>
+      <label className={`field mm-field${bad.email ? " bad" : ""}`}><span className="k">Business email (optional)</span>
+        <input value={f.email} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" placeholder="For example, sam@goesplumbing.au" onChange={(e) => set({ email: e.target.value })} /></label>
       {msg("email")}
       {pick && <SearchPicker title="Country code" placeholder="Search countries" value={[f.country]}
         options={DIAL_CODES.map(([c, n, d]) => ({ id: c, label: `${flag(c)}  ${n}`, right: `+${d}` }))} onClose={() => setPick(false)}

@@ -266,9 +266,9 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
     rpc<{ id: string; name: string }[]>("my_blocks").then((r) => setBlocked(r ?? [])).catch(() => setBlocked([]));
     alertsState().then(setPhone).catch(() => {});
   }, [session?.user.id]);
-  // Read again after Edit, so a new number shows straight away.
+  // Read again after Edit (back on the Account page or the Edit your details list), so a new number shows straight away.
   useEffect(() => {
-    if (!session || editing) return;
+    if (!session || editing === "contact") return;
     sb.from("profile_contact").select("phone,dial,whatsapp").eq("id", session.user.id).maybeSingle().then(({ data }) => setContact(data ?? null));
   }, [session?.user.id, editing]);
   const me = (profile ?? {}) as { birth_date?: string | null; gender?: string | null; nationality?: string | null; home_suburb_id?: number | null; created_at?: string | null };

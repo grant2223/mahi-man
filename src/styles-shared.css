@@ -1189,3 +1189,73 @@ dl.cx-sum { align-items: baseline; }
 .field.field.field.field .v.ph.ph.ph { color: var(--f-ph) !important; }
 .bz-seg.bz-seg { gap: 10px; }
 .bz-seg.bz-seg > button:is(*, .x.x.x) { height: var(--f-h) !important; font-size: 15px !important; font-weight: 600 !important; border-radius: var(--f-r) !important; }
+/* Account, top card on narrow phones (under 400px): the photo on the left, name and badge beside it, Change photo under
+   them, so nothing wraps a word at a time. */
+@media (max-width: 400px) {
+  .p5-me.p5-me { display: grid !important; grid-template-columns: 78px 1fr; column-gap: 14px; row-gap: 10px; align-items: center; }
+  .p5-me.p5-me > .pic { grid-row: span 2; }
+  .p5-me.p5-me > .btn { grid-column: 2; justify-self: start; }
+}
+/* The one phone field (PhoneField): code and number inside one white field. */
+.field.ph1.ph1 { cursor: text; justify-content: center; }
+.field.ph1.ph1:not(.ph1-k) { flex-direction: row; align-items: center; }
+.ph1 .ph1-row { display: flex; align-items: center; gap: 12px; width: 100%; min-width: 0; }
+.ph1 .ph1-cc { display: inline-flex; align-items: center; gap: 8px; flex: none; height: 24px; padding: 0 12px 0 0; border: 0; border-right: 1px solid #d0d5dd;
+  background: none; cursor: pointer; font: inherit; font-size: 16px; font-weight: 400; color: #101828; white-space: nowrap; }
+.ph1 .ph1-cc svg { color: #0b6b4f; }
+.ph1 .ph1-flag { font-size: 18px; line-height: 1; }
+.ph1 .ph1-row input { flex: 1; min-width: 0; height: 26px; border: 0; background: transparent; outline: 0; padding: 0; }
+.ph1.ph1-k .ph1-row input { height: 24px; }
+/* Picker rows (About you): the same label-inside field as every other: 13 medium sentence case, value 16 regular, empty grey. */
+.pf-pick.pf-pick .k { font-size: 13px !important; line-height: 18px; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: #667085 !important; }
+.pf-pick.pf-pick .v { font-size: 16px !important; font-weight: 400 !important; color: #101828 !important; }
+.pf-pick.pf-pick .v.ph, .pf-pick.pf-pick input.v::placeholder { color: #98a2b3 !important; }
+.pf-pick.pf-pick { row-gap: 2px !important; padding-top: 10px !important; padding-bottom: 10px !important; margin-bottom: 12px !important; }
+.pf-pick.pf-pick.pf-pick.pf-pick .v.ph.ph.ph, .field.field.field.field .v.ph.ph.ph.ph { color: #98a2b3 !important; }
+
+/* ===== LABELS ABOVE THE FIELD, FINAL (15 Dec, Grant). BRAND.md 7a. A field's name is a heading above the box:
+   14/20, weight 600, dark #344054. The box holds only the answer: 16/24 regular. Never a small grey label inside the box. ===== */
+.field:has(> .k):is(*, .x.x.x.x.x), .pf-pick:is(*, .x.x.x.x.x) {
+  display: flex !important; flex-direction: column !important; align-items: stretch !important; justify-content: flex-start !important; gap: 6px !important;
+  position: relative; background: transparent !important; box-shadow: none !important; border: 0 !important; border-radius: 0 !important;
+  padding: 0 !important; min-height: 0 !important; margin-bottom: 14px !important; text-align: left; cursor: default; }
+.field:has(> .k):is(*, .x.x.x.x.x) > .k, .pf-pick:is(*, .x.x.x.x.x) > .k {
+  font-size: 14px !important; line-height: 20px !important; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: #344054 !important; }
+/* The box: the answer, the placeholder, or the picked value. */
+.field:has(> .k):is(*, .x.x.x.x.x) > :is(input, textarea, .v, .ph1-row), .pf-pick:is(*, .x.x.x.x.x) > .v {
+  display: flex; align-items: center; width: 100%; box-sizing: border-box; min-height: var(--f-h) !important; height: auto;
+  padding: 0 14px !important; background: #fff !important; box-shadow: inset 0 0 0 1px #d0d5dd !important; border: 0 !important; border-radius: 12px !important;
+  font-size: 16px !important; line-height: 24px; font-weight: 400 !important; color: #101828 !important; outline: 0; cursor: text; }
+.field:has(> .k):is(*, .x.x.x.x.x) > textarea { padding: 12px 14px !important; min-height: 110px !important; display: block; }
+.field:has(> .k):is(*, .x.x.x.x.x) > .ph1-row { gap: 12px; }
+.field:has(> .k):is(*, .x.x.x.x.x) > .ph1-row input { box-shadow: none !important; padding: 0 !important; min-height: 0 !important; height: 24px !important; }
+button.field:has(> .k):is(*, .x.x.x.x.x) > .v, button.pf-pick:is(*, .x.x.x.x.x) > .v { cursor: pointer; padding-right: 44px !important; }
+.field:has(> .k):is(*, .x.x.x.x.x) > .v.ph, .pf-pick:is(*, .x.x.x.x.x) > .v.ph, .field:has(> .k):is(*, .x.x.x.x.x) > :is(input, textarea)::placeholder, .pf-pick.pf-pick > input.v::placeholder { color: #98a2b3 !important; }
+.field:has(> .k):is(*, .x.x.x.x.x):focus-within > :is(input, textarea, .v, .ph1-row), .pf-pick:is(*, .x.x.x.x.x):focus-within > .v { box-shadow: inset 0 0 0 2px #0b6b4f !important; }
+.field.bad:has(> .k):is(*, .x.x.x.x.x) > :is(input, textarea, .v, .ph1-row), .pf-bad .pf-pick:is(*, .x.x.x.x.x) > .v, .pf-bad .field:has(> .k):is(*, .x.x.x.x.x) > :is(input, textarea, .v, .ph1-row) { box-shadow: inset 0 0 0 2px #f04438 !important; }
+/* Chevrons and the calendar sit inside the box, on the right, centred on it. */
+.field.sel:has(> .k):is(*, .x.x.x.x.x)::after { top: auto !important; bottom: calc(var(--f-h) / 2 - 8px) !important; right: 14px !important; transform: none !important; }
+.pf-pick:is(*, .x.x.x.x.x) > svg, .pf-pick:is(*, .x.x.x.x.x) > .pf-cal { position: absolute !important; right: 14px; bottom: calc(var(--f-h) / 2 - 12px); top: auto !important; margin: 0 !important; }
+.pf-pick:is(*, .x.x.x.x.x) > svg { bottom: calc(var(--f-h) / 2 - 9px); width: 18px; height: 18px; }
+.pf-dob:is(*, .x.x.x.x.x) > .v { padding-right: 48px !important; }
+/* A field's problem line sits right under its box. */
+.pf-badmsg { margin: -8px 2px 14px; font-size: 14px; line-height: 20px; color: #b42318; }
+.pf-pick:is(*, .x.x.x.x.x) > .pf-cal { width: 24px !important; height: 24px !important; display: flex !important; align-items: center; justify-content: center; bottom: calc(var(--f-h) / 2 - 12px) !important; }
+/* Picker lists: each choice is body text (16 regular), the chosen one emerald semibold with its tick. */
+.screen-body > button.opt:is(*, .x.x.x), .screen-body > button.opt:is(*, .x.x.x) * { font-size: 16px !important; font-weight: 400 !important; }
+.screen-body > button.opt.on:is(*, .x.x.x), .screen-body > button.opt.on:is(*, .x.x.x) * { font-weight: 600 !important; color: #0b6b4f !important; }
+/* In the business sign-up the form's own gap spaces the fields: 16px between fields, none added by the field itself. */
+.mm-form:is(*, .x.x.x.x.x.x) { gap: 16px !important; }
+.mm-form .field:has(> .k):is(*, .x.x.x.x.x.x) { margin: 0 !important; }
+.mm-form .mm-sh:is(*, .x.x.x.x.x.x) { margin-bottom: -4px !important; }
+.mm-form .mm-bad:is(*, .x.x.x.x.x.x) { margin-top: -10px !important; }
+.mm-form .mm-choices.bad > button:is(*, .x.x.x.x.x.x), .mm-form .bad .mm-choice:is(*, .x.x.x.x.x.x), .mm-form .mm-choice.bad:is(*, .x.x.x.x.x.x) { background: #fff !important; }
+/* Console choice cards (Who do you need?): unselected is white with an outline, like every choice card. */
+.cp-seg > button:not(.on):is(*, .x.x.x.x) { background: #fff !important; box-shadow: inset 0 0 0 1.5px #e4e7ec, 0 1px 2px rgba(16,24,40,.05) !important; }
+.cp-seg > button:not(.on):is(*, .x.x.x.x):hover { box-shadow: inset 0 0 0 1.5px #0b6b4f, 0 1px 2px rgba(16,24,40,.05) !important; }
+/* Status bar strip takes the page's colour: lime on Do work (BRAND.md 7b), emerald everywhere else.
+   A full screen opened over Do work (job, settings) has its own emerald header, so the strip goes back to emerald. */
+body:has(.hero.work-hero):not(:has(.screen))::after { background: #e2ef6a !important; }
+.of-when2:is(*, .x.x.x.x.x) { width: 100%; background: none !important; border: 0 !important; font: inherit; color: inherit; margin-bottom: 12px !important; }
+.of-when2:is(*, .x.x.x.x.x) > svg { color: #0b6b4f; }
+.of-remind:has(.of-when2):is(*, .x.x.x) { margin-top: -6px !important; }
