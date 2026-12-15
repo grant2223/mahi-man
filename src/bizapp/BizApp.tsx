@@ -186,29 +186,30 @@ function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () =>
   const done = steps - todo.length;
   return (
     <div className="app biz-app bpx">
-      {/* Who they are, in one compact row: face, business name, rating and jobs. */}
-      <section className="bpx-head">
-        <span className="bp-face" style={pic ? { backgroundImage: `url(${pic})` } : undefined}>{!pic && (trade.business_name ?? "?").slice(0, 1)}</span>
-        <span className="t">
-          <b>{trade.business_name ?? "Your business"}</b>
-          <small>{trade.stars ? <span className="bp-stars">★ {trade.stars.toFixed(1)}</span> : "New on Mahi Man"}{trade.jobs_done ? `, ${trade.jobs_done} job${trade.jobs_done === 1 ? "" : "s"} done` : ""}{lvl ? `, ${lvl} level` : ""}</small>
-        </span>
-      </section>
-
-      {/* The one card: what to do next. */}
-      <section className="bh2 bpx-next">
-        <div className="bh2-card">
-          {todo.length ? <>
-            <div className="bh2-tx"><b>{done} of {steps} done</b><span>{todo.length === 1 ? "One step left before you can quote." : `${todo.length} steps left before you can quote.`}</span></div>
-            <span className="bh2-ph" style={{ backgroundImage: "url(/hero/plumbing.jpg)" }} aria-hidden="true" />
-            <div className="bpx-bar" aria-hidden="true"><i style={{ width: `${(done / steps) * 100}%` }} /></div>
-            <div className="bh2-act"><button className="btn bh-btn" onClick={() => setSub(todo[0].sub)}>{todo[0].name}</button></div>
-          </> : <>
-            <div className="bh2-tx"><b>Ready for jobs</b><span>{lvl ? `${lvl} level. Great reviews move you up.` : "Win jobs and get great reviews to earn your level."}</span></div>
-            <span className="bh2-ph" style={{ backgroundImage: "url(/hero/plumbing.jpg)" }} aria-hidden="true" />
-            <div className="bh2-act"><button className="btn bh-btn" onClick={() => setSub("level")}>See your level</button></div>
-          </>}
-        </div>
+      {/* After Airbnb's Profile tab (2025): the page name, then one card with their face and name on the left and their
+          numbers stacked on the right. Tapping it opens their business page, as customers see it. */}
+      <section className="bpa">
+        <h1>Profile</h1>
+        <button className="bpa-card" onClick={() => setSub("page")}>
+          <span className="bpa-me">
+            <span className="bpa-face" style={pic ? { backgroundImage: `url(${pic})` } : undefined}>{!pic && (trade.business_name ?? "?").slice(0, 1)}
+              {trade.abn && <span className="bpa-tick" aria-label="ABN checked">{ln(<path d="m8 12.5 2.5 2.5L16 9.5" />, 14, "#fff")}</span>}</span>
+            <b>{trade.business_name ?? "Your business"}</b>
+            <small>{areas?.base?.name ?? "New on Mahi Man"}</small>
+          </span>
+          <span className="bpa-figs">
+            <span><b>{trade.jobs_done ?? 0}</b><small>Jobs done</small></span>
+            <span><b>{trade.stars ? trade.stars.toFixed(1) : "New"}</b><small>Rating</small></span>
+            <span><b>{lvl ?? "New"}</b><small>Level</small></span>
+          </span>
+        </button>
+        {/* After hipages for Business "You've completed 2 out of 4 milestones": progress to the first quote. */}
+        {todo.length > 0 && (
+          <button className="bpa-steps" onClick={() => setSub(todo[0].sub)}>
+            <span className="bpa-steps-t"><b>{done} of {steps} done before you can quote</b><small>Next: {todo[0].name.toLowerCase()}</small></span>
+            <span className="bpa-bar" aria-hidden="true"><i style={{ width: `${(done / steps) * 100}%` }} /></span>
+          </button>
+        )}
       </section>
 
       {/* Settings: a bare icon, the name, its status, an arrow. */}
