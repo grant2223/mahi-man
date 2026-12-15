@@ -1,4 +1,5 @@
 import { TaxDetails, useTax } from "./Tax";
+import { useBookingPrices } from "./Payments";
 import { AboutEdit, ContactEdit, NameEdit, SuburbEdit } from "./Profile";
 import { GENDERS, showPhone } from "../lib/people";
 import { Capacitor } from "@capacitor/core";
@@ -48,6 +49,7 @@ export function Settings() {
   const { session, profile, reload, ready } = useSession();
   const toast = useToast();
   const [hub, setHub] = useState<Hub | null>(null);
+  const plusPrices = useBookingPrices();
   const [sub, setSub] = useState<Sub>(() => { const q = new URLSearchParams(location.search); return q.has("tax") ? "tax" : q.has("skills") ? "skills" : q.has("money") ? "money" : null; });
   // One level of memory: a screen opened from Money, Work or Account goes back there, not to the Profile tab.
   const [from, setFrom] = useState<Sub>(null);
@@ -134,6 +136,14 @@ export function Settings() {
         place={[place.suburb, place.area].filter(Boolean).join(", ")} />
 
 
+      {/* Plus first: the membership is what we sell, so it is the first thing under you. */}
+      {!plus && (
+        <button className="plus-band p5-plus" onClick={() => go("/plus")}>
+          <i className="pb-glow" aria-hidden="true" />
+          <span className="pb-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Plus</span><span className="n">Member</span></span>
+          <span className="pb-t"><b>Get the best.<br />Go Plus.</b><small className="pb-price">{money(plusPrices.year)} a year</small><span className="go">Join Plus</span></span>
+        </button>
+      )}
       {/* You: your account first. Then what you do on each side: Do work, Get help. Jobs live in the bottom menu. */}
       <h2 className="p5-h sh p5-sec">Your account</h2>
       <div className="p5-doors p5-rows">
@@ -185,13 +195,6 @@ export function Settings() {
           <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommended"}</small></div>
           <div><b>{profile.id_status === "verified" ? "Yes" : "No"}</b><small>ID checked</small></div>
         </section>
-        {!plus && (
-          <button className="plus-band p5-plus" onClick={() => go("/plus")}>
-            <i className="pb-glow" aria-hidden="true" />
-            <span className="pb-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Plus</span><span className="n">Member</span></span>
-            <span className="pb-t"><b>Get the best.<br />Go Plus.</b><span className="go">Join Plus</span></span>
-          </button>
-        )}
         <div className="p5-doors p5-rows p5-first">
           <BusinessRow row />
         </div>

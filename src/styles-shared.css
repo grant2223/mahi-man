@@ -1376,3 +1376,5 @@ body:has(.hero.work-hero):not(:has(.screen))::after { background: #e2ef6a !impor
 .p5 .p5-side-h + .p5-stats:is(*, .x.x.x) { margin: 12px 16px 0; border-radius: 18px; }
 .p5 .p5-side-h.work + .p5-stats:is(*, .x.x.x) { background: #f6f9df; }
 .p5 .p5-side-h.help + .p5-stats:is(*, .x.x.x) { background: #eef7f2; }
+.p5 .plus-band.p5-plus:is(*, .x.x.x.x) { margin: 20px 16px 8px; }
+.p5 .plus-band.p5-plus .pb-price:is(*, .x.x.x) { display: block; margin: 4px 0 12px; font-size: 15px; font-weight: 600; color: rgba(255,255,255,.82); }
