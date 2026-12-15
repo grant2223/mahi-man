@@ -79,7 +79,8 @@ as a coloured tag in the top bar, the switch button under the brand, the tint of
 ## 7. Components
 - **Buttons** are solid filled shapes with rounded corners. Primary: emerald with white text. Secondary: `--ground` grey, or
   white inside a tinted block. One primary per screen area.
-- **Fields** are solid filled, no outline. A country code sits inside the phone field.
+- **Fields** are white with one thin border, never grey filled. Typed text is body weight, never bold. A country code sits inside the phone field. Exact spec in 7a.
+- **Bold is for titles and headings.** Body text, typed text and values in fields are regular weight.
 - **Tabs** are words with a bar under the open one. Never pills.
 - **Avatars** are always round. Photos carry their own rounded corners.
 - **Lists**: photo, bold title, one muted line, value on the right. No row tiles.
@@ -113,16 +114,15 @@ against this list before showing it. Never restyle them per screen.
 | **Page title** | Montserrat 800, 34px on web (28px phone), ink `#101828`, tight line height. One per screen. |
 | **Line under the title** | 16px, `--muted`, one or two sentences. Never "takes a minute" (section 1). |
 | **Section heading** (sits OUTSIDE and above its fields, names a group: "Your business", "Contact details") | 19px, 800, UPPERCASE, letter spacing .04em, ink. 28px above, 12px below. This is `h2.sh`. |
-| **Input field** | Solid `--ground` `#eef2f6` fill, no border, no outline, radius 16px, 58px tall, 16px side padding. Its name sits INSIDE as the placeholder ("First name"), 17px `--faint`; once typed, 17px weight 500 ink. Focus: 2px emerald inner ring, fill stays. Never white with a grey outline. Never small capital labels inside. |
+| **Input field** | WHITE, one thin `#d0d5dd` border (1px), radius 16px, 58px tall, 16px side padding. NEVER a grey filled box, anywhere. Its name sits inside as the placeholder ("First name"), 16px `#98a2b3`. Typed text is BODY text: 16px, weight 400, ink. Never bold. Focus: 2px emerald border. Never small capital labels inside. |
 | **Phone field** | One input field: flag and "+61" with one small down chevron on the left, a thin divider, then the number. Tapping the code opens the full-screen country picker. Never up/down arrows, never a browser select. |
 | **Choice card** (pick one of a few: "Sole trader" / "Company") | Must never look like an input. White card, 1.5px `#e4e7ec` border, radius 18px, soft shadow `0 6px 18px -12px rgba(16,24,40,.25)`, 18px padding. A bare 28px emerald line icon (no circle behind it), title 17px 700 ink, one 14px muted line. Picked: 2px emerald border, light emerald tint `#f1faf4`, small emerald tick top right. Sit side by side, stack on phone. |
-| **Problem with a field** | Field fill turns `#fef3f2` with a 2px red inner ring; one 14px red line under it saying what to do ("Add your business name"). |
+| **Problem with a field** | The border turns 2px red, the field stays white; one 14px red line under it saying what to do ("Add your business name"). |
 | **Main button** | Full width, emerald, white 17px 700 text, radius 16px, 58px tall. Busy state while saving. |
 
-## 7b. App bottom menu (15 Dec, proposal shown to Grant)
-The bottom menu is its own bar, clearly apart from the page: white, a thin `#e6e9ed` line on top and a soft upward shadow,
-icons 26px with a 12px label. The open tab is emerald (on Do work, the worker side, the open tab and that page's header
-are lime with dark ink). Pages scroll under it; it never blends into the page.
+## 7b. App bottom menu (15 Dec)
+The bottom menu stays as it is: white, icons with a label, no extra bar or marker. The open tab is emerald; Do work, the
+worker side, shows its icon in lime when open. The Do work page header is lime; every other page stays emerald.
 
 ## 8. Platform rules
 - iPhone: Mahi Man for Business has no price or buy screen in the app (Apple 3.1.3(c)).
