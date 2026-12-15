@@ -1381,3 +1381,16 @@ body:has(.hero.work-hero):not(:has(.screen))::after { background: #e2ef6a !impor
 /* Edit profile: one clear button right under your name and photo, full width, white with a thin line. */
 .p5 .p5-edit:is(*, .x.x.x) { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 32px); height: 48px;
   margin: 16px 16px 0; border: 1px solid #d0d5dd; border-radius: 14px; background: #fff; font: inherit; font-size: 16px; font-weight: 600; color: #101828; cursor: pointer; }
+/* Mahi Man for Business on Profile (15 Dec): a separate product, so it never looks like one of your tool rows. A real
+   photo carries its own rounded shape, a small label says who it is for, then the name and what it does. No box. */
+.p5 .p5-biz:is(*, .x.x.x) { display: flex; align-items: center; gap: 16px; width: calc(100% - 40px); margin: 24px 20px 8px; padding: 0;
+  border: 0; background: none; text-align: left; font: inherit; color: #98a2b3; cursor: pointer; }
+.p5 .p5-biz .ph:is(*, .x.x.x) { flex: none; width: 112px; height: 84px; border-radius: 16px; background: center/cover no-repeat;
+  box-shadow: 0 8px 20px -10px rgba(11,107,79,.45); }
+.p5 .p5-biz .t:is(*, .x.x.x) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.p5 .p5-biz .t small:is(*, .x.x.x) { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #0b6b4f; }
+.p5 .p5-biz .t b:is(*, .x.x.x) { font-size: 17px; line-height: 22px; font-weight: 700; color: #101828; }
+.p5 .p5-biz .t i:is(*, .x.x.x) { font-style: normal; font-size: 14px; line-height: 20px; color: #667085; }
+.p5 .p5-biz .ph:is(*, .x.x.x.x) { width: 92px; height: 80px; }
+.p5 .p5-biz .t b:is(*, .x.x.x.x) { font-size: 16px; white-space: nowrap; }
+.p5 .p5-biz:is(*, .x.x.x.x) { gap: 14px; }

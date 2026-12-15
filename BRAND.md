@@ -60,7 +60,9 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
   - **Do work:** their worker numbers (jobs done, recommended, turns up), the QR card (the side's one hero card: customers scan it to book you for work), Work, and for a sole
     trader "Your trade work, quoting as <trade name>" with Your level, Your trade page, Services and licences.
   - **Get help:** their numbers as a customer (jobs posted, rating, ID checked), then Mahi Man for
-    Business (only where it may be shown).
+    Business (only where it may be shown) as its own thing: a photo of a business with its own rounded shape, a small
+    "For businesses" label, the name and one line. It is another product, so it never looks like one of the person's
+    tool rows (Your level, Your trade page). Different kinds of thing get different shapes.
   - Every way in is the same row: a soft emerald icon chip (red when something needs doing, gold for Plus), the name,
     its status under it, an arrow. One clean icon set (even 2px line icons). Never tiles, circles or hand-drawn icons
     next to each other. Consistency and professionalism come first.

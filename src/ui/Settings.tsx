@@ -196,9 +196,7 @@ export function Settings() {
           <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommended"}</small></div>
           <div><b>{profile.id_status === "verified" ? "Yes" : "No"}</b><small>ID checked</small></div>
         </section>
-        <div className="p5-doors p5-rows p5-first">
-          <BusinessRow row />
-        </div>
+        <BusinessRow row />
         <YourPeople onAll={() => setSub("people")} />
       </>)}
 
@@ -235,7 +233,14 @@ export function BusinessRow({ row }: { row?: boolean } = {}) {
   const [on, setOn] = useState(sellsBusiness);
   useEffect(() => { if (!sellsBusiness) rpc<Mine>("business_mine").then((m) => setOn(!!m.account)).catch(() => {}); }, []);
   if (!on) return null;
-  if (row) return <Door icon={P.iWork} name="Mahi Man for Business" line="Your staff on one account" onClick={() => go("/business/account")} />;
+  // On Profile it is its own thing, not one of your tools: a photo of a business, a small label, and what it does.
+  if (row) return (
+    <button className="p5-biz" onClick={() => go("/business/account")}>
+      <span className="ph" style={{ backgroundImage: "url(/hero/baker.jpg)" }} aria-hidden="true" />
+      <span className="t"><small>For businesses</small><b>Mahi Man for Business</b><i>Staff for your cafe, shop or office</i></span>
+      {ln(<path d="m9 6 6 6-6 6" />, 20, "currentColor")}
+    </button>
+  );
   return (
     <button className="pr-plus" onClick={() => go("/business/account")}>
       <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3" fill="#0d8a5f" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" stroke="#0d8a5f" strokeWidth="2" fill="none" /><path d="M3 12.5h18" stroke="#fff" strokeOpacity=".5" strokeWidth="1.4" /></svg>
