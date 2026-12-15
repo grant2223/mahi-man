@@ -2441,7 +2441,7 @@ function SuBizForm({ f, set, bad, work }: { f: BizForm; set: (x: Partial<BizForm
         <label className={`field mm-field${bad.first ? " bad" : ""}`}><span className="k">First name</span><input value={f.first} autoComplete="given-name" autoCapitalize="words" placeholder="For example, Sam" onChange={(e) => set({ first: e.target.value })} /></label>
         <label className={`field mm-field${bad.last ? " bad" : ""}`}><span className="k">Last name</span><input value={f.last} autoComplete="family-name" autoCapitalize="words" placeholder="For example, Taylor" onChange={(e) => set({ last: e.target.value })} /></label>
       </div>
-      {msg("first") || msg("last")}
+      {(bad.first || bad.last) && <div className="mm-two mm-two-bad"><div>{msg("first")}</div><div>{msg("last")}</div></div>}
       <div className={bad.phone ? "pf-bad" : ""}><PhoneField label="Mobile" dc={dc} number={f.phone} onPick={() => setPick(true)} onNumber={(n) => set({ phone: n })} /></div>
       {msg("phone")}
       <label className={`field mm-field${bad.email ? " bad" : ""}`}><span className="k">Business email (optional)</span>

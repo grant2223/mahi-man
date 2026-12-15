@@ -1394,3 +1394,8 @@ body:has(.hero.work-hero):not(:has(.screen))::after { background: #e2ef6a !impor
 .p5 .p5-biz .ph:is(*, .x.x.x.x) { width: 92px; height: 80px; }
 .p5 .p5-biz .t b:is(*, .x.x.x.x) { font-size: 16px; white-space: nowrap; }
 .p5 .p5-biz:is(*, .x.x.x.x) { gap: 14px; }
+/* An error always looks like one (15 Dec): red text under the field, the field's line red. Some page styles turned
+   p.err grey on the console sign-in. */
+p.err:is(*, .x.x.x.x.x) { color: #b42318 !important; font-size: 14px !important; line-height: 20px !important; font-weight: 500 !important; }
+.field.bad input:is(*, .x.x.x.x.x), input[aria-invalid="true"]:is(*, .x.x.x.x.x) { border-color: #d92d20 !important; box-shadow: 0 0 0 3px rgba(217,45,32,.12) !important; }
+.mm-two.mm-two-bad:is(*, .x.x.x) { margin-top: 0; } .mm-two.mm-two-bad > div:empty { min-height: 0; }
