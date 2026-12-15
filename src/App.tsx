@@ -125,7 +125,7 @@ function Routes() {
   // A business on a computer opens its jobs from the console: the job page (replies, select who, messages, pay) works in
   // the browser too, in a phone-width column with a way back to the console. Signed out, it goes to the console sign-in.
   const wj = path.match(/^\/job\/([0-9a-f-]{36})$/);
-  if (wj && !Capacitor.isNativePlatform()) {
+  if (wj && !Capacitor.isNativePlatform() && !devApp) {
     if (ready && !session) { go("/console", true); return null; }
     if (!session) return null;
     return <div className="web-job"><a className="web-job-back" href="/console">{Icon.back("currentColor")}Back to console</a><div className="web-job-in"><Track id={wj[1]} /></div></div>;

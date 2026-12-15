@@ -1,3 +1,4 @@
+import { tradePhoto } from "../lib/catPhotos";
 import { AlertsBell } from "../ui/Alerts";
 import { isBizApp, openBizApp } from "../lib/app";
 import { recLine, ScoreStrip, type Scores } from "../ui/Ratings";
@@ -110,6 +111,8 @@ export function Work() {
   if (!profile?.is_worker) return <BecomeWorker onDone={reload} />;
   if (askTradie) return <div className="app"><TradieAsk onYes={() => { setAskTradie(false); go("/work/trade"); }} onNo={() => { setAskTradie(false); go("/work", true); }} /></div>;
   // The business profile: from Are you a business? or Create Business Profile on their profile. Then licensed jobs.
+  // Mahi Man has no trade screens (they live in Mahi Man for Business): an old link to one lands on Do work.
+  if (!isBizApp && /^\/work\/(page|top|trade)$/.test(location.pathname)) { history.replaceState(null, "", "/work"); }
   if (location.pathname === "/work/page") return <div className="app"><BusinessPage onBack={() => (history.length > 1 ? history.back() : go("/work"))} onPhotos={() => go("/settings?skills=1")} /></div>;
   if (location.pathname === "/work/top") return <div className="app"><TopApply onBack={() => (history.length > 1 ? history.back() : go("/work"))} /></div>;
   if (location.pathname === "/work/trade") return <div className="app"><TradeSetup onBack={() => (history.length > 1 ? history.back() : go("/work"))} onDone={() => go("/work?trade=start", true)} /></div>;
@@ -124,7 +127,7 @@ export function Work() {
   if (!status.approved) {
     const done = Object.values(status.steps).filter(Boolean).length;
     // Back from the tradie steps (or Trade jobs on Profile): trade jobs need an approved worker, so carry on with their photo and ID, not a list they can't quote from.
-    const tradeStart = location.search.includes("trade=start");
+    const tradeStart = isBizApp && location.search.includes("trade=start");
     return setupOpen || tradeStart
       ? <div className="app"><Signup steps={status.steps} pilot={status.pilot} idStatus={status.id_status} idNote={status.id_note} onChanged={refresh} onBack={() => { setSetupOpen(false); if (tradeStart) go("/work", true); }} /></div>
       : <Feed setup={{ done, total: Object.keys(status.steps).length, onFinish: () => setSetupOpen(true), onChanged: refresh,
@@ -186,11 +189,11 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
     const id = new URLSearchParams(location.search).get("job");
     if (!id) return;
     history.replaceState(history.state, "", "/work");
-    rpc<Offer | null>("job_preview", { p_job: id }).then((o) => { if (o) setOpen(o); else toast("That job is no longer open. Try another one."); }).catch(() => {});
+    rpc<Offer | null>("job_preview", { p_job: id }).then((o) => { if (o && o.trade && !isBizApp) void openBizApp(); else if (o) setOpen(o); else toast("That job is no longer open. Try another one."); }).catch(() => {});
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const [waiting, setWaiting] = useState<string | null>(null);
   const [view, setView] = useState<"jobs" | "quotes">("jobs");
-  const tq = mine.filter((m) => m.trade);
+  const tq = isBizApp ? mine.filter((m) => m.trade) : [];
   const tqWaiting = tq.filter((m) => m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).length;
   const seen = useRef<Set<string>>(new Set());
   const pending = useRef(0);
@@ -216,7 +219,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
   const blocked = feesBlocked(trade);
   // Once this month's jobs pass the Premium line: what they've paid in fees, and Premium. Once a month.
   const [upsell, setUpsell] = useState<UpsellStatus | null>(null);
-  useEffect(() => { upsellStatus().then((s) => { if (wantsPremiumUpsell(s)) setUpsell(s); }).catch(() => {}); }, []);
+  useEffect(() => { if (isBizApp) upsellStatus().then((s) => { if (wantsPremiumUpsell(s)) setUpsell(s); }).catch(() => {}); }, []);
   const jobs = offers.filter((o) => !o.trade);
 
   useEffect(() => {
@@ -225,7 +228,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
 
   const poll = useCallback(async () => {
     try {
-      const [list, my, lk] = await Promise.all([availableJobs(), rpc<MyOffer[]>("my_offers"), rpc<Offer[]>("locked_best_jobs").catch(() => [] as Offer[])]);
+      const [list, my, lk] = await Promise.all([availableJobs(), rpc<MyOffer[]>("my_offers"), isBizApp ? rpc<Offer[]>("locked_best_jobs").catch(() => [] as Offer[]) : Promise.resolve([] as Offer[])]);
       setLocked((lk ?? []).map((o) => ({ ...o, trade: true, locked: true })));
       list.forEach((o) => rememberAsap(o.id, o.asap));
       setOffers(list);
@@ -428,7 +431,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
       // Owing past the limit: straight to paying it.
       if (m.startsWith("PAY_FEES")) { onOwing(); return; }
       // Taken, closed or full: the job is gone. Anything else (no signal, a step to finish) keeps it open to try again.
-      if (/been taken|have closed|replies it can take|not available to you|no longer open/i.test(m)) { toast(m); onGone(); }
+      if (/been taken|have closed|replies it can take|not available to you|no longer open/i.test(m)) { toast(m, "err"); onGone(); }
       else toast(m, "err");
     } finally { setBusy(false); }
   }
@@ -444,10 +447,12 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
       <div className="screen-body" style={{ paddingBottom: 0 }}>
         <div className="gallery">
           {cur ? (cur.kind === "video" ? <video src={cur.url} controls playsInline /> : <img src={cur.url} alt="" />)
-            : <div className="jd-nopic">{o.photo_count > 0 && loaded ? <span>{o.photo_count === 1 ? "The customer's photo shows" : `The customer's ${o.photo_count} photos show`} once you can take this job</span> : null}</div>}
+            // No customer photo to show yet: the kind of work's own photo in its real colours, never words on a green wash (BRAND.md 4).
+            : (() => { const kind = tradePhoto(o.category ?? "", (o.category ?? "").toLowerCase()); return kind ? <img className="jd-kindpic" src={kind} alt="" /> : <div className="jd-nopic"><img src="/mascot.png" alt="" /></div>; })()}
           <button className="back" onClick={onBack} aria-label="Back">{Icon.back("#101828")}</button>
           {items.length > 1 && <span className="count">{idx + 1} / {items.length}</span>}
         </div>
+        {!cur && o.photo_count > 0 && loaded && <p className="jd-nopic-note">{Icon.lock("var(--emerald)")}{o.photo_count === 1 ? "The customer's photo shows" : `The customer's ${o.photo_count} photos show`} once you can take this job.</p>}
         {items.length > 1 && (
           <div className="thumbs-row">
             {items.map((it, i) => (
@@ -537,7 +542,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
         {o.can_reply === false && o.cant_reason && <span className="of-cant">{o.cant_reason}</span>}
         <div className="of-btns">
           <button className="btn stone" onClick={onPass}>{Icon.cancel("currentColor")}Not for me</button>
-          {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => (isBizApp ? go("/work/trade") : void openBizApp())}>{full ? "Full" : o.can_reply === false ? "Closed" : "Quote on this job"}</button> :
+          {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => (isBizApp ? go("/work/trade") : void openBizApp())}>{full ? "Full" : o.can_reply === false ? "Closed" : isBizApp ? "Quote on this job" : "Open Mahi Man for Business"}</button> :
           <button className="btn primary" disabled={busy || full || o.can_reply === false} onClick={offer}>{busy ? "Sending…" : full ? "Full" : o.can_reply === false ? "Closed" : <>{Icon.tick("#fff", 20)}I'm available</>}</button>}
         </div>
       </div>
@@ -559,6 +564,8 @@ function WaitingScreen({ o, asap, onWithdraw, onClose }: { o: MyOffer; asap?: bo
   const left = Math.max(0, new Date(o.expires_at).getTime() - now);
   const mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
   useEffect(() => { if (left <= 0) onClose(); }, [left, onClose]);
+  const [pic, setPic] = useState<string | null>(null);
+  useEffect(() => { if (o.cover_path) mediaUrls([o.cover_path]).then((u) => setPic(u[o.cover_path!] ?? null)).catch(() => {}); }, [o.cover_path]);
   if (o.status !== "pending") return <QuoteClosed o={o} words={closedWords(o, 1)} onClose={onClose} />;
   return (
     <div className="screen" role="dialog" aria-label="Waiting to be chosen" style={{ background: "var(--card)" }}>
@@ -571,13 +578,21 @@ function WaitingScreen({ o, asap, onWithdraw, onClose }: { o: MyOffer; asap?: bo
         <span className="big lime" style={{ fontVariantNumeric: "tabular-nums" }}>{mm}:{String(ss).padStart(2, "0")}</span>
         <span className="sub" style={{ marginTop: 6 }}>You stay available until the timer reaches zero.</span>
       </section>
-      <div className="cp-sec">
-        <h2 className="sh cp-title">What happens next</h2>
-        <span className="t15 light muted" style={{ lineHeight: 1.5 }}>If {o.customer_name} picks you, the job and your chat with them open straight away. If they pick someone else, or time runs out, you're free for the next one.</span>
-      </div>
+      {/* Your reply: the job itself, with its photo. Then what happens next as two numbered steps, not a paragraph (BRAND.md 4). */}
       <div className="cp-sec">
         <h2 className="sh cp-title">Your reply</h2>
-        <span className="t15 light muted">{asap && o.eta_minutes ? `You can be there in ${o.eta_minutes} minutes for ${money(o.pay_cents)}.` : `You're available for ${o.title}, ${money(o.pay_cents)}.`}</span>
+        <div className="wt-job">
+          <span className={pic ? "wt-pic" : "wt-pic ph-0"} style={pic ? { backgroundImage: `url("${pic}")` } : undefined} aria-hidden="true" />
+          <span className="wt-t"><b>{o.title}</b><small>{asap && o.eta_minutes ? `You can be there in ${o.eta_minutes} minutes` : "You're available"}</small></span>
+          <b className="wt-p">{money(o.pay_cents)}</b>
+        </div>
+      </div>
+      <div className="cp-sec">
+        <h2 className="sh cp-title">What happens next</h2>
+        <ol className="wt-steps">
+          <li><i>1</i><span><b>{o.customer_name} chooses</b><small>If it's you, the job and your chat open straight away.</small></span></li>
+          <li><i>2</i><span><b>Not chosen?</b><small>If they pick someone else, or time runs out, you're free for the next job.</small></span></li>
+        </ol>
       </div>
       <div style={{ flex: 1 }} />
       <WithdrawBar name={o.customer_name} label="Withdraw" onWithdraw={onWithdraw}>

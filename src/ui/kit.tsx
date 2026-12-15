@@ -403,15 +403,17 @@ export const emptyName: NameParts = { first: "", middle: "", last: "" };
 export const nameError = (n: NameParts) => (!n.first.trim() ? "Add your first name." : !n.last.trim() ? "Add your last name." : "");
 export const nameRow = (n: NameParts) => ({ first_name: n.first.trim(), middle_names: n.middle.trim() || null, last_name: n.last.trim() });
 
-export function NameFields({ value, onChange }: { value: NameParts; onChange: (n: NameParts) => void }) {
+// bad: "first" or "last" turns that field red with the problem (msg) right under it (BRAND.md 7a).
+export function NameFields({ value, onChange, bad, msg }: { value: NameParts; onChange: (n: NameParts) => void; bad?: "first" | "last" | null; msg?: string }) {
+  const under = (k: "first" | "last") => bad === k && msg ? <p className="pf-badmsg" role="alert">{msg}</p> : null;
   return (
     <div className="stack">
-      <label className="field"><span className="k">First name</span>
-        <input value={value.first} onChange={(e) => onChange({ ...value, first: e.target.value })} autoComplete="given-name" autoCapitalize="words" /></label>
+      <div className={bad === "first" ? "pf-bad" : undefined}><label className="field"><span className="k">First name</span>
+        <input value={value.first} onChange={(e) => onChange({ ...value, first: e.target.value })} autoComplete="given-name" autoCapitalize="words" /></label>{under("first")}</div>
       <label className="field"><span className="k">Middle names</span>
         <input value={value.middle} onChange={(e) => onChange({ ...value, middle: e.target.value })} autoComplete="additional-name" autoCapitalize="words" /></label>
-      <label className="field"><span className="k">Last name</span>
-        <input value={value.last} onChange={(e) => onChange({ ...value, last: e.target.value })} autoComplete="family-name" autoCapitalize="words" /></label>
+      <div className={bad === "last" ? "pf-bad" : undefined}><label className="field"><span className="k">Last name</span>
+        <input value={value.last} onChange={(e) => onChange({ ...value, last: e.target.value })} autoComplete="family-name" autoCapitalize="words" /></label>{under("last")}</div>
       <span className="small light muted">Enter your name as it appears on your passport or ID.</span>
     </div>
   );

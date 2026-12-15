@@ -1,9 +1,10 @@
+import { CAT_PHOTO, UNS } from "../lib/catPhotos";
 import { useEffect, useMemo, useState } from "react";
 import { mediaUrls, rpc, sb, type Category } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { jobPay } from "../lib/format";
-import { CatIcon, Icon, Loading, Logo, SearchPicker, useToast } from "../ui/kit";
+import { CatIcon, Empty, Icon, Loading, Logo, SearchPicker, useToast } from "../ui/kit";
 import { SetSide, SideSwitch } from "../ui/SideSwitch";
 import { TabBar } from "../ui/TabBar";
 import { AreaPin, ComingSoon, isSoon, useArea, useHere } from "../lib/area";
@@ -83,7 +84,8 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
 
   return (
     <div className="app wk-feed">
-      <section className="hero" style={{ paddingBottom: 24 }}>
+      {/* In the app (signed in) this is the Do work tab: its header is lime, like every Do work page (BRAND.md 7b). */}
+      <section className={session ? "hero work-hero" : "hero"} style={{ paddingBottom: 24 }}>
         <div className="hero-top" style={{ position: "relative", zIndex: 1 }}>
           <button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button>
           {!session && <span className="hero-acts"><AreaPin /><button className="btn white small hero-signin" onClick={() => setAuth("signin")}>Sign in</button></span>}
@@ -121,6 +123,8 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
           <button key={j.id} className="job-row" onClick={() => (session ? openJob(j.id, j.distance_km) : setAuth({ job: j.id }))}>
             {j.cover_path && urls[j.cover_path]
               ? <span className="pic" style={{ backgroundImage: `url("${urls[j.cover_path]}")` }}>{j.has_video && <span className="vid">{Icon.play("#fff")} Video</span>}</span>
+              // No job photo to show yet (it opens once you're approved): the kind of work's own photo, never an icon on a green tile.
+              : CAT_PHOTO[j.icon] ? <span className="pic" style={{ backgroundImage: `url("${UNS(CAT_PHOTO[j.icon], 240)}")` }}>{j.has_video && <span className="vid">{Icon.play("#fff")} Video</span>}</span>
               : <span className="pic cat-pic"><CatIcon name={j.icon} size={34} />{j.has_video && <span className="vid">{Icon.play("#fff")} Video</span>}</span>}
             <span className="t">
               <span className="cat-label">{j.category ?? "Job"}</span>
@@ -131,14 +135,13 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
           </button>
         ))}
         {jobs && shown.length === 0 && (
-          <div className="feed-empty">
-            <b>{cat === "all" ? "No open jobs right now" : `No ${catName.toLowerCase()} jobs right now`}</b>
-            <span>New jobs are posted throughout the day. Get set up so you can take the next one.</span>
+          // Empty state (BRAND.md 4): the mascot, one bold line, one short line, the action.
+          <Empty title={cat === "all" ? "No open jobs right now" : `No ${catName.toLowerCase()} jobs right now`} line="New jobs come in all day. Get set up so you can take the next one.">
             <div className="row" style={{ gap: 10, marginTop: 6 }}>
               {cat !== "all" && <button className="btn stone" onClick={() => setCat("all")}>See all jobs</button>}
               <button className="btn primary" onClick={() => (setup ? setup.onFinish() : go("/work"))}>{setup ? "Finish your profile" : "Get set up"} {Icon.arrow("#fff")}</button>
             </div>
-          </div>
+          </Empty>
         )}
       </div>
       <TabBar on="work" />

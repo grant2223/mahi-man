@@ -1639,3 +1639,54 @@ p.err:is(*, .x.x.x.x.x) { color: #b42318 !important; font-size: 14px !important;
 .tb.tb.tb-work button.on .tb-i:is(*, .x) { background: none; }
 .tb.tb.tb-work button.on .tb-i svg:is(*, .x) { color: #d2e34a; stroke: #d2e34a; }
 .bw-steps .i:is(*, .x.x.x.x) { display: none !important; }
+
+/* App 1 re-test (15 Dec): a phone field with no label above it (Your profile) also turns red when its number is wrong (BRAND.md 7a). */
+.pf-bad .field.ph1:not(:has(> .k)):is(*, .x.x.x.x.x) { box-shadow: inset 0 0 0 2px #f04438 !important; }
+/* No colour washes (BRAND.md 4): Profile's Do work and Get help figures sit straight on white, a thin line between them. */
+.p5 .p5-side-h:is(.work, .help) + .p5-stats:is(*, .x.x.x.x) { background: #fff; border-radius: 0; margin: 4px 0 0; padding: 12px 8px 16px; }
+.p5 .p5-side-h:is(.work, .help) + .p5-stats > div:is(*, .x.x.x.x) + div { border-left-color: #e6e9ed; }
+/* Long pick lists when posting (Which trade do you need?, What kind of plumbing job?): rows with one thin line between,
+   never outlined boxes stacked down the page (BRAND.md 4, 7a picker lists). The trade list also carries each trade's photo. */
+.jt:has(> button:nth-child(4)):is(*, .x.x.x.x) { gap: 0 !important; }
+.jt:has(> button:nth-child(4)) > button:is(*, .x.x.x.x), .jt:has(> button:nth-child(4)) > button:not(.on):is(*, .x.x.x.x) { background: none !important; box-shadow: none !important; border: 0 !important; border-bottom: 1px solid #e6e9ed !important; border-radius: 0 !important; min-height: 72px !important; padding: 12px 4px !important; gap: 14px; }
+.jt:has(> button:nth-child(4)) > button:last-child:is(*, .x.x.x.x) { border-bottom: 0 !important; }
+.jt:has(> button:nth-child(4)) .jt-t b:is(*, .x.x.x.x) { font-size: 16px; font-weight: 600; }
+.jt.tr-rows > button:is(*, .x.x.x.x) { min-height: 76px !important; padding: 10px 4px !important; }
+.jt.tr-rows .tr-thumb:is(*, .x.x.x.x) { width: 56px; height: 56px; border-radius: 12px; background-color: #eef2f6; background-size: cover; background-position: center; }
+/* Posting steps: a field with a problem turns red, with the line right under it (BRAND.md 7a). */
+.wk .wk-say.bad:is(*, .x.x.x.x.x), .wk .field.big.bad:is(*, .x.x.x.x.x) { box-shadow: inset 0 0 0 2px #f04438 !important; }
+.wk .field.big.bad:is(*, .x.x.x.x.x) > input { box-shadow: none !important; outline: 0; }
+.wk .wk-badmsg:is(*, .x.x.x.x.x) { margin: 8px 2px 4px !important; font-size: 14px !important; line-height: 20px !important; color: #b42318 !important; }
+/* A worker's or business's profile: each section sits on white, a thin line above it, never a grey box (BRAND.md 4). */
+.screen-body.pf .pf-sec:is(*, .x.x.x) { margin: 0 20px; padding: 20px 0 22px; background: #fff; border-radius: 0; border-top: 1px solid #e6e9ed; }
+.screen-body.pf .pf-sec h2.sh:is(*, .x.x.x) { font-size: 18px; line-height: 24px; letter-spacing: .04em; }
+.pf-checks { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.pf-checks > span { display: flex; align-items: flex-start; gap: 10px; font-size: 16px; line-height: 24px; color: #2a2d32; }
+.pf-checks > span svg { flex: none; width: 22px; height: 22px; margin-top: 1px; }
+/* Chat: the photo button is the bare camera icon, no grey square behind it (BRAND.md 4, no box behind an icon). */
+.chat-compose > button.sq:not(.go):is(*, .x.x.x.x) { background: none !important; box-shadow: none !important; border: 0 !important; width: 40px; }
+.chat-compose > button.sq:not(.go) svg:is(*, .x.x.x.x) { width: 26px; height: 26px; }
+/* Help with this job: one thin line between the choices (BRAND.md 4, repeated items are always separated). */
+.hl-list > button:is(*, .x.x.x) { border-bottom: 1px solid #e6e9ed !important; padding: 12px 0 !important; }
+.hl-list > button:last-child:is(*, .x.x.x) { border-bottom: 0 !important; }
+/* Cancel a job, Why are you cancelling?: the reason picker is a field like every other (BRAND.md 7a), not an underlined line. */
+.cx-sel:is(*, .x.x.x.x) { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 52px; padding: 0 14px !important; background: #fff !important; border: 0 !important; border-radius: 12px !important; box-shadow: inset 0 0 0 1px #d0d5dd !important; font-size: 16px; font-weight: 400; color: #101828; text-align: left; }
+/* A job's page before its photos can be seen: the kind of work's photo, and the note on white under it, never on a green wash. */
+.gallery .jd-kindpic { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gallery .jd-nopic:is(*, .x.x.x) { background: #f2f4f7 !important; align-items: center; justify-content: center; padding: 0; }
+.gallery .jd-nopic img { width: 120px; height: 120px; border-radius: 50%; object-fit: cover; background: #fff; }
+.jd-nopic-note { display: flex; align-items: center; gap: 8px; margin: 12px 20px 0; font-size: 14px; line-height: 20px; color: #667085; }
+.jd-nopic-note svg { flex: none; width: 18px; height: 18px; }
+/* Waiting to be chosen: the job with its photo, and what happens next as numbered steps in brand circles (BRAND.md 4). */
+.wt-job { display: flex; align-items: center; gap: 14px; margin-top: 12px; }
+.wt-pic { flex: none; width: 64px; height: 64px; border-radius: 14px; background-size: cover; background-position: center; }
+.wt-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.wt-t b { font-size: 16px; font-weight: 600; color: #101828; }
+.wt-t small { font-size: 14px; color: #667085; }
+.wt-p { font-size: 20px; font-weight: 800; color: var(--emerald); }
+.wt-steps { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.wt-steps li { display: flex; align-items: flex-start; gap: 14px; }
+.wt-steps i { flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--emerald); color: #fff; font-style: normal; font-weight: 700; font-size: 15px; }
+.wt-steps span { display: flex; flex-direction: column; gap: 2px; }
+.wt-steps b { font-size: 16px; font-weight: 600; color: #101828; }
+.wt-steps small { font-size: 14px; line-height: 20px; color: #667085; }

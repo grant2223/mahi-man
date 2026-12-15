@@ -3,7 +3,7 @@ import { recLine, type Scores } from "../ui/Ratings";
 import { useEffect, useState } from "react";
 import { avatarUrl, rpc, sb, type Work, workPhotoUrls, errText } from "../lib/supabase";
 import { elapsed } from "../lib/format";
-import { CatIcon, Icon, Loading, Logo, Screen, SearchPicker, StepHero, sure, useNow, useToast } from "../ui/kit";
+import { CatIcon, Empty, Icon, Loading, Logo, Screen, SearchPicker, StepHero, sure, useNow, useToast } from "../ui/kit";
 import { Note } from "../ui/Completion";
 import { ChatScreen } from "../ui/Chat";
 import { dayTime, money } from "../lib/format";
@@ -177,10 +177,8 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
             <button className="btn stone small" onClick={() => setPickSort(true)}>{Icon.filter("var(--ink)")}{SORTS.find((x) => x.id === sortBy)!.label}</button></div>
         )}
         {!shown.length && (
-          <div className="seg seg-pad" style={{ marginTop: 16 }}>
-            <h2 className="sh">Waiting for quotes</h2>
-            <span className="t15 light muted" style={{ lineHeight: 1.45, paddingBottom: 10 }}>{best ? "We've told premium tradies near you about your job." : "We've told tradies near you about your job."} Their quotes will appear here, and you'll get an alert for each one.</span>
-          </div>
+          // Empty state (BRAND.md 4): the mascot, one bold line, one short line. Never a grey paragraph on white.
+          <Empty title="Waiting for quotes" line={`${best ? "Premium tradies" : "Tradies"} near you have your job. You'll get an alert for each quote.`} />
         )}
         {shown.length > 0 && <div className="offers seg seg-pad of-list">
           <h2 className="sh">{shown.length === 1 ? "Your quote" : "Your quotes"}</h2>

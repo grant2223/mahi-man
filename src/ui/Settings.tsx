@@ -82,7 +82,7 @@ export function Settings() {
   // Trade jobs only open for an approved worker: until then Do work shows the sign-up, so "Finish setting up" opens the tradie steps instead.
   const [, setApproved] = useState(false);
   useEffect(() => {
-    if (profile?.is_worker) rpc<{ trades?: number[]; pending_licences?: string[]; business_name: string | null; plan: { plan: "standard" | "premium"; premium: boolean } | null }>("trade_status")
+    if (isBizApp && profile?.is_worker) rpc<{ trades?: number[]; pending_licences?: string[]; business_name: string | null; plan: { plan: "standard" | "premium"; premium: boolean } | null }>("trade_status")
       .then(async (t) => {
         const top = t?.trades?.length ? await rpc<{ status: TradeWork["top"] }>("top_status").then((x) => x?.status).catch(() => undefined) : undefined;
         setTw({ tradie: !!t?.trades?.length, business: t?.business_name ?? null, plan: t?.plan ? (t.plan.premium ? "premium" : "standard") : null, top, checking: !!t?.pending_licences?.length });
@@ -168,13 +168,12 @@ export function Settings() {
       {worker && !wh && <div className="p5-pad"><Loading failed={loadFailed} onRetry={loadWorker} /></div>}
       {worker && wh && wh.done === 0 && <Step n={stepsDone} of={4} title="Get your first job" line={nextLine} onClick={nextAct} img="/tradies/crew.webp" />}
 
-      {/* Trade work lives in its own app now (docs/two-apps.md): one way to it, for anyone who runs a business. */}
-      {!isBizApp && <GetBizApp />}
-
       </>)}
       {!worker && (
         <div className="p5-doors p5-rows"><Door icon={P.iWork} name="Start doing work" line="Earn from jobs near you" onClick={() => go("/work")} /></div>
       )}
+      {/* Trade work lives in its own app now (docs/two-apps.md): one way to it, for anyone who runs a business, worker or not. */}
+      {!isBizApp && <GetBizApp />}
       <h2 className="p5-h sh p5-sec p5-side-h help">Get help</h2>
       {(<>
         <section className="p5-stats">
@@ -191,12 +190,12 @@ export function Settings() {
       <TabBar on="you" />
       {(sub === "account" || sub === "edit") && <Account edit={sub === "edit"} prefs={hub?.prefs ?? null} onPrefs={(p) => setHub((h) => (h ? { ...h, prefs: p } : h))}
         onBack={() => { setSub(null); load(); loadWorker(); }} onOpen={open} />}
-      {sub === "money" && <MoneyPage balance={bal} gift={gift} plus={plus} worker={worker} earnedMonth={wh?.earned_month ?? 0} trade={tw}
+      {sub === "money" && <MoneyPage balance={bal} gift={gift} plus={plus} worker={worker} earnedMonth={wh?.earned_month ?? 0} trade={isBizApp ? tw : null}
         onBack={() => { setSub(null); load(); }} onCards={() => open("cards")} onPayid={() => open("payid")} onTax={() => open("tax")} />}
       {sub === "work" && wh && <WorkPage d={wh} drive={drive} radius={radius} alertsOn={hub?.prefs?.jobs ?? true} onlineBusy={onlineBusy} onOnline={goOnline} onBack={() => { setSub(null); loadWorker(); }}
         onSkills={() => open("skills")} onCreds={() => open("creds")} onDrive={() => open(drive?.status === "verified" || drive?.status === "pending" ? "creds" : "licence")}
         onArea={() => open("vehicles")} onReliability={() => open("reliability")} onFinish={finishProfile} />}
-      {sub === "tradie" && <TradieHub onBack={() => setSub(null)} />}
+      {isBizApp && sub === "tradie" && <TradieHub onBack={() => setSub(null)} />}
       {sub === "tax" && <TaxDetails onBack={() => { close(); if (location.search.includes("tax")) history.replaceState(null, "", "/settings"); }} onBank={() => open("payid")} />}
       {sub === "card" && <ShareCard onBack={close} />}
       {sub === "payid" && <AbnStep onBack={close} onSaved={() => { close(); toast("Saved"); loadWorker(); }} />}
