@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { errText, rpc } from "../lib/supabase";
 import { Icon, useToast } from "../ui/kit";
 import { BankPay, claimArgs, type PayDetails } from "../ui/Payments";
@@ -15,12 +15,11 @@ export interface TradeCredit {
 }
 
 const LEAD = 2000;
-// A real job photo on each pack.
-const PACK_PHOTOS = ["/tradies/plumbing.jpg", "/tradies/electrical.jpg", "/tradies/carpentry.jpg"];
 // Bare line icons for the history rows, drawn like the Profile icons.
 const ico = (d: React.ReactNode) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0b6b4f" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 const I_LEAD = <><path d="M4 20V8l8-5 8 5v12z" /><path d="M9 20v-6h6v6" /></>;
 const I_INFO = <><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" /></>;
+const I_TICK = <path d="M5 12.5l4.5 4.5L19 7.5" />;
 const I_ADD = <><circle cx="12" cy="12" r="9" /><path d="M12 8v8M8 12h8" /></>;
 export const dollars = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
 
@@ -39,14 +38,6 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState<TradeCredit["open"]>(null);
   const [costs, setCosts] = useState(false);
-  const shelf = useRef<HTMLDivElement>(null);
-  // Open with the middle pack in the centre, so the bigger and smaller ones peek in either side.
-  const loaded = !!credit;
-  useEffect(() => {
-    const el = shelf.current;
-    const card = el?.querySelector<HTMLElement>(".crs-card.on");
-    if (el && card) el.scrollLeft = card.offsetLeft - (el.clientWidth - card.clientWidth) / 2;
-  }, [loaded]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!credit) return <div className="app biz-app cr" role="dialog" aria-label="Credit" />;
   // The middle pack is picked first: the one most tradies take.
   const chosen = pick ?? credit.packs[Math.min(1, credit.packs.length - 1)]?.pay ?? null;
@@ -85,43 +76,42 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
 
         {!credit.premium && (
           <>
-            {/* The packs, like a shop shelf: swipe across, tap one to pick it. The free credit is the loudest thing on each. */}
-            <div className="crs" ref={shelf} role="radiogroup" aria-label="Top-up amount" onScroll={(e) => {
-              // Swiping picks: the pack nearest the middle is the one they buy.
-              const el = e.currentTarget, mid = el.scrollLeft + el.clientWidth / 2;
-              const cards = [...el.querySelectorAll<HTMLElement>(".crs-card")];
-              let best = 0, gap = Infinity;
-              cards.forEach((c, i) => { const d = Math.abs(c.offsetLeft + c.clientWidth / 2 - mid); if (d < gap) { gap = d; best = i; } });
-              const p = credit.packs[best];
-              if (p && p.pay !== chosen) setPick(p.pay);
-            }}>
-              {credit.packs.map((p, n) => {
-                const on = p.pay === chosen, bonus = p.credit - p.pay, pct = Math.round((bonus / p.pay) * 100);
-                const last = n === credit.packs.length - 1;
-                const tag = bonus <= 0 ? "Get started" : last ? "Best value" : `${pct}% extra`;
-                return (
-                  <button key={p.pay} className={`crs-card${on ? " on" : ""}${last && bonus > 0 ? " best" : ""}`} role="radio" aria-checked={on}
-                    onClick={(e) => { setPick(p.pay); e.currentTarget.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" }); }}>
-                    <span className="ph" style={{ backgroundImage: `url(${PACK_PHOTOS[n % PACK_PHOTOS.length]})` }} aria-hidden="true" />
-                    <span className="tag">{tag}</span>
-                    <span className="body">
-                      <b className="amt">{dollars(p.credit)}</b>
-                      <span className="of">of lead credit</span>
-                      {bonus > 0 ? <span className="free">{dollars(bonus)} free</span> : <span className="free none">No bonus</span>}
-                      <span className="meta"><span>You pay <b>{dollars(p.pay)}</b></span><span>About <b>{leads(p.credit)}</b> leads</span></span>
-                    </span>
-                    <span className="tick" aria-hidden="true" />
-                  </button>
-                );
-              })}
-            </div>
-            <div className="crs-dots" aria-hidden="true">{credit.packs.map((p) => <i key={p.pay} className={p.pay === chosen ? "on" : ""} />)}</div>
+            {/* One credit card that shows what they get, and the three amounts to choose from under it. */}
+            <section className="crg">
+              {chosenPack && (
+                <div className="crg-card" aria-live="polite">
+                  <span className="crg-top"><img src="/mahi-head.png" alt="" /><span>Lead credit</span></span>
+                  <b className="crg-amt">{dollars(chosenPack.credit)}</b>
+                  <span className="crg-free">{chosenPack.credit > chosenPack.pay ? <>Includes <b>{dollars(chosenPack.credit - chosenPack.pay)} free</b></> : "Your starter top-up"}</span>
+                  <span className="crg-leads">About {leads(chosenPack.credit)} leads{chosenPack.credit > chosenPack.pay
+                    ? <> at <b>{dollars(Math.round((LEAD * chosenPack.pay) / chosenPack.credit))}</b> instead of $20</> : " at $20 each"}</span>
+                </div>
+              )}
+              <div className="crg-amts" role="radiogroup" aria-label="Top-up amount">
+                {credit.packs.map((p, n) => {
+                  const on = p.pay === chosen, bonus = p.credit - p.pay, best = n === credit.packs.length - 1 && bonus > 0;
+                  return (
+                    <button key={p.pay} className={`crg-amt-b${on ? " on" : ""}`} role="radio" aria-checked={on} onClick={() => setPick(p.pay)}>
+                      {best && <i>Best value</i>}
+                      <b>{dollars(p.pay)}</b>
+                      {bonus > 0 && <small>+{dollars(bonus)} free</small>}
+                    </button>
+                  );
+                })}
+              </div>
+              <ul className="crg-why">
+                <li>{ico(I_TICK)}Pay only for jobs you quote on</li>
+                <li>{ico(I_TICK)}Jobs near you, straight to your phone</li>
+                <li>{ico(I_TICK)}Free credit on bigger top-ups</li>
+                <li>{ico(I_TICK)}No monthly bills, top up when you like</li>
+              </ul>
+            </section>
             <button className="cr-info-link" onClick={() => setCosts(true)}>{ico(I_INFO)}What does a lead cost?</button>
           </>
         )}
 
-        <Band tone="em" title="History" grow>
-          {credit.log.length ? (
+        {credit.log.length > 0 && (
+          <Band tone="em" title="History" grow>
             <div className="cr-log">
               {credit.log.map((x, i) => (
                 <div key={i} className="cr-row">
@@ -132,15 +122,15 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
                 </div>
               ))}
             </div>
-          ) : <p className="cr-line">Top-ups and leads show here.</p>}
-        </Band>
+          </Band>
+        )}
         {/* The one action stays in reach at the bottom, like a checkout. */}
         {!credit.premium && (
           <div className="cr-go">
             <button className="btn primary block" disabled={busy || chosen == null} onClick={start}>
               {busy ? "One moment" : chosenPack ? (chosenPack.credit > chosenPack.pay ? `Pay ${dollars(chosenPack.pay)}, get ${dollars(chosenPack.credit)}` : `Top up ${dollars(chosenPack.pay)}`) : "Top up"}
             </button>
-            <small>Paid by bank transfer. Credit goes on once it lands.</small>
+            <small>By bank transfer</small>
           </div>
         )}
       </div>
