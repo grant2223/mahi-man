@@ -136,10 +136,14 @@ export function Settings() {
       <ProfileHero photo={profile.photo_path} name={card?.full_name ?? profile.full_name ?? ""} age={card?.age ?? null} verified={profile.id_status === "verified"}
         place={[place.suburb, place.area].filter(Boolean).join(", ")} />
 
-      <nav className="p5-side" role="tablist" aria-label="Get help or do work">
-        <button role="tab" aria-selected={on === "help"} className={on === "help" ? "on" : ""} onClick={() => setSide("help")}>Get help</button>
-        <button role="tab" aria-selected={on === "work"} className={`work${on === "work" ? " on" : ""}`} onClick={() => setSide("work")}>Do work</button>
-      </nav>
+      {/* The two sides, side by side under the photo: emerald Get help, lime Do work, the same colours as the two sides
+          everywhere else in the app. The open side is filled with its colour, so it's plain which one you're looking at. */}
+      <div className={`p5-side2 is-${on}`} role="tablist" aria-label="Get help or do work">
+        <button role="tab" aria-selected={on === "help"} className={`help${on === "help" ? " on" : ""}`} onClick={() => setSide("help")}>
+          {ln(<><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h14V9.5" /></>, 22, "currentColor")}Get help</button>
+        <button role="tab" aria-selected={on === "work"} className={`work${on === "work" ? " on" : ""}`} onClick={() => setSide("work")}>
+          {ln(<><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11z" /><circle cx="12" cy="10" r="2.3" /></>, 22, "currentColor")}Do work</button>
+      </div>
 
       {on === "work" && worker && (<>
         <section className="p5-stats">
@@ -184,9 +188,15 @@ export function Settings() {
           <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommended"}</small></div>
           <div><b>{profile.id_status === "verified" ? "Yes" : "No"}</b><small>ID checked</small></div>
         </section>
+        {!plus && (
+          <button className="plus-band p5-plus" onClick={() => go("/plus")}>
+            <i className="pb-glow" aria-hidden="true" />
+            <span className="pb-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Plus</span><span className="n">Member</span></span>
+            <span className="pb-t"><b>Get the best.<br />Go Plus.</b><span className="go">Join Plus</span></span>
+          </button>
+        )}
         <div className="p5-doors p5-rows p5-first">
           <Door icon={P.iJobs} name="Your jobs" line={hub?.jobs_total ? `${hub.jobs_total} posted` : "None yet"} onClick={() => go("/jobs")} />
-          {!plus && <Door icon={P.star} name="Mahi Man Plus" line="Get the best. Go Plus." tone="gold" onClick={() => go("/plus")} />}
           <BusinessRow row />
         </div>
         <YourPeople onAll={() => setSub("people")} />

@@ -50,11 +50,13 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
     - the one thing to act on: the hero card.
   - **Figures** (jobs done, rating) sit straight on white in a row, big and bold, with a thin divider between them.
   - Before showing any app screen, count the cards: more than one = redo it.
-- **Profile tab (15 Dec, Grant).** One person. Top: their photo, name, tick and place. Under it, a word switch
-  **Get help | Do work** (bar under the open one: emerald for Get help, lime for Do work); workers open on Do work.
-  - **Do work:** their worker numbers (jobs done, recommended, turns up), the QR card (the one card), Work, and for a sole
+- **Profile tab (15 Dec, Grant).** One person. Top: their photo, name, tick and place. Under it, the side switch:
+  two halves across the full width, **Get help | Do work**, the open half filled with its colour (emerald / lime) and the
+  numbers under it on that colour's light tint, so it is plain which side you are on. Workers open on Do work.
+  - **Do work:** their worker numbers (jobs done, recommended, turns up), the QR card (the side's one hero card: customers scan it to book you for work), Work, and for a sole
     trader "Your trade work, quoting as <trade name>" with Trade jobs, Your level, Your trade page, Services and licences.
-  - **Get help:** their numbers as a customer (jobs posted, rating, ID checked), Your jobs, Mahi Man Plus, Mahi Man for
+  - **Get help:** their numbers as a customer (jobs posted, rating, ID checked), then Plus as the side's one hero card
+    (the gold Plus card, "Get the best. Go Plus.", Join Plus; an upsell is never a row), then Your jobs and Mahi Man for
     Business (only where it may be shown).
   - **Your account, under both:** Money, Account, Help. These are what everyone uses.
   - Every way in is the same row: a soft emerald icon chip (red when something needs doing, gold for Plus), the name,

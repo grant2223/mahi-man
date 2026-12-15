@@ -1350,3 +1350,21 @@ body:has(.hero.work-hero):not(:has(.screen))::after { background: #e2ef6a !impor
 .p5 .is-gold .p5-di:is(*, .x.x.x.x.x) { background: linear-gradient(145deg, #fff4cc, #ffe38a) !important; }
 .p5 .is-gold .p5-di svg:is(*, .x.x.x.x.x) { stroke: #a16207; }
 .p5 :is(.p5-door) small.gold:is(*, .x.x.x) { color: #667085; }
+/* Profile side switch (15 Dec): two halves across the full width under the photo. The open side is filled with its
+   colour (emerald Get help, lime Do work) and the numbers under it sit on that colour's light tint. */
+.p5 .p5-side2:is(*, .x.x.x) { display: grid; grid-template-columns: 1fr 1fr; background: #fff; border-bottom: 1px solid #e6e9ed; }
+.p5 .p5-side2 > button:is(*, .x.x.x) { display: flex; align-items: center; justify-content: center; gap: 8px; height: 56px; border: 0; background: #fff;
+  font: inherit; font-size: 17px; font-weight: 700; color: #667085; cursor: pointer; }
+.p5 .p5-side2 > button.help.on:is(*, .x.x.x) { background: linear-gradient(135deg, #0f8a63, #0b6b4f); color: #fff; }
+.p5 .p5-side2 > button.work.on:is(*, .x.x.x) { background: linear-gradient(135deg, #e2ef6a, #c9dc3c); color: #12210a; }
+.p5 .p5-side2.is-help ~ .p5-stats:is(*, .x.x.x) { background: #eef7f2; }
+.p5 .p5-side2.is-work ~ .p5-stats:is(*, .x.x.x) { background: #f6f9df; }
+.p5 .p5-side2 ~ .p5-stats > div:is(*, .x.x.x) + div { border-left-color: rgba(16,24,40,.08); }
+/* Plus: Get help's hero card, the same gold card as the Get help home, with rounded corners here. */
+.p5 .plus-band.p5-plus:is(*, .x.x.x) { width: calc(100% - 32px); margin: 16px 16px 4px; border-radius: 20px; overflow: hidden; }
+.p5 .plus-band.p5-plus .pb-t:is(*, .x.x.x) { position: relative; z-index: 2; max-width: 56%; }
+.p5 .plus-band.p5-plus .pb-t b:is(*, .x.x.x) { font-size: 26px; line-height: 30px; }
+.p5 .plus-band.p5-plus .pb-card:is(*, .x.x.x) { transform: rotate(-8deg) scale(.86); transform-origin: right center; right: -14px; }
+.p5 .plus-band.p5-plus .pb-t:is(*, .x.x.x.x) { max-width: 64%; }
+.p5 .plus-band.p5-plus .pb-t b:is(*, .x.x.x.x) { font-size: 24px; line-height: 29px; white-space: nowrap; }
+.p5 .p5-panel.p5-qr:is(*, .x.x.x.x) { margin-top: 16px !important; }
