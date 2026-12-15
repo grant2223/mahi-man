@@ -120,9 +120,14 @@ against this list before showing it. Never restyle them per screen.
 | **Problem with a field** | The border turns 2px red, the field stays white; one 14px red line under it saying what to do ("Add your business name"). |
 | **Main button** | Full width, emerald, white 17px 700 text, radius 16px, 58px tall. Busy state while saving. |
 
-## 7b. App bottom menu (15 Dec)
-The bottom menu stays as it is: white, icons with a label, no extra bar or marker. The open tab is emerald; Do work, the
-worker side, shows its icon in lime when open. The Do work page header is lime; every other page stays emerald.
+**Where the field rule lives:** the "FIELDS, FINAL" and "CHOICE CARDS, FINAL" blocks at the end of `src/styles-shared.css`
+(loaded last). They cover every field, picker, search, chat box and choice card in the app, console and admin. Never give a
+field a background in a screen's own CSS; add its class to that list instead. Pickers show one small down chevron.
+
+## 7b. App bottom menu (15 Dec, two options shown to Grant)
+The menu must stand apart from the white page. Option A: a deep green bar across the bottom with rounded top corners, white
+icons, the open tab on a lit pill (lime on Do work). Option B: a dark bar floating above the page with rounded ends, the
+open tab in a filled circle (green, or lime on Do work). The Do work page header is lime; every other page stays emerald.
 
 ## 8. Platform rules
 - iPhone: Mahi Man for Business has no price or buy screen in the app (Apple 3.1.3(c)).

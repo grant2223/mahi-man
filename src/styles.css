@@ -6215,3 +6215,22 @@ button.tk-row { cursor: pointer; }
 .hero.work-hero .of-hero-go { background: linear-gradient(180deg, #11835f, #0b6b4f); color: #fff; box-shadow: 0 10px 22px -10px rgba(11,107,79,.7); }
 .hero.work-hero .hero-icon .count { background: #0b6b4f; color: #fff; }
 .hero.work-hero .switch { background: rgba(18,33,10,.18); }
+/* PROPOSAL (15 Dec): two bottom menu options for Grant to pick. Turned on by a class on <html> while mocking. */
+/* A: deep green bar across the bottom, white icons, the open tab lit. */
+html.nav-a .tb { background: linear-gradient(180deg, #0f5a43, #0a3f30); box-shadow: 0 -8px 24px -12px rgba(10,63,48,.5); padding-top: 8px; border-radius: 22px 22px 0 0; }
+html.nav-a .tb button { color: rgba(255,255,255,.62); }
+html.nav-a .tb button.on { color: #fff; font-weight: 600; }
+html.nav-a .tb button.on .tb-i { background: rgba(255,255,255,.16); border-radius: 14px; padding: 3px 14px; margin: -3px 0; }
+html.nav-a .tb.tb-work button.on { color: #d2e34a; }
+html.nav-a .tb.tb-work button.on svg { color: #d2e34a; stroke: #d2e34a; }
+html.nav-a .tb.tb-work button.on .tb-i { background: rgba(210,227,74,.18); }
+/* B: a dark bar floating above the page, rounded, the open tab in a lit circle. */
+html.nav-b .tb { left: 12px; right: 12px; bottom: calc(var(--safe-bottom) + 10px); padding: 8px 6px; border-radius: 26px; background: #16201b;
+  box-shadow: 0 14px 34px -10px rgba(0,0,0,.45); max-width: 456px; }
+html.nav-b .tb-space { height: calc(var(--safe-bottom) + 92px); }
+html.nav-b .tb button { color: rgba(255,255,255,.6); height: 52px; }
+html.nav-b .tb button.on { color: #fff; font-weight: 600; }
+html.nav-b .tb button.on .tb-i { background: #0b6b4f; border-radius: 50%; width: 36px; height: 36px; margin: -6px 0 -2px; align-items: center; justify-content: center; }
+html.nav-b .tb.tb-work button.on .tb-i { background: #d2e34a; }
+html.nav-b .tb.tb-work button.on .tb-i svg { color: #16201b; stroke: #16201b; }
+html.nav-b .tb.tb-work button.on { color: #d2e34a; }

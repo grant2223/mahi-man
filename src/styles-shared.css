@@ -1105,3 +1105,43 @@ dl.cx-sum { align-items: baseline; }
 .su3 .su-form.mm-form .field.mm-field.bad, .mm-form .field.mm-field.bad { background: #fff !important; box-shadow: inset 0 0 0 2px #f04438 !important; }
 .su3 .su-form.mm-form .field.mm-field input, .su3 .su-form.mm-form .mm-cc { font-size: 16px !important; font-weight: 400 !important; color: #2a2d32 !important; }
 .su3 .su-form.mm-form .field.mm-field input::placeholder { font-size: 16px; color: #98a2b3; }
+
+/* ===== FIELDS, FINAL (15 Dec, Grant: "never ever" grey). BRAND.md 7a. Loaded last, so it beats every older screen rule.
+   Every place a person types or picks a value: white, one thin #d0d5dd border, 16px corners, body-weight text.
+   Do not add a screen-level background to any of these; add a new field class to this list instead. ===== */
+:is(.field, .feed-field, .wk-say, .kq-search, .search, .search2, .cp-select, .cp-text, .of-when, .sf-pick, .wk-box, .price-box,
+    .sc-in, .vf-pickers .field, .code6 span, .composer input, .chat-compose input, td input, td select, .mu-when .mu-drop, .pf-pick):is(*, .x.x.x) {
+  background: #fff !important; box-shadow: inset 0 0 0 1px #d0d5dd !important; border: 0 !important; border-radius: 16px !important; }
+:is(.field, .feed-field, .wk-say, .kq-search, .search, .search2, .cp-select, .sf-pick, .wk-box, .price-box, .of-when, .pf-pick):is(*, .x.x.x) {
+  padding-left: 16px !important; padding-right: 16px !important; }
+:is(.field.sel, .cp-select, .sf-pick, .of-when):is(*, .x.x.x) { padding-right: 44px !important; }
+.field.field.field.sel::after { right: 14px !important; }
+:is(.field, .feed-field, .wk-say, .kq-search, .search, .search2, .cp-select, .cp-text, .of-when, .sf-pick, .wk-box, .price-box, .sc-in,
+    .code6 span.cur, .composer input, .chat-compose input, td input, .pf-pick):is(:focus-within, :focus):is(*, .x.x.x) {
+  background: #fff !important; box-shadow: inset 0 0 0 2px #0b6b4f !important; }
+.code6.code6.bad span { background: #fff !important; box-shadow: inset 0 0 0 2px #f04438 !important; }
+:is(.field, .feed-field, .wk-say, .kq-search, .search, .search2, .price-box, .wk-box) :is(input, textarea, select):is(*, .x.x.x) {
+  background: transparent !important; box-shadow: none !important; border: 0 !important; }
+/* Typed and picked values are body text. Bold is for titles. */
+:is(.field, .feed-field, .wk-say, .kq-search, .search, .search2, .cp-select, .of-when, .sf-pick, .pf-pick) :is(input, textarea, .v):is(*, .x.x.x),
+:is(.composer, .chat-compose) input, .cp-text { font-weight: 400 !important; }
+/* ===== CHOICE CARDS, FINAL (BRAND.md 7a): pick-one cards are white, outlined and lifted, never grey, never the look of a field. ===== */
+:is(.kq2 > button, .jt > button, .who-opt, .ww-when button, .lv4 button, .boost-pick):not(.on):is(*, .x.x.x) {
+  background: #fff !important; box-shadow: inset 0 0 0 1.5px #e4e7ec, 0 6px 18px -12px rgba(16,24,40,.25) !important; border: 0 !important; }
+:is(.kq2 > button, .jt > button, .who-opt, .ww-when button, .lv4 button, .boost-pick):not(.on):hover:is(*, .x.x.x) { box-shadow: inset 0 0 0 1.5px #b9d8c8, 0 6px 18px -12px rgba(16,24,40,.25) !important; }
+/* Pickers: one small down chevron, never up-and-down arrows (BRAND.md 7a). Placeholder grey like every field. */
+.field.field.field.sel::after { width: 16px !important; height: 16px !important;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat !important;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") center / contain no-repeat !important; }
+.field.field.field.sel .v.ph { color: #98a2b3 !important; }
+/* Console and admin forms: the same white field, the small label above it. */
+:is(.bz-f > input, .bz-f > textarea, .bz-f > select, .bz-send input, .bz-phone1):is(*, .x.x.x) {
+  background: #fff !important; box-shadow: inset 0 0 0 1px #d0d5dd !important; border: 0 !important; border-radius: 14px !important;
+  min-height: 50px; padding: 0 14px !important; font-size: 16px !important; font-weight: 400 !important; color: #2a2d32 !important; }
+.bz-f > textarea:is(*, .x.x.x) { padding: 12px 14px !important; }
+:is(.bz-f > input, .bz-f > textarea, .bz-f > select, .bz-send input, .bz-phone1):is(:focus, :focus-within):is(*, .x.x.x) { box-shadow: inset 0 0 0 2px #0b6b4f !important; outline: none; }
+.bz-phone1 input:is(*, .x.x.x) { background: transparent !important; box-shadow: none !important; padding: 0 !important; min-height: 48px; font-weight: 400 !important; }
+.bz-phone1 input.cc:is(*, .x.x.x) { box-shadow: inset -1px 0 0 #d0d5dd !important; margin-right: 12px; font-weight: 400 !important; }
+.bz-f > input::placeholder { color: #98a2b3; }
+/* Two-way choices in the console (Sole trader / Company, GST): white choice cards, the picked one green. */
+.bz-seg > button:not(.on):is(*, .x.x.x) { background: #fff !important; box-shadow: inset 0 0 0 1.5px #e4e7ec, 0 4px 12px -8px rgba(16,24,40,.25) !important; color: #2a2d32 !important; }
