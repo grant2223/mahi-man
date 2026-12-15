@@ -169,16 +169,13 @@ export function Settings() {
         </section>
       </>)}
       {worker && tw?.tradie && (<>
-        <h2 className="p5-h sh p5-sec">Your business</h2>
-        <button className="p5-bizcard" onClick={() => go("/work/page")}>
-          <span className="ph" style={{ backgroundImage: "url(/tradies/plumbing.jpg)" }} />
-          <span className="p5-bizcard-t"><span className="p5-biz-i" aria-hidden="true">{(tw.business ?? "B").trim().charAt(0).toUpperCase()}</span>
-            <span><b>{tw.business ?? "Your trade business"}</b><small>Your business page: video, logo, photos</small></span></span>
-        </button>
+        <h2 className="p5-h sh p5-sec">Your trade work</h2>
+        <p className="p5-as">Quoting as {tw.business ?? "your trade name"}</p>
         <div className="p5-sqs p5-rows">
           <Sq icon={ln(P.quote)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : tw.checking ? "Being checked" : "Finish setting up"} tone={tw.plan || tw.checking ? undefined : "red"} onClick={() => (tw.plan || approved ? go("/work?trade=start") : setSub("tradie"))} />
           <Sq icon={ln(P.star)} name="Your level" line={tw.top === "approved" ? "Best quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
-          <Sq icon={ln(P.cert)} name="Business profile" line="Edit services, licences" onClick={() => go("/work/trade")} />
+          <Sq icon={ln(P.biz)} name="Your trade page" line="What customers see" onClick={() => go("/work/page")} />
+          <Sq icon={ln(P.cert)} name="Services and licences" line="What you quote on, and your proof" onClick={() => go("/work/trade")} />
         </div>
       </>)}
 

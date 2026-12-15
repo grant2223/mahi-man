@@ -2,6 +2,14 @@
 
 Read this first, every time. Then read BRAND.md: the brand guidelines every screen is checked against before any build.
 
+## Who the app is for (Grant, 15 Dec: never make him explain this again)
+- The phone app is for ONE PERSON at a time. Every screen, Profile included, is about that individual.
+- **Workers (helpers)** are the main purpose: people who go on and take jobs from their phone straight away.
+- **Sole traders** are individuals too: a tradie quoting trade jobs from their phone. Their trade side ("Quoting as
+  Toms Test Plumbing") is part of their own work, never a separate business identity on the page.
+- **Customers** are people getting help (Get help).
+- Businesses hiring or quoting at scale (cafes, gyms, companies) use the website console, not the phone app.
+
 ## Fix it, don't report it
 - When you find a problem, fix it. Don't list problems for Grant, don't ask him what to do about them, and don't offer warnings or alerts in place of a fix.
 - Find every problem, not just the first one. Then tell Grant only what was fixed, in a few short bullets.

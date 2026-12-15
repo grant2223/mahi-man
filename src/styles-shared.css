@@ -1326,3 +1326,4 @@ body:has(.hero.work-hero):not(:has(.screen))::after { background: #e2ef6a !impor
 .p5 .p5-bizcard small:is(*, .x.x.x.x) { display: block; font-size: 14px; color: #667085; }
 .p5 .p5-help:is(*, .x.x.x.x) { margin-top: 20px !important; border-top: 1px solid #e6e9ed; }
 .p5 .p5-help:is(*, .x.x.x.x) { border-top: 0 !important; margin: 20px 20px 0 !important; border-top: 1px solid #e6e9ed !important; } .p5 .p5-help .p5-door:is(*, .x.x.x.x) { width: 100%; margin: 0; }
+.p5 .p5-as:is(*, .x.x.x.x) { margin: 2px 20px 4px; font-size: 14px; line-height: 20px; color: #667085; }
