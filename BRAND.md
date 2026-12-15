@@ -43,10 +43,16 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
   - **At most ONE card on a screen**: its hero card (like the QR card on Profile). Never a second.
   - **Never a grid of tiles or cards. Never cards stacked down the page.** Not grey, not white, not "designed". Boxes and
     boxes is the failure Grant keeps rejecting.
-  - **Ways into other pages** are icons, not tiles: a row of round 56px emerald-tint icons with the name under each (like
-    a phone's home screen), on white. A status sits under the name in colour (red when something needs doing).
+  - **Ways into other pages** are list rows, the way Airbnb, Airtasker and Uber do their profile tab: a bare 24px emerald
+    icon, the name (16px 600), its status underneath (14px grey, red when something needs doing), an arrow on the right,
+    one thin line between rows. Never tiles, never a grid of circles.
   - **Figures** (jobs done, rating) sit straight on white in a row, big and bold, with a thin divider between them.
   - Before showing any app screen, count the cards: more than one = redo it.
+- **Profile tab reference (Airbnb guest/host, Airtasker poster/tasker, Uber rider/business).** Top: who you are (photo,
+  name, tick, your numbers on white). Then the one promo card (the QR card). Then sections with plain headings: "Your
+  account" (the person: Money, Work, Account, Help) and "Your business" (the business: its logo or initial and name first,
+  then its rows). The person and the business are never mixed in one list, and the business is always labelled as the
+  business. Look at these references before changing any profile or account screen.
 - **Repeated items are always separated**: every job, person, invoice or setting row gets one thin line (#e6e9ed) under
   it, at every screen width. Two items must never run together as loose stacked text (11 Dec).
 - **One line, never two**: a line never sits within a few pixels of another line. No line under the last row when the next

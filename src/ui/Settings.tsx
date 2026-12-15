@@ -149,6 +149,7 @@ export function Settings() {
         </section>
       )}
 
+      <h2 className="p5-h sh p5-sec">Your account</h2>
       <div className="p5-doors">
         <Door icon={P.money} name="Money" line={taxNeeded ? "Tax details needed" : `${money(bal)} credit`} tone={taxNeeded ? "red" : undefined} onClick={() => setSub("money")} />
         {worker ? <Door icon={P.work} name="Work" line={!wh ? "" : workLeft ? `${workLeft} thing${workLeft === 1 ? "" : "s"} to finish` : `${wh.does.length} skill${wh.does.length === 1 ? "" : "s"}`} tone={workLeft ? "red" : undefined} onClick={() => setSub("work")} />
@@ -169,7 +170,9 @@ export function Settings() {
         </section>
       </>)}
       {worker && tw?.tradie && (<>
-        <h2 className="p5-h sh">{tw.business ?? "Your trade business"}</h2>
+        <h2 className="p5-h sh p5-sec">Your business</h2>
+        <div className="p5-biz"><span className="p5-biz-i" aria-hidden="true">{(tw.business ?? "B").trim().charAt(0).toUpperCase()}</span>
+          <span><b>{tw.business ?? "Your trade business"}</b><small>Tradie business</small></span></div>
         <div className="p5-sqs four">
           <Sq icon={ln(P.quote)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : tw.checking ? "Being checked" : "Finish setting up"} tone={tw.plan || tw.checking ? undefined : "red"} onClick={() => (tw.plan || approved ? go("/work?trade=start") : setSub("tradie"))} />
           <Sq icon={ln(P.star)} name="Your level" line={tw.top === "approved" ? "Best quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
