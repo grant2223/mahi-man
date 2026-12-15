@@ -94,6 +94,8 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
         country: c?.country || "AU", number: c ? String(c.phone).replace(`+${c.dial}`, "").replace(/(\d{3})(?=\d{3,})/g, "$1 ") : "", whatsapp: !!c?.whatsapp });
     });
   }, [session?.user.id, p?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The button is at the bottom: bring the field with the problem into view so the red line is seen.
+  useEffect(() => { if (err) document.querySelector(".pf-badmsg, .pf-bad, p.err")?.scrollIntoView({ block: "center", behavior: "smooth" }); }, [err]);
   if (!f) return null;
   const set = (x: Partial<Form>) => { setErr(""); setF({ ...f, ...x }); };
   const save = async () => {
@@ -126,7 +128,7 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
   const dc = DIAL_CODES.find(([c]) => c === f.country) ?? DIAL_CODES[0];
   return (
     <>
-      <NameFields value={f.name} onChange={(name) => set({ name })} />
+      <NameFields value={f.name} onChange={(name) => set({ name })} bad={errKey(err) === "first" ? "first" : errKey(err) === "last" ? "last" : null} msg={err} />
       <h3 className="pf-h sh">About you</h3>
       <Fld k="dob" err={err}><DobField day={f.day} month={f.month} year={f.year} onChange={set} /></Fld>
       <Fld k="gender" err={err}><GenderChoice value={f.gender} onOpen={() => setPick("gender")} /></Fld>

@@ -119,9 +119,11 @@ export function WorkerProfile({ workerId, category = null, onBack, onBook }: { w
           })}
           <section className="pf-sec small">
             <h2 className="sh">{Icon.shieldTick("var(--emerald)")}Checked by Mahi Man</h2>
-            <div className="pf-line">
+            {/* One line per check, each with its tick: easier to read than one long sentence. */}
+            <div className="pf-checks">
               {[p.verified ? "ID verified" : "ID not checked yet",
-                ...p.creds.map((c) => c.expiry ? `${c.name}, valid to ${monthYear(c.expiry)}` : c.name)].join(". ")}
+                ...p.creds.map((c) => c.expiry ? `${c.name}, valid to ${monthYear(c.expiry)}` : c.name)].map((t) => (
+                <span key={t}>{Icon.shieldTick(t === "ID not checked yet" ? "var(--muted)" : "var(--emerald)")}{t}</span>))}
             </div>
           </section>
           <div style={{ height: "calc(var(--safe-bottom) + 24px)" }} />

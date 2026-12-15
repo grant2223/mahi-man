@@ -1,3 +1,4 @@
+import { tradePhoto } from "../lib/catPhotos";
 import { connFee, pctLabel } from "../lib/fee";
 import { Sym } from "../ui/Sym";
 import { AlertsBell } from "../ui/Alerts";
@@ -714,15 +715,19 @@ export function Book() {
   if (path === "/book/when-where") {
     const later = !d.asap;
     const whenLabel = new Date(d.startAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    // Address and suburb problems show under their own field (BRAND.md 7a).
+    const whereAt = /street address/.test(err) ? "addr" : /suburb/.test(err) ? "sub" : null;
+    // The line under the field can sit behind the Next bar: bring it into view.
+    const fail = (m: string) => { setErr(m); window.setTimeout(() => document.querySelector(".wk-badmsg")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); };
     const next = () => {
-      if (d.address.trim().length < 3) return setErr("Add the street address, or use your current location.");
-      if (!suburb) return setErr("Select your suburb.");
+      if (d.address.trim().length < 3) return fail("Add the street address, or use your current location.");
+      if (!suburb) return fail("Select your suburb.");
       if (later && !/T\d/.test(d.startAt)) return setErr("Pick a day and time, or select Now.");
       setErr("");
       after(isTrade ? "/book/trade" : "/book/start");
     };
     return (
-      <WalkShell n={2} of={steps} title="When and where?" onBack={() => history.back()} err={err} onNext={next}>
+      <WalkShell n={2} of={steps} title="When and where?" onBack={() => history.back()} err={whereAt ? "" : err} onNext={next}>
         <h2 className="wk-h first sh">When</h2>
         <div className="ww-seg" role="radiogroup" aria-label="When">
           <button role="radio" aria-checked={!later} className={later ? "" : "on"} onClick={() => setD({ ...d, asap: true })}>{Icon.clock("currentColor", 20)}Now</button>
@@ -735,9 +740,11 @@ export function Book() {
           <button className="btn primary ww-loc2" onClick={useMyLocation} disabled={locating}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button></div>
         {locOff && <p className="qp-off">Location is off for Mahi Man. Type the address below, or turn it on in your phone's Settings.</p>}
         <div className="ww-addr">
-          <label className="field big"><input ref={addrBox} value={d.address} placeholder="Street address" autoComplete="street-address" onChange={(e) => { setNeedNumber(false); typeAddress(e.target.value); }} />
+          <label className={whereAt === "addr" ? "field big bad" : "field big"}><input ref={addrBox} value={d.address} placeholder="Street address" autoComplete="street-address" onChange={(e) => { setNeedNumber(false); setErr(""); typeAddress(e.target.value); }} />
             {needNumber && <small className="em">{needNumber === "number" ? "Add your street number" : "Type your street address"}</small>}</label>
-          <button className="field big sel" onClick={() => setPickSuburb(true)}><span className={suburb ? "v" : "v ph"}>{suburb?.name ?? "Suburb"}</span></button>
+          {whereAt === "addr" && <p className="pf-badmsg wk-badmsg" role="alert">{err}</p>}
+          <button className={whereAt === "sub" ? "field big sel bad" : "field big sel"} onClick={() => setPickSuburb(true)}><span className={suburb ? "v" : "v ph"}>{suburb?.name ?? "Suburb"}</span></button>
+          {whereAt === "sub" && <p className="pf-badmsg wk-badmsg" role="alert">{err}</p>}
         </div>
         {addrSug.length > 0 && (
           <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw, x.line1)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
@@ -1401,7 +1408,7 @@ function KindStep({ onPick, of }: { onPick: (k: "trade" | "help") => void; of: n
 }
 
 // Tradie step 4: which trade. A search box, then every trade with its own photo and the jobs it covers.
-function TradeStep({ trades, workTypes, of, value, onPick, recap }: {
+function TradeStep({ trades, cats, workTypes, of, value, onPick, recap }: {
   trades: { id: number; category_id: number; name: string }[]; cats: Category[]; workTypes: WorkType[]; of: number; value: number | null;
   onPick: (k: { id: number; category_id: number; name: string }) => void; recap?: ReactNode;
 }) {
@@ -1421,6 +1428,7 @@ function TradeStep({ trades, workTypes, of, value, onPick, recap }: {
         {list.map((k) => {
           return (
             <button key={k.id} className={value === k.id ? "on" : ""} onClick={() => onPick(k)}>
+              {(() => { const img = tradePhoto(k.name, cats.find((c) => c.id === k.category_id)?.icon); return <span className="tr-thumb" style={img ? { backgroundImage: `url("${img}")` } : undefined} aria-hidden="true" />; })()}
               <span className="jt-t"><b>{k.name.replace(/ work$/i, "")}</b></span>
               {Icon.chevron("var(--emerald)")}
             </button>
@@ -1454,12 +1462,16 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, vid
     // A tradie job posts from here: the trade, kind of job, when, where and price or quality are already set.
     if (trade && onPost) onPost(); else go("/book/w-price");
   };
+  // A problem shows right under the thing it is about (BRAND.md 7a), and is brought into view.
+  const errAt = !err ? null : /^Tell us/.test(err) ? "say" : /photo|video/i.test(err) ? "media" : null;
+  useEffect(() => { if (errAt) document.querySelector(".wk-badmsg")?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [err, errAt]);
   return (
-    <WalkShell n={trade ? 5 : 3} of={of} title={trade ? "Tell the tradies about it" : "What needs doing?"} onBack={() => history.back()} onNext={() => go2(text)} busy={filling || posting} busyLabel={posting ? "Posting…" : undefined} err={err || (trade ? postErr : "")} recap={recap} next={trade ? "Post my job" : "Next"}>
-      <label className="wk-say">
+    <WalkShell n={trade ? 5 : 3} of={of} title={trade ? "Tell the tradies about it" : "What needs doing?"} onBack={() => history.back()} onNext={() => go2(text)} busy={filling || posting} busyLabel={posting ? "Posting…" : undefined} err={errAt ? "" : err || (trade ? postErr : "")} recap={recap} next={trade ? "Post my job" : "Next"}>
+      <label className={errAt === "say" ? "wk-say bad" : "wk-say"}>
         <textarea autoFocus value={text} rows={4} placeholder={trade ? "Like: kitchen sink drains slowly and the outside drain gurgles" : "Like: move a bar fridge from Edge Hill to Manunda"} onChange={(e) => { setText(e.target.value); setErr(""); }} />
         {voiceSupported() && <button type="button" className="wk-mic" onClick={() => setVoice(true)} aria-label="Say it">{Icon.mic("#fff")}</button>}
       </label>
+      {errAt === "say" && <p className="pf-badmsg wk-badmsg" role="alert">{err}</p>}
       {!trade && !text.trim() && (
         <div className="ww-chips qs">
           {QUICK_STARTS.map(([l, t]) => <button key={l} onClick={() => { setText(t); setErr(""); }}>{l}</button>)}
@@ -1484,6 +1496,7 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, vid
             {adding && <span className="t14 light muted" style={{ alignSelf: "center" }}>Adding…</span>}
           </div>
         )}
+        {errAt === "media" && <p className="pf-badmsg wk-badmsg" role="alert">{err}</p>}
       </>
       {trade && <p className="wk-terms">By posting, you agree to the <button onClick={() => go("/terms")}>terms</button>.</p>}
       {voice && <VoiceScreen jobName="Job" onBack={() => setVoice(false)} raw onDone={(t) => { setVoice(false); setText(t); go2(t); }} />}
