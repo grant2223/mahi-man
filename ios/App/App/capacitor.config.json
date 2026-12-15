@@ -30,6 +30,7 @@
 		"FilesystemPlugin",
 		"KeyboardPlugin",
 		"PushNotificationsPlugin",
-		"SharePlugin"
+		"SharePlugin",
+		"TextZoomPlugin"
 	]
 }

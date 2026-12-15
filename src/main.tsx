@@ -22,6 +22,16 @@ if (Capacitor.getPlatform() === "android") {
   }));
 }
 
+// iPhone: follow the phone's own text size (Settings, Accessibility, Larger Text), like Android already does.
+// Capped so the biggest sizes still fit the screens; re-read when the app comes back to the front.
+if (Capacitor.getPlatform() === "ios") {
+  Promise.all([import("@capacitor/text-zoom"), import("@capacitor/app")]).then(([{ TextZoom }, { App: Native }]) => {
+    const fit = () => TextZoom.getPreferred().then(({ value }) => TextZoom.set({ value: Math.min(Math.max(value, 1), 1.35) })).catch(() => {});
+    fit();
+    Native.addListener("resume", fit);
+  });
+}
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />
