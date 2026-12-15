@@ -1145,3 +1145,47 @@ dl.cx-sum { align-items: baseline; }
 .bz-f > input::placeholder { color: #98a2b3; }
 /* Two-way choices in the console (Sole trader / Company, GST): white choice cards, the picked one green. */
 .bz-seg > button:not(.on):is(*, .x.x.x) { background: #fff !important; box-shadow: inset 0 0 0 1.5px #e4e7ec, 0 4px 12px -8px rgba(16,24,40,.25) !important; color: #2a2d32 !important; }
+
+/* ===== TYPE AND FIELD SCALE, FINAL (15 Dec). BRAND.md 6 and 7a. Proportions from the Untitled UI standard.
+   Typed text 16 regular. Labels 14 semibold above, or 13 medium inside at the top. Fields 52 tall on phones, 48 on
+   computers, 12px corners. Choice titles 16 semibold, their line 14. Errors 14. ===== */
+:root { --f-h: 52px; --f-r: 12px; --f-line: #d0d5dd; --f-text: #101828; --f-ph: #98a2b3; --f-label: #344054; --f-help: #667085; }
+@media (min-width: 900px) { :root { --f-h: 48px; } }
+:is(.field, .feed-field, .kq-search, .search, .search2, .cp-select, .of-when, .sf-pick, .pf-pick, .bz-phone1, .bz-f > input, .bz-f > select, .bz-send input,
+    .composer input, .chat-compose input):is(*, .x.x.x) { min-height: var(--f-h) !important; border-radius: var(--f-r) !important; }
+:is(.field, .feed-field, .wk-say, .cp-text, .sc-in, .price-box, .wk-box, .bz-f > textarea, .code6 span):is(*, .x.x.x) { border-radius: var(--f-r) !important; }
+.field.field.field.field.big, .su3 .su-form.mm-form .field.mm-field, .mm-form .field.mm-field { min-height: var(--f-h) !important; height: auto; border-radius: var(--f-r) !important; padding: 0 14px !important; }
+:is(.field, .feed-field, .kq-search, .search, .search2, .cp-select, .of-when, .sf-pick, .pf-pick, .bz-phone1, .mm-form .field) :is(input, textarea, select, .v):is(*, .x.x.x),
+:is(.bz-f > input, .bz-f > textarea, .bz-f > select, .bz-send input, .composer input, .chat-compose input, .cp-text, .mm-form .mm-cc):is(*, .x.x.x) {
+  font-size: 16px !important; line-height: 24px; font-weight: 400 !important; letter-spacing: 0 !important; color: var(--f-text) !important; }
+.mm-form .mm-field input:is(*, .x.x.x), .bz-phone1 input:is(*, .x.x.x) { height: calc(var(--f-h) - 2px) !important; min-height: 0 !important; }
+:is(.field, .bz-f, .mm-form) :is(input, textarea)::placeholder { color: var(--f-ph) !important; font-weight: 400 !important; font-size: 16px !important; }
+.field.field.field .v.ph { color: var(--f-ph) !important; }
+/* A label inside the field sits small at the top, in sentence case: 13 medium grey. */
+.field.field.field .k, .of-when > span:first-child { font-size: 13px !important; line-height: 18px; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--f-help) !important; }
+.field.field.field:has(.k) { padding-top: 8px !important; padding-bottom: 8px !important; }
+/* A label above the field (console, admin): 14 semibold, dark grey, sentence case. */
+.bz-f.bz-f > span:first-child { font-size: 14px !important; line-height: 20px; font-weight: 600 !important; letter-spacing: 0 !important; text-transform: none !important; color: var(--f-label) !important; }
+.bz-f.bz-f { gap: 6px !important; }
+/* Choice cards: title 16 semibold, line 14 regular. */
+.mm-form .mm-choice { padding: 16px; border-radius: 14px; }
+.mm-form .mm-choice.on { padding: 15.5px; }
+.mm-form .mm-ctx b { font-size: 16px; font-weight: 600; line-height: 24px; }
+.mm-form .mm-ctx small { font-size: 14px; line-height: 20px; }
+.mm-form .mm-cic svg { width: 24px; height: 24px; }
+/* Errors and help lines: 14. */
+.mm-form .mm-bad { font-size: 14px; line-height: 20px; margin-top: -6px; }
+/* Section headings in forms: 18 bold, uppercase as everywhere in the app. Page titles 32 on phones, 36 on computers. */
+.mm-form h2.sh.mm-sh { font-size: 18px; line-height: 24px; margin-top: 24px !important; }
+.su3 h1 { font-size: 32px !important; line-height: 40px !important; letter-spacing: -0.02em !important; }
+@media (min-width: 900px) { .su3 h1 { font-size: 36px !important; line-height: 44px !important; } }
+.mm-form .mm-cc:is(*, .x.x.x) { gap: 8px !important; padding-right: 12px !important; height: 24px; }
+.mm-form .mm-flag { font-size: 18px !important; }
+/* Buttons in the same scale: 16 semibold, as tall as a field (52 phone, 48 computer). Small: 14 semibold, 40 tall. */
+.btn:is(*, .x.x.x) { font-size: 16px !important; font-weight: 600 !important; letter-spacing: 0 !important; }
+.btn:not(.small):not(.hero-signin):is(*, .x.x.x) { height: var(--f-h) !important; min-height: 0; }
+.btn.small:is(*, .x.x.x) { font-size: 14px !important; height: 40px !important; }
+.btn svg { width: 20px; height: 20px; }
+.field.field.field.field .v.ph.ph.ph { color: var(--f-ph) !important; }
+.bz-seg.bz-seg { gap: 10px; }
+.bz-seg.bz-seg > button:is(*, .x.x.x) { height: var(--f-h) !important; font-size: 15px !important; font-weight: 600 !important; border-radius: var(--f-r) !important; }
