@@ -1716,3 +1716,112 @@ html.biz body::after { background: #101828 !important; }
 .hero-icon:is(*, .x.x) { padding: 9px; margin: -9px; }
 .hero-icon .count:is(*, .x.x) { top: 1px; right: -3px; font-size: 12px; }
 .tb .tb-i > b:is(*, .x.x) { font-size: 12px; }
+
+/* Tab pages, 16 Dec (Offers, Messages): a short brand bar with the page name, the same height as Edit your details,
+   never a tall empty green block. Then white, with photos, bare emerald icons and thin lines. */
+.tab-head { background: var(--hero); color: #fff; padding: calc(var(--safe-top) + 16px) 20px 18px; }
+.tab-head h1 { margin: 0; font-size: 28px; line-height: 36px; font-weight: 800; letter-spacing: -.3px; color: #fff; }
+.app.lo-page, .app.lo-detail { background: #fff; }
+.lo-search { padding: 16px 20px 0; }
+.lo-feat { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 20px 20px 8px; border: 0; background: none; text-align: left; cursor: pointer; }
+.lo-feat img, .lo-feat > span:first-child { border-radius: 20px !important; box-shadow: 0 10px 24px -12px rgba(16,24,40,.35); margin-bottom: 8px; }
+.lo-feat-t { font-size: 22px; line-height: 28px; font-weight: 800; letter-spacing: -.2px; color: #101828; }
+.lo-where { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 22px; color: #667085; }
+.lo-where svg { width: 20px !important; height: 20px !important; flex: none; }
+.lo-h { margin: 28px 20px 4px; font-size: 18px; line-height: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #101828; }
+.lo-row2, .lo-invite { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 20px; border: 0; border-bottom: 1px solid #e6e9ed; background: none; text-align: left; cursor: pointer; }
+.lo-row2 img, .lo-row2 > span:first-child { border-radius: 14px !important; }
+.lo-row2-t { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.lo-row2-t b { font-size: 16px; line-height: 24px; font-weight: 600; color: #101828; }
+.lo-row2-t span { font-size: 14px; line-height: 20px; color: #667085; }
+.lo-none { padding: 8px 20px; color: #667085; }
+.lo-steps { list-style: none; margin: 8px 0 0; padding: 0 20px 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.lo-steps li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 600; color: #344054; }
+.lo-steps i { font-style: normal; font-size: 28px; line-height: 32px; font-weight: 800; color: var(--emerald); }
+.lo-invite { margin-top: 8px; border-top: 1px solid #e6e9ed; padding-top: 16px; padding-bottom: 16px; }
+.lo-invite > svg:first-child { width: 24px; height: 24px; flex: none; }
+.lo-page .lo-plus + .lo-invite { margin-top: 0; border-top: 0; }
+.lo-page > .tab-head + .lo-plus { padding-top: 28px; }
+/* One offer */
+.lo-detail > img { border-radius: 0 !important; }
+.lo-d-top { display: flex; flex-direction: column; gap: 6px; padding: 22px 20px 20px; }
+.lo-d-top h1 { margin: 0 0 6px; font-size: 28px; line-height: 34px; font-weight: 800; letter-spacing: -.3px; color: #101828; }
+.lo-how { padding: 4px 0 120px; }
+.lo-how .lo-h { margin-top: 28px; margin-bottom: 8px; }
+.lo-term { display: flex; gap: 14px; align-items: flex-start; padding: 12px 20px; border-bottom: 1px solid #e6e9ed; font-size: 16px; line-height: 24px; color: #2a2d32; }
+.lo-term svg { flex: none; width: 22px; height: 22px; margin-top: 1px; }
+.btn.lo-out { background: #fff; color: #101828; border: 1px solid #d0d5dd; box-shadow: none; gap: 8px; }
+/* Messages: the empty state sits in the middle of the page with one action. */
+.app:has(> .tab-head) > .mm-empty { flex: 1 0 auto; justify-content: center; padding-top: 40px; padding-bottom: 120px; }
+.app:has(> .tab-head) > .mm-empty .sure-face { width: 132px; height: 132px; background: none !important; border-radius: 0; object-fit: contain; }
+.mm-empty .mm-empty-go { margin-top: 18px; min-width: 200px; height: 52px; font-size: 17px; }
+.lo-d-top .lo-where { align-items: flex-start; }
+.lo-d-top .lo-where svg { margin-top: 1px; }
+/* Messages list: a thin line between conversations (BRAND.md 4), full width. */
+.app:has(> .tab-head) .msg-seg:is(*, .x.x) { padding: 4px 0 96px !important; }
+.app:has(> .tab-head) .msg-seg .thread:is(*, .x.x) { padding: 16px 20px !important; border-bottom: 1px solid #e6e9ed !important; border-radius: 0 !important; margin: 0 !important; }
+
+/* Offer: directions and call as rows; the Plus pass is its own full screen (16 Dec). */
+.lo-link { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-top: 1px solid #e6e9ed; text-decoration: none; color: #667085; font-size: 15px; line-height: 20px; min-height: 64px; }
+.lo-link + .lo-link { border-top: 1px solid #e6e9ed; }
+.lo-link:last-of-type { border-bottom: 1px solid #e6e9ed; }
+.lo-link > svg:first-child { width: 22px !important; height: 22px !important; flex: none; }
+.lo-link > span { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.lo-link b { font-size: 16px; font-weight: 700; color: #101828; }
+.lo-detail > .screen-head + .lo-plus { padding-top: 28px; }
+/* Plus pass (16 Dec, approved by Grant): a full white screen with the page title, the Plus member card, a live clock under it,
+   and how staff check it. */
+.lo-pass { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; text-align: left; overflow-y: auto;
+  padding: calc(var(--safe-top, env(safe-area-inset-top)) + 64px) 20px calc(env(safe-area-inset-bottom) + 32px); background: #fff; color: #101828; }
+.lo-pass-x { position: absolute; top: calc(var(--safe-top, env(safe-area-inset-top)) + 12px); left: 8px; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; cursor: pointer; }
+.pp-h { margin: 0; font-size: 32px; line-height: 40px; font-weight: 800; letter-spacing: -.3px; color: #101828; }
+.pp-sub { margin: 4px 0 22px; font-size: 16px; line-height: 24px; color: #667085; }
+.lo-pass h2.pp-check-h { margin: 28px 0 4px; font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: .04em; color: #101828; }
+.pp-check { list-style: none; margin: 0; padding: 0; }
+.pp-check li { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid #e6e9ed; font-size: 14px; line-height: 20px; color: #667085; }
+.pp-check li:last-child { border-bottom: 0; }
+.pp-check b { display: block; font-size: 16px; line-height: 24px; font-weight: 600; color: #101828; }
+.pp-ic { flex: none; width: 24px; height: 24px; margin-top: 2px; display: grid; place-items: center; }
+.pp-ic svg { width: 24px !important; height: 24px !important; }
+.pp-go { margin-top: 24px; height: 52px; }
+.rid-live { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; font-size: 14px; line-height: 20px; font-weight: 500; color: #344054; font-variant-numeric: tabular-nums; }
+.rid-live i { width: 9px; height: 9px; border-radius: 50%; background: #12b76a; animation: lo-pulse 1.6s ease-out infinite; }
+.rid-live.off { color: #667085; }
+@keyframes lo-pulse { 0% { box-shadow: 0 0 0 0 rgba(18,183,106,.7); } 100% { box-shadow: 0 0 0 12px rgba(18,183,106,0); } }
+
+/* The Plus member card (16 Dec, approved by Grant). ID-1 card size (85.6 x 54 mm), emerald with a fine tone-on-tone weave,
+   gold hairlines and gold labels, the brand lockup top left, member number under PLUS MEMBER, photo with a gold edge, and
+   the details in capitals. One font (BRAND.md 6). Every size is in card units (cqw), so it reads like a printed card. */
+.rid-wrap { container-type: inline-size; width: 100%; flex: none; }
+.lux { position: relative; overflow: hidden; aspect-ratio: 85.6 / 53.98; display: flex; flex-direction: column; padding: 4.4cqw 5cqw 3.8cqw; border-radius: 3.6cqw; color: #fff;
+  background: radial-gradient(120% 120% at 80% 0%, #127a57 0%, #0a5f45 50%, #06402f 100%);
+  box-shadow: 0 20px 40px -18px rgba(4,40,30,.7), 0 1px 3px rgba(16,24,40,.14), inset 0 1px 0 rgba(255,255,255,.18); }
+.lux-weave { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lux-weave path { fill: none; stroke: rgba(255,236,170,.075); stroke-width: .8; }
+.lux-sheen { position: absolute; inset: -40% auto -40% -60%; width: 30%; transform: rotate(16deg); pointer-events: none; z-index: 3;
+  background: linear-gradient(90deg, transparent, rgba(255,240,200,.16), transparent); animation: pq-sheen 6s ease-in-out infinite; }
+.lux-sub, .lux-foot span, .lux small {
+  background: linear-gradient(100deg, #b8862b 0%, #f6dc8a 22%, #c99a3a 44%, #fff0b8 60%, #b98a2c 82%, #e8c66a 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lux-head { position: relative; display: flex; align-items: center; justify-content: space-between; padding-bottom: 2.2cqw; border-bottom: 1px solid rgba(230,196,110,.45); }
+.lux-brand { display: flex; align-items: center; gap: 1.8cqw; font-family: inherit; font-size: 4.6cqw; font-weight: 800; letter-spacing: -0.0127em; line-height: 1; color: #fff; white-space: nowrap; }
+.lux-brand .logo-mark { width: 6.6cqw; height: 6.6cqw; flex: none; }
+.lux-tr { display: flex; flex-direction: column; align-items: flex-end; gap: .9cqw; }
+.lux-sub { font-size: 1.9cqw; font-weight: 700; letter-spacing: .3em; }
+.lux-no { font-size: 2.6cqw; font-weight: 600; letter-spacing: .2em; color: #fff; font-variant-numeric: tabular-nums; }
+.lux-body { position: relative; flex: 1; display: flex; align-items: center; gap: 4.6cqw; }
+.lux-photo { flex: none; width: 22cqw; height: 28cqw; border-radius: .6cqw; object-fit: cover; box-shadow: 0 0 0 .35cqw #06402f, 0 0 0 .6cqw #d9b45c; }
+.lux-photo.ini { display: grid; place-items: center; background: #053b2b; color: #f5c518; font-size: 10cqw; }
+.lux small { display: block; font-size: 1.75cqw; line-height: 1.2; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; }
+.lux-data b { display: block; margin: .5cqw 0 0; font-size: 2.9cqw; line-height: 1.2; font-weight: 600; letter-spacing: .08em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lux-data b.lux-name { margin-bottom: 2.8cqw; font-family: inherit; font-size: 4.4cqw; font-weight: 700; letter-spacing: .04em; }
+.lux-data b.lux-name.lg { font-size: 3.6cqw; }
+.lux-data b.lux-name.xl { font-size: 3.1cqw; }
+.lux-grid { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: 8cqw; row-gap: 2.4cqw; }
+.lux-nat { grid-column: 1 / -1; }
+.lux-flag { font-style: normal; margin-right: 1.4cqw; font-size: 1.15em; line-height: 1; vertical-align: -.06em; }
+.lux-foot { position: relative; display: flex; justify-content: space-between; padding-top: 2cqw; border-top: 1px solid rgba(230,196,110,.45); }
+.lux-foot span { font-size: 1.75cqw; font-weight: 700; letter-spacing: .3em; }
+.lux.off { filter: grayscale(1); opacity: .72; }
+.lux.off .lux-sheen { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lux-sheen, .rid-live i { animation: none; } }

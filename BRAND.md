@@ -121,6 +121,16 @@ as a coloured tag in the top bar, the switch button under the brand, the tint of
 ## 6. Type (15 Dec, locked; shared copy: "Mahi Man brand standard" doc, https://claude.ai/artifact/4caVgpXkj5cVvU3Sz92N7K)
 Montserrat on one scale, app and console alike (Untitled UI proportions). Bold is only for titles and headings.
 
+**One font, everywhere (16 Dec, Grant).** Every word on every surface is Montserrat, loaded as `"Montserrat Variable"`:
+in CSS write `font-family: inherit`, never a new stack (`Montserrat, ...` silently falls back to the phone's system font).
+No serif, no monospace, no display face, not even on a card, a badge or a "luxury" design. Only weight, size, spacing and
+colour change. Check it by measurement: every text element's computed font-family starts with "Montserrat Variable".
+
+**The brand mark is one lockup (16 Dec, Grant).** The Mahi Man head (`<Logo />`, /mahi-head.png) beside the words "Mahi Man":
+Montserrat 800, sentence case, tight tracking (-0.28px at 22px, about -0.013em). It is used exactly as it is everywhere:
+never all capitals, never letter-spaced, never another font, never re-drawn. Its colour may change to suit the surface
+(white on emerald, ink on white). One brand mark per surface.
+
 | Role | Size / line | Weight | Colour |
 | --- | --- | --- | --- |
 | Page title | 32/40 phone, 36/44 computer | 800 | #101828 |
@@ -206,4 +216,5 @@ The phone's status bar strip takes the page's colour: lime with dark clock and b
    between items, no two lines sit together, no text larger than its place in the type scale.
 3. Every screen passes the "cover the words" check in section 4: no part of it is text on a plain background.
 4. No icon has a box, chip or circle behind it (section 4, "NO BOX BEHIND AN ICON").
-5. Fix everything found, re-test, then build. Never build first and check after.
+5. Every text element is "Montserrat Variable" and every brand mark is the one lockup (section 6), measured, not eyeballed.
+6. Fix everything found, re-test, then build. Never build first and check after.
