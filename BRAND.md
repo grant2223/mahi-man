@@ -43,15 +43,18 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
   - **At most ONE card on a screen**: its hero card (like the QR card on Profile). Never a second.
   - **Never a grid of tiles or cards. Never cards stacked down the page.** Not grey, not white, not "designed". Boxes and
     boxes is the failure Grant keeps rejecting.
-  - **Ways into other pages** are list rows, the way Airbnb, Airtasker and Uber do their profile tab: a bare 24px emerald
-    icon, the name (16px 600), its status underneath (14px grey, red when something needs doing), an arrow on the right,
-    one thin line between rows. Never tiles, never a grid of circles.
+  - **Mix the shapes. Never all one thing.** Not all tiles, not all circles, not all rows (Grant, 15 Dec: "why is it all
+    or nothing?"). Each section gets the shape that suits what it holds, the way Uber and Airbnb do:
+    - the 3 things you open most: one row of small soft-tint quick tiles (Uber's Wallet / Help / Activity);
+    - something with a picture (a business, a job, a person): a rounded photo with its name under it (Airbnb's listing);
+    - a list of tools or settings: rows with a bare 24px icon, name, status under it, arrow, thin line between;
+    - the one thing to act on: the hero card.
   - **Figures** (jobs done, rating) sit straight on white in a row, big and bold, with a thin divider between them.
   - Before showing any app screen, count the cards: more than one = redo it.
 - **Profile tab reference (Airbnb guest/host, Airtasker poster/tasker, Uber rider/business).** Top: who you are (photo,
   name, tick, your numbers on white). Then the one promo card (the QR card). Then sections with plain headings: "Your
-  account" (the person: Money, Work, Account, Help) and "Your business" (the business: its logo or initial and name first,
-  then its rows). The person and the business are never mixed in one list, and the business is always labelled as the
+  account" (quick tiles: Money, Work, Account) and "Your business" (its photo, logo or initial and name first, then its
+  rows of tools), and Help as a row at the end. The person and the business are never mixed in one list, and the business is always labelled as the
   business. Look at these references before changing any profile or account screen.
 - **Repeated items are always separated**: every job, person, invoice or setting row gets one thin line (#e6e9ed) under
   it, at every screen width. Two items must never run together as loose stacked text (11 Dec).

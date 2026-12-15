@@ -150,12 +150,11 @@ export function Settings() {
       )}
 
       <h2 className="p5-h sh p5-sec">Your account</h2>
-      <div className="p5-doors">
+      <div className="p5-doors p5-quick">
         <Door icon={P.money} name="Money" line={taxNeeded ? "Tax details needed" : `${money(bal)} credit`} tone={taxNeeded ? "red" : undefined} onClick={() => setSub("money")} />
         {worker ? <Door icon={P.work} name="Work" line={!wh ? "" : workLeft ? `${workLeft} thing${workLeft === 1 ? "" : "s"} to finish` : `${wh.does.length} skill${wh.does.length === 1 ? "" : "s"}`} tone={workLeft ? "red" : undefined} onClick={() => setSub("work")} />
           : <Door icon={P.jobs} name="Your jobs" line={hub?.jobs_total ? `${hub.jobs_total} posted` : "None yet"} onClick={() => go("/jobs")} />}
         <Door icon={P.me} name="Account" line={idLabel} tone={profile.id_status === "verified" ? "ok" : worker || profile.id_status === "retake" || profile.id_status === "rejected" ? "red" : undefined} onClick={() => setSub("account")} />
-        <Door icon={P.help} name="Help" line="We reply within hours" onClick={() => go("/support")} />
       </div>
 
       {worker && !wh && <div className="p5-pad"><Loading failed={loadFailed} onRetry={loadWorker} /></div>}
@@ -171,12 +170,14 @@ export function Settings() {
       </>)}
       {worker && tw?.tradie && (<>
         <h2 className="p5-h sh p5-sec">Your business</h2>
-        <div className="p5-biz"><span className="p5-biz-i" aria-hidden="true">{(tw.business ?? "B").trim().charAt(0).toUpperCase()}</span>
-          <span><b>{tw.business ?? "Your trade business"}</b><small>Tradie business</small></span></div>
-        <div className="p5-sqs four">
+        <button className="p5-bizcard" onClick={() => go("/work/page")}>
+          <span className="ph" style={{ backgroundImage: "url(/tradies/plumbing.jpg)" }} />
+          <span className="p5-bizcard-t"><span className="p5-biz-i" aria-hidden="true">{(tw.business ?? "B").trim().charAt(0).toUpperCase()}</span>
+            <span><b>{tw.business ?? "Your trade business"}</b><small>Your business page: video, logo, photos</small></span></span>
+        </button>
+        <div className="p5-sqs p5-rows">
           <Sq icon={ln(P.quote)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : tw.checking ? "Being checked" : "Finish setting up"} tone={tw.plan || tw.checking ? undefined : "red"} onClick={() => (tw.plan || approved ? go("/work?trade=start") : setSub("tradie"))} />
           <Sq icon={ln(P.star)} name="Your level" line={tw.top === "approved" ? "Best quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
-          <Sq icon={ln(P.biz)} name="Business page" line="Edit video, logo, photos" onClick={() => go("/work/page")} />
           <Sq icon={ln(P.cert)} name="Business profile" line="Edit services, licences" onClick={() => go("/work/trade")} />
         </div>
       </>)}
@@ -186,6 +187,7 @@ export function Settings() {
         <section className="p5-panel p5-tight"><BusinessRow /></section>
         <YourPeople onAll={() => setSub("people")} />
       </>}
+      <div className="p5-doors p5-rows p5-help"><Door icon={P.help} name="Help" line="We reply within hours" onClick={() => go("/support")} /></div>
       <div className="p5-end" />
 
       <TabBar on="you" />
