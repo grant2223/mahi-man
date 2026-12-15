@@ -1368,3 +1368,11 @@ body:has(.hero.work-hero):not(:has(.screen))::after { background: #e2ef6a !impor
 .p5 .plus-band.p5-plus .pb-t:is(*, .x.x.x.x) { max-width: 64%; }
 .p5 .plus-band.p5-plus .pb-t b:is(*, .x.x.x.x) { font-size: 24px; line-height: 29px; white-space: nowrap; }
 .p5 .p5-panel.p5-qr:is(*, .x.x.x.x) { margin-top: 16px !important; }
+/* Profile (15 Dec): you, Your account, then a Do work section and a Get help section, stacked. Each section's heading
+   carries its side's colour bar so the two are plain apart. */
+.p5 .p5-side-h:is(*, .x.x.x) { display: flex; align-items: center; gap: 10px; margin-top: 36px !important; }
+.p5 .p5-side-h:is(*, .x.x.x)::before { content: ""; width: 6px; height: 22px; border-radius: 3px; background: #0b6b4f; }
+.p5 .p5-side-h.work:is(*, .x.x.x)::before { background: #c9dc3c; }
+.p5 .p5-side-h + .p5-stats:is(*, .x.x.x) { margin: 12px 16px 0; border-radius: 18px; }
+.p5 .p5-side-h.work + .p5-stats:is(*, .x.x.x) { background: #f6f9df; }
+.p5 .p5-side-h.help + .p5-stats:is(*, .x.x.x) { background: #eef7f2; }
