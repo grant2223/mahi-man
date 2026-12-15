@@ -1,15 +1,15 @@
-import { tradePhoto } from "../lib/catPhotos";
 import { AlertsBell } from "../ui/Alerts";
 import { isBizApp, openBizApp } from "../lib/app";
-import { recLine, ScoreStrip, type Scores } from "../ui/Ratings";
-import { endsAnotherDay, quotesLine, timeLeft } from "../lib/quotes";
+import { CUSTOMER_KEYS, type Scores } from "../ui/Ratings";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { api, mediaUrls, rpc, sb, type IdStatus, type Job, myId, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
-import { hours, money, priceAbout, pricePair } from "../lib/format";
+import { type PlusRule, usePlusRule } from "../lib/plusRule";
+import { hours, money, pricePair } from "../lib/format";
 import { AuthScreen } from "../ui/Auth";
 import { Icon, Loading, Logo, SearchPicker, Tile, useNow, useToast } from "../ui/kit";
+import { VerifiedTick } from "../customer/Offers";
 import { ReportScreen } from "../ui/Report";
 import { AbnStep, Signup, type Steps } from "./Signup";
 import { Credentials } from "./Skills";
@@ -147,6 +147,11 @@ export const availableJobs = () => rpc<Offer[]>("available_jobs_v2").then((x) =>
 export const callName = (o: { customer_name?: string | null; business_name?: string | null }) =>
   o.business_name || (o.customer_name ?? "").trim().split(" ")[0] || "The customer";
 
+// Jobs of $100 or more need Plus: the server says so (plus_needed). The dev preview marks them from the price.
+function plusNeeded(o: Offer, rule: PlusRule) {
+  return !o.trade && (!!o.plus_needed || (!!rule.preview && o.earn_cents >= rule.from));
+}
+
 export interface Offer {
   id: string; job_name: string; category: string | null; suburb: string; distance_km: number | null; earn_cents: number; max_hours: number;
   asap: boolean; start_at: string; details: string; included: string[]; excluded: string[]; cover_path: string | null; photo_count: number;
@@ -161,7 +166,7 @@ export interface Offer {
   // Price vs quality: what the customer chose, how big the job is, getting in, and the typical price for this kind of work.
   priority?: "good" | "better" | "best"; locked?: boolean; women_only?: boolean; size?: string | null; access?: string | null; typical_cents?: number | null; gear?: boolean;
   // Tradie leads: the customer's price range from the price guide, the types of work, and what the lead costs (null once theirs, or when leads are off).
-  band?: [number, number] | null; types?: string[]; lead_cents?: number | null; premium_only?: boolean;
+  band?: [number, number] | null; types?: string[]; lead_cents?: number | null; premium_only?: boolean; plus_needed?: boolean;
   // Quotes: how many are in against the cap, when the window closes, and whether this worker can reply (Best quality is proven workers only).
   quotes_in?: number; quote_cap?: number; closes_at?: string | null; can_reply?: boolean; cant_reason?: string | null;
   // Serious-customer signals, worked out from what they've done, never typed in.
@@ -183,6 +188,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
   const [locked, setLocked] = useState<Offer[]>([]);
   const [covers, setCovers] = useState<Record<string, string>>({});
   const [open, setOpen] = useState<Offer | null>(null);
+  const plus = usePlusRule();
   const [mine, setMine] = useState<MyOffer[]>([]);
   // Back from finishing set-up (sent there by I'm available): that job opens again.
   useEffect(() => {
@@ -335,13 +341,11 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
             {o.video_path && <span className="vid"><svg width="10" height="10" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>Video</span>}
           </span>
           <span className="t">
-            {o.invited_me ? <span className="ver" style={{ fontWeight: 500 }}>Sent to you</span> : o.priority === "best" ? <span className="ver" style={{ fontWeight: 600 }}>{Icon.star("var(--emerald)", true)}{LEVEL_NAME.best}</span> : null}
+            {/* The main details only: the job, where and when. Everything else is one tap away. */}
             <b>{o.job_name}</b>
-            <span>{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}</span>
-            <span>{startLabel(o)}, {quotesLine(o.quotes_in ?? o.others_keen, o.quote_cap ?? 5, "replies")}</span>
-            {o.customer_verified ? <span className="ver">{Icon.shieldTick("var(--emerald)", 15)}{o.customer_name}</span> : <span className="unver">{o.customer_name} (not verified)</span>}
+            <span>{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km` : ""}, {startLabel(o)}</span>
           </span>
-          {(() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <span className="p">{p}{w && <small className="pu">{w}</small>}</span>; })()}
+          {(() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <span className="p">{p}{w && <small className="pu">{w}</small>}{plusNeeded(o, plus) && <small className="jr-plus"><i>+</i>Plus</small>}</span>; })()}
         </button>
       </Fragment>))}
       {online && !jobs.length && <Standby />}
@@ -383,12 +387,98 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
 
 // Full-bleed job detail: everything a worker needs to decide before taking it.
 // The customer in one plain sentence: jobs paid, card saved, and how often they cancel.
-function customerLine(o: Offer, since: string) {
-  const paid = o.customer_paid_jobs ?? 0;
-  const bits = [paid ? `They've paid for ${paid} job${paid === 1 ? "" : "s"}` : `They're new and joined in ${since}`];
-  if (o.customer_card) bits.push("have a saved card");
-  if (o.customer_cancel_pct != null) bits.push(o.customer_cancel_pct === 0 ? "have never cancelled" : o.customer_cancel_pct >= 10 ? "often cancel" : "rarely cancel");
-  return (bits.length > 1 ? `${bits.slice(0, -1).join(", ")} and ${bits[bits.length - 1]}` : bits[0]) + ".";
+// Thin 2px line icons for the job screen's lists, the same weight as the ticks beside them.
+const lineIcon = (d: string) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: d }} />;
+const LI = {
+  tools: '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  job: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  cal: '<rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+  check: '<circle cx="12" cy="12" r="9"/><path d="M8 12.5l2.5 2.5L16 9.5"/>',
+  size: '<path d="M4 9V4h5M20 15v5h-5M4 4l6 6M20 20l-6-6"/>',
+  home: '<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/>',
+  money: '<path d="M12 2.5v19"/><path d="M16.8 6.8c-.9-1.3-2.6-2.1-4.8-2.1-2.8 0-4.6 1.4-4.6 3.4 0 4.7 9.6 2.6 9.6 7.3 0 2.1-2 3.5-5 3.5-2.4 0-4.3-.9-5.1-2.6"/>',
+  thumb: '<path d="M7 11v9H4v-9z"/><path d="M7 11l4-7a2 2 0 0 1 3 1.7V9h5a2 2 0 0 1 2 2.3l-1.2 6.6A2.5 2.5 0 0 1 17.3 20H7"/>',
+  card: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
+  shield: '<path d="M12 3l7 2.6v5.6c0 4.4-2.9 7.7-7 9.8-4.1-2.1-7-5.4-7-9.8V5.6z"/><path d="M9 12l2 2 4-4"/>',
+};
+
+// One rating for the customer: the average of what workers scored them.
+function scoreAvg(s: Scores) {
+  const v = Object.values(s.avg ?? {}).filter((x) => x != null).map(Number);
+  return v.length ? (v.reduce((a, b) => a + b, 0) / v.length).toFixed(1) : "New";
+}
+
+// The customer's full record, opened from their row on a job: overall stars, each score workers gave them, and what
+// they've done on Mahi Man. Full screen (BRAND: every sheet is full screen).
+function CustomerRecord({ o, onBack }: { o: Offer; onBack: () => void }) {
+  const sc = o.customer_scores;
+  const since = new Date(o.customer_since).toLocaleDateString("en-AU", { month: "short", year: "numeric" });
+  // What workers actually wrote about them, latest first: what a worker wants to read, not a percentage.
+  const [said, setSaid] = useState<{ comment: string; who: string; photo: string | null; job: string; score: number | null; at: string }[] | null>(null);
+  useEffect(() => { rpc<typeof said>("customer_reviews", { p_customer: o.customer_id, p_limit: 5 }).then((r) => setSaid(r ?? [])).catch(() => setSaid([])); }, [o.customer_id]);
+  return (
+    <div className="screen" role="dialog" aria-label={`${callName(o)}'s reviews`}>
+      <div className="screen-body cr-body" style={{ paddingBottom: 0 }}>
+        <div className="of3-bar"><button className="of3-icon" onClick={onBack} aria-label="Back">{Icon.back("#101828")}</button></div>
+        {/* Who they are, once: photo or logo, name, overall stars, how long they've been with us. On the lime, like the job. */}
+        <div className="cr-hero">
+          <span className="of3-face">
+            <Tile name={o.customer_name} photo={o.customer_photo} size={68} />
+            {o.customer_verified && <span className="of3-badge"><VerifiedTick s={22} /></span>}
+          </span>
+          <span>
+            <b>{callName(o)}</b>
+            <small>{sc?.reviewed ? <><i>★</i>{scoreAvg(sc)} from {sc.reviewed} worker{sc.reviewed === 1 ? "" : "s"}</> : "No reviews yet"}</small>
+            <small>Customer since {since}</small>
+          </span>
+        </div>
+        <div className="cr">
+          {/* What a worker wants most: being paid. */}
+          <div className="cr-key">
+            <span><small>Pays on completion</small><b>{sc?.avg?.paid != null ? Number(sc.avg.paid).toFixed(1) : "New"}{sc?.avg?.paid != null && <i>★</i>}</b></span>
+            <span className="cr-key-facts">
+              <em><b>{o.customer_paid_jobs ?? 0}</b> job{(o.customer_paid_jobs ?? 0) === 1 ? "" : "s"} paid</em>
+              <em><b>{o.customer_cancel_pct == null || o.customer_cancel_pct === 0 ? "0" : `${o.customer_cancel_pct}%`}</b> cancelled</em>
+            </span>
+          </div>
+          {sc?.reviewed ? <>
+            <h3 className="cr-h">Ratings</h3>
+            <div className="cr-scores">
+              {CUSTOMER_KEYS.filter((k) => k.k !== "paid").map((k) => {
+                const v = sc.avg?.[k.k] != null ? Number(sc.avg[k.k]) : null;
+                return (
+                  <div key={k.k}>
+                    <span>{k.label}</span>
+                    <i><em style={{ width: `${v ? (v / 5) * 100 : 0}%` }} /></i>
+                    <b>{v != null ? v.toFixed(1) : "–"}</b>
+                  </div>
+                );
+              })}
+            </div>
+          </> : null}
+          {said && said.length > 0 && <>
+            <h3 className="cr-h">Reviews</h3>
+            <div className="cr-said">
+              {said.map((r) => (
+                <div key={r.at}>
+                  <div className="cr-who">
+                    <Tile name={r.who} photo={r.photo} size={40} />
+                    <span><b>{r.who}</b><small>{r.job}, {new Date(r.at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</small></span>
+                    {r.score != null && <em><i>★</i>{Number(r.score).toFixed(1)}</em>}
+                  </div>
+                  <q>{r.comment}</q>
+                </div>
+              ))}
+            </div>
+          </>}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 // beforeFirst: a worker who hasn't done their photo, ID and getting paid yet. I'm available opens Before your first job instead.
@@ -398,12 +488,14 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
   const [loaded, setLoaded] = useState(false);
   const [idx, setIdx] = useState(0);
   const [eta, setEta] = useState(false);
-  // Arrival time worked out from the distance (about 2 minutes a km plus 10 to get going); the worker can change it.
+  // Arrival time worked out from the distance (about 2 minutes a km plus 10 to get going). The customer set when they want it; the worker does not change it here.
   const guess = (() => { const raw = 10 + Math.ceil(Number(o.distance_km ?? 5) * 2); return [10, 15, 20, 30, 45, 60, 90].find((n) => n >= raw) ?? 90; })();
   const [mins, setMins] = useState<number | null>(o.asap ? guess : 30);
   const [report, setReport] = useState(false);
   const [busy, setBusy] = useState(false);
   const [skills, setSkills] = useState<{ name: string; needs: string | null }[]>([]);
+  const rule = usePlusRule();
+  const needPlus = plusNeeded(o, rule);
 
   useEffect(() => {
     rpc<{ name: string; needs: string | null }[]>("job_skills", { p_job: o.id }).then((r) => setSkills(r ?? [])).catch(() => {});
@@ -430,6 +522,8 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
       const m = errText(e);
       // Owing past the limit: straight to paying it.
       if (m.startsWith("PAY_FEES")) { onOwing(); return; }
+      // Jobs of $100 or more are for Plus members: straight to Plus.
+      if (m.startsWith("PLUS_NEEDED")) { go("/plus"); return; }
       // Taken, closed or full: the job is gone. Anything else (no signal, a step to finish) keeps it open to try again.
       if (/been taken|have closed|replies it can take|not available to you|no longer open/i.test(m)) { toast(m, "err"); onGone(); }
       else toast(m, "err");
@@ -438,116 +532,119 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
   const at = (n: number) => new Date(Date.now() + n * 60000).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" });
 
   const cur = items[idx];
-  const since = new Date(o.customer_since).toLocaleDateString("en-AU", { month: "short", year: "numeric" });
-  const now = useNow(30000);
+  const [record, setRecord] = useState(false);
+  const [viewing, setViewing] = useState(false);
   const cap = o.quote_cap ?? 5, inNow = o.quotes_in ?? 0, full = inNow >= cap;
-  const left = timeLeft(o.closes_at, now);
   return (
     <div className="screen" role="dialog" aria-label={o.job_name}>
-      <div className="screen-body" style={{ paddingBottom: 0 }}>
-        <div className="gallery">
-          {cur ? (cur.kind === "video" ? <video src={cur.url} controls playsInline /> : <img src={cur.url} alt="" />)
-            // No customer photo to show yet: the kind of work's own photo in its real colours, never words on a green wash (BRAND.md 4).
-            : (() => { const kind = tradePhoto(o.category ?? "", (o.category ?? "").toLowerCase()); return kind ? <img className="jd-kindpic" src={kind} alt="" /> : <div className="jd-nopic"><img src="/mascot.png" alt="" /></div>; })()}
-          <button className="back" onClick={onBack} aria-label="Back">{Icon.back("#101828")}</button>
-          {items.length > 1 && <span className="count">{idx + 1} / {items.length}</span>}
+      <div className="screen-body of3-body" style={{ paddingBottom: 0 }}>
+        {/* No big photo on top: workers care about the job. The photos sit with the job, in the Job tab. */}
+        <div className="of3-bar">
+          <button className="of3-icon" onClick={onBack} aria-label="Back">{Icon.back("#101828")}</button>
+          <button className="of3-icon" onClick={() => setReport(true)} aria-label="Report this job">{Icon.flag("#101828")}</button>
         </div>
-        {!cur && o.photo_count > 0 && loaded && <p className="jd-nopic-note">{Icon.lock("var(--emerald)")}{o.photo_count === 1 ? "The customer's photo shows" : `The customer's ${o.photo_count} photos show`} once you can take this job.</p>}
-        {items.length > 1 && (
-          <div className="thumbs-row">
-            {items.map((it, i) => (
-              <button key={it.url} className={i === idx ? "on" : ""} onClick={() => setIdx(i)} aria-label={it.kind === "video" ? "Play video" : `Photo ${i + 1}`}>
-                {it.kind === "video"
-                  ? <span className="ph-2" style={{ display: "flex", width: "100%", height: "100%", alignItems: "center", justifyContent: "center", gap: 6, color: "#fff", fontSize: 13, fontWeight: 500 }}><svg width="14" height="14" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>Video</span>
-                  : <img src={it.url} alt="" />}
-              </button>
-            ))}
+        {/* The job sheet Grant chose (16 Dec, version B with C's band): the job and its pay sit on the lime; a white sheet
+            rises over it starting with the three facts in a lime-tint band (where, when, how long); then who posted it,
+            which opens their full record. Mahi Man's own design, not copied from any one app. */}
+        <div className="of3-hero">
+          <h1 className="of3-name">{o.job_name}</h1>
+          {(o.priority === "best" || o.women_only) && <small className="of3-marks">{[o.priority === "best" && LEVEL_NAME.best, o.women_only && "Women only"].filter(Boolean).join(", ")}</small>}
+          <div className="of3-pay">
+            {o.trade ? <b>Quote</b> : (() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <b>{p}{w && <small>{w}</small>}</b>; })()}
+            {needPlus && <span className="of3-pluscard" role="img" aria-label="Plus job"><img src="/mascot.png" alt="" /><i>Plus</i></span>}
           </div>
-        )}
-        <div style={{ background: "var(--card)", padding: "20px 20px 0" }}>
-          {/* What the customer chose, how many have replied, and how long replies stay open. */}
-          {(o.priority === "best" || o.women_only) && <div className="of-tags">
-            {o.priority === "best" && <span className="pq-tag q">{Icon.star("#fff", true)}{LEVEL_NAME.best}</span>}
-            {o.women_only && <span className="pq-tag">Women only</span>}
-          </div>}
-          {/* The job and what it pays, side by side, straight under the photos. */}
-          <div className="of-title"><h1>{o.job_name}</h1>{o.trade ? <span className="em">Quote</span> : (() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <span className="em">{p}{w && <small className="pu">{w}</small>}</span>; })()}</div>
-          {o.trade && <span className="t15 light muted" style={{ display: "block", marginTop: 6 }}>This is a licensed job. Businesses send the customer a quote.</span>}
-          {!o.trade && o.price_unit && o.price_unit !== "fixed" && <span className="t15 w5" style={{ display: "block", marginTop: 6 }}>{priceAbout({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents, unit_qty: o.unit_qty })}</span>}
-          {!o.trade && <span className="t15 light muted" style={{ display: "block", marginTop: 6 }}>
-            {o.pay_method === "cash" ? "The customer pays you in cash when the job is done."
-              : o.pay_method === "bank" ? "The customer pays you by bank transfer when the job is done."
-              : pilot ? "The customer pays you directly when the job is done." : "You're paid to your bank once the customer confirms the job is done."}
-            {/* The Mahi Man fee, the same rule as the invoice: a share of the job price, capped. Premium keeps it all. */}
-            {premium(trade) ? " On Premium, you keep all of it." : trade?.prices ? ` Mahi Man's fee is ${money(winFee(o.earn_cents, trade.prices))} if you're selected.` : ""}</span>}
+          <p className="of3-paid">
+            {o.trade ? "Businesses send the customer a quote."
+              : <>{o.pay_method === "cash" ? "Paid in cash when it's done." : o.pay_method === "bank" ? "Paid by bank transfer when it's done." : pilot ? "Paid by the customer when it's done." : "Paid to your bank once it's confirmed."}
+                {premium(trade) ? " On Premium, you keep all of it." : trade?.prices ? ` Fee ${money(winFee(o.earn_cents, trade.prices))} if selected.` : ""}</>}
+          </p>
         </div>
-        <div className="stat3">
-          <span><b>{o.distance_km != null ? `${o.distance_km} km` : o.suburb}</b><span>{o.distance_km != null ? o.suburb : "suburb"}</span></span>
-          {/* How long replies stay open, or Full once the cap is reached. */}
-          {o.can_reply === false && !full
-            ? <span><b>Closed</b><span>to replies</span></span>
-            : <span><b>{full ? `${cap} of ${cap}` : left ?? `${inNow} of ${cap}`}</b><span>{full ? "replied" : left ? (endsAnotherDay(o.closes_at, now) ? "replies close" : "left to reply") : "replied"}</span></span>}
-          <span><b>{o.asap ? "Now" : new Date(o.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</b><span>{o.asap ? "start" : new Date(o.start_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric" })}</span></span>
-        </div>
-        <div className="poster">
-          <Tile name={o.customer_name} photo={o.customer_photo} />
-          <span className="t">
-            <span className="row" style={{ gap: 8 }}>
-              <span style={{ fontSize: 18, fontWeight: 500 }}>{o.customer_name}</span>
-              {o.customer_verified ? <span className="badge-ver">{Icon.shieldTick("var(--emerald)")}ID verified</span> : <span className="badge-unver">Not verified</span>}
+        <div className="of3-card">
+          <div className="of3-band">
+            <div className="of3-facts">
+              <span><b>{o.suburb}</b><small>{o.distance_km == null ? "Where" : Number(o.distance_km) < 1 ? "Nearby" : `${o.distance_km} km away`}</small></span>
+              <span><b>{o.asap ? "Now" : new Date(o.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</b>
+                <small>{o.asap ? "When" : new Date(o.start_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}</small></span>
+              {Number(o.max_hours) > 0
+                ? <span><b>{hours(o.max_hours)}</b><small>Takes up to</small></span>
+                : <span><b>{o.price_unit === "hour" ? "Hourly" : "Fixed"}</b><small>Price</small></span>}
+            </div>
+          </div>
+          <button className="of3-by" onClick={() => setRecord(true)} aria-label={`${callName(o)}'s ratings`}>
+            <span className="of3-face">
+              <Tile name={o.customer_name} photo={o.customer_photo} size={40} />
+              {o.customer_verified && <span className="of3-badge"><VerifiedTick s={16} /></span>}
             </span>
-            {/* Is this a serious customer: one plain line, worked out from what they've done, never typed in. */}
-            <span className="small light muted">{customerLine(o, since)}</span>
-            {o.customer_scores?.reviewed ? <span className="small em">{recLine(o.customer_scores, "workers")}</span> : null}
-          </span>
+            <b>{callName(o)}</b>
+            {o.customer_scores?.reviewed ? <span className="of3-stars"><i>★</i>{scoreAvg(o.customer_scores)} <em>({o.customer_scores.reviewed})</em></span> : <span className="of3-stars"><em>New</em></span>}
+            {Icon.chevron("#98a2b3")}
+          </button>
         </div>
-        {o.customer_scores?.reviewed ? <div style={{ background: "var(--card)", padding: "0 20px 4px" }}><ScoreStrip scores={o.customer_scores} worker={false} /></div> : null}
-        <div className="stack" style={{ background: "var(--card)", padding: "20px 20px 24px", gap: 22 }}>
-          <div className="stack" style={{ gap: 8 }}>
-            <h3 className="sh" style={{ margin: 0 }}>What they want done</h3>
-            <p className="light" style={{ margin: 0, fontSize: 16, lineHeight: 1.5 }}>{o.details}</p>
-            {(o.size || o.access || o.gear) && <div className="cp2-facts">
-              {o.size && <span>{Icon.layers("var(--emerald)")}{o.size}</span>}
-              {o.access && <span>{Icon.home("var(--emerald)")}{o.access}</span>}
-              {o.gear && <span>{Icon.spark("var(--emerald)")}Bring your own tools</span>}
-            </div>}
+
+        <div className="of3-tab">
+            <h3 className="of3-h first">What they need</h3>
+            <p className="of3-text">{o.details}</p>
+
+            {items.length > 0 ? <>
+              <h3 className="of3-h">Photos</h3>
+              <div className="of3-pics">
+                {items.map((it, k) => (
+                  <button key={it.url} onClick={() => { setIdx(k); setViewing(true); }} aria-label={it.kind === "video" ? "Play video" : `Photo ${k + 1}`}>
+                    {it.kind === "video" ? <><video src={it.url} muted playsInline preload="metadata" /><i className="of3-play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z" /></svg></i></> : <img src={it.url} alt="" />}
+                  </button>
+                ))}
+              </div>
+            </> : !items.length && o.photo_count > 0 && loaded ? <>
+              <h3 className="of3-h">Photos</h3>
+              <p className="of3-note">{lineIcon(LI.lock)}{o.photo_count === 1 ? "The customer's photo shows" : `The customer's ${o.photo_count} photos show`} once you can take this job.</p>
+            </> : null}
+
+            {o.included.length > 0 && <>
+              <h3 className="of3-h">Included</h3>
+              <div className="of3-ticks">{o.included.map((x) => <span key={x}>{Icon.tick("var(--emerald)", 20)}<span>{x}</span></span>)}</div>
+            </>}
+            {o.excluded.length > 0 && <>
+              <h3 className="of3-h">Not included</h3>
+              <div className="of3-ticks no">{o.excluded.map((x) => <span key={x}>{Icon.cross("var(--faint)")}<span>{x}</span></span>)}</div>
+            </>}
+
+            {skills.length > 0 && <>
+              <h3 className="of3-h">Skills needed</h3>
+              <p className="of3-text">{skills.map((k) => k.name).join(", ")}</p>
+            </>}
+
+            {(o.size || o.access || o.gear) && <>
+              <h3 className="of3-h">Good to know</h3>
+              <div className="of3-kv">
+                {o.size && <span><small>Size</small><b>{o.size}</b></span>}
+                {o.access && <span><small>Getting in</small><b>{o.access}</b></span>}
+                {o.gear && <span><small>Tools</small><b>Bring your own</b></span>}
+              </div>
+            </>}
+
+            {!o.trade && <p className="of3-note last">{lineIcon(LI.lock)}The street address shows once you're picked.</p>}
           </div>
-          {skills.length > 0 && (
-            <div className="stack" style={{ gap: 6 }}>
-              <h3 className="sh" style={{ margin: 0 }}>Skills needed</h3>
-              <p className="light" style={{ margin: 0, fontSize: 16, lineHeight: 1.5 }}>{skills.map((k) => k.name).join(", ")}</p>
-            </div>
-          )}
-          {(o.included.length > 0 || o.excluded.length > 0) && (
-            <div className="stack" style={{ gap: 8 }}>
-              {o.included.length > 0 && <h3 className="sh" style={{ margin: "0 0 2px" }}>Included</h3>}
-              {o.included.length > 0 && <div className="ticks">{o.included.map((x) => <span key={x} style={{ fontSize: 15 }}>{Icon.tick("var(--emerald)", 20)}{x}</span>)}</div>}
-              {o.excluded.length > 0 && <div className="ticks no"><h3 className="sh">Not included</h3>{o.excluded.map((x) => <span key={x}>{Icon.cross("var(--faint)")}{x}</span>)}</div>}
-            </div>
-          )}
-          {!o.trade && o.asap && mins && (
-            <div className="row between" style={{ gap: 12 }}>
-              <span className="stack" style={{ gap: 2 }}>
-                <span className="t14 light muted">You can be there by</span>
-                <span className="t17 w5">{at(mins)} <span className="light muted" style={{ fontSize: 15 }}>in {mins} min</span></span>
-              </span>
-              <button className="btn stone small" onClick={() => setEta(true)}>Change</button>
-            </div>
-          )}
-          {!o.trade && <p className="small light muted" style={{ margin: 0, lineHeight: 1.45 }}>{callName(o)} sees your profile, your scores and your arrival time, then chooses who they want. You stay available for 15 minutes. You'll see the street address once you're chosen.</p>}
-          <button className="btn stone small" style={{ alignSelf: "flex-start" }} onClick={() => setReport(true)}>{Icon.flag()} Report this job</button>
-        </div>
       </div>
       <div className="bottombar of-bar">
         {o.can_reply === false && o.cant_reason && <span className="of-cant">{o.cant_reason}</span>}
         <div className="of-btns">
-          <button className="btn stone" onClick={onPass}>{Icon.cancel("currentColor")}Not for me</button>
+          <button className="btn of-pass" onClick={onPass}>Pass</button>
           {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => (isBizApp ? go("/work/trade") : void openBizApp())}>{full ? "Full" : o.can_reply === false ? "Closed" : isBizApp ? "Quote on this job" : "Open Mahi Man for Business"}</button> :
-          <button className="btn primary" disabled={busy || full || o.can_reply === false} onClick={offer}>{busy ? "Sending…" : full ? "Full" : o.can_reply === false ? "Closed" : <>{Icon.tick("#fff", 20)}I'm available</>}</button>}
+          needPlus && !full && o.can_reply !== false
+            ? <button className="btn of-gold" onClick={() => go("/plus")}><span>Join Plus to accept</span><small>{money(rule.year)} a year</small></button>
+            : <button className="btn primary" disabled={busy || full || o.can_reply === false} onClick={offer}>{busy ? "Sending…" : full ? "Full" : o.can_reply === false ? "Closed" : <>{Icon.tick("#fff", 20)}I'm available</>}</button>}
         </div>
       </div>
       {eta && <SearchPicker title="When can you be there?" value={mins ? [mins] : []} options={[10, 15, 20, 30, 45, 60, 90].map((n) => ({ id: n, label: `In ${n} minutes`, hint: at(n) }))}
         onChange={(v) => setMins(Number(v[0]))} onClose={() => setEta(false)} />}
+      {record && <CustomerRecord o={o} onBack={() => setRecord(false)} />}
+      {viewing && cur && (
+        <div className="of3-view" role="dialog" aria-label="Photos">
+          <button className="of3-icon" onClick={() => setViewing(false)} aria-label="Close">{Icon.x("#fff")}</button>
+          {cur.kind === "video" ? <video src={cur.url} controls autoPlay playsInline /> : <img src={cur.url} alt="" />}
+          {items.length > 1 && <div className="of3-dots">{items.map((it, k) => <button key={it.url} className={k === idx ? "on" : ""} onClick={() => setIdx(k)} aria-label={`Photo ${k + 1}`} />)}</div>}
+        </div>
+      )}
       {report && <ReportScreen name={o.customer_name} userId={o.customer_id} jobId={o.id} onBack={() => setReport(false)} onDone={() => { setReport(false); onGone(); }} />}
     </div>
   );

@@ -1,3 +1,4 @@
+import { usePlusRule } from "../lib/plusRule";
 import { WebDoc } from "./Landing";
 import { Sym } from "./Sym";
 import { pctLabel } from "../lib/fee";
@@ -485,6 +486,7 @@ export function PlusPage() {
   const { p, reload: reloadP, failed } = usePayments();
   const [order, setOrder] = useState<(PlusOrder & { pay: PayDetails }) | null>(null);
   const [busy, setBusy] = useState(false);
+  const rule = usePlusRule();
   if (!p) return <Page title="Mahi Man Plus" onBack={back("/payments")}><Waiting failed={failed} onRetry={reloadP} /></Page>;
   const plus = isPlus(p);
   const year = p.rates.plus_year;
@@ -545,8 +547,9 @@ export function PlusPage() {
       {/* One purpose: the card and what Plus gives you. Paying is the next screen. */}
       <h2 className="sh pq-sh">What you get</h2>
       <div className="pq-perks seg">
+        {rule.on && <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Jobs of {money(rule.from)} or more</b><small>Post them and take them. Jobs under {money(rule.from)} stay free for everyone</small></span></div>}
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Best quality tradies</b><small>Choose Best quality and only our top-rated, approved tradies quote on your job</small></span></div>
-        <div><i className="pq-plus" aria-hidden="true">+</i><span><b>No booking fees</b><small>{p.senior ? "Plus is free for you because you're 60 or over" : `Save the ${money(p.rates.payg_min)} to ${money(p.rates.payg_max ?? 1000)} fee on every job you book`}</small></span></div>
+        {!rule.on && <div><i className="pq-plus" aria-hidden="true">+</i><span><b>No booking fees</b><small>{p.senior ? "Plus is free for you because you're 60 or over" : `Save the ${money(p.rates.payg_min)} to ${money(p.rates.payg_max ?? 1000)} fee on every job you book`}</small></span></div>}
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Local offers</b><small>Discounts from local businesses, their thanks for supporting local people</small></span></div>
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Your open jobs go further</b><small>When you join, jobs you already have open go out to a wider area</small></span></div>
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Your own Plus card</b><small>A gold member card in your name, right here in the app</small></span></div>

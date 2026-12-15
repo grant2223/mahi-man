@@ -1521,6 +1521,8 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "booking_fee_min_cents", label: "Booking fee, minimum", t: "num", unit: "$" },
     { k: "booking_fee_max_cents", label: "Booking fee, most", t: "num", unit: "$" },
     { k: "plus_year_cents", label: "Plus, per year", hint: "Plus members pay no booking fees. Plus is yearly only, paid by bank transfer during beta.", t: "num", unit: "$" },
+    { k: "plus_rule_on", label: "Bigger jobs need Plus", hint: "Customers and workers: jobs under the amount below are free; from it, posting or taking one needs Plus. Trade jobs aren't affected.", t: "toggle", on: "on", off: "off" },
+    { k: "plus_from_cents", label: "Plus needed from", hint: "Jobs at or over this price.", t: "num", unit: "$" },
     { k: "plus_upsell_jobs", label: "Offer Plus once a customer reaches this many jobs", hint: "Counted within a month, once they've paid booking fees. The offer shows once a month.", t: "num", unit: "jobs" },
     { k: "invoice_due_days", label: "Invoice after each job is due in", t: "num", unit: "days" },
     { k: "invoice_pause_days", label: "Posting pauses once overdue by", t: "num", unit: "days" },
