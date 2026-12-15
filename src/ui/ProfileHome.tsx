@@ -6,7 +6,7 @@ import { avatarUrl, rpc, errText } from "../lib/supabase";
 import { shareLink } from "../lib/share";
 import { loadMapKit } from "./LiveMap";
 import { CatIcon, Icon, useToast } from "./kit";
-import { GoldTick } from "../customer/Offers";
+import { VerifiedTick, SHIELD, SHIELD_LIT, SHIELD_EDGE, SHIELD_TICK } from "../customer/Offers";
 
 /* The Profile tab. A worker sees where they're at and where the work is; a customer sees their jobs and money.
    Built to the approved mocks of 15 Nov 2026. */
@@ -59,7 +59,7 @@ export function ProfileHero({ photo, name, age, verified, place, onCard, onCog }
         {onCog && <button onClick={onCog} aria-label="Settings"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg></button>}
       </div>
       <div className="pr-who">
-        <div className="n">{cardName(name)}{age != null && <> <i>{age}</i></>}{verified && <GoldTick s={26} />}</div>
+        <div className="n">{cardName(name)}{age != null && <> <i>{age}</i></>}{verified && <VerifiedTick s={26} on="dark" />}</div>
         {place && <div className="s">{place}</div>}
       </div>
     </section>
@@ -117,10 +117,18 @@ function cover(ctx: CanvasRenderingContext2D, img: HTMLImageElement, x: number, 
   const r = Math.max(w / img.width, h / img.height), sw = w / r, sh = h / r;
   ctx.drawImage(img, (img.width - sw) / 2, Math.max(0, (img.height - sh) * fy), sw, sh, x, y, w, h);
 }
+// The verified gem shield, drawn for the saved QR picture exactly as it shows in the app on a photo (white outline).
 function ros(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s / 24, s / 24);
-  ctx.fillStyle = "#f5c518"; ctx.fill(new Path2D(ROS));
-  ctx.strokeStyle = "#2a2d32"; ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.stroke(new Path2D("M7.8 12.2l2.8 2.8 5.6-6"));
+  const grad = (a: string, b: string) => { const g = ctx.createLinearGradient(0, 1.4, 0, 22.6); g.addColorStop(0, a); g.addColorStop(1, b); return g; };
+  const shield = new Path2D(SHIELD);
+  ctx.fillStyle = grad("#0f8a63", "#043d2d"); ctx.fill(shield);
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 1; ctx.stroke(shield);
+  ctx.fillStyle = grad("#34d29b", "#0d7a59"); ctx.fill(new Path2D(SHIELD_LIT));
+  ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 0.6; ctx.stroke(new Path2D(SHIELD_EDGE));
+  ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = 2.4;
+  ctx.strokeStyle = "rgba(0,40,28,.45)"; ctx.save(); ctx.translate(0, 0.7); ctx.stroke(new Path2D(SHIELD_TICK)); ctx.restore();
+  ctx.strokeStyle = "#fff"; ctx.stroke(new Path2D(SHIELD_TICK));
   ctx.restore();
 }
 function green(ctx: CanvasRenderingContext2D, w: number, h: number) {
@@ -262,7 +270,7 @@ export function ShareCard({ onBack }: { onBack: () => void }) {
       {w && (
         <div className="sc-card">
           <div className="sc-pic" style={pic ? { backgroundImage: `url(${pic})` } : undefined}>
-            <div className="w"><div className="n">{cardName(w.name)}{w.verified && <GoldTick s={24} />}</div><div className="s">{[w.suburb, w.area].filter(Boolean).join(", ")}</div></div>
+            <div className="w"><div className="n">{cardName(w.name)}{w.verified && <VerifiedTick s={24} on="dark" />}</div><div className="s">{[w.suburb, w.area].filter(Boolean).join(", ")}</div></div>
           </div>
           <img className="sc-mascot" src="/mascot.png" alt="" />
           <div className="sc-does">

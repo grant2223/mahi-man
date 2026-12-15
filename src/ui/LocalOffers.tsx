@@ -4,6 +4,7 @@ import { brandUrl, rpc, errText, avatarUrl } from "../lib/supabase";
 import { go } from "../lib/router";
 import { useArea } from "../lib/area";
 import { nationalityFlag } from "../lib/people";
+import { VerifiedTick } from "../customer/Offers";
 import { Empty, Icon, Loading, Logo, useToast } from "./kit";
 import { useSession } from "../lib/session";
 import { inviteText, shareLink, SITE } from "../lib/share";
@@ -186,7 +187,7 @@ function PlusPass({ onClose }: { onClose: () => void }) {
       {/* Plus member card (16 Dec, Grant chose option D): ID-1 size, emerald, fine tone-on-tone herringbone weave, gold foil
           the brand lockup exactly as everywhere else (head mark and Mahi Man in Montserrat 800), gold hairlines, photo with a gold edge. */}
       <div className="rid-wrap">
-        <div className={`lux lux-d${live ? "" : " off"}`} aria-label={`Plus member card. ${name}.${nat ? ` ${nat}.` : ""} Member number ${no}.${issued ? ` Issued ${d(issued)}.` : ""} Valid until ${profile?.plus_until ? d(profile.plus_until) : ""}.${live ? "" : " Not active."}`}>
+        <div className={`lux lux-d${live ? "" : " off"}`} aria-label={`Plus member card. ${name}.${me?.id_status === "verified" ? " ID verified." : ""}${nat ? ` ${nat}.` : ""} Member number ${no}.${issued ? ` Issued ${d(issued)}.` : ""} Valid until ${profile?.plus_until ? d(profile.plus_until) : ""}.${live ? "" : " Not active."}`}>
           <svg className="lux-weave" aria-hidden="true">
             <defs><pattern id="mm-weave" width="12" height="12" patternUnits="userSpaceOnUse">
               <path d="M0 6L6 0M0 12L6 6M6 0L12 6M6 6L12 12" />
@@ -198,7 +199,7 @@ function PlusPass({ onClose }: { onClose: () => void }) {
           <div className="lux-body">
             {pic ? <img className="lux-photo" src={pic} alt={`Photo of ${name}`} /> : <span className="lux-photo ini">{name.charAt(0)}</span>}
             <div className="lux-data">
-              <small>Name</small><b className={`lux-name${name.length > 22 ? " xl" : name.length > 16 ? " lg" : ""}`}>{name.toUpperCase()}</b>
+              <small>Name</small><b className={`lux-name${name.length > 22 ? " xl" : name.length > 16 ? " lg" : ""}`}>{name.toUpperCase()}{me?.id_status === "verified" && <span className="lux-v"><VerifiedTick s={16} on="dark" /></span>}</b>
               <div className="lux-grid">
                 {nat && <span className="lux-nat"><small>Nationality</small><b>{nationalityFlag(nat) && <i className="lux-flag" aria-hidden="true">{nationalityFlag(nat)}</i>}{nat.toUpperCase()}</b></span>}
                 <span><small>Issued</small><b>{issued ? dd(issued) : ""}</b></span>

@@ -1,6 +1,6 @@
 import { cardName } from "../lib/format";
 import { recLine, type Scores } from "../ui/Ratings";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { avatarUrl, rpc, sb, type Work, workPhotoUrls, errText } from "../lib/supabase";
 import { elapsed } from "../lib/format";
 import { CatIcon, Empty, Icon, Loading, Logo, Screen, SearchPicker, StepHero, sure, useNow, useToast } from "../ui/kit";
@@ -36,7 +36,31 @@ export interface Offer {
 interface Extra { worker_id: string; skills: string[]; years: number | null; gear: string[]; creds: string[] }
 
 // Gold verified tick: ID checked by the Mahi Man team.
-export const GoldTick = ({ s = 24 }: { s?: number }) => <svg className="gold-tick" width={s} height={s} viewBox="0 0 24 24" aria-label="ID verified"><path d="M12 1.5l2.6 1.9 3.2-.1 1 3.1 2.6 1.9-1 3.1 1 3.1-2.6 1.9-1 3.1-3.2-.1L12 22.5l-2.6-1.9-3.2.1-1-3.1-2.6-1.9 1-3.1-1-3.1 2.6-1.9 1-3.1 3.2.1z" fill="#f5c518" /><path d="M7.8 12.2l2.8 2.8 5.6-6" fill="none" stroke="#2a2d32" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+// The verified seal (16 Dec, Grant chose the gem shield): one premium mark for everyone whose ID has been checked by hand.
+// A shield cut like an emerald, a lit half and a shaded half, a fine inner edge and a white tick with a soft shadow.
+// On photos and the emerald Plus card it gets a white outline so it stands clear.
+export const SHIELD = "M12 1.4l8.6 3.1v6.7c0 5.4-3.6 9.4-8.6 11.4-5-2-8.6-6-8.6-11.4V4.5z";
+export const SHIELD_LIT = "M12 1.4L3.4 4.5v6.7c0 5.4 3.6 9.4 8.6 11.4z";
+export const SHIELD_EDGE = "M12 3.3l6.8 2.5v5.4c0 4.3-2.8 7.6-6.8 9.3-4-1.7-6.8-5-6.8-9.3V5.8z";
+export const SHIELD_TICK = "M7.7 12.4l2.9 2.9 5.7-6.1";
+export const VerifiedTick = ({ s = 24, on = "light" }: { s?: number; on?: "light" | "dark" }) => {
+  const id = useId().replace(/:/g, "");
+  const dark = on === "dark";
+  return (
+    <svg className={`v-tick${dark ? " on-dark" : ""}`} width={s} height={s} viewBox="0 0 24 24" role="img" aria-label="ID verified">
+      <defs>
+        <linearGradient id={`gl${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#34d29b" /><stop offset="1" stopColor="#0d7a59" /></linearGradient>
+        <linearGradient id={`gr${id}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#0f8a63" /><stop offset="1" stopColor="#043d2d" /></linearGradient>
+      </defs>
+      <path d={SHIELD} fill={`url(#gr${id})`} stroke={dark ? "#fff" : "none"} strokeWidth={dark ? 1 : 0} strokeOpacity=".85" />
+      <path d={SHIELD_LIT} fill={`url(#gl${id})`} />
+      <path d={SHIELD_EDGE} fill="none" stroke="#fff" strokeOpacity=".35" strokeWidth=".6" />
+      <path d={SHIELD_TICK} fill="none" stroke="rgba(0,40,28,.45)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" transform="translate(0 .7)" />
+      <path d={SHIELD_TICK} fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+};
+
 
 const clock = (d: Date) => d.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase();
 
@@ -374,7 +398,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                   <button className="cr-main" onClick={() => setOpenCard(o.worker_id)}>
                     <span className="cr-f" style={photo ? { backgroundImage: `url(${photo})` } : undefined}>{!photo && o.full_name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</span>
                     <span className="cr-t">
-                      <b>{cardName(o.full_name)}{o.id_verified && <GoldTick s={20} />}</b>
+                      <b>{cardName(o.full_name)}{o.id_verified && <VerifiedTick s={20} />}</b>
                       {o.top_worker && <TopBadge cat={o.top_worker} />}
                       <span className="g">{line}</span>
                       <span>Can be there at {at}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}</span>
@@ -409,7 +433,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
               <button className="ox-who" onClick={() => setProfile(o.worker_id)}>
                 <span className="ox-face" style={photo ? { backgroundImage: `url(${photo})` } : undefined}>{!photo && o.full_name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</span>
                 <span>
-                  <span className="n"><span>{cardName(o.full_name)}</span>{o.id_verified && <GoldTick s={22} />}</span>
+                  <span className="n"><span>{cardName(o.full_name)}</span>{o.id_verified && <VerifiedTick s={22} />}</span>
                   <span className="s">{[o.distance_km != null ? `${o.distance_km} km away` : "", o.jobs_for_me > 0 ? `${o.jobs_for_me} job${o.jobs_for_me === 1 ? "" : "s"} for you` : ""].filter(Boolean).join(", ")}</span>
                 </span>
               </button>

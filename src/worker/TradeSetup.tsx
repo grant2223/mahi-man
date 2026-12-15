@@ -3,7 +3,7 @@ import { avatarUrl, rpc, sb, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { DIAL_CODES, flag } from "../lib/people";
 import { Icon, Loading, Screen, SearchPicker, StepHero, useToast } from "../ui/kit";
-import { GoldTick } from "../customer/Offers";
+import { VerifiedTick } from "../customer/Offers";
 import { AddCredential, latestCreds, lc, useCatalog, useMine } from "./Skills";
 
 /* The business profile: sole trader or company, business details, services, licences and certificates, done.
@@ -338,7 +338,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
       <div className="ts-done">
         <div className="ts-hero" style={pic ? { backgroundImage: `url("${pic}")` } : undefined}>
           <button className="ts-back" onClick={back} aria-label="Back">{Icon.back("#fff")}</button>
-          <span className="ts-name">{b.name} {profile?.id_status === "verified" && <GoldTick s={26} />}</span>
+          <span className="ts-name">{b.name} {profile?.id_status === "verified" && <VerifiedTick s={26} on="dark" />}</span>
           <span className="ts-sub">{profile?.full_name}</span>
         </div>
         {/* Every check on its own line with where it's at, so nothing reads as part of something else. */}

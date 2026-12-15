@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { avatarUrl, rpc } from "../lib/supabase";
 import { go } from "../lib/router";
 import { Loading, Screen, useToast } from "../ui/kit";
-import { GoldTick } from "./Offers";
+import { VerifiedTick } from "./Offers";
 import { cardName } from "../lib/format";
 
 /* Your people: workers a customer saved, then everyone who's done a job for them. Book sends a job to that person first.
@@ -21,7 +21,7 @@ function Row({ p, onToggle }: { p: Person; onToggle: (p: Person) => void }) {
   return (
     <div className="yp-row">
       <button className="yp-pic" style={pic ? { backgroundImage: `url("${pic}")` } : undefined} onClick={() => go(`/w/${p.worker_id}`)} aria-label={`Open ${p.name}'s profile`}>{!pic && p.first.charAt(0)}</button>
-      <button className="yp-who" onClick={() => go(`/w/${p.worker_id}`)}><b>{cardName(p.name)}{p.verified && <GoldTick s={18} />}</b><span>{p.online && <em>Available now</em>}{p.online && sub ? ", " : ""}{sub}</span></button>
+      <button className="yp-who" onClick={() => go(`/w/${p.worker_id}`)}><b>{cardName(p.name)}{p.verified && <VerifiedTick s={18} />}</b><span>{p.online && <em>Available now</em>}{p.online && sub ? ", " : ""}{sub}</span></button>
       <button className={p.saved ? "yp-save on" : "yp-save"} onClick={() => onToggle(p)} aria-label={p.saved ? `Remove ${p.first} from your saved people` : `Save ${p.first}`}>{heart(p.saved)}</button>
       <button className="btn primary small" onClick={() => go(`/w/${p.worker_id}/book`)}>Book</button>
     </div>
