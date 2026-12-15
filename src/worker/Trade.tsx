@@ -426,7 +426,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
       {confirmLead && (
         <div className="screen lc" role="dialog" aria-label="Get this lead">
           {/* What they're getting: the job itself, with the lead price big on the brand colour. */}
-          <div className="lc-top" style={pics[0] ? { backgroundImage: `linear-gradient(180deg, rgba(10,74,55,.1), rgba(10,74,55,.92)), url("${pics[0]}")` } : undefined}>
+          <div className="lc-top" style={pics[0] ? { backgroundImage: `url("${pics[0]}")` } : undefined}>
             <small>The lead</small>
             <b>{o.job_name}</b>
             <span>{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}{Number(price) ? `. Your quote: $${Number(price).toLocaleString("en-AU")}` : ""}</span>

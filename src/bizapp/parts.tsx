@@ -1,22 +1,25 @@
 import type { ReactNode } from "react";
 
-// The top of every tab (BRAND.md 4, never text on a plain background): the brand gradient with a work photo fading in,
-// the page's name small, and the figure that matters on this page big and bright.
+// The top of every tab, after hipages for Business and Thumbtack Pro (15 Dec): a white page, the page's name big and
+// dark, then one dark summary card with the figure that matters, a work photo in its corner and the one action.
+// Words never sit on a photo or on a colour wash, so they read in sunlight on site.
 export function BizHero({ label, figure, line, photo, action }: { label: string; figure: string; line?: string; photo: string; action?: ReactNode }) {
   return (
-    <section className="bh">
-      <span className="bh-ph" style={{ backgroundImage: `url(${photo})` }} aria-hidden="true" />
-      <div className="bh-tx">
-        <small>{label}</small>
-        <b>{figure}</b>
-        {line && <span>{line}</span>}
-        {action}
+    <section className="bh2">
+      <h1>{label}</h1>
+      <div className="bh2-card">
+        <div className="bh2-tx">
+          <b>{figure}</b>
+          {line && <span>{line}</span>}
+        </div>
+        <span className="bh2-ph" style={{ backgroundImage: `url(${photo})` }} aria-hidden="true" />
+        {action && <div className="bh2-act">{action}</div>}
       </div>
     </section>
   );
 }
 
-// A section on its own full-width tint, with a short colour bar before its heading.
+// A section of the page: white, a small grey capital heading, then rows that each carry a photo, face or icon.
 export function Band({ tone, title, children, grow }: { tone: "em" | "lime" | "gold"; title?: string; children: ReactNode; grow?: boolean }) {
   return <section className={`band band-${tone}${grow ? " grow" : ""}`}>{title && <h2>{title}</h2>}{children}</section>;
 }

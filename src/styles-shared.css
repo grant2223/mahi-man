@@ -1425,8 +1425,8 @@ p.err:is(*, .x.x.x.x.x) { color: #b42318 !important; font-size: 14px !important;
 .biz-due .btn { margin-top: 14px; }
 /* The back arrow on a job's photo: a dark round backing so the white arrow shows on any photo. */
 .fq-back:is(*, .x.x) { margin: 0; left: 12px; top: calc(var(--safe-top, 0px) + 12px); width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: rgba(16, 24, 40, .45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-.biz-front { position: relative; min-height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; background: #0b3d2e; color: #fff; overflow: hidden; }
-.biz-front .bf-ph { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,61,46,0) 30%, rgba(11,61,46,.92) 62%, #0b3d2e 80%), url(/hero/plumbing.jpg) center top/cover; }
+.biz-front { position: relative; min-height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; background: #101828; color: #fff; overflow: hidden; }
+.biz-front .bf-ph { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,24,40,0) 30%, rgba(16,24,40,.9) 60%, #101828 78%), url(/hero/plumbing.jpg) center top/cover; }
 .biz-front .bf-tx { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 0 24px calc(var(--safe-bottom, 0px) + 32px); }
 .biz-front .mark { width: 64px; height: 64px; border-radius: 50%; background: #fff; object-fit: cover; box-shadow: 0 0 0 3px #d2e34a; }
 .biz-front small { margin-top: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #d2e34a; }
@@ -1556,3 +1556,70 @@ p.err:is(*, .x.x.x.x.x) { color: #b42318 !important; font-size: 14px !important;
 .tj .fq-facts > span:is(*, .x.x) { display: flex; flex-direction: column; gap: 2px; }
 .tj .fq-quote .qk-price:is(*, .x.x.x.x) { border-radius: 20px; }
 .tj .fq-quote label.qk-price { border-radius: 20px !important; overflow: hidden; }
+
+/* 15 Dec, Grant: no green or lime washes. Clean white pages; photos in their real colours with a neutral dark shade only
+   where words sit on them. Green is for buttons, icons and small accents, never a background. */
+.bh:is(*, .x.x) { background: #101828; min-height: 210px; display: flex; align-items: flex-end; }
+.bh-ph:is(*, .x.x) { width: 100%; opacity: 1; -webkit-mask-image: none; mask-image: none; }
+.bh:is(*, .x.x)::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,24,40,.05) 0%, rgba(16,24,40,.35) 45%, rgba(16,24,40,.82) 100%); }
+.bh:is(*, .x.x)::after { display: none; }
+.bh-tx:is(*, .x.x) { max-width: 100%; }
+.bh-tx b:is(*, .x.x) { color: #fff; }
+.bh .bh-btn:is(*, .x.x.x) { background: #fff; color: #0b6b4f; box-shadow: 0 10px 22px -12px rgba(0,0,0,.5); }
+.band-em:is(*, .x), .band-lime:is(*, .x), .band-gold:is(*, .x) { background: #fff; box-shadow: none; }
+.band:is(*, .x) { padding-top: 26px; }
+.band > h2:is(*, .x)::before { background: #0b6b4f; }
+.biz-welcome:is(*, .x.x.x) { background: #fff; }
+.bw-top:is(*, .x.x) { min-height: 300px; justify-content: flex-end; background: #101828; }
+.bw-ph:is(*, .x.x) { inset: 0; opacity: 1; -webkit-mask-image: none; mask-image: none; }
+.bw-top:is(*, .x.x)::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(16,24,40,.1), rgba(16,24,40,.85)); }
+.bw-top small:is(*, .x.x) { color: #fff; opacity: .85; }
+.bw-steps li:is(*, .x.x) { border-bottom-color: #e6e9ed; }
+.bw-steps .i:is(*, .x.x) { background: #ecf6f1; box-shadow: none; }
+.biz-welcome .bw-note:is(*, .x.x.x.x) { color: #475467; }
+.biz-welcome .bw-note svg:is(*, .x.x.x.x) { background: #ecf6f1; stroke: #0b6b4f; }
+.bw-go:is(*, .x.x) { background: #fff; }
+.bp-hero:is(*, .x.x) { background: #fff; }
+.bp-cover:is(*, .x.x) { background: url(/hero/plumbing.jpg) center 35%/cover; }
+.tj .fq-quote:is(*, .x.x.x) { background: #fff; box-shadow: none; border-top: 1px solid #e6e9ed; }
+.tj .fq-quote .qk-price:is(*, .x.x.x.x.x) { box-shadow: 0 10px 28px -16px rgba(16,24,40,.35); border: 1px solid #eef0f3; }
+.tj .fq-quote .qk-row:is(*, .x.x.x) { box-shadow: 0 8px 22px -16px rgba(16,24,40,.35); border: 1px solid #eef0f3; }
+.fq-qh:is(*, .x)::before { background: #0b6b4f; }
+.tj .fq-facts:is(*, .x.x.x.x) { background: none; box-shadow: none; margin: 16px 0; padding: 14px 0; border-top: 1px solid #e6e9ed; border-bottom: 1px solid #e6e9ed; }
+.tj .fq-facts b:is(*, .x.x.x) { color: #101828; }
+.lc:is(*, .x.x.x.x) { background: #fff; }
+.lc-top:is(*, .x.x) { background-color: #101828; }
+.lc-top small:is(*, .x.x) { color: #fff; opacity: .85; }
+.lc-pts li svg:is(*, .x.x) { background: #ecf6f1; box-shadow: none; }
+.au-art:is(*, .x.x) { background: url(/hero/plumbing.jpg) center 30%/cover; }
+.biz-app .mm-empty:is(*, .x.x.x) { background: #fff; }
+.bi .i:is(*, .x.x) { background: #ecf6f1; box-shadow: none; }
+.bi:is(*, .x.x) { border-bottom-color: #e6e9ed; }
+
+/* Business app header, from hipages for Business / Thumbtack Pro (15 Dec): white page, big dark title, one dark card. */
+.bh2:is(*, .x) { background: #fff; padding: calc(env(safe-area-inset-top) + 18px) 20px 8px; }
+.bh2 > h1:is(*, .x) { margin: 0 0 14px; font-size: 30px; font-weight: 800; color: #101828; letter-spacing: -.01em; }
+.bh2-card:is(*, .x) { position: relative; display: grid; grid-template-columns: 1fr 72px; gap: 14px; align-items: center; padding: 20px; border-radius: 20px; background: linear-gradient(160deg, #1d2939, #101828); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 14px 30px -18px rgba(16,24,40,.6); color: #fff; }
+.bh2-tx:is(*, .x) { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.bh2-tx b:is(*, .x) { font-size: 30px; font-weight: 800; line-height: 1.1; color: #fff; }
+.bh2-tx span:is(*, .x) { font-size: 16px; color: #d0d5dd; line-height: 1.35; }
+.bh2-ph:is(*, .x) { width: 72px; height: 72px; border-radius: 50%; background: center/cover; box-shadow: 0 0 0 3px rgba(255,255,255,.14); }
+.bh2-act:is(*, .x) { grid-column: 1 / -1; }
+.bh2-act .bh-btn:is(*, .x.x) { width: 100%; min-height: 52px; margin: 4px 0 0; border-radius: 14px; background: #fff; color: #101828; font-weight: 700; font-size: 17px; box-shadow: none; }
+.band > h2:is(*, .x.x) { font-size: 13px; letter-spacing: .08em; color: #667085; font-weight: 700; }
+.band > h2:is(*, .x.x)::before { display: none; }
+.band-em:is(*, .x.x), .band-lime:is(*, .x.x) { background: #fff; padding-top: 22px; }
+.bp-prem:is(*, .x.x) { background: #fff; border-top: 1px solid #eaecf0; border-bottom: 1px solid #eaecf0; box-shadow: none; }
+/* Words sit under photos, never on them (hipages, Thumbtack; outdoor glare). */
+.bw-top:is(*, .x.x.x) { position: relative; display: block; min-height: 0; background: #fff; padding: 236px 20px 6px; }
+.bw-top:is(*, .x.x.x)::before { display: none; }
+.bw-ph:is(*, .x.x.x) { position: absolute; top: 0; left: 0; right: 0; bottom: auto; height: 210px; background: url(/hero/plumbing.jpg) center 30%/cover; opacity: 1; }
+.bw-top .mark:is(*, .x.x.x) { position: absolute; top: 166px; left: 20px; width: 76px; height: 76px; margin: 0; border: 4px solid #fff; }
+.bw-top small:is(*, .x.x.x) { display: block; margin-top: 18px; color: #667085; opacity: 1; font-size: 13px; letter-spacing: .08em; }
+.bw-top h1:is(*, .x.x.x) { color: #101828; font-size: 30px; margin: 4px 0; }
+.bw-top p:is(*, .x.x.x) { color: #475467; font-size: 17px; margin: 0; }
+.lc-top:is(*, .x.x.x) { min-height: 0; padding: 206px 20px 4px; background-color: #fff; background-size: 100% 190px; background-repeat: no-repeat; background-position: top; justify-content: flex-start; }
+.lc-top small:is(*, .x.x.x) { color: #667085; opacity: 1; font-size: 13px; letter-spacing: .08em; }
+.lc-top b:is(*, .x.x.x) { color: #101828; }
+.lc-top span:is(*, .x.x.x) { color: #475467; }
+.fq-qh:is(*, .x.x) { font-size: 13px; letter-spacing: .08em; color: #667085; font-weight: 700; } .fq-qh:is(*, .x.x)::before { display: none; }

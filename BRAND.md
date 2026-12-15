@@ -68,13 +68,17 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
     next to each other. Consistency and professionalism come first.
 - **NEVER TEXT ON A PLAIN BACKGROUND (15 Dec, Grant, said many times: follow it without being told).** No part of an app
   screen is words sitting on flat white or flat grey. Every screen and every section is built from real visual things:
-  - **The top of every screen** is a designed hero: the brand gradient with a photo, a face, the mascot or the key figure
-    big and bright on it (the number that matters on this page: what's owing, quotes waiting, leads near you). Never a
-    gradient strip with only a title on it.
+  - **The top of every screen**: the page's name big and dark on white, then ONE dark summary card (ink #101828
+    gradient, 20px corners) with the figure that matters big in white (what's owing, quotes waiting, leads near you),
+    a round work photo in its corner, and its one action as a full-width white button. Reference: hipages for Business
+    "To Do" tiles and Thumbtack Pro (checked 15 Dec on their App Store screenshots).
   - **Every item in a list carries a picture**: the job's photo, the customer's face, or an icon in a soft brand chip.
     Never a row that is only text, and never a grey letter in a grey circle when a photo or face exists.
-  - **Every section sits on its own tint band** (emerald, lime or gold tint, full width, a lit top edge), so the page reads
-    as coloured blocks of content, not text on white. Sections are told apart by colour and shape, not only by headings.
+  - **NO COLOUR WASHES (15 Dec, Grant: "ugly green background, unprofessional").** Pages are white. Never a green,
+    lime or gold tinted band behind a section, never a green tint over a photo. Brand green is for buttons, icons, small
+    accents and the tab bar only. Sections are told apart by small grey capital headings and space.
+  - **Words never sit on a photo** (unreadable in sunlight on site). Photos sit above or beside the words in their real
+    colours. The one exception is the full-screen front page, where the photo fades into neutral dark ink, never green.
   - **Explanations become pictures**: a sentence of explanation is replaced by icons with a few words each, or numbered
     steps in brand circles. A paragraph of grey text is never the content of a section.
   - **Empty states** show the mascot or a photo, one short line and one action. Never a grey sentence on white.
