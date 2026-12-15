@@ -4,6 +4,7 @@ import { sb } from "../lib/supabase";
 import { go } from "../lib/router";
 import { money } from "../lib/format";
 import { connFee } from "../lib/fee";
+import { usePlusRule } from "../lib/plusRule";
 import { CAT_PHOTO, UNS } from "../lib/catPhotos";
 import { Icon, Logo } from "./kit";
 import { LdLinks, SiteFooter } from "./Landing";
@@ -51,6 +52,8 @@ const WHO: [string, string, string][] = [
 export function BusinessPage() {
   const [s, setS] = useState({ price: 49900, pct: 10, min: 200, max: 1000, seats: 5 });
   const [jobs, setJobs] = useState(4);
+  // With the Plus rule on there are no booking fees to save, so the savings sum would be untrue: it goes.
+  const prule = usePlusRule();
   // The hero photo moves on every 2.5 seconds, and holds while the mouse is on it or someone picked one.
   const [slide, setSlide] = useState(0);
   const [hold, setHold] = useState(false);
@@ -105,7 +108,7 @@ export function BusinessPage() {
         <div className="bz-price"><b>{money(s.price)}</b><span>a year</span></div>
         <div className="bz-get">
           {([
-            ["$0 booking fees", "You pay no booking fees on any job, all year. You still pay your workers directly."],
+            ["Plus for everyone", "Your whole team posts jobs of any size, with no booking fees. You still pay your workers directly."],
             [`Up to ${s.seats} staff`, "Managers and staff post jobs and select workers on one business account."],
             ["A statement every month", "It lists every job and every worker's ABN, ready to download for your bookkeeper."],
             ["ABN-only workers", "You can choose to accept only workers with an ABN, so their invoices are in order."],
@@ -117,7 +120,7 @@ export function BusinessPage() {
         <p className="bz-desk-line">On your computer at <a href="/console" onClick={nav("/console")}>mahiman.app/console</a>, and in the Mahi Man app on your phone.</p>
       </section>
 
-      <section className="bz-calc">
+      {!prule.on && <section className="bz-calc">
         <div className="ld-wrap bz-calc-in">
           <div>
             <h2>It pays for itself</h2>
@@ -132,7 +135,7 @@ export function BusinessPage() {
             <div className="bz-save"><span>{saved > 0 ? "You save" : breakEven(s.price, s.max)}</span><b>{saved > 0 ? money(saved) : ""}</b></div>
           </div>
         </div>
-      </section>
+      </section>}
 
       <section className="ld-wrap bz-sec">
         <h2>Who uses it</h2>

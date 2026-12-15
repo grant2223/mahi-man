@@ -6,6 +6,7 @@ import { go } from "../lib/router";
 import { StepHero } from "./kit";
 import { money } from "../lib/format";
 import { useSiteFees, WebDoc } from "./Landing";
+import { usePlusRule } from "../lib/plusRule";
 const hrs = (min: number) => min % 60 === 0 ? `${min / 60} hour${min === 60 ? "" : "s"}` : `${min} minutes`;
 
 export const SUPPORT_EMAIL = "hello@mahiman.app";
@@ -91,6 +92,7 @@ export function Privacy() {
 
 export function Terms() {
   const f = useSiteFees();
+  const pr = usePlusRule();
   return (
     <Page title="Terms of use">
       <p>These terms apply when you use Mahi Man ("we"). By creating an account you agree to them.</p>
@@ -118,7 +120,15 @@ export function Terms() {
         <li>The amounts and times above can change. The app always shows what applies before you cancel.</li>
       </ul>
       <h2 className="sh">Fees for customers</h2>
-      <ul>
+      {pr.on ? <ul>
+        <li>Helping-hand jobs under {money(pr.from)} are free to post. There's no booking fee on any job.</li>
+        <li>Posting a helping-hand job of {money(pr.from)} or more needs Mahi Man Plus. Tradie jobs are free for customers, whatever the price.</li>
+        <li>Plus: {money(pr.year)} a year, for jobs of {money(pr.from)} or more, Best quality tradies and local offers. While we're in beta it's paid by bank transfer. Once you confirm you've paid, Plus is on for 24 hours while we check, and for the year from the day your payment is confirmed. If the payment doesn't arrive, Plus is switched off. A false or misleading confirmation may lead to your Plus membership being cancelled and your account being suspended. Plus doesn't renew by itself.</li>
+        <li>Customers aged 60 and over get Plus at no cost. It switches on automatically once your ID confirms your age.</li>
+        <li>Every job alerts everyone available nearby the moment it's posted, whoever posted it.</li>
+        <li>Credit: you may get credit, for example when a worker cancels late. Gift cards work differently (see below). Credit pays for Plus. It can't be used to pay workers, transferred, exchanged for cash or refunded, except where Australian Consumer Law requires it.</li>
+        <li>By saving a card you allow us to charge the purchases you agree to. You can remove a saved card at any time in the app, under Profile, Money, Card.</li>
+      </ul> : <ul>
         <li>Customers pay Mahi Man a booking fee on each job that goes ahead: {f.pct}% of the job price, minimum {money(f.min)} and never more than {money(f.max)}. There's no booking fee on tradie jobs. The fee is shown before you post.</li>
         <li>The fee is charged when you select someone. If you cancel once your worker is on the way, the fee stays. If your worker cancels, or you cancel before they're on the way, it comes off your invoice, or back as credit if you've already paid it.</li>
         <li>Plus: {money(f.plusYear)} a year, with no booking fees on any job, and Best quality tradies. While we're in beta it's paid by bank transfer. Once you confirm you've paid, Plus is on for 24 hours while we check, and for the year from the day your payment is confirmed. If the payment doesn't arrive, Plus is switched off. A false or misleading confirmation may lead to your Plus membership being cancelled and your account being suspended. Plus doesn't renew by itself.</li>
@@ -128,10 +138,11 @@ export function Terms() {
         <li>If an invoice is not paid by its due date we send one reminder. If it is still unpaid 3 days after the due date, you can't post new jobs until it is paid.</li>
         <li>Credit: you may get credit, for example when a worker cancels late. Gift cards work differently (see below). Booking fees are taken from your credit while it covers them. Credit only pays Mahi Man booking fees. It can't be used to pay workers, transferred, exchanged for cash or refunded, except where Australian Consumer Law requires it.</li>
         <li>By saving a card you allow us to charge the booking fees and purchases you agree to. You can remove a saved card at any time in the app, under Profile, Money, Card.</li>
-      </ul>
+      </ul>}
       <h2 className="sh">Fees for workers and businesses</h2>
       <ul>
-        <li>One rule for everyone who works on Mahi Man: when a customer selects you, Mahi Man takes {f.wpct}% of the agreed job price, never more than {money(f.wmax)} a job. It's invoiced when you're selected and payable by bank transfer within 7 days, with a reminder before it's due. If the job then doesn't go ahead through no fault of yours, the fee is cancelled.</li>
+        {pr.on && <li>Helping-hand workers: Mahi Man takes nothing from your pay. Jobs under {money(pr.from)} are free to take. Taking a job of {money(pr.from)} or more needs Mahi Man Plus, {money(pr.year)} a year, on the same terms as for customers above.</li>}
+        <li>{pr.on ? "Businesses quoting on tradie jobs" : "One rule for everyone who works on Mahi Man"}: when a customer selects you, Mahi Man takes {f.wpct}% of the agreed job price, never more than {money(f.wmax)} a job. It's invoiced when you're selected and payable by bank transfer within 7 days, with a reminder before it's due. If the job then doesn't go ahead through no fault of yours, the fee is cancelled.</li>
         <li>Owing {money(f.block)} or more in Mahi Man fees stops you saying you're available and sending quotes until it's paid. The app shows what you owe and how to pay it.</li>
         <li>Premium: {money(f.pyear)} a year, and Mahi Man takes nothing on any job. Premium renews each year until stopped, with no contract. If stopped, Premium runs to the end of what's paid. Until card payments start, Premium is paid by bank transfer and starts once it's paid. If a renewal isn't paid within 7 days, you go back to paying per job.</li>
         <li>Customers pay you the job price directly, by bank transfer or cash. Mahi Man never holds your money, except for jobs paid by gift card (see below).</li>
@@ -139,7 +150,7 @@ export function Terms() {
       <p>Mahi Man is owned and operated by Find Fit People Pty Ltd, which is not registered for GST, so no GST is charged on our fees or memberships. Rates, minimums, caps and prices are shown in the app and can change with notice; the fee shown when a job is posted or a quote is selected is the one that applies to it.</p>
       <h2 className="sh">Gift cards</h2>
       <ul>
-        <li>A Mahi Man gift card pays for jobs booked on Mahi Man: the price agreed with the worker, any approved extras, and the booking fee. It can't be swapped for cash.</li>
+        <li>A Mahi Man gift card pays for jobs booked on Mahi Man: the price agreed with the worker, any approved extras, and any booking fee. It can't be swapped for cash.</li>
         <li>Each gift card lasts 3 years from the day it's paid for. The expiry date is shown with the gift code. There are no fees once it's bought.</li>
         <li>A gift card is added to one Mahi Man account, by opening its link, entering its code, or signing up with the email it was sent to. Keep the code private: anyone with it can add it to their account.</li>
         <li>When a job paid by a gift card is finished, Mahi Man holds the money until the customer confirms the job is done, or 2 days pass without a report, and then pays the worker on the following Friday. If the job doesn't go ahead or is refunded, the money goes back onto the gift card.</li>

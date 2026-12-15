@@ -2135,7 +2135,7 @@ const SU_WHY: Record<SuStep, string> = {
   licences: "Public liability insurance, and a licence for licensed work. We check them, and your ABN, before you can quote.",
   id: "A photo of your ID and one of you holding it, with your webcam or phone. Customers see that you're verified.",
   hire: "Choose who can take the jobs your business posts.",
-  plan: "One plan for your whole business. No booking fees on any job, all year.",
+  plan: "One plan for your whole business: Plus for everyone, on jobs of any size, with no booking fees.",
   done: "",
 };
 
@@ -2279,7 +2279,7 @@ export function SetupPreview() {
       {at === "plan" && <div className="su-form">
         <p className="su-price"><b>$599</b><span>a year, for your whole business</span></p>
         <div className="su-perks">
-          {([["No booking fees", "On every job, all year"], ["Up to 5 people", "Owner and staff"], ["Monthly statement", "Every job and ABN"], ["Your regulars", "Rebook in one click"]] as const).map(([b, t]) => (
+          {([["Plus for everyone", "Jobs of any size, no booking fees"], ["Up to 5 people", "Owner and staff"], ["Monthly statement", "Every job and ABN"], ["Your regulars", "Rebook in one click"]] as const).map(([b, t]) => (
             <span key={b}><i>{Icon.tick("#fff", 16)}</i><b>{b}</b><small>{t}</small></span>))}
         </div>
       </div>}
@@ -2392,7 +2392,7 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
           {s.plan === "checking" ? <p className="su-why" style={{ margin: 0 }}>Thanks, your payment is sent. We check it within 24 hours, and your Business plan is on as soon as you confirm.</p> : <>
             <p className="su-price"><b>{price}</b><span>a year, for your whole business</span></p>
             <div className="su-perks">
-              {([["No booking fees", "On every job, all year"], [`Up to ${d.bm?.seats ?? 5} people`, "Owner and staff"], ["Monthly statement", "Every job and ABN"], ["Your regulars", "Rebook in one click"]] as const).map(([b, t]) => (
+              {([["Plus for everyone", "Jobs of any size, no booking fees"], [`Up to ${d.bm?.seats ?? 5} people`, "Owner and staff"], ["Monthly statement", "Every job and ABN"], ["Your regulars", "Rebook in one click"]] as const).map(([b, t]) => (
                 <span key={b}><i>{Icon.tick("#fff", 16)}</i><b>{b}</b><small>{t}</small></span>))}
             </div></>}
         </div>}

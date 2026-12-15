@@ -21,6 +21,11 @@ export const DIAL_CODES: [string, string, string][] = [
   ["CO", "Colombia", "57"], ["MX", "Mexico", "52"], ["TW", "Taiwan", "886"], ["HK", "Hong Kong", "852"], ["AE", "United Arab Emirates", "971"],
 ];
 export const flag = (iso: string) => iso.toUpperCase().replace(/./g, (c) => String.fromCodePoint(127397 + c.charCodeAt(0)));
+// "New Zealander" → 🇳🇿. NATIONALITIES and DIAL_CODES list the same countries in the same order; "Other" has no flag.
+export const nationalityFlag = (n?: string | null) => {
+  const i = n ? NATIONALITIES.indexOf(n) : -1;
+  return i >= 0 && DIAL_CODES[i] && n !== "Other" ? flag(DIAL_CODES[i][0]) : "";
+};
 // +61412345678 → +61 412 345 678
 export const showPhone = (full: string, dial: string) => {
   const rest = full.replace(`+${dial}`, "");

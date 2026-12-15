@@ -5,7 +5,7 @@ import { avatarUrl, rpc, sb } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { ChatScreen } from "./Chat";
-import { Empty, Loading, StepHero } from "./kit";
+import { Empty, Loading } from "./kit";
 import { TabBar } from "./TabBar";
 
 export interface Thread {
@@ -52,7 +52,7 @@ export function MessagesLink() {
 
 // One job can have a conversation with each tradie who quoted, so a conversation is the job and the tradie (thread).
 export function MessagesPage({ jobId, thread }: { jobId?: string; thread?: string }) {
-  const { session } = useSession();
+  const { session, profile } = useSession();
   const [threads, setThreads] = useState<Thread[] | null>(null);
   // Couldn't load: say so with Try again, never "No messages yet".
   const [failed, setFailed] = useState(false);
@@ -68,7 +68,7 @@ export function MessagesPage({ jobId, thread }: { jobId?: string; thread?: strin
       {isBizApp
         ? <BizHero label="Messages" photo="/work/painting.jpg" figure={threads ? `${shown?.length ?? 0} customer${shown?.length === 1 ? "" : "s"}` : "Messages"}
             line={threads && threads.some((t) => Number(t.unread) > 0) ? `${threads.reduce((a, t) => a + Number(t.unread), 0)} new` : "Everyone you've quoted, in one place"} />
-        : <StepHero title="Messages" sub="Every job you have posted or taken, in one place." />}
+        : <header className="tab-head"><h1>Messages</h1></header>}
       {!threads && <Loading failed={failed} onRetry={load} />}
       {shown && shown.length > 0 && <div className={isBizApp ? "band band-em grow" : undefined}><div className="threads seg seg-pad msg-seg">
         {shown.map((t) => (
@@ -86,7 +86,11 @@ export function MessagesPage({ jobId, thread }: { jobId?: string; thread?: strin
         ))}
       </div></div>}
       {shown && shown.length === 0 && (
-        <Empty title="No messages yet" line="Once you choose someone for a job, or someone chooses you, you can message each other here." />
+        <Empty title="No messages yet" line="Once a job is booked, you can chat here.">
+          {!isBizApp && (profile?.is_worker
+            ? <button className="btn primary mm-empty-go" onClick={() => go("/work")}>Find work</button>
+            : <button className="btn primary mm-empty-go" onClick={() => go("/help")}>Post a job</button>)}
+        </Empty>
       )}
       <TabBar on="messages" />
       {open && (

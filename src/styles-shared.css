@@ -1817,3 +1817,416 @@ html.biz body::after { background: #101828 !important; }
 .bpm-sec .p5-door small.ok:is(*, .x.x.x.x) { color: #0b6b4f; font-weight: 400; }
 .bpm-out { padding: 20px 20px 8px; }
 .bpm-out .btn:is(*, .x.x) { width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #eef2f6; color: #101828; font-size: 16px; line-height: 24px; font-weight: 600; }
+/* Tab pages, 16 Dec (Offers, Messages): a short brand bar with the page name, the same height as Edit your details,
+   never a tall empty green block. Then white, with photos, bare emerald icons and thin lines. */
+.tab-head { background: var(--hero); color: #fff; padding: calc(var(--safe-top) + 16px) 20px 18px; }
+.tab-head h1 { margin: 0; font-size: 28px; line-height: 36px; font-weight: 800; letter-spacing: -.3px; color: #fff; }
+.app.lo-page, .app.lo-detail { background: #fff; }
+.lo-search { padding: 16px 20px 0; }
+.lo-feat { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 20px 20px 8px; border: 0; background: none; text-align: left; cursor: pointer; }
+.lo-feat img, .lo-feat > span:first-child { border-radius: 20px !important; box-shadow: 0 10px 24px -12px rgba(16,24,40,.35); margin-bottom: 8px; }
+.lo-feat-t { font-size: 22px; line-height: 28px; font-weight: 800; letter-spacing: -.2px; color: #101828; }
+.lo-where { display: flex; align-items: center; gap: 8px; font-size: 15px; line-height: 22px; color: #667085; }
+.lo-where svg { width: 20px !important; height: 20px !important; flex: none; }
+.lo-h { margin: 28px 20px 4px; font-size: 18px; line-height: 24px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: #101828; }
+.lo-row2, .lo-invite { display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 20px; border: 0; border-bottom: 1px solid #e6e9ed; background: none; text-align: left; cursor: pointer; }
+.lo-row2 img, .lo-row2 > span:first-child { border-radius: 14px !important; }
+.lo-row2-t { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.lo-row2-t b { font-size: 16px; line-height: 24px; font-weight: 600; color: #101828; }
+.lo-row2-t span { font-size: 14px; line-height: 20px; color: #667085; }
+.lo-none { padding: 8px 20px; color: #667085; }
+.lo-steps { list-style: none; margin: 8px 0 0; padding: 0 20px 24px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.lo-steps li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; font-size: 14px; line-height: 20px; font-weight: 600; color: #344054; }
+.lo-steps i { font-style: normal; font-size: 28px; line-height: 32px; font-weight: 800; color: var(--emerald); }
+.lo-invite { margin-top: 8px; border-top: 1px solid #e6e9ed; padding-top: 16px; padding-bottom: 16px; }
+.lo-invite > svg:first-child { width: 24px; height: 24px; flex: none; }
+.lo-page .lo-plus + .lo-invite { margin-top: 0; border-top: 0; }
+.lo-page > .tab-head + .lo-plus { padding-top: 28px; }
+/* One offer */
+.lo-detail > img { border-radius: 0 !important; }
+.lo-d-top { display: flex; flex-direction: column; gap: 6px; padding: 22px 20px 20px; }
+.lo-d-top h1 { margin: 0 0 6px; font-size: 28px; line-height: 34px; font-weight: 800; letter-spacing: -.3px; color: #101828; }
+.lo-how { padding: 4px 0 120px; }
+.lo-how .lo-h { margin-top: 28px; margin-bottom: 8px; }
+.lo-term { display: flex; gap: 14px; align-items: flex-start; padding: 12px 20px; border-bottom: 1px solid #e6e9ed; font-size: 16px; line-height: 24px; color: #2a2d32; }
+.lo-term svg { flex: none; width: 22px; height: 22px; margin-top: 1px; }
+.btn.lo-out { background: #fff; color: #101828; border: 1px solid #d0d5dd; box-shadow: none; gap: 8px; }
+/* Messages: the empty state sits in the middle of the page with one action. */
+.app:has(> .tab-head) > .mm-empty { flex: 1 0 auto; justify-content: center; padding-top: 40px; padding-bottom: 120px; }
+.app:has(> .tab-head) > .mm-empty .sure-face { width: 132px; height: 132px; background: none !important; border-radius: 0; object-fit: contain; }
+.mm-empty .mm-empty-go { margin-top: 18px; min-width: 200px; height: 52px; font-size: 17px; }
+.lo-d-top .lo-where { align-items: flex-start; }
+.lo-d-top .lo-where svg { margin-top: 1px; }
+/* Messages list: a thin line between conversations (BRAND.md 4), full width. */
+.app:has(> .tab-head) .msg-seg:is(*, .x.x) { padding: 4px 0 96px !important; }
+.app:has(> .tab-head) .msg-seg .thread:is(*, .x.x) { padding: 16px 20px !important; border-bottom: 1px solid #e6e9ed !important; border-radius: 0 !important; margin: 0 !important; }
+
+/* Offer: directions and call as rows; the Plus pass is its own full screen (16 Dec). */
+.lo-link { display: flex; align-items: center; gap: 14px; padding: 14px 20px; border-top: 1px solid #e6e9ed; text-decoration: none; color: #667085; font-size: 15px; line-height: 20px; min-height: 64px; }
+.lo-link + .lo-link { border-top: 1px solid #e6e9ed; }
+.lo-link:last-of-type { border-bottom: 1px solid #e6e9ed; }
+.lo-link > svg:first-child { width: 22px !important; height: 22px !important; flex: none; }
+.lo-link > span { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.lo-link b { font-size: 16px; font-weight: 700; color: #101828; }
+.lo-detail > .screen-head + .lo-plus { padding-top: 28px; }
+/* Plus pass (16 Dec, approved by Grant): a full white screen with the page title, the Plus member card, a live clock under it,
+   and how staff check it. */
+.lo-pass { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; text-align: left; overflow-y: auto;
+  padding: calc(var(--safe-top, env(safe-area-inset-top)) + 64px) 20px calc(env(safe-area-inset-bottom) + 32px); background: #fff; color: #101828; }
+.lo-pass-x { position: absolute; top: calc(var(--safe-top, env(safe-area-inset-top)) + 12px); left: 8px; width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; cursor: pointer; }
+.pp-h { margin: 0; font-size: 32px; line-height: 40px; font-weight: 800; letter-spacing: -.3px; color: #101828; }
+.pp-sub { margin: 4px 0 22px; font-size: 16px; line-height: 24px; color: #667085; }
+.lo-pass h2.pp-check-h { margin: 28px 0 4px; font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: .04em; color: #101828; }
+.pp-check { list-style: none; margin: 0; padding: 0; }
+.pp-check li { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid #e6e9ed; font-size: 14px; line-height: 20px; color: #667085; }
+.pp-check li:last-child { border-bottom: 0; }
+.pp-check b { display: block; font-size: 16px; line-height: 24px; font-weight: 600; color: #101828; }
+.pp-ic { flex: none; width: 24px; height: 24px; margin-top: 2px; display: grid; place-items: center; }
+.pp-ic svg { width: 24px !important; height: 24px !important; }
+.pp-go { margin-top: 24px; height: 52px; }
+.rid-live { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 14px; font-size: 14px; line-height: 20px; font-weight: 500; color: #344054; font-variant-numeric: tabular-nums; }
+.rid-live i { width: 9px; height: 9px; border-radius: 50%; background: #12b76a; animation: lo-pulse 1.6s ease-out infinite; }
+.rid-live.off { color: #667085; }
+@keyframes lo-pulse { 0% { box-shadow: 0 0 0 0 rgba(18,183,106,.7); } 100% { box-shadow: 0 0 0 12px rgba(18,183,106,0); } }
+
+/* The Plus member card (16 Dec, approved by Grant). ID-1 card size (85.6 x 54 mm), emerald with a fine tone-on-tone weave,
+   gold hairlines and gold labels, the brand lockup top left, member number under PLUS MEMBER, photo with a gold edge, and
+   the details in capitals. One font (BRAND.md 6). Every size is in card units (cqw), so it reads like a printed card. */
+.rid-wrap { container-type: inline-size; width: 100%; flex: none; }
+.lux { position: relative; overflow: hidden; aspect-ratio: 85.6 / 53.98; display: flex; flex-direction: column; padding: 4.4cqw 5cqw 3.8cqw; border-radius: 3.6cqw; color: #fff;
+  background: radial-gradient(120% 120% at 80% 0%, #127a57 0%, #0a5f45 50%, #06402f 100%);
+  box-shadow: 0 20px 40px -18px rgba(4,40,30,.7), 0 1px 3px rgba(16,24,40,.14), inset 0 1px 0 rgba(255,255,255,.18); }
+.lux-weave { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lux-weave path { fill: none; stroke: rgba(255,236,170,.075); stroke-width: .8; }
+.lux-sheen { position: absolute; inset: -40% auto -40% -60%; width: 30%; transform: rotate(16deg); pointer-events: none; z-index: 3;
+  background: linear-gradient(90deg, transparent, rgba(255,240,200,.16), transparent); animation: pq-sheen 6s ease-in-out infinite; }
+.lux-sub, .lux-foot span, .lux small {
+  background: linear-gradient(100deg, #b8862b 0%, #f6dc8a 22%, #c99a3a 44%, #fff0b8 60%, #b98a2c 82%, #e8c66a 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lux-head { position: relative; display: flex; align-items: center; justify-content: space-between; padding-bottom: 2.2cqw; border-bottom: 1px solid rgba(230,196,110,.45); }
+.lux-brand { display: flex; align-items: center; gap: 1.8cqw; font-family: inherit; font-size: 4.6cqw; font-weight: 800; letter-spacing: -0.0127em; line-height: 1; color: #fff; white-space: nowrap; }
+.lux-brand .logo-mark { width: 6.6cqw; height: 6.6cqw; flex: none; }
+.lux-tr { display: flex; flex-direction: column; align-items: flex-end; gap: .9cqw; }
+.lux-sub { font-size: 1.9cqw; font-weight: 700; letter-spacing: .3em; }
+.lux-no { font-size: 2.6cqw; font-weight: 600; letter-spacing: .2em; color: #fff; font-variant-numeric: tabular-nums; }
+.lux-body { position: relative; flex: 1; display: flex; align-items: center; gap: 4.6cqw; }
+.lux-photo { flex: none; width: 22cqw; height: 28cqw; border-radius: .6cqw; object-fit: cover; box-shadow: 0 0 0 .35cqw #06402f, 0 0 0 .6cqw #d9b45c; }
+.lux-photo.ini { display: grid; place-items: center; background: #053b2b; color: #f5c518; font-size: 10cqw; }
+.lux small { display: block; font-size: 1.75cqw; line-height: 1.2; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; white-space: nowrap; }
+.lux-data b { display: block; margin: .5cqw 0 0; font-size: 2.9cqw; line-height: 1.2; font-weight: 600; letter-spacing: .08em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lux-data b.lux-name { margin-bottom: 2.8cqw; font-family: inherit; font-size: 4.4cqw; font-weight: 700; letter-spacing: .04em; }
+.lux-data b.lux-name.lg { font-size: 3.6cqw; }
+.lux-data b.lux-name.xl { font-size: 3.1cqw; }
+.lux-grid { display: grid; grid-template-columns: auto auto; justify-content: start; column-gap: 8cqw; row-gap: 2.4cqw; }
+.lux-nat { grid-column: 1 / -1; }
+.lux-flag { font-style: normal; margin-right: 1.4cqw; font-size: 1.15em; line-height: 1; vertical-align: -.06em; }
+.lux-foot { position: relative; display: flex; justify-content: space-between; padding-top: 2cqw; border-top: 1px solid rgba(230,196,110,.45); }
+.lux-foot span { font-size: 1.75cqw; font-weight: 700; letter-spacing: .3em; }
+.lux.off { filter: grayscale(1); opacity: .72; }
+.lux.off .lux-sheen { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lux-sheen, .rid-live i { animation: none; } }
+/* Verified seal on the Plus card: white seal sized to the name, beside it. */
+.lux-v { display: inline-flex; vertical-align: -.12em; margin-left: 1.6cqw; }
+.lux-v .v-tick { width: 1.05em; height: 1.05em; filter: drop-shadow(0 .3cqw .5cqw rgba(0,0,0,.25)); }
+/* The verified seal (16 Dec): never squashed, sits on the text's middle; the white one on photos gets a soft shadow so it lifts. */
+.v-tick { flex: none; vertical-align: middle; }
+.v-tick.on-dark { filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+
+/* Lead credit (bizapp/Credit.tsx, 16 Dec): a full white page like the other business tabs. Packs are rows with a
+   round choice dot and a thin line between them, never boxes. */
+.app.biz-app.cr { position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: #fff; display: flex; flex-direction: column; padding-bottom: 0; scrollbar-width: none; }
+.cr .band.grow { flex: 0 0 auto; }
+.cr .cr-back { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 10px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; }
+.cr .bh2:is(*, .x.x) { padding-top: calc(env(safe-area-inset-top) + 60px); }
+.cr-line { margin: 10px 20px 0; font-size: 14px; line-height: 1.45; color: #667085; }
+.cr-go { position: sticky; bottom: 0; z-index: 3; margin-top: auto; padding: 14px 20px calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(180deg, rgba(255,255,255,0), #fff 22%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cr-go .btn { min-height: 54px; font-size: 17px; }
+.cr-go small { font-size: 13px; color: #667085; }
+.cr-wait { display: flex; align-items: center; gap: 14px; padding: 6px 20px 8px; }
+.cr-wait .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cr-wait b { font-size: 16px; font-weight: 700; color: #101828; }
+.cr-wait small { font-size: 14px; color: #667085; }
+.cr-log { display: flex; flex-direction: column; padding: 0 20px; }
+.cr-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; min-height: 60px; border-bottom: 1px solid #dcebe3; }
+.cr-row:last-child { border-bottom: 0; }
+.cr-row .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cr-row b { font-size: 16px; font-weight: 700; color: #101828; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-row small { font-size: 14px; color: #667085; }
+.cr-row .a { flex: none; font-size: 16px; font-weight: 800; color: #101828; }
+.cr-row .a.up { color: #0b6b4f; }
+
+/* Premium hero (Trade.tsx TradeJoin, 16 Dec): the Mahi Man mascot faded into the right side, behind the words. */
+.hx.hx-prem { position: relative; overflow: hidden; isolation: isolate; }
+.hx-prem > :not(.hx-man) { position: relative; z-index: 1; }
+.hx-man { position: absolute; z-index: 0; right: -70px; bottom: -10px; width: 330px; height: 340px; background: url(/mascot.png) right bottom / contain no-repeat;
+  opacity: .2; filter: grayscale(.3); pointer-events: none;
+  -webkit-mask-image: linear-gradient(100deg, transparent 8%, #000 55%); mask-image: linear-gradient(100deg, transparent 8%, #000 55%); }
+.cr-row .i { flex: none; width: 24px; display: grid; place-items: center; }
+/* What a lead costs: its own full screen page. */
+.cr-costs { z-index: 70; }
+.crc { padding: calc(env(safe-area-inset-top) + 60px) 20px 20px; }
+.crc h1 { margin: 0 0 10px; font-size: 30px; font-weight: 800; color: #101828; }
+.crc > p { margin: 0 0 18px; font-size: 16px; line-height: 1.45; color: #475467; }
+.crc-list > div { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid #dcebe3; }
+.crc-list > div:last-child { border-bottom: 0; }
+.crc-list b { flex: none; width: 92px; font-size: 26px; font-weight: 800; color: #101828; }
+.crc-list b.p { font-size: 18px; color: #0b6b4f; }
+.crc-list span { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: #667085; }
+.crc-list strong { font-size: 16px; font-weight: 700; color: #101828; }
+/* Top up (Credit page, 16 Dec, option B): one credit card showing what you get, three amounts to pick under it. */
+.crg { padding: 16px 20px 0; }
+.crg-card { position: relative; overflow: hidden; display: flex; flex-direction: column; aspect-ratio: 1.586; padding: 22px; border-radius: 22px; color: #fff;
+  background: radial-gradient(90% 120% at 100% 0%, rgba(210,227,74,.28), transparent 55%), linear-gradient(150deg, #0f7a59, #0b4f3b 55%, #083528);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 22px 40px -22px rgba(11,79,59,.9); }
+.crg-card::after { content: ""; position: absolute; right: -40px; bottom: -40px; width: 200px; height: 200px; border-radius: 50%; border: 28px solid rgba(255,255,255,.06); }
+.crg-top { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.85); }
+.crg-top img { width: 30px; height: 30px; }
+.crg-amt { margin-top: auto; font-size: 56px; font-weight: 800; line-height: 1; letter-spacing: -.02em; }
+.crg-free { margin-top: 8px; font-size: 17px; color: rgba(255,255,255,.9); }
+.crg-free b { color: #d2e34a; font-weight: 800; }
+.crg-leads { margin-top: 2px; font-size: 14px; color: rgba(255,255,255,.7); }
+.crg-k { display: block; margin: 24px 0 10px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #667085; }
+.crg-amts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.crg-amt-b { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 84px; justify-content: center; padding: 14px 6px 12px; border: 0; border-radius: 16px; background: #fff; font: inherit; cursor: pointer;
+  box-shadow: inset 0 0 0 1.5px #d0d5dd; transition: box-shadow .15s; }
+.crg-amt-b b { font-size: 24px; font-weight: 800; color: #101828; }
+.crg-amt-b small { font-size: 13px; font-weight: 700; color: #0b6b4f; }
+.crg-amt-b.on { box-shadow: inset 0 0 0 2.5px #0b6b4f, 0 10px 20px -14px rgba(11,107,79,.8); }
+.crg-amt-b i { position: absolute; top: -9px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 2px 8px; border-radius: 8px; background: #d2e34a; font-style: normal; font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #0b3d2e; }
+.crg ~ .cr-info-link { align-self: center; margin-top: 14px; }
+
+.cr-info-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 6px 20px 0; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: #0b6b4f; cursor: pointer; }
+.crs-top { padding: calc(env(safe-area-inset-top) + 60px) 20px 6px; }
+.crs-top h1 { margin: 0 0 6px; font-size: 32px; font-weight: 800; color: #101828; letter-spacing: -.01em; }
+.crs-top p { margin: 0; font-size: 16px; color: #475467; }
+.crs-top p b { color: #101828; font-weight: 800; }
+.crg-why { list-style: none; margin: 20px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.crg-why li { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #344054; }
+.crg-why svg { flex: none; }
+.crg-leads b { color: #fff; font-weight: 800; }
+.crg-amts:is(*, .x) { margin-top: 26px; }
+.crg-amt-b:is(*, .x) { min-height: 76px; }
+.crg-why:is(*, .x) { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 8px 18px; margin-top: 18px; }
+.crg-why li:is(*, .x) { gap: 6px; font-size: 14px; color: #475467; }
+.crg-why svg:is(*, .x) { width: 18px; height: 18px; }
+.crg-why:is(*, .x.x) { flex-direction: column; flex-wrap: nowrap; justify-content: flex-start; gap: 12px; margin-top: 22px; }
+.crg-why li:is(*, .x.x) { gap: 10px; font-size: 15px; color: #344054; }
+.crg-why svg:is(*, .x.x) { width: 20px; height: 20px; }
+
+/* Plus from $100 (16 Dec): customers and workers. Gold is Plus. */
+/* Posting a Plus job: the Plus pass look, full screen. */
+.app.pq.plus-ask { position: fixed; inset: 0; z-index: 90; overflow-y: auto; min-height: 0; }
+.plus-ask .pa-line { position: relative; margin: 8px 0 0; font-size: 17px; line-height: 1.4; color: #475467; }
+.plus-ask .pq-foot { gap: 4px; }
+.plus-ask .pa-later { min-height: 48px; border: 0; background: none; color: #344054; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }
+/* The Plus mark: a gold plus and the word, under a price. */
+:is(*, .pr-need).pr-need { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px auto 16px; min-height: 44px; padding: 0 8px;
+  border: 0; background: none; font: inherit; font-size: 16px; font-weight: 700; color: #8a5a00; cursor: pointer; }
+.pr-need i, .jr-plus i { font-style: normal; font-weight: 800; background: linear-gradient(135deg, #f5c518, #b8860b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pr-need i { font-size: 24px; line-height: 1; }
+:is(*, .jr-plus).jr-plus { display: flex; align-items: center; justify-content: flex-end; gap: 3px; margin-top: 2px; font-size: 13px; font-weight: 700; letter-spacing: 0; color: #8a5a00; }
+.jr-plus i { font-size: 17px; line-height: 1; }
+/* The job screen: report is a quiet flag on the photo; Ignore is a word; accepting is the big button. */
+.gallery .of-report { position: absolute; top: calc(var(--safe-top, 0px) + 12px); right: 14px; width: 42px; height: 42px; border-radius: 50%; border: 0;
+  background: #fff; display: grid; place-items: center; box-shadow: 0 2px 10px rgba(0,0,0,.18); z-index: 3; cursor: pointer; }
+:is(*, .of-btns) .btn.primary, :is(*, .of-btns) .of-gold { min-height: 56px; font-size: 17px; }
+:is(*, .of-btns) .of-gold { display: flex; flex-direction: column; justify-content: center; gap: 0; line-height: 1.15; border: 0; color: #1c1400;
+  background: linear-gradient(135deg, #fde68a 0%, #f5c518 45%, #d9a520 100%); box-shadow: 0 8px 20px -10px rgba(185,134,11,.7); }
+.of-gold span { font-weight: 700; }
+.of-gold small { font-size: 13px; font-weight: 500; opacity: .8; }
+
+/* Worker job screen (16 Dec). References: Airtasker's task page, Thumbtack's lead, Uber's offer, Airbnb's listing.
+   ONE dark summary card on top (photo, name, pay, three facts), then Job and Customer tabs with clear dark headings and
+   a steady spacing rhythm (8 inside a group, 32 between groups), and a footer anchored to the bottom with two buttons. */
+/* Sections the way Airtasker and Taskrabbit's helper app do it: a brand-colour strip at the top, the job's summary on a
+   white sheet that rises over it on rounded corners, then the details on a soft tinted ground below. Three zones, each
+   its own colour, so the screen reads in sections without a box around every part. */
+.screen-body:has(> .of3-card) { background: linear-gradient(160deg, #e2ef6a 0%, #d2e34a 45%, #b9cc2f 100%) top / 100% 120px no-repeat local, #fff; }
+.of3-bar { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; justify-content: space-between;
+  padding: calc(var(--safe-top, 0px) + 4px) 8px 4px; background: linear-gradient(160deg, #e2ef6a 0%, #d2e34a 100%); }
+.of3-icon { width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+
+.of3-card { position: relative; margin: 14px 0 0; padding: 28px 20px 4px; border-radius: 26px 26px 0 0; background: #fff; color: #101828;
+  box-shadow: 0 -8px 20px -16px rgba(28,42,6,.5); }
+.of3-top { display: flex; align-items: center; gap: 14px; }
+.of3-pic { position: relative; flex: none; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #f2f4f7; cursor: pointer; }
+.of3-pic:disabled { cursor: default; }
+.of3-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.of3-pic img.mascot { object-fit: contain; }
+.of3-pic i { position: absolute; right: 4px; bottom: 4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; display: grid; place-items: center;
+  font-style: normal; font-size: 12px; font-weight: 700; color: #fff; background: rgba(16,24,40,.7); }
+.of3-top > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.of3-name { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.15; color: #101828; }
+.of3-marks { font-size: 14px; font-weight: 600; color: var(--emerald); }
+.of3-pay { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 20px; }
+.of3-pay > b { font-size: 38px; font-weight: 800; letter-spacing: -0.6px; line-height: 1; color: var(--emerald); }
+.of3-pay > b small { margin-left: 6px; font-size: 16px; font-weight: 500; letter-spacing: 0; color: #475467; }
+.of3-plus { display: inline-flex; align-items: center; gap: 4px; font-size: 15px; font-weight: 700; color: #a87a06; }
+.of3-plus i { font-style: normal; font-size: 20px; font-weight: 800; line-height: 1; }
+.of3-paid { margin: 8px 0 0; font-size: 15px; line-height: 1.4; color: #475467; }
+.of3-facts { display: grid; grid-template-columns: repeat(3, 1fr); margin: 20px -20px 0; padding: 16px 0 18px; border-top: 1px solid #eef0f3; }
+.of3-facts > span { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 0 6px; text-align: center; }
+.of3-facts > span + span { border-left: 1px solid #eef0f3; }
+.of3-facts svg { width: 22px; height: 22px; margin-bottom: 2px; }
+.of3-facts b { font-size: 19px; font-weight: 800; line-height: 1.15; color: #101828; white-space: nowrap; }
+.of3-facts small { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: #667085; }
+
+.of3-tabs { margin-top: 10px; padding: 16px 20px 0; border-bottom: 1px solid #e2e6da; background: transparent; }
+.of3-tabs button { font-size: 17px; }
+.of3-tabs button.on { color: #101828; }
+.of3-tab { padding: 22px 20px 36px; background: transparent; }
+/* Group headings: dark and clear, not tiny grey capitals that blur into the text. */
+.of3-h { margin: 28px 0 12px; padding-top: 26px; border-top: 1px solid #e2e6da; font-size: 19px; font-weight: 700; letter-spacing: -0.2px; color: #101828; }
+.of3-h.first { margin-top: 0; padding-top: 0; border-top: 0; }
+.of3-text { margin: 0; font-size: 16px; line-height: 1.6; color: #475467; }
+.of3-ticks { display: flex; flex-direction: column; gap: 12px; }
+.of3-ticks > span { display: flex; align-items: flex-start; gap: 12px; font-size: 16px; line-height: 1.5; color: #475467; }
+.of3-ticks > span > svg { flex: none; width: 20px; height: 20px; margin-top: 2px; }
+.of3-ticks b { font-weight: 700; color: #101828; }
+.of3-ticks.no > span { color: #667085; }
+.of3-who + .of3-ticks { margin-top: 24px; }
+.of3-note { display: flex; align-items: center; gap: 10px; margin: 20px 0 0; font-size: 14px; line-height: 1.4; color: #667085; }
+.of3-note.last { margin-top: 32px; padding-top: 20px; border-top: 1px solid #e2e6da; }
+.of3-note svg { flex: none; width: 18px; height: 18px; }
+.of3-who { display: flex; align-items: center; gap: 16px; }
+.of3-who > span { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.of3-who b { display: inline-flex; align-items: center; gap: 6px; font-size: 19px; font-weight: 800; color: #101828; }
+.of3-who small { font-size: 15px; color: #475467; }
+.of3-who strong { font-weight: 800; color: #101828; }
+.of3-star { margin-right: 4px; font-style: normal; color: #f5b400; }
+/* The customer's photos, with the job: a row of rounded thumbnails; tap one for full screen. */
+.of3-pics { display: flex; gap: 10px; overflow-x: auto; margin: 0 -20px; padding: 0 20px 2px; scrollbar-width: none; }
+.of3-pics::-webkit-scrollbar { display: none; }
+.of3-pics button { position: relative; flex: none; width: 104px; height: 104px; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #eef0f3; cursor: pointer; }
+.of3-pics img, .of3-pics video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.of3-play { position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; display: grid; place-items: center; background: rgba(16,24,40,.6); }
+.of3-kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px; }
+.of3-kv span { display: flex; flex-direction: column; gap: 3px; }
+.of3-kv small { font-size: 13px; color: #667085; }
+.of3-kv b { font-size: 16px; font-weight: 700; color: #101828; }
+/* Full-screen photo viewer. */
+.of3-view { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; background: #0b111c; }
+.of3-view > img, .of3-view > video { max-width: 100%; max-height: 100%; object-fit: contain; }
+.of3-view > .of3-icon { position: absolute; top: calc(var(--safe-top, 0px) + 8px); right: 10px; z-index: 2; }
+.of3-dots { position: absolute; bottom: calc(var(--safe-bottom, 0px) + 24px); left: 0; right: 0; display: flex; justify-content: center; gap: 4px; }
+.of3-dots button { width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; position: relative; }
+.of3-dots button::after { content: ""; position: absolute; left: 12px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.4); }
+.of3-dots button.on::after { background: #fff; }
+/* The footer, anchored: a top edge and soft shadow, Pass and the main button side by side as real buttons. */
+:is(*, .of-bar).of-bar { border-top: 1px solid #e6e9ed; box-shadow: 0 -10px 24px -18px rgba(16,24,40,.35); padding-top: 12px; }
+:is(*, .of-btns).of-btns { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; }
+:is(*, .of-btns) .of-pass { min-height: 56px; border: 1px solid #d0d5dd; background: #fff; color: #101828; font-size: 17px; font-weight: 700; box-shadow: 0 1px 2px rgba(16,24,40,.05); }
+/* The customer's face: their photo, or initials on the brand emerald, never a black disc. */
+.of3-who .tile { flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden; font-size: 22px; font-weight: 700; color: #fff;
+  background: linear-gradient(145deg, #2f7a5f, #1d5a45); box-shadow: 0 0 0 3px #fff, 0 6px 14px -8px rgba(16,24,40,.4); }
+.of3-who .tile img { width: 100%; height: 100%; object-fit: cover; }
+/* Who posted the job: one row, face and name, their record as short marks (Airtasker's "Posted by"). */
+.of3-by { display: flex; align-items: center; gap: 14px; }
+.of3-face { position: relative; flex: none; }
+.of3-face .tile { border-radius: 50%; display: grid; place-items: center; overflow: hidden; font-size: 17px; font-weight: 700; color: #fff;
+  background: linear-gradient(145deg, #2f7a5f, #1d5a45); }
+.of3-face .tile img { width: 100%; height: 100%; object-fit: cover; }
+.of3-badge { position: absolute; right: -3px; bottom: -2px; display: grid; }
+.of3-by > span:last-child { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.of3-by b { font-size: 17px; font-weight: 700; color: #101828; }
+.of3-by small { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 14px; font-weight: 600; color: #475467; }
+.of3-by small i { margin-right: 3px; font-style: normal; color: #f5b400; }
+/* Airtasker's icon rows: icon, value, small grey label under it; generous space between. */
+.of3-marks { display: block; margin-top: 8px; }
+.of3-rows { display: flex; flex-direction: column; gap: 22px; margin-top: 26px; }
+.of3-row { display: flex; align-items: center; gap: 16px; }
+.of3-row > svg { flex: none; width: 26px; height: 26px; margin: 0 5px; }
+.of3-row > span:last-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.of3-row b { font-size: 17px; font-weight: 600; line-height: 1.3; color: #101828; }
+.of3-row > span > small { font-size: 14px; line-height: 1.35; color: #667085; }
+.of3-row .of3-face .tile { font-size: 13px; }
+.of3-rec { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.of3-rec i { margin-right: 3px; font-style: normal; color: #f5b400; }
+.of3-price { display: flex; align-items: baseline; gap: 12px; font-size: 26px !important; font-weight: 800 !important; letter-spacing: -0.4px; color: var(--emerald) !important; }
+.of3-price small { font-size: 15px; font-weight: 500; color: #475467; }
+.of3-price .of3-plus { font-size: 15px; letter-spacing: 0; }
+.of3-tab { border-top: 1px solid #eef0f3; margin: 24px 20px 0; padding: 26px 0 36px !important; }
+/* Job sheet: the three versions (16 Dec, for Grant to choose). Shared parts first. */
+.of3-card .of3-by { margin-top: 18px; padding-top: 16px; border-top: 1px solid #eef0f3; gap: 12px; }
+.of3-card .of3-by b { flex: 1; min-width: 0; font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.of3-stars { flex: none; font-size: 15px; font-weight: 700; color: #101828; }
+.of3-stars i { margin-right: 4px; font-style: normal; color: #f5b400; }
+.of3-card .of3-by + .of3-facts { margin-top: 16px; }
+
+
+.of3-band { position: relative; background: linear-gradient(180deg, #f4f9dd 0%, #ecf4c8 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 #dfe8b4; }
+.of3-band .of3-facts { margin: 0; padding: 18px 0; border-top: 0; }
+.of3-band .of3-facts > span + span { border-left-color: rgba(28,42,6,.12); }
+.of3-band .of3-facts small { color: #4f5b2c; }
+.of3-stars { display: inline-flex; align-items: center; }
+.of3-stars i { display: inline; }
+.of3-card .of3-by > .of3-stars { flex-direction: row; align-items: center; gap: 0; }
+/* The chosen job sheet (16 Dec): job and pay on the lime, a white sheet rising over it that starts with the facts band. */
+.of3-body .of3-hero { padding: 6px 20px 46px; background: linear-gradient(160deg, #e2ef6a 0%, #d2e34a 55%, #c3d63a 100%); }
+.of3-body .of3-hero .of3-name { font-size: 24px; color: #12210a; }
+.of3-body .of3-hero .of3-marks { color: #2c4a12; }
+.of3-body .of3-hero .of3-pay { margin-top: 14px; }
+.of3-body .of3-hero .of3-pay > b { font-size: 52px; letter-spacing: -1px; color: #12210a; }
+.of3-body .of3-hero .of3-pay > b small { color: rgba(18,33,10,.7); }
+.of3-body .of3-hero .of3-plus { color: #5a4100; }
+.of3-body .of3-hero .of3-paid { color: rgba(18,33,10,.78); }
+.of3-body .of3-card { margin-top: -26px; padding: 0; overflow: hidden; }
+.of3-body .of3-band .of3-facts { margin: 0; padding: 20px 0 18px; border-top: 0; }
+.of3-body .of3-facts b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.of3-body .of3-facts small { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }
+.of3-body .of3-card .of3-by { width: 100%; margin: 0; padding: 16px 20px; border: 0; border-bottom: 1px solid #eef0f3; background: #fff; font: inherit; text-align: left; cursor: pointer; }
+.of3-body .of3-card .of3-by:active { background: #f7f9f2; }
+.of3-stars em { margin-left: 3px; font-style: normal; font-weight: 500; color: #667085; }
+.of3-body .of3-tab { margin: 0 20px; border-top: 0; }
+
+/* The customer's reviews, opened from their row (16 Dec, second pass): lime top with who they are, once; a white
+   sheet rising over it with Pays on completion first, the other ratings as bars, then what workers wrote. */
+.cr-body { background: linear-gradient(160deg, #e2ef6a 0%, #d2e34a 55%, #c3d63a 100%) top / 100% 260px no-repeat local, #fff; }
+.cr-hero { display: flex; align-items: center; gap: 16px; padding: 6px 20px 44px; }
+.cr-hero .of3-face .tile { font-size: 22px; box-shadow: 0 0 0 3px rgba(255,255,255,.7); }
+.cr-hero > span:last-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cr-hero b { font-size: 22px; font-weight: 800; line-height: 1.2; color: #12210a; }
+.cr-hero small { font-size: 14px; font-weight: 600; color: rgba(18,33,10,.78); }
+.cr-hero small i { margin-right: 4px; font-style: normal; color: #a86f00; }
+.cr { position: relative; margin-top: -26px; padding: 24px 20px 40px; border-radius: 26px 26px 0 0; background: #fff; box-shadow: 0 -8px 20px -16px rgba(28,42,6,.5); min-height: 60vh; }
+.cr-key { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px; border-radius: 20px;
+  background: linear-gradient(160deg, #f4f9dd 0%, #e8f2bf 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 10px 24px -18px rgba(28,42,6,.45); }
+.cr-key > span:first-child { display: flex; flex-direction: column; gap: 6px; }
+.cr-key small { font-size: 14px; font-weight: 600; color: #4f5b2c; }
+.cr-key > span > b { font-size: 38px; font-weight: 800; letter-spacing: -0.6px; line-height: 1; color: #12210a; }
+.cr-key > span > b i { margin-left: 6px; font-style: normal; font-size: 26px; color: #f5b400; }
+.cr-key-facts { display: flex; flex-direction: column; gap: 8px; text-align: right; }
+.cr-key-facts em { font-style: normal; font-size: 14px; font-weight: 600; color: #4f5b2c; }
+.cr-key-facts em b { margin-right: 3px; font-size: 18px; font-weight: 800; color: #12210a; }
+.cr-h { margin: 32px 0 16px; font-size: 19px; font-weight: 700; color: #101828; }
+.cr-scores { display: flex; flex-direction: column; gap: 18px; }
+.cr-scores > div { display: grid; grid-template-columns: 1fr 110px 34px; align-items: center; gap: 12px; }
+.cr-scores span { font-size: 16px; font-weight: 600; color: #101828; }
+.cr-scores i { position: relative; height: 8px; border-radius: 4px; background: #eef0f3; overflow: hidden; }
+.cr-scores em { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: linear-gradient(90deg, #c3d63a, #7fa61f); }
+.cr-scores b { font-size: 16px; font-weight: 800; color: #101828; text-align: right; }
+/* The Plus job mark: the small gold Plus card, as on Profile, instead of words. */
+.of3-pluscard { position: relative; flex: none; width: 62px; height: 40px; border-radius: 7px; overflow: hidden; display: block; align-self: center;
+  background: linear-gradient(135deg, #fde68a 0%, #f5c518 30%, #c9971a 58%, #f7d567 80%, #b8860b 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 6px 14px -8px rgba(120, 80, 0, .6); }
+.of3-pluscard img { position: absolute; right: -6px; bottom: -8px; height: 48px; opacity: .2; mix-blend-mode: multiply; }
+.of3-pluscard i { position: absolute; left: 7px; bottom: 4px; font-style: italic; font-weight: 800; font-size: 14px; letter-spacing: -.3px; color: #2a1d00; }
+.of3-pluscard::after { content: ""; position: absolute; left: 7px; top: 7px; width: 11px; height: 8px; border-radius: 2px; background: linear-gradient(135deg, #fff6c8, #d9ad2b); }
+/* The customer row on a lighter lime than the facts band (Grant, 16 Dec). */
+.of3-body .of3-card .of3-by { background: #f9fcec; border-bottom-color: #e8efcc; }
+.of3-body .of3-card .of3-by:active { background: #f1f7d9; }
+/* What workers wrote about the customer: who, the job, their score, then their words. */
+.cr-h { margin: 32px 0 14px; font-size: 19px; font-weight: 700; color: #101828; }
+.cr-said > div { padding: 18px 0; }
+.cr-said > div + div { border-top: 1px solid #eef0f3; }
+.cr-said > div:first-child { padding-top: 0; }
+.cr-who { display: flex; align-items: center; gap: 12px; }
+.cr-who .tile { flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden; font-size: 14px; font-weight: 700; color: #fff; background: linear-gradient(145deg, #2f7a5f, #1d5a45); }
+.cr-who .tile img { width: 100%; height: 100%; object-fit: cover; }
+.cr-who > span { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cr-who b { font-size: 16px; font-weight: 700; color: #101828; }
+.cr-who small { font-size: 13px; color: #667085; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-who em { flex: none; font-style: normal; font-size: 15px; font-weight: 700; color: #101828; }
+.cr-who em i { margin-right: 3px; font-style: normal; color: #f5b400; }
+.cr-said q { display: block; margin-top: 12px; font-size: 16px; line-height: 1.55; color: #344054; quotes: "\201C" "\201D"; }
+.cr-facts { grid-template-columns: repeat(2, 1fr) !important; }

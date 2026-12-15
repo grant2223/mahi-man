@@ -38,8 +38,30 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
   with a lit pill on the open page, a frosted top bar, a big page title, and each block of content on its own designed
   card. Key figures each sit on their own card with their own soft tint and a glow in the corner. Every page shows real,
   useful content: what needs you, what to do next, and where things stand. Never an empty card with one grey line.
-- **App screens: NO BOXES (15 Dec, Grant, final).** The phone app is not a dashboard. A screen is white, with full-width
-  sections divided by space and at most one thin line (#e6e9ed). Depth comes from the hero, photos, faces and icons only.
+- **EVERY APP SCREEN IS CLEAR AND BROKEN DOWN (16 Dec, Grant: "stop putting a full page of white background and just
+  text... it does not segment, section any of the application"; "it's not clear and easy for people to understand").**
+  Before designing, look at how the best apps for the same job do it (more than one: Airtasker's task page, Thumbtack's
+  lead, Uber's offer, Airbnb's listing) and build to that standard. What they all share, and what every screen needs:
+  - **A big clear title and the one figure that matters** (the pay, the total), with lots of space around them.
+  - **Key facts evenly across the page**: three columns, each an icon from ONE line-icon set, a big figure, a small
+    grey capital label, thin lines between. Never facts pushed to the left in a row of text.
+  - **Long content split into tabs** (words with a bar under the open one, like Airtasker's Offers / Questions), so the
+    screen never runs as one long page of text.
+  - **Details as a tick checklist** ("Skills: Furniture moving") with bold labels, never paragraphs or rows of sentences.
+  - **One obvious action**: the main button big at the bottom; the other choice is a quiet word beside it (Pass).
+  - Never: white sections on a grey page (rejected 16 Dec as "a white box with text on it"), an icon on every heading,
+    pills for labels, or a Report button competing with the main action (it goes to a small flag at the top).
+  - The check before showing: can someone see what it is, what it pays and what to do in two seconds? If not, redo it.
+  - **The worker job screen, approved 16 Dec (Mahi Man's own design, never a copy of one app):** the job name and a big
+    pay figure sit on the lime, with the small gold Plus card when it's a Plus job. A white sheet rises over it on rounded
+    corners, starting with a lime-tint band of three facts (where, when, how long). Then the customer on one row, on a
+    lighter lime, which opens their reviews. Then What they need, Photos, Included and Skills, divided by thin lines.
+    Pass and the main button sit in a footer bar. The customer's reviews screen uses the same top: who they are once,
+    on the lime, then Pays on completion first, the other ratings as bars, then what workers wrote.
+    Rejected along the way: big photo on top, black card, icon rows, rows of ticks or text, tabs, a box for the customer,
+    "Arrive by", the reply countdown, "100% recommend". Don't swing between extremes: fix the named thing.
+- **App screens: NO BOXES (15 Dec, Grant, final).** The phone app is not a dashboard. Sections are told apart by structure (above),
+  never cards. Depth comes from the hero, photos, faces and icons only.
   - **At most ONE card on a screen**: its hero card (like the QR card on Profile). Never a second.
   - **Never a grid of tiles or cards. Never cards stacked down the page.** Not grey, not white, not "designed". Boxes and
     boxes is the failure Grant keeps rejecting.
@@ -120,6 +142,16 @@ as a coloured tag in the top bar, the switch button under the brand, the tint of
 
 ## 6. Type (15 Dec, locked; shared copy: "Mahi Man brand standard" doc, https://claude.ai/artifact/4caVgpXkj5cVvU3Sz92N7K)
 Montserrat on one scale, app and console alike (Untitled UI proportions). Bold is only for titles and headings.
+
+**One font, everywhere (16 Dec, Grant).** Every word on every surface is Montserrat, loaded as `"Montserrat Variable"`:
+in CSS write `font-family: inherit`, never a new stack (`Montserrat, ...` silently falls back to the phone's system font).
+No serif, no monospace, no display face, not even on a card, a badge or a "luxury" design. Only weight, size, spacing and
+colour change. Check it by measurement: every text element's computed font-family starts with "Montserrat Variable".
+
+**The brand mark is one lockup (16 Dec, Grant).** The Mahi Man head (`<Logo />`, /mahi-head.png) beside the words "Mahi Man":
+Montserrat 800, sentence case, tight tracking (-0.28px at 22px, about -0.013em). It is used exactly as it is everywhere:
+never all capitals, never letter-spaced, never another font, never re-drawn. Its colour may change to suit the surface
+(white on emerald, ink on white). One brand mark per surface.
 
 | Role | Size / line | Weight | Colour |
 | --- | --- | --- | --- |
@@ -205,5 +237,8 @@ The phone's status bar strip takes the page's colour: lime with dark clock and b
    window. Checked by measurement as well as by eye: text and arrows clear every edge by 14px or more, every list has a line
    between items, no two lines sit together, no text larger than its place in the type scale.
 3. Every screen passes the "cover the words" check in section 4: no part of it is text on a plain background.
-4. No icon has a box, chip or circle behind it (section 4, "NO BOX BEHIND AN ICON").
-5. Fix everything found, re-test, then build. Never build first and check after.
+4. Every app screen is clear and broken down (section 4): title and key figure, facts evenly across, tabs or a checklist
+   for the rest, one obvious action. Checked against at least two real reference apps first.
+5. No icon has a box, chip or circle behind it (section 4, "NO BOX BEHIND AN ICON").
+6. Every text element is "Montserrat Variable" and every brand mark is the one lockup (section 6), measured, not eyeballed.
+7. Fix everything found, re-test, then build. Never build first and check after.

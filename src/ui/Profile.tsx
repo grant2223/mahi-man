@@ -398,7 +398,7 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
     } catch (e) { setErr(errText(e)); setBusy(false); }
   };
   return (
-    <Screen title="About you" onBack={onBack} why="Only your age can show on your profile. The Mahi Man team sees the rest. If you're 60 or over, you pay no booking fees.">
+    <Screen title="About you" onBack={onBack} why="Only your age can show on your profile. The Mahi Man team sees the rest. If you're 60 or over, Plus is free.">
       <div className="screen-body pe-body">
         {d && (<>
           <Fld k="dob" err={err}><DobField day={f.day} month={f.month} year={f.year} onChange={set} /></Fld>

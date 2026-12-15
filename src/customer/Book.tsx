@@ -10,6 +10,7 @@ import { currentPosition } from "../lib/trip";
 import { namesMatch, useJobNames } from "../lib/jobNames";
 import { api, avatarUrl, firstPhoto, mediaUrls, rpc, sb, workPhotoUrls, type WorkPhoto, type Category, type JobType, type Suburb, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
+import { usePlusRule } from "../lib/plusRule";
 import { go, usePath } from "../lib/router";
 import { money, money2, photoForReading, priceAbout, priceWords, shrinkImage, UNIT_COUNT } from "../lib/format";
 import { draftMedia, type DraftItem } from "../lib/draftMedia";
@@ -214,6 +215,10 @@ export function Book() {
   const feeRule = invoiceFee ? { pct: invoiceFee.pct, lo: invoiceFee.lo, hi: invoiceFee.hi ?? null } : { pct: feePct, lo: feeMin, hi: feeMax };
   const bookingFee = feeMode === "on_choose" && !isTrade ? connFee(jobCents, feePct, feeMin, feeMax) : 0;
   const plusNow = !!profile?.plus_until && new Date(profile.plus_until) > new Date();
+  // Jobs of $100 or more are for Plus members (Business accounts count as Plus). Trade jobs are left out: tradies pay for leads.
+  const rule = usePlusRule();
+  const plusGate = !isTrade && rule.on && jobCents >= rule.from && !plusNow && invoiceFee?.from !== "business";
+  const [plusAsk, setPlusAsk] = useState(false);
   const photos = media.filter((m) => m.kind === "photo");
   const video = media.find((m) => m.kind === "video") ?? null;
   const reusedPhotos = d.reuse.filter((r) => r.kind === "photo");
@@ -422,6 +427,7 @@ export function Book() {
     if (!photoCount && !video && !reusedVideo) { mediaIn.current?.click(); return; }
     if (!photoCount) { setErr("Add at least one photo. A video on its own isn't enough."); return; }
     if (!isTrade && (d.priceCents < LO || jobCents > HI)) { setErr(`Set a price from ${money(LO)} to ${money(HI)}.`); return; }
+    if (plusGate) { setPlusAsk(true); return; }
     if (!suburb || d.address.trim().length < 3) return go("/book/where");
     if (!d.asap && !/T\d/.test(d.startAt)) return go("/book/when");
     if (!session) { setAuth(true); return; }
@@ -464,7 +470,8 @@ export function Book() {
       };
       if (isTrade || feeMode === "invoice") await finish(); else setPayJob(id);
     } catch (e) {
-      setErr(errText(e));
+      const m = errText(e);
+      if (m.startsWith("PLUS_NEEDED")) setPlusAsk(true); else setErr(m);
     } finally { setBusy(false); }
   }
 
@@ -477,6 +484,23 @@ export function Book() {
 
   // What posting can still ask for, on whichever screen has Post my job: a card, signing in, paying, Plus.
   const postOverlays = (<>
+    {plusAsk && (
+      <div className="app pq plus-ask" role="dialog" aria-label="Plus job">
+        <button className="back pq-back" onClick={() => setPlusAsk(false)} aria-label="Back">{Icon.back("#101828")}</button>
+        {/* The Plus member card, in their name: what they'd have. One title, one short line, one gold button. */}
+        <div className="pq-card">
+          <img src="/mascot.png" alt="" /><i className="pq-sheen" />
+          <span className="pq-brand">MAHI MAN</span><span className="pq-word">Plus</span>
+          <span className="pq-name">{profile?.full_name || "Member"}</span><span className="pq-since">Member</span>
+        </div>
+        <h1 className="pq-pt">{money(jobCents)} is a <em>Plus job</em></h1>
+        <p className="pa-line">Jobs up to {money(rule.from - 100)} are free.</p>
+        <div className="pq-foot">
+          <button className="pq-gold" onClick={() => go("/plus")}><span>Join Plus, {money(rule.year)} a year</span></button>
+          <button className="pa-later" onClick={() => { setPlusAsk(false); setPriceText(null); setD({ ...d, priceUnit: "fixed", unitQty: 1, priceCents: rule.from - 100, priceSet: true }); go("/book/w-price"); }}>Make it {money(rule.from - 100)} instead</button>
+        </div>
+      </div>
+    )}
     {upsell && <UpsellScreen kind="plus" s={upsell} onSelect={() => { setUpsell(null); go("/plus"); }} onLater={() => { setUpsell(null); book(); }} />}
     {cardScreen && <AddCardScreen onBack={() => setCardScreen(false)} onSaved={() => { cardAdded.current = true; setCardScreen(false); window.setTimeout(book, 300); }} />}
     {auth && (
@@ -685,6 +709,7 @@ export function Book() {
             <span className="pr-total">About <b>{money(jobCents)}</b> in total</span>
           </div>
         )}
+        {plusGate && <button className="pr-need" onClick={() => go("/plus")}><i>+</i>Plus job</button>}
         {known && <p className="pr-guide">Most people pay {money(lo)} to {money(hi)} {per}</p>}
         {known && <div className="wk-hist" aria-hidden="true">
           {Array.from({ length: 36 }, (_, k) => {
@@ -703,6 +728,8 @@ export function Book() {
         {/* The booking fee, the same figure Check and post showed: only charged when they select someone. */}
         {(() => {
           const free = invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow || !(invoiceFee ? invoiceFee.cents > 0 : bookingFee > 0);
+          // With the Plus rule on there's no booking fee: jobs under $100 are free and bigger ones come with Plus.
+          if (rule.on) return null;
           return <FeeRow free={free} plan={invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow} cents={invoiceFee ? invoiceFee.cents : bookingFee} job={jobCents} rule={feeRule} />;
         })()}
         {postOverlays}
@@ -844,7 +871,7 @@ export function Book() {
                   return past.length > 0 && <button className="qk-row" onClick={() => setPickWho("people")}>{Icon.person("var(--emerald)")}<span>Who</span><b>{first ? `Ask ${chosen.map((p) => p.full_name.split(" ")[0]).join(", ")} first` : "Anyone nearby"}</b>{Icon.chevron("var(--muted)")}</button>;
                 })()}
                 <button className="qk-row" onClick={() => setPickRepeat(true)}>{Icon.repeat("var(--emerald)")}<span>Repeat</span><b className={d.repeatWeeks ? "" : "ph"}>{REPEATS.find((r) => r.v === (d.repeatWeeks ?? 0))!.label}</b>{Icon.chevron("var(--muted)")}</button>
-                <FeeRow free={invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow || !connCharged || connCents <= 0} plan={invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow} cents={connCents} job={jobCents} rule={feeRule} />
+                {!rule.on && <FeeRow free={invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow || !connCharged || connCents <= 0} plan={invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow} cents={connCents} job={jobCents} rule={feeRule} />}
                 {bookingFee > 0 && session && <button className="qk-row" onClick={() => setCardScreen(true)}>{Icon.card("var(--emerald)")}<span>Card</span><b>{profile?.card_last4 ? cardLabel(profile) : "Add a card"}</b>{Icon.chevron("var(--muted)")}</button>}
               </>)}
             </section>

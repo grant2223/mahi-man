@@ -1727,7 +1727,7 @@ img.mb-img.mm { object-fit: contain; background: var(--card); }
 .ox-nm { position: absolute; left: 20px; right: 20px; bottom: 16px; z-index: 1; display: flex; flex-direction: column; gap: 2px; color: #fff; }
 .ox-nm .n { display: flex; align-items: center; font-size: 30px; font-weight: 800; letter-spacing: -0.21px; line-height: 1.1; }
 .ox-nm .n i { font-style: normal; font-weight: 400; margin-left: 6px; }
-.ox-nm .gold-tick { margin-left: 8px; flex: none; }
+.ox-nm .v-tick { margin-left: 8px; flex: none; }
 .ox-nm .s { font-size: 16px; font-weight: 400; }
 .ox-st { display: grid; grid-template-columns: 1fr 1fr 1fr; padding: 18px 20px 0; }
 .ox-st div { display: flex; flex-direction: column; gap: 3px; }

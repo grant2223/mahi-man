@@ -2,7 +2,7 @@ import { TopChecked, type TopCheck } from "../worker/TopTradie";
 import { useEffect, useRef, useState } from "react";
 import { avatarUrl, mediaUrls, rpc, type Work, type WorkPhoto, workPhotoUrls, plain } from "../lib/supabase";
 import { CatIcon, Icon, Loading, Screen } from "./kit";
-import { GoldTick, TopBadge } from "../customer/Offers";
+import { VerifiedTick, TopBadge } from "../customer/Offers";
 import type { Scores } from "./Ratings";
 import { useSession } from "../lib/session";
 import { heart } from "../customer/People";
@@ -71,14 +71,14 @@ export function WorkerProfile({ workerId, category = null, onBack, onBook }: { w
               {biz.logo && urls[biz.logo] ? <img className="bz-logo" src={urls[biz.logo]} alt="" /> : null}
               <div className="bz-n">
                 <h1>{biz.name}</h1>
-                <span>{face && <img src={face} alt="" />}{cardName(p.name)}{p.verified && <GoldTick s={18} />}{p.suburb && <i>{p.suburb}</i>}</span>
+                <span>{face && <img src={face} alt="" />}{cardName(p.name)}{p.verified && <VerifiedTick s={18} />}{p.suburb && <i>{p.suburb}</i>}</span>
               </div>
             </div>
             {biz.about && <p className="bz-about">{biz.about}</p>}
           </>) : (
           <div className={face ? "pf-top" : "pf-top noface"} style={face ? { backgroundImage: `url(${face})` } : { background: "var(--hero)" }}>
             <div className="w">
-              <div className="n"><span>{cardName(p.name)}{p.age != null && <i> {p.age}</i>}</span>{p.verified && <GoldTick s={26} />}</div>
+              <div className="n"><span>{cardName(p.name)}{p.age != null && <i> {p.age}</i>}</span>{p.verified && <VerifiedTick s={26} on="dark" />}</div>
               <div className="s">{[p.suburb, p.since ? `Since ${monthYear(p.since)}` : ""].filter(Boolean).join(", ")}</div>
             </div>
           </div>)}

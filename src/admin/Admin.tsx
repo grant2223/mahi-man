@@ -1521,6 +1521,8 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "booking_fee_min_cents", label: "Booking fee, minimum", t: "num", unit: "$" },
     { k: "booking_fee_max_cents", label: "Booking fee, most", t: "num", unit: "$" },
     { k: "plus_year_cents", label: "Plus, per year", hint: "Plus members pay no booking fees. Plus is yearly only, paid by bank transfer during beta.", t: "num", unit: "$" },
+    { k: "plus_rule_on", label: "Bigger jobs need Plus", hint: "Customers and workers: jobs under the amount below are free; from it, posting or taking one needs Plus. Trade jobs aren't affected.", t: "toggle", on: "on", off: "off" },
+    { k: "plus_from_cents", label: "Plus needed from", hint: "Jobs at or over this price.", t: "num", unit: "$" },
     { k: "plus_upsell_jobs", label: "Offer Plus once a customer reaches this many jobs", hint: "Counted within a month, once they've paid booking fees. The offer shows once a month.", t: "num", unit: "jobs" },
     { k: "invoice_due_days", label: "Invoice after each job is due in", t: "num", unit: "days" },
     { k: "invoice_pause_days", label: "Posting pauses once overdue by", t: "num", unit: "days" },
@@ -2299,7 +2301,7 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
 
 // Every invoice in one place: customer booking fees, customer bank top-ups, worker fees, Premium and partner months.
 // Match the reference on the bank statement, then mark it paid. "They say paid" means the customer confirmed they've paid.
-interface MoneyRow { kind: "invoice" | "topup" | "gift" | "plus" | "business" | "tradie" | "partner"; id: number; ref: string; who: string; what: string; item: string; amount: number; due: string; state: "due" | "late" | "claimed" | "paid"; paused: boolean; created: string; paid_at: string | null;
+interface MoneyRow { kind: "invoice" | "topup" | "gift" | "plus" | "business" | "tradie" | "tradetopup" | "partner"; id: number; ref: string; who: string; what: string; item: string; amount: number; due: string; state: "due" | "late" | "claimed" | "paid"; paused: boolean; created: string; paid_at: string | null;
   proof?: string | null; paid_on?: string | null; paid_part?: string | null; paid_from?: string | null; claimed_at?: string | null;
   receipt_sent_at?: string | null; receipt_sent_to?: string | null }
 interface MoneyData { rows: MoneyRow[]; due_week: number; due_week_n: number; late: number; late_n: number; paid_month: number; paid_month_n: number }
@@ -2319,6 +2321,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
     try {
       if (r.kind === "invoice") await rpc("admin_invoice_set", { p_id: r.id, p_status: "paid" });
       else if (r.kind === "topup") await rpc("admin_topup_paid", { p_id: r.id });
+      else if (r.kind === "tradetopup") await rpc("admin_trade_topup_paid", { p_id: r.id });
       else if (r.kind === "gift") await rpc("admin_gift_paid", { p_id: r.id });
       else if (r.kind === "plus") await rpc("admin_plus_paid", { p_id: r.id });
       else if (r.kind === "business") await rpc("admin_business_paid", { p_id: r.id });
@@ -2332,7 +2335,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [big, setBig] = useState<MoneyRow | null>(null);
   const [open, setOpen] = useState<MoneyRow | null>(null);
-  const KIND: Record<MoneyRow["kind"], string> = { invoice: "Invoice", topup: "Top-up", gift: "Gift card", plus: "Plus", business: "Business", tradie: "Worker fee", partner: "Partner" };
+  const KIND: Record<MoneyRow["kind"], string> = { invoice: "Invoice", topup: "Top-up", gift: "Gift card", plus: "Plus", business: "Business", tradie: "Worker fee", tradetopup: "Tradie credit", partner: "Partner" };
   const dayTime = (iso: string) => `${day(iso)}, ${new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" }).toLowerCase()}`;
   useEffect(() => {
     const paths = (d?.rows ?? []).map((r) => r.proof).filter((x): x is string => !!x);

@@ -1,3 +1,4 @@
+import { usePlusRule } from "../lib/plusRule";
 import { WebDoc } from "./Landing";
 import { Sym } from "./Sym";
 import { pctLabel } from "../lib/fee";
@@ -95,6 +96,7 @@ const Badge = ({ s }: { s: string }) => <span className={`badge ${STATUS[s]?.[0]
 /* ---------- How you pay (was Pricing) ---------- */
 export function HowYouPay() {
   const r = useBookingPrices();
+  const pr = usePlusRule();
   const dollars = (c: number) => `$${Math.round(c / 100)}`;
   const web = !Capacitor.isNativePlatform();
   const body = (
@@ -105,6 +107,24 @@ export function HowYouPay() {
         <div className="hp-a"><Sym name="payments" /><p>You pay your worker by cash or bank transfer. You choose the payment method when you post the job.</p></div>
         <div className="hp-a"><Sym name="handshake" /><p>You pay your worker directly after the job is done. The payment does not go through Mahi Man.</p></div>
       </section>
+      {pr.on && <>
+        <section className="hp-q seg seg-pad">
+          <h2 className="sh">What does Mahi Man cost?</h2>
+          <div className="hp-a"><Sym name="percent" /><p>Jobs under {dollars(pr.from)} are free. There's no booking fee.</p></div>
+          <div className="hp-a"><Sym name="verified_user" /><p>Jobs of {dollars(pr.from)} or more need Mahi Man Plus. Plus is {dollars(pr.year)} a year, paid once. It doesn't renew by itself.</p></div>
+          <div className="hp-a"><Sym name="handshake" /><p>Tradie jobs are always free for you. You pay the business their quote.</p></div>
+        </section>
+        <section className="hp-q seg seg-pad">
+          <h2 className="sh">Who gets Plus free?</h2>
+          <div className="hp-a"><Sym name="event_available" /><p>If you're 60 or over, Plus is free. It switches on once your ID confirms your age.</p></div>
+        </section>
+        <section className="hp-q seg seg-pad">
+          <h2 className="sh">How do I pay for Plus?</h2>
+          <div className="hp-a"><Sym name="payments" /><p>By bank transfer while we're in beta. Plus switches on as soon as you tell us you've paid, while we check it.</p></div>
+          <div className="hp-a"><Sym name="account_balance_wallet" /><p>If you have credit with Mahi Man, it pays for Plus first.</p></div>
+        </section>
+      </>}
+      {!pr.on && <>
       <section className="hp-q seg seg-pad">
         <h2 className="sh">Is there a booking fee?</h2>
         <div className="hp-a"><Sym name="percent" /><p>Every helping-hand job has a booking fee of {pctLabel(r.pct)} of the job price. The fee is at least {dollars(r.min)} and no more than {dollars(r.max)}. Tradie jobs have no booking fee.</p></div>
@@ -123,14 +143,16 @@ export function HowYouPay() {
         <div className="hp-a"><Sym name="undo" /><p>Your booking fee is refunded in full if you cancel before your worker is on the way, or if your worker cancels.</p></div>
         <div className="hp-a"><Sym name="schedule" /><p>Your booking fee is not refunded if you cancel after your worker is on the way.</p></div>
       </section>
+      </>}
       <div style={{ height: Capacitor.isNativePlatform() ? 18 : "calc(var(--safe-bottom) + 32px)" }} />
     </>
   );
   // On the website it's a web page in the site's frame; in the app it keeps the app look.
-  if (web) return <WebDoc title="How payment works" sub="You pay your worker for the job. Helping-hand jobs also have a Mahi Man booking fee."><div className="wd-pay">{body}</div></WebDoc>;
+  const sub = pr.on ? `You pay your worker for the job. Jobs under ${dollars(pr.from)} are free, and bigger jobs need Plus.` : "You pay your worker for the job. Helping-hand jobs also have a Mahi Man booking fee.";
+  if (web) return <WebDoc title="How payment works" sub={sub}><div className="wd-pay">{body}</div></WebDoc>;
   return (
     <div className="app" style={{ background: "var(--card)" }}>
-      <StepHero title="How payment works" sub="You pay your worker for the job. Helping-hand jobs also have a Mahi Man booking fee." onBack={back("/")} />
+      <StepHero title="How payment works" sub={sub} onBack={back("/")} />
       {body}
     </div>
   );
@@ -163,6 +185,7 @@ export function PaymentsPage() {
   const [pick, setPick] = useState<"plan" | "payday" | "anchor" | null>(null);
   const [busy, setBusy] = useState(false);
   const [askStop, setAskStop] = useState(false);
+  const pr = usePlusRule();
   const [stopping, setStopping] = useState(false);
   useEffect(() => { if (p) { setPlan(p.plan); setPayday(p.payday); setAnchor(p.anchor); } }, [p]);
   const { rows: histRows, failed: histFailed, reload: histReload } = useHistory("all", "all", 6);
@@ -171,7 +194,10 @@ export function PaymentsPage() {
   const plus = isPlus(p);
   // Plus renews only from credit (plus_renewals on the server). Without enough credit it simply ends, so say that instead.
   const renews = plus && !p.senior && p.plus_renew && p.balance >= p.rates.plus_year;
-  const line = p.senior ? "You have Plus because you're 60 or over, so you don't pay booking fees."
+  const line = pr.on ? (p.senior ? "You have Plus free because you're 60 or over."
+      : plus ? `You have Plus until ${dayShort(p.plus_until!)}. You can post jobs of any size.`
+      : `Jobs under ${money(pr.from)} are free. Plus lets you post jobs of ${money(pr.from)} or more.`)
+    : p.senior ? "You have Plus because you're 60 or over, so you don't pay booking fees."
     : plus ? (renews ? `You have Plus. It renews on ${dayShort(p.plus_until!)}, paid from your credit.` : `You have Plus. Plus lasts until ${dayShort(p.plus_until!)}.`)
     : p.balance > 0 ? "Booking fees are taken from your credit first." : `You pay as you go. Each booking fee is ${money(p.rates.payg_min)} to ${money(p.rates.payg_max ?? 1000)}.`;
   // Fortnightly needs to know which week: the next two of that weekday.
@@ -240,21 +266,21 @@ export function PaymentsPage() {
         {!hist ? <Loading failed={histFailed} onRetry={histReload} /> : hist.length ? <HistList rows={hist} /> : <p className="ph-none">Your payments will show here.</p>}
       </div>
 
-      <div className="seg seg-pad" style={{ gap: 8, marginBottom: "calc(var(--safe-bottom) + 28px)" }}>
+      {pr.on ? <div style={{ height: "calc(var(--safe-bottom) + 28px)" }} /> : <div className="seg seg-pad" style={{ gap: 8, marginBottom: "calc(var(--safe-bottom) + 28px)" }}>
         <h2 className="sh">How you get invoiced</h2>
         <span className="t14 light muted" style={{ marginBottom: 4 }}>We invoice your booking fees, and you pay them by bank transfer. One transfer covers all the jobs on an invoice.</span>
         <button className="cp-select" onClick={() => setPick("plan")}><span>{PLAN_OPTS.find((o) => o.id === plan)?.label}</span>{Icon.chevron("var(--muted)")}</button>
         {plan !== "now" && <button className="cp-select" onClick={() => setPick("payday")}><span>Payday: {DAYS[payday]}</span>{Icon.chevron("var(--muted)")}</button>}
         {plan === "fortnightly" && <button className="cp-select" onClick={() => setPick("anchor")}><span className={anchorOpts.some((d) => isoDay(d) === anchor) ? "" : "ph"}>{anchor && anchorOpts.some((d) => isoDay(d) === anchor) ? `Next payday: ${dayLong(noonIso(new Date(`${anchor}T00:00:00Z`)))}` : "Select your next payday"}</span>{Icon.chevron("var(--muted)")}</button>}
         {dirty && <button className="btn primary" style={{ alignSelf: "flex-start", marginTop: 6 }} disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</button>}
-      </div>
+      </div>}
 
       {askStop && (
         <Screen title="Stop the renewal" onBack={() => setAskStop(false)}>
           <div className="screen-body" style={{ background: "var(--card)", display: "flex", flexDirection: "column" }}>
             <div className="seg seg-pad" style={{ marginTop: 16 }}>
               <h2 className="sh">Stop Plus renewing?</h2>
-              <span className="t16 light" style={{ lineHeight: 1.5, paddingBottom: 10 }}>{`Plus stays on until ${dayShort(p.plus_until!)}. After that, it ends and you pay the booking fee on each job.`}</span>
+              <span className="t16 light" style={{ lineHeight: 1.5, paddingBottom: 10 }}>{`Plus stays on until ${dayShort(p.plus_until!)}. After that, it ends${pr.on ? `, and jobs of ${money(pr.from)} or more need Plus again` : " and you pay the booking fee on each job"}.`}</span>
             </div>
             <div style={{ flex: 1 }} />
             <ActionBar>
@@ -485,6 +511,7 @@ export function PlusPage() {
   const { p, reload: reloadP, failed } = usePayments();
   const [order, setOrder] = useState<(PlusOrder & { pay: PayDetails }) | null>(null);
   const [busy, setBusy] = useState(false);
+  const rule = usePlusRule();
   if (!p) return <Page title="Mahi Man Plus" onBack={back("/payments")}><Waiting failed={failed} onRetry={reloadP} /></Page>;
   const plus = isPlus(p);
   const year = p.rates.plus_year;
@@ -513,7 +540,7 @@ export function PlusPage() {
           <p className="pq-lead">Plus is switched on for the next 24 hours while we check your transfer. Once your transfer arrives, Plus is yours.</p>
           <div className="pq-steps">
             <div><b className="pq-plus">+</b><span><b>Our team has been notified</b><small>We'll confirm your payment within 24 hours</small></span></div>
-            <div><b className="pq-plus">+</b><span><b>Use Plus straight away</b><small>You pay no booking fees, and you get the best quality tradies on any job</small></span></div>
+            <div><b className="pq-plus">+</b><span><b>Use Plus straight away</b><small>{rule.on ? `Post and take jobs of ${money(rule.from)} or more, and get the best quality tradies` : "You pay no booking fees, and you get the best quality tradies on any job"}</small></span></div>
           </div>
           <div className="pq-foot"><button className="pq-gold" onClick={() => go("/")}><span>Post a job</span></button></div>
         </> : <>
@@ -545,8 +572,9 @@ export function PlusPage() {
       {/* One purpose: the card and what Plus gives you. Paying is the next screen. */}
       <h2 className="sh pq-sh">What you get</h2>
       <div className="pq-perks seg">
+        {rule.on && <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Jobs of {money(rule.from)} or more</b><small>Post them and take them. Jobs under {money(rule.from)} stay free for everyone</small></span></div>}
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Best quality tradies</b><small>Choose Best quality and only our top-rated, approved tradies quote on your job</small></span></div>
-        <div><i className="pq-plus" aria-hidden="true">+</i><span><b>No booking fees</b><small>{p.senior ? "Plus is free for you because you're 60 or over" : `Save the ${money(p.rates.payg_min)} to ${money(p.rates.payg_max ?? 1000)} fee on every job you book`}</small></span></div>
+        {!rule.on && <div><i className="pq-plus" aria-hidden="true">+</i><span><b>No booking fees</b><small>{p.senior ? "Plus is free for you because you're 60 or over" : `Save the ${money(p.rates.payg_min)} to ${money(p.rates.payg_max ?? 1000)} fee on every job you book`}</small></span></div>}
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Local offers</b><small>Discounts from local businesses, their thanks for supporting local people</small></span></div>
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Your open jobs go further</b><small>When you join, jobs you already have open go out to a wider area</small></span></div>
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Your own Plus card</b><small>A gold member card in your name, right here in the app</small></span></div>
