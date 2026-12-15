@@ -50,7 +50,7 @@ How a business pays follows Admin: `leads_on` on = price per lead shown before t
 
 ## Mocks (15 Dec 2026, waiting for Grant's approval)
 
-Screenshots of the real app on this branch are in `mocks/business-app/` (open `index.html`).
+Screenshots of the real app on this branch are in `mocks/business-app/` (numbered in order).
 On the dev server: `?app=business` shows Mahi Man for Business, `?app=mahiman` goes back; `?demo=1` adds sample leads and quotes
 (dev only, never in a store build); `/leads?welcome` shows the not-set-up page.
 

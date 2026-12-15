@@ -1436,3 +1436,123 @@ p.err:is(*, .x.x.x.x.x) { color: #b42318 !important; font-size: 14px !important;
 /* Get Mahi Man for Business, on Mahi Man's Profile (Do work side): the lime of the business app on its label. */
 .p5 .p5-bizapp .t small:is(*, .x.x.x.x) { color: #5f6e00; }
 .p5 .p5-bizapp .t b:is(*, .x.x.x.x.x) { white-space: normal; }
+
+/* ===== Mahi Man for Business, 15 Dec redesign: never text on a plain background (BRAND.md 4) ===== */
+.biz-app:is(*, .x) { background: #fff; }
+/* Hero: emerald gradient, a work photo fading in from the right, the page name small, the key figure big in lime. */
+.bh { position: relative; overflow: hidden; padding: calc(var(--safe-top, 0px) + 30px) 20px 26px; background: linear-gradient(150deg, #0f8a63 0%, #0b6b4f 45%, #0a4a37 100%); color: #fff; }
+.bh-ph { position: absolute; top: 0; right: 0; bottom: 0; width: 62%; background: center/cover no-repeat; opacity: .55;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%); mask-image: linear-gradient(90deg, transparent, #000 70%); }
+.bh::after { content: ""; position: absolute; left: -60px; bottom: -90px; width: 240px; height: 240px; border-radius: 50%; background: radial-gradient(circle, rgba(210,227,74,.28), transparent 70%); pointer-events: none; }
+.bh-tx { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 4px; max-width: 78%; }
+.bh-tx small { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.85); }
+.bh-tx b { font-size: 34px; line-height: 40px; font-weight: 800; color: #d2e34a; }
+.bh-tx span { font-size: 16px; line-height: 22px; color: rgba(255,255,255,.9); }
+.bh .bh-btn:is(*, .x.x) { align-self: flex-start; margin-top: 14px; background: #d2e34a; color: #0b3d2e; border: 0; box-shadow: 0 10px 22px -12px rgba(210,227,74,.8); }
+/* Tint bands: each section its own full-width colour, with a lit top edge and a short bar before its heading. */
+.band { padding: 22px 0 10px; box-shadow: inset 0 1px 0 #fff; }
+.band + .band { margin-top: 0; }
+.band-em { background: linear-gradient(180deg, #eef7f2, #f6fbf8); }
+.band-lime { background: linear-gradient(180deg, #f6f9dc, #fbfcee); }
+.band-gold { background: linear-gradient(180deg, #fdf4dc, #fefaf0); }
+.band > h2 { display: flex; align-items: center; gap: 10px; margin: 0 20px 6px; font-size: 15px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #101828; }
+.band > h2::before { content: ""; width: 4px; height: 18px; border-radius: 2px; background: linear-gradient(180deg, #d2e34a, #0b6b4f); }
+.biz-app .band .p5-doors:is(*, .x.x.x.x) { background: transparent; }
+.biz-app .band .tq:is(*, .x.x) { background: transparent; }
+.biz-app .p5:is(*, .x.x) { background: transparent; padding: 0; }
+/* Welcome (not set up yet). */
+.biz-welcome:is(*, .x.x) { display: flex; flex-direction: column; min-height: 100vh; padding: 0; background: #fbfcee; }
+.bw-top { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 6px; padding: calc(var(--safe-top, 0px) + 40px) 24px 28px; background: linear-gradient(150deg, #0f8a63, #0a4a37); color: #fff; }
+.bw-ph { position: absolute; inset: 0 0 0 35%; background: url(/hero/plumbing.jpg) center/cover; opacity: .5; -webkit-mask-image: linear-gradient(90deg, transparent, #000 70%); mask-image: linear-gradient(90deg, transparent, #000 70%); }
+.bw-top > :not(.bw-ph) { position: relative; }
+.bw-top .mark:is(*, .x.x) { width: 72px; height: 72px; border-radius: 50%; background: #fff; object-fit: cover; box-shadow: 0 0 0 3px #d2e34a; margin-bottom: 8px; }
+.bw-top small { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #d2e34a; }
+.bw-top h1:is(*, .x.x) { margin: 0; font-size: 32px; line-height: 38px; font-weight: 800; color: #fff; }
+.bw-top p:is(*, .x.x) { margin: 0; font-size: 17px; line-height: 24px; color: rgba(255,255,255,.9); }
+.bw-steps { list-style: none; margin: 0; padding: 4px 20px 0; display: flex; flex-direction: column; }
+.bw-steps li { display: flex; align-items: center; gap: 14px; padding: 16px 0; border-bottom: 1px solid #e6e9c8; }
+.bw-steps li:last-child { border-bottom: 0; }
+.bw-steps .n { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(160deg, #0f8a63, #0b6b4f); color: #fff; font-weight: 800; font-size: 16px; box-shadow: 0 6px 14px -8px rgba(11,107,79,.8); }
+.bw-steps .i { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: #fff; box-shadow: 0 6px 14px -10px rgba(11,107,79,.6); }
+.bw-steps .i svg { stroke: #0b6b4f; }
+.bw-steps .t { display: flex; flex-direction: column; gap: 2px; }
+.bw-steps b { font-size: 17px; font-weight: 700; color: #101828; }
+.bw-steps small { font-size: 14px; line-height: 20px; color: #475467; }
+.bw-note { display: flex; align-items: center; gap: 8px; margin: 6px 20px 14px; font-size: 14px; color: #5f6e00; font-weight: 600; }
+.bw-note svg { stroke: #5f6e00; }
+.bw-go { margin-top: auto; padding: 20px 20px calc(var(--safe-bottom, 0px) + 24px); background: #fbfcee; }
+/* Profile hero: their business as customers see it. */
+.bp-hero { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 0 20px 24px; background: linear-gradient(180deg, #fff 0, #eef7f2 100%); text-align: center; }
+.bp-cover { display: block; width: calc(100% + 40px); height: calc(var(--safe-top, 0px) + 150px); background: linear-gradient(180deg, rgba(10,74,55,.15), rgba(10,74,55,.55)), url(/hero/plumbing.jpg) center 35%/cover; }
+.bp-face { margin-top: -52px; width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; background: #ecf6f1 center/cover; color: #0b6b4f; font-size: 40px; font-weight: 800; box-shadow: 0 0 0 4px #fff, 0 12px 26px -14px rgba(11,107,79,.8); }
+.bp-hero > b { margin-top: 6px; font-size: 24px; line-height: 30px; font-weight: 800; color: #101828; }
+.bp-meta { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; font-size: 15px; color: #475467; }
+.bp-stars { color: #b7791f; font-weight: 700; }
+.bp-lvl { color: #0b6b4f; font-weight: 700; }
+.bp-hero .bp-view:is(*, .x.x) { margin-top: 10px; display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #0b6b4f; border: 0; box-shadow: 0 8px 20px -12px rgba(11,107,79,.7); }
+.bp-hero .bp-view svg { stroke: #0b6b4f; }
+/* Premium band on Billing: gold, with a photo, like the Plus card's family. */
+.bp-prem { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 20px; background: linear-gradient(140deg, #fff3cf, #f6d98a); cursor: pointer; box-shadow: inset 0 1px 0 #fff; }
+.bp-prem-ph { flex: none; width: 76px; height: 76px; border-radius: 18px; background: url(/hero/electrical.jpg) center/cover; box-shadow: 0 10px 20px -12px rgba(120,80,0,.7); }
+.bp-prem .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bp-prem small { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #8a5a00; }
+.bp-prem b { font-size: 17px; line-height: 22px; font-weight: 800; color: #3b2a00; }
+.bp-prem i { font-style: normal; font-size: 14px; color: #6b4e10; }
+.bp-prem .btn:is(*, .x.x) { flex: none; background: #3b2a00; color: #fff; border: 0; }
+/* Invoices. */
+.bi-list { display: flex; flex-direction: column; padding: 0 20px; }
+.bi { display: flex; align-items: center; gap: 14px; padding: 14px 0; border: 0; border-bottom: 1px solid #dcebe3; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.bi:last-child { border-bottom: 0; }
+.bi .i { flex: none; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: #fff; box-shadow: 0 6px 14px -10px rgba(11,107,79,.6); }
+.bi .i svg { stroke: #0b6b4f; }
+.bi .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bi b { font-size: 16px; font-weight: 700; color: #101828; }
+.bi small { font-size: 14px; color: #667085; }
+.bi .a { font-size: 17px; font-weight: 800; color: #101828; }
+.biz-app .mm-empty:is(*, .x.x) { background: linear-gradient(180deg, #eef7f2, #fff); padding-bottom: 40px; }
+/* A person with no photo gets their initial on the brand gradient, never a grey letter in a grey circle (BRAND.md 4). */
+.thread .ph:is(*, .x.x.x) { background: linear-gradient(150deg, #0f8a63, #0a4a37); color: #d2e34a; }
+/* The page is colour to the bottom: the last band grows to fill the screen, so nothing ends on blank white. */
+.app.biz-app:is(*, .x.x) { display: flex; flex-direction: column; min-height: 100vh; }
+.app.biz-app > .band.grow, .app.biz-app > .mm-empty, .app.biz-app > .p5:has(> .band.grow) { flex: 1 0 auto; }
+.app.biz-app > .p5:has(> .band.grow) { display: flex; flex-direction: column; }
+.app.biz-app .p5 > .band.grow { flex: 1 0 auto; }
+.biz-app .band .msg-seg:is(*, .x.x.x) { border-top: 0; box-shadow: none; }
+.bp-prem .t .btn:is(*, .x.x.x) { align-self: flex-start; margin-top: 10px; }
+.biz-app .band .threads:is(*, .x.x.x) { background: transparent; }
+.biz-app .band .thread:is(*, .x.x.x) { background: transparent; }
+
+/* The lead page (15 Dec): the quote sits on its own lime band, its rows white and lifted, never grey tiles on white. */
+.tj .fq-quote:is(*, .x.x) { margin-top: 18px; padding-top: 22px; background: linear-gradient(180deg, #f6f9dc, #fbfcee); box-shadow: inset 0 1px 0 #fff; min-height: 100%; }
+.fq-qh { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: 15px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #101828; }
+.fq-qh::before { content: ""; width: 4px; height: 18px; border-radius: 2px; background: linear-gradient(180deg, #d2e34a, #0b6b4f); }
+.tj .fq-quote .qk-price:is(*, .x.x) { background: #fff; border-radius: 20px; box-shadow: 0 10px 24px -16px rgba(95,110,0,.6); padding: 16px 14px; }
+.tj .fq-quote .qk-row:is(*, .x.x) { background: #fff; border-radius: 16px; box-shadow: 0 8px 20px -16px rgba(95,110,0,.6); }
+/* Get the lead: the job's photo on top with its name, then the lead price big. */
+.lc:is(*, .x.x) { padding-top: 0; }
+.lc-top { margin: 0 -20px; min-height: 300px; display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: calc(var(--safe-top, 0px) + 24px) 24px 24px; color: #fff;
+  background: linear-gradient(150deg, #0f8a63, #0a4a37) center/cover no-repeat; }
+.lc-top small { font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #d2e34a; }
+.lc-top b { font-size: 26px; line-height: 32px; font-weight: 800; }
+.lc-top span { font-size: 16px; color: rgba(255,255,255,.9); }
+.lc .lc-body:is(*, .x.x) { justify-content: flex-start; padding-top: 28px; }
+
+.lc:is(*, .x.x.x) { background: linear-gradient(180deg, #f6f9dc, #fbfcee); }
+.lc-pts { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.lc-pts li { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 600; color: #101828; }
+.lc-pts li svg { flex: none; width: 40px; height: 40px; padding: 9px; box-sizing: border-box; border-radius: 12px; background: #fff; box-shadow: 0 6px 14px -10px rgba(95,110,0,.7); }
+.biz-welcome .bw-note:is(*, .x.x.x) { display: flex; align-items: center; gap: 10px; margin: 8px 20px 16px; font-size: 15px; line-height: 21px; font-weight: 600; color: #5f6e00; }
+.biz-welcome .bw-note svg:is(*, .x.x.x) { flex: none; width: 32px; height: 32px; padding: 7px; box-sizing: border-box; border-radius: 50%; background: #fff; stroke: #5f6e00; }
+
+.au-art { position: relative; height: 170px; margin: 0 0 22px; border-radius: 24px; overflow: hidden;
+  background: linear-gradient(150deg, rgba(15,138,99,.35), rgba(10,74,55,.85)), url(/hero/plumbing.jpg) center 30%/cover;
+  box-shadow: 0 14px 30px -18px rgba(11,107,79,.8); }
+.au-art img { position: absolute; left: 18px; bottom: 18px; width: 68px; height: 68px; border-radius: 50%; background: #fff; object-fit: cover; box-shadow: 0 0 0 3px #d2e34a; }
+.biz-app .band .msg-seg:is(*, .x.x.x.x) { padding-top: 0; margin-top: 0; }
+.tj .fq-facts:is(*, .x.x) { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 16px -20px; padding: 16px 20px; background: linear-gradient(180deg, #eef7f2, #f6fbf8); box-shadow: inset 0 1px 0 #fff; }
+.tj .fq-facts b:is(*, .x.x) { font-size: 20px; color: #0b6b4f; }
+.tj .fq-quote .qk-price:is(*, .x.x.x) { background: #fff !important; }
+.tj .fq-facts:is(*, .x.x.x) { flex-direction: row; }
+.tj .fq-facts > span:is(*, .x.x) { display: flex; flex-direction: column; gap: 2px; }
+.tj .fq-quote .qk-price:is(*, .x.x.x.x) { border-radius: 20px; }
+.tj .fq-quote label.qk-price { border-radius: 20px !important; overflow: hidden; }

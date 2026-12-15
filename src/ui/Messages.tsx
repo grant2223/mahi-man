@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { isBizApp } from "../lib/app";
+import { BizHero } from "../bizapp/parts";
 import { avatarUrl, rpc, sb } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
@@ -63,10 +64,13 @@ export function MessagesPage({ jobId, thread }: { jobId?: string; thread?: strin
   const shown = threads?.filter((t) => t.last_body || !["confirmed", "cancelled", "refunded"].includes(t.status));
 
   return (
-    <div className="app" style={{ background: "var(--card)" }}>
-      <StepHero title="Messages" sub={isBizApp ? "Every customer you have quoted, in one place." : "Every job you have posted or taken, in one place."} />
+    <div className={isBizApp ? "app biz-app" : "app"} style={isBizApp ? undefined : { background: "var(--card)" }}>
+      {isBizApp
+        ? <BizHero label="Messages" photo="/work/painting.jpg" figure={threads ? `${shown?.length ?? 0} customer${shown?.length === 1 ? "" : "s"}` : "Messages"}
+            line={threads && threads.some((t) => Number(t.unread) > 0) ? `${threads.reduce((a, t) => a + Number(t.unread), 0)} new` : "Everyone you've quoted, in one place"} />
+        : <StepHero title="Messages" sub="Every job you have posted or taken, in one place." />}
       {!threads && <Loading failed={failed} onRetry={load} />}
-      {shown && shown.length > 0 && <div className="threads seg seg-pad msg-seg">
+      {shown && shown.length > 0 && <div className={isBizApp ? "band band-em grow" : undefined}><div className="threads seg seg-pad msg-seg">
         {shown.map((t) => (
           <button key={`${t.job_id}/${t.thread_worker}`} className={`thread${Number(t.unread) > 0 ? " unread" : ""}`} onClick={() => go(`/messages/${t.job_id}/${t.thread_worker}`)}>
             <span className="ph">{avatarUrl(t.other_photo) ? <img src={avatarUrl(t.other_photo)!} alt="" /> : (t.other_name ?? "").trim().charAt(0).toUpperCase()}</span>
@@ -80,7 +84,7 @@ export function MessagesPage({ jobId, thread }: { jobId?: string; thread?: strin
             </span>
           </button>
         ))}
-      </div>}
+      </div></div>}
       {shown && shown.length === 0 && (
         <Empty title="No messages yet" line="Once you choose someone for a job, or someone chooses you, you can message each other here." />
       )}

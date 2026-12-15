@@ -66,6 +66,22 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
   - Every way in is the same row: a soft emerald icon chip (red when something needs doing, gold for Plus), the name,
     its status under it, an arrow. One clean icon set (even 2px line icons). Never tiles, circles or hand-drawn icons
     next to each other. Consistency and professionalism come first.
+- **NEVER TEXT ON A PLAIN BACKGROUND (15 Dec, Grant, said many times: follow it without being told).** No part of an app
+  screen is words sitting on flat white or flat grey. Every screen and every section is built from real visual things:
+  - **The top of every screen** is a designed hero: the brand gradient with a photo, a face, the mascot or the key figure
+    big and bright on it (the number that matters on this page: what's owing, quotes waiting, leads near you). Never a
+    gradient strip with only a title on it.
+  - **Every item in a list carries a picture**: the job's photo, the customer's face, or an icon in a soft brand chip.
+    Never a row that is only text, and never a grey letter in a grey circle when a photo or face exists.
+  - **Every section sits on its own tint band** (emerald, lime or gold tint, full width, a lit top edge), so the page reads
+    as coloured blocks of content, not text on white. Sections are told apart by colour and shape, not only by headings.
+  - **Explanations become pictures**: a sentence of explanation is replaced by icons with a few words each, or numbered
+    steps in brand circles. A paragraph of grey text is never the content of a section.
+  - **Empty states** show the mascot or a photo, one short line and one action. Never a grey sentence on white.
+  - **Confirm screens** (pay, get a lead, send) show what is being confirmed: the job's photo or the thing itself, with the
+    amount big on the brand colour. Never a number and a sentence on a blank page.
+  - The check before showing anything: look at the screenshot and cover the words. If what's left is a blank white or grey
+    page, it fails. Redo it before showing Grant.
 - **Repeated items are always separated**: every job, person, invoice or setting row gets one thin line (#e6e9ed) under
   it, at every screen width. Two items must never run together as loose stacked text (11 Dec).
 - **One line, never two**: a line never sits within a few pixels of another line. No line under the last row when the next
@@ -178,4 +194,5 @@ The phone's status bar strip takes the page's colour: lime with dark clock and b
 2. Each screen is checked against sections 1 to 7 above, at phone width, a narrow window (about 700px) and a full desktop
    window. Checked by measurement as well as by eye: text and arrows clear every edge by 14px or more, every list has a line
    between items, no two lines sit together, no text larger than its place in the type scale.
-3. Fix everything found, re-test, then build. Never build first and check after.
+3. Every screen passes the "cover the words" check in section 4: no part of it is text on a plain background.
+4. Fix everything found, re-test, then build. Never build first and check after.

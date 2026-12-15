@@ -1,4 +1,5 @@
 import { go } from "../lib/router";
+import { isBizApp } from "../lib/app";
 import { useEffect, useRef, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { sb, confirmWrite, errText, isOffline, OFFLINE, plain } from "../lib/supabase";
@@ -128,6 +129,8 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
   return frame(
     <>
         {step === "start" && <>
+          {/* Mahi Man for Business: the sign-in opens on a work photo with the mascot, never a plain white form (BRAND.md 4). */}
+          {isBizApp && <div className="au-art" aria-hidden="true"><img src="/mascot.png" alt="" /></div>}
           <p className="t17 light" style={{ margin: need ? "0 0 12px" : "0 0 20px", lineHeight: 1.4 }}>{reason}</p>
           {need && (
             <div className="stack" style={{ gap: 10, margin: "0 0 22px" }}>

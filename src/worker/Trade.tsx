@@ -1,3 +1,4 @@
+import { type ReactNode } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { mediaUrls, rpc, sb, errText } from "../lib/supabase";
 import { go } from "../lib/router";
@@ -259,17 +260,17 @@ export function FeeDue({ trade, onPay }: { trade: TradeStatus; onPay: () => void
   );
 }
 
-export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, onOpen, onPay, tab }: { tab?: boolean; trade: TradeStatus; jobs: Offer[]; quotes?: MyOffer[]; onQuote?: (job: string) => void; covers: Record<string, string>; onBack: () => void; onOpen: (o: Offer) => void; ready: Ready; onPay?: () => void }) {
+export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, onOpen, onPay, tab, hero }: { tab?: boolean; hero?: ReactNode; trade: TradeStatus; jobs: Offer[]; quotes?: MyOffer[]; onQuote?: (job: string) => void; covers: Record<string, string>; onBack: () => void; onOpen: (o: Offer) => void; ready: Ready; onPay?: () => void }) {
   const [view, setView] = useState<"jobs" | "quotes">("jobs");
   const waitingN = quotes.filter((m) => m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).length;
   return (
     // In Mahi Man for Business it is the Leads tab: a page under the menu, not a screen with a back arrow.
     <div className={tab ? "tj biz-tab" : "screen tj"} role={tab ? undefined : "dialog"} aria-label={tab ? "Leads" : "Jobs"}>
       <div className="screen-body tf" style={{ background: "var(--card)" }}>
-        <section className="step-hero" style={{ paddingBottom: 22 }}>
+        {hero ?? <section className="step-hero" style={{ paddingBottom: 22 }}>
           {!tab && <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button></div>}
           <h1>{tab ? "Leads" : "Jobs"}</h1>
-        </section>
+        </section>}
         {missing(trade).length > 0 && <div className="tj-sec"><TradeReady trade={trade} /></div>}
         {onPay && <FeeDue trade={trade} onPay={onPay} />}
         {!tab && quotes.length > 0 && (
@@ -403,7 +404,8 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
           <p className="fq-d">{o.details}</p>
           {o.customer_verified ? <span className="badge-ver">{Icon.shieldTick("var(--emerald)")}{o.customer_name}, ID verified</span> : <span className="t15 light muted">{o.customer_name}</span>}
         </div>
-        <div className="fq-body" style={{ paddingBottom: 130 }}>
+        <div className="fq-body fq-quote" style={{ paddingBottom: 130 }}>
+          <h2 className="fq-qh">Your quote</h2>
           <label className="qk-price">
             <span>Your price</span>
             <span className="qk-amt"><b>$</b><input ref={priceRef} inputMode="numeric" pattern="[0-9]*" value={price} placeholder="0" style={{ width: `${Math.max(1, price.length) + 0.1}ch` }} onChange={(e) => { setPrice(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)); setErr(""); }} /></span>
@@ -423,10 +425,20 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
       </div>
       {confirmLead && (
         <div className="screen lc" role="dialog" aria-label="Get this lead">
+          {/* What they're getting: the job itself, with the lead price big on the brand colour. */}
+          <div className="lc-top" style={pics[0] ? { backgroundImage: `linear-gradient(180deg, rgba(10,74,55,.1), rgba(10,74,55,.92)), url("${pics[0]}")` } : undefined}>
+            <small>The lead</small>
+            <b>{o.job_name}</b>
+            <span>{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}{Number(price) ? `. Your quote: $${Number(price).toLocaleString("en-AU")}` : ""}</span>
+          </div>
           <div className="lc-body">
             <b className="lc-amt">{cents2(lead ?? 0)}</b>
             <h2>Get this lead and send your quote?</h2>
-            <p>{cents2(lead ?? 0)} is added to your {billMonth} bill, which you pay once a month. Leads can't be refunded.</p>
+            <ul className="lc-pts">
+              <li>{Icon.card("#0b6b4f")}<span>Added to your {billMonth} bill</span></li>
+              <li>{Icon.clock("#0b6b4f")}<span>You pay the bill once a month</span></li>
+              <li>{Icon.lock("#0b6b4f")}<span>Leads can't be refunded</span></li>
+            </ul>
           </div>
           <div className="lc-btns">
             <button className="btn stone" onClick={() => setConfirmLead(false)}>{Icon.back("var(--ink)")}Back</button>
