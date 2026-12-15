@@ -50,11 +50,11 @@ export function Ring({ n, of, warn }: { n: number; of: number; warn?: boolean })
 
 // A big square door on the Profile tab: icon, name, and where you're at.
 export function Door({ icon, name, line, tone, onClick }: { icon: ReactNode; name: string; line: string; tone?: "red" | "ok"; onClick: () => void }) {
-  return <button className="p5-door" onClick={onClick}>{ln(icon, 30)}<span><b>{name}</b><small className={tone ?? ""}>{line}</small></span></button>;
+  return <button className={`p5-door${tone ? ` is-${tone}` : ""}`} onClick={onClick}><span className="p5-di">{ln(icon, 26)}</span><span className="p5-go" aria-hidden="true">{ln(<path d="M7 17 17 7M9 7h8v8" />, 16, "currentColor")}</span><span><b>{name}</b><small className={tone ?? ""}>{line}</small></span></button>;
 }
 // A small square quick button: icon, name, status.
 export function Sq({ icon, name, line, tone, onClick }: { icon: ReactNode; name: string; line: string; tone?: "red" | "ok"; onClick: () => void }) {
-  return <button className="p5-sq" onClick={onClick}>{icon}<b>{name}</b><small className={tone ?? ""}>{line}</small></button>;
+  return <button className={`p5-sq${tone ? ` is-${tone}` : ""}`} onClick={onClick}><span className="p5-di">{icon}</span><span className="p5-go" aria-hidden="true">{ln(<path d="M7 17 17 7M9 7h8v8" />, 16, "currentColor")}</span><b>{name}</b><small className={tone ?? ""}>{line}</small></button>;
 }
 // A panel with progress on the left, what it is in the middle and one button on the right.
 export function Step({ n, of, warn, title, line, tone, btn, soft, onClick, img }: { n: number; of: number; warn?: boolean; title: string; line: string; tone?: "red" | "ok"; btn?: string; soft?: boolean; onClick: () => void; img?: string }) {
