@@ -1,4 +1,5 @@
 import { TaxDetails, useTax } from "./Tax";
+import { useBookingPrices } from "./Payments";
 import { AboutEdit, ContactEdit, NameEdit, SuburbEdit } from "./Profile";
 import { GENDERS, showPhone } from "../lib/people";
 import { Capacitor } from "@capacitor/core";
@@ -37,7 +38,7 @@ interface Hub {
     licences: { n: number; pending: number; next: { name: string; expiry: string } | null } | null;
   };
 }
-type Sub = null | "money" | "work" | "tradie" | "tax" | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete";
+type Sub = null | "edit" | "money" | "work" | "tradie" | "tax" | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete";
 
 // The chat-bubble mark used beside a number that's on WhatsApp.
 export const waMark = (s = 18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="#1a9c4a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M4 20l1.4-4A8 8 0 1 1 8 18.6z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z" fill="#1a9c4a" stroke="none" /></svg>;
@@ -48,6 +49,7 @@ export function Settings() {
   const { session, profile, reload, ready } = useSession();
   const toast = useToast();
   const [hub, setHub] = useState<Hub | null>(null);
+  const plusPrices = useBookingPrices();
   const [sub, setSub] = useState<Sub>(() => { const q = new URLSearchParams(location.search); return q.has("tax") ? "tax" : q.has("skills") ? "skills" : q.has("money") ? "money" : null; });
   // One level of memory: a screen opened from Money, Work or Account goes back there, not to the Profile tab.
   const [from, setFrom] = useState<Sub>(null);
@@ -77,7 +79,7 @@ export function Settings() {
   // Fees and business work on their profile: how they pay, Premium, and Create Business Profile or their licensed jobs and business profile.
   const [tw, setTw] = useState<TradeWork | null>(null);
   // Trade jobs only open for an approved worker: until then Do work shows the sign-up, so "Finish setting up" opens the tradie steps instead.
-  const [approved, setApproved] = useState(false);
+  const [, setApproved] = useState(false);
   useEffect(() => {
     if (profile?.is_worker) rpc<{ trades?: number[]; pending_licences?: string[]; business_name: string | null; plan: { plan: "standard" | "premium"; premium: boolean } | null }>("trade_status")
       .then(async (t) => {
@@ -132,8 +134,26 @@ export function Settings() {
     <div className="app pr p5">
       <ProfileHero photo={profile.photo_path} name={card?.full_name ?? profile.full_name ?? ""} age={card?.age ?? null} verified={profile.id_status === "verified"}
         place={[place.suburb, place.area].filter(Boolean).join(", ")} />
+      <button className="p5-edit" onClick={() => setSub("edit")}>{ln(<><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></>, 18, "currentColor")}Edit profile</button>
 
-      {worker ? (<>
+
+      {/* Plus first: the membership is what we sell, so it is the first thing under you. */}
+      {!plus && (
+        <button className="plus-band p5-plus" onClick={() => go("/plus")}>
+          <i className="pb-glow" aria-hidden="true" />
+          <span className="pb-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Plus</span><span className="n">Member</span></span>
+          <span className="pb-t"><b>Get the best.<br />Go Plus.</b><small className="pb-price">{money(plusPrices.year)} a year</small><span className="go">Join Plus</span></span>
+        </button>
+      )}
+      {/* You: your account first. Then what you do on each side: Do work, Get help. Jobs live in the bottom menu. */}
+      <h2 className="p5-h sh p5-sec">Your account</h2>
+      <div className="p5-doors p5-rows">
+        <Door icon={P.iWallet} name="Money" line={taxNeeded ? "Tax details needed" : `${money(bal)} credit`} tone={taxNeeded ? "red" : undefined} onClick={() => setSub("money")} />
+        <Door icon={P.iUser} name="Account" line={idLabel} tone={profile.id_status === "verified" ? "ok" : worker || profile.id_status === "retake" || profile.id_status === "rejected" ? "red" : undefined} onClick={() => setSub("account")} />
+        <Door icon={P.iHelp} name="Help" line="We reply within hours" onClick={() => go("/support")} />
+      </div>
+      <h2 className="p5-h sh p5-sec p5-side-h work">Do work</h2>
+      {worker && (<>
         <section className="p5-stats">
           <div><b>{wh?.done ?? 0}</b><small>Jobs done</small></div>
           <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommended"}</small></div>
@@ -141,22 +161,9 @@ export function Settings() {
         </section>
         <button className="p5-panel p5-qr" onClick={() => setSub("card")}>{ln(P.qr, 50)}<span className="t"><b>Your QR card</b><small>Customers scan it to book you</small></span>
           <span className="btn small primary">{ln(P.share, 18, "#fff")}Share</span></button>
-      </>) : (
-        <section className="p5-stats">
-          <div><b>{hub?.jobs_total ?? 0}</b><small>Jobs posted</small></div>
-          <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommended"}</small></div>
-          <div><b>{profile.id_status === "verified" ? "Yes" : "No"}</b><small>ID checked</small></div>
-        </section>
-      )}
-
-      <div className="p5-doors">
-        <Door icon={P.money} name="Money" line={taxNeeded ? "Tax details needed" : `${money(bal)} credit`} tone={taxNeeded ? "red" : undefined} onClick={() => setSub("money")} />
-        {worker ? <Door icon={P.work} name="Work" line={!wh ? "" : workLeft ? `${workLeft} thing${workLeft === 1 ? "" : "s"} to finish` : `${wh.does.length} skill${wh.does.length === 1 ? "" : "s"}`} tone={workLeft ? "red" : undefined} onClick={() => setSub("work")} />
-          : <Door icon={P.jobs} name="Your jobs" line={hub?.jobs_total ? `${hub.jobs_total} posted` : "None yet"} onClick={() => go("/jobs")} />}
-        <Door icon={P.me} name="Account" line={idLabel} tone={profile.id_status === "verified" ? "ok" : worker || profile.id_status === "retake" || profile.id_status === "rejected" ? "red" : undefined} onClick={() => setSub("account")} />
-        <Door icon={P.help} name="Help" line="We reply within hours" onClick={() => go("/support")} />
-      </div>
-
+        <div className="p5-doors p5-rows p5-first">
+          <Door icon={P.iWork} name="Work" line={!wh ? "" : workLeft ? `${workLeft} thing${workLeft === 1 ? "" : "s"} to finish` : `${wh.does.length} skill${wh.does.length === 1 ? "" : "s"}`} tone={workLeft ? "red" : undefined} onClick={() => setSub("work")} />
+        </div>
       {worker && !wh && <div className="p5-pad"><Loading failed={loadFailed} onRetry={loadWorker} /></div>}
       {worker && wh && wh.done === 0 && <Step n={stepsDone} of={4} title="Get your first job" line={nextLine} onClick={nextAct} img="/tradies/crew.webp" />}
 
@@ -169,24 +176,34 @@ export function Settings() {
         </section>
       </>)}
       {worker && tw?.tradie && (<>
-        <h2 className="p5-h sh">{tw.business ?? "Your trade business"}</h2>
-        <div className="p5-sqs four">
-          <Sq icon={ln(P.quote)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : tw.checking ? "Being checked" : "Finish setting up"} tone={tw.plan || tw.checking ? undefined : "red"} onClick={() => (tw.plan || approved ? go("/work?trade=start") : setSub("tradie"))} />
-          <Sq icon={ln(P.star)} name="Your level" line={tw.top === "approved" ? "Best quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
-          <Sq icon={ln(P.biz)} name="Business page" line="Edit video, logo, photos" onClick={() => go("/work/page")} />
-          <Sq icon={ln(P.cert)} name="Business profile" line="Edit services, licences" onClick={() => go("/work/trade")} />
+        <h2 className="p5-h sh p5-sec">Your trade work</h2>
+        <p className="p5-as">Quoting as {tw.business ?? "your trade name"}</p>
+        <div className="p5-sqs p5-rows">
+          <Sq icon={ln(P.iLevel)} name="Your level" line={tw.top === "approved" ? "Best quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
+          <Sq icon={ln(P.iPage)} name="Your trade page" line="What customers see" onClick={() => go("/work/page")} />
+          <Sq icon={ln(P.iProof)} name="Services and licences" line="What you quote on, and your proof" onClick={() => go("/work/trade")} />
         </div>
       </>)}
 
-      {!worker && <>
-        {!plus && <section className="p5-panel p5-tight"><PlusRow /></section>}
-        <section className="p5-panel p5-tight"><BusinessRow /></section>
+      </>)}
+      {!worker && (
+        <div className="p5-doors p5-rows"><Door icon={P.iWork} name="Start doing work" line="Earn from jobs near you" onClick={() => go("/work")} /></div>
+      )}
+      <h2 className="p5-h sh p5-sec p5-side-h help">Get help</h2>
+      {(<>
+        <section className="p5-stats">
+          <div><b>{hub?.jobs_total ?? 0}</b><small>Jobs posted</small></div>
+          <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommended"}</small></div>
+          <div><b>{profile.id_status === "verified" ? "Yes" : "No"}</b><small>ID checked</small></div>
+        </section>
+        <BusinessRow row />
         <YourPeople onAll={() => setSub("people")} />
-      </>}
+      </>)}
+
       <div className="p5-end" />
 
       <TabBar on="you" />
-      {sub === "account" && <Account prefs={hub?.prefs ?? null} onPrefs={(p) => setHub((h) => (h ? { ...h, prefs: p } : h))}
+      {(sub === "account" || sub === "edit") && <Account edit={sub === "edit"} prefs={hub?.prefs ?? null} onPrefs={(p) => setHub((h) => (h ? { ...h, prefs: p } : h))}
         onBack={() => { setSub(null); load(); loadWorker(); }} onOpen={open} />}
       {sub === "money" && <MoneyPage balance={bal} gift={gift} plus={plus} worker={worker} earnedMonth={wh?.earned_month ?? 0} trade={tw}
         onBack={() => { setSub(null); load(); }} onCards={() => open("cards")} onPayid={() => open("payid")} onTax={() => open("tax")} />}
@@ -211,11 +228,19 @@ export function Settings() {
 }
 
 /* Mahi Man for Business: one plan for a business and its staff. */
-export function BusinessRow() {
+export function BusinessRow({ row }: { row?: boolean } = {}) {
   // On iPhone the row only shows for people already on a business account: Business isn't sold in the iPhone app.
   const [on, setOn] = useState(sellsBusiness);
   useEffect(() => { if (!sellsBusiness) rpc<Mine>("business_mine").then((m) => setOn(!!m.account)).catch(() => {}); }, []);
   if (!on) return null;
+  // On Profile it is its own thing, not one of your tools: a photo of a business, a small label, and what it does.
+  if (row) return (
+    <button className="p5-biz" onClick={() => go("/business/account")}>
+      <span className="ph" style={{ backgroundImage: "url(/hero/baker.jpg)" }} aria-hidden="true" />
+      <span className="t"><small>For businesses</small><b>Mahi Man for Business</b><i>Staff for your cafe, shop or office</i></span>
+      {ln(<path d="m9 6 6 6-6 6" />, 20, "currentColor")}
+    </button>
+  );
   return (
     <button className="pr-plus" onClick={() => go("/business/account")}>
       <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3" fill="#0d8a5f" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" stroke="#0d8a5f" strokeWidth="2" fill="none" /><path d="M3 12.5h18" stroke="#fff" strokeOpacity=".5" strokeWidth="1.4" /></svg>
@@ -239,11 +264,12 @@ export function PlusRow() {
 
 /* Account, the third door: you, what's still missing, your details, settings, safety, and Sign out on its own.
    Built to the approved mock of 4 Dec 2026. Delete account opens straight from Safety (Apple 5.1.1(v)), well away from Sign out. */
-function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPrefs: (p: Prefs) => void; onBack: () => void; onOpen: (s: Sub) => void }) {
+function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; prefs: Prefs | null; onPrefs: (p: Prefs) => void; onBack: () => void; onOpen: (s: Sub) => void }) {
   const { session, profile, reload } = useSession();
   const toast = useToast();
   const { areas } = useArea();
-  const [editing, setEditing] = useState<"menu" | "name" | "contact" | "about" | "suburb" | null>(null);
+  // Edit profile on the Profile page opens straight on the Edit your details list; Back from it goes back to Profile.
+  const [editing, setEditing] = useState<"menu" | "name" | "contact" | "about" | "suburb" | null>(edit ? "menu" : null);
   const [subName, setSubName] = useState("");
   const [subArea, setSubArea] = useState<number | null>(null);
   const [fromMenu, setFromMenu] = useState(false);
@@ -335,14 +361,14 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
   return (
     <Screen title="Account" onBack={onBack} why="Your details are private. Customers and workers only see your photo, first name, age, suburb and whether your ID is checked.">
       {editing === "menu" && (
-        <Screen title="Edit your details" onBack={() => { setFromMenu(false); setEditing(null); }}>
+        <Screen title="Edit your details" onBack={() => { setFromMenu(false); if (edit) onBack(); else setEditing(null); }}>
           <div className="screen-body p5">
             <section className="p5-panel">
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("name"); }}>{A.person}<span>Name</span><small>{[profile.first_name, profile.last_name].filter(Boolean).join(" ") || "Add"}</small>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("contact"); }}>{A.phone}<span>Mobile and email</span><small>{contact ? showPhone(contact.phone, contact.dial) : "Add"}</small>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("suburb"); }}>{A.pin}<span>Home suburb</span><small>{me.home_suburb_id ? subName ?? "" : "Add"}</small>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("about"); }}>{A.cake}<span>Birthday, gender, nationality</span>{chev}</button>
-              <button className="p5-li" onClick={() => { setFromMenu(false); setEditing(null); file.current?.click(); }}>{A.cam}<span>Photo</span>{chev}</button>
+              <button className="p5-li" onClick={() => file.current?.click()}>{A.cam}<span>Photo</span>{chev}</button>
             </section>
           </div>
         </Screen>

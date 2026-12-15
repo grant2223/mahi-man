@@ -1259,3 +1259,138 @@ body:has(.hero.work-hero):not(:has(.screen))::after { background: #e2ef6a !impor
 .of-when2:is(*, .x.x.x.x.x) { width: 100%; background: none !important; border: 0 !important; font: inherit; color: inherit; margin-bottom: 12px !important; }
 .of-when2:is(*, .x.x.x.x.x) > svg { color: #0b6b4f; }
 .of-remind:has(.of-when2):is(*, .x.x.x) { margin-top: -6px !important; }
+
+/* ===== PROFILE, NO BOXES (15 Dec, BRAND.md 4). White page. One card only: the QR card. Ways in are round icons with
+   their name under them, like a phone's home screen. Figures sit on white. No tiles, no stacked cards. ===== */
+.app.p5:is(*, .x.x.x) { background: #fff !important; }
+.p5 .p5-stats:is(*, .x.x.x) { margin: 0; padding: 20px 8px 18px; background: #fff; border-radius: 0; box-shadow: none; }
+.p5 .p5-stats > div:is(*, .x.x.x) + div { border-left: 1px solid #e6e9ed; }
+.p5 .p5-stats b:is(*, .x.x.x) { font-size: 26px; line-height: 32px; font-weight: 800; color: #101828; }
+.p5 .p5-stats small:is(*, .x.x.x) { font-size: 13px; color: #667085; }
+/* The one card: QR, emerald with a lit edge. */
+.p5 .p5-panel.p5-qr:is(*, .x.x.x) { margin: 4px 16px 0 !important; width: calc(100% - 32px) !important; padding: 18px !important; border-radius: 20px !important;
+  background: radial-gradient(120% 140% at 100% 0%, #1f9a6f 0%, #0b6b4f 55%, #08563f 100%) !important; color: #fff !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 14px 30px -16px rgba(11,107,79,.6) !important; }
+.p5 .p5-qr svg:first-child:is(*, .x.x.x) { stroke: #fff; }
+.p5 .p5-qr .t b:is(*, .x.x.x) { color: #fff; font-size: 17px; font-weight: 700; }
+.p5 .p5-qr .t small:is(*, .x.x.x) { color: rgba(255,255,255,.8); }
+.p5 .p5-qr .btn:is(*, .x.x.x) { background: #fff !important; color: #0b6b4f !important; }
+.p5 .p5-qr .btn svg:is(*, .x.x.x) { stroke: #0b6b4f; }
+/* Ways in: list rows like Airbnb's profile tab. Icon, name, status under it, arrow; a thin line between rows. */
+.p5 :is(.p5-doors, .p5-sqs):is(*, .x.x.x) { display: block !important; padding: 0 0 8px !important; margin: 0 !important; }
+.p5 :is(.p5-door, .p5-sq):is(*, .x.x.x) { position: relative; width: calc(100% - 40px); margin: 0 20px; height: auto !important; min-height: 68px !important; padding: 12px 28px 12px 0 !important;
+  display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; gap: 16px; text-align: left;
+  background: none !important; box-shadow: none !important; border: 0 !important; border-bottom: 1px solid #e6e9ed !important; border-radius: 0 !important; }
+.p5 :is(.p5-door, .p5-sq):is(*, .x.x.x):last-child { border-bottom: 0 !important; }
+.p5 :is(.p5-door, .p5-sq):is(*, .x.x.x)::after { content: ""; position: absolute; right: 4px; top: 50%; width: 8px; height: 8px; margin-top: -5px;
+  border-right: 2px solid #98a2b3; border-top: 2px solid #98a2b3; transform: rotate(45deg); }
+.p5 .p5-di:is(*, .x.x.x) { position: relative; flex: none; display: inline-flex; width: 28px; height: 28px; background: none !important; border-radius: 0; }
+.p5 .p5-di svg:is(*, .x.x.x) { width: 26px; height: 26px; }
+.p5 .is-red .p5-di svg:is(*, .x.x.x) { stroke: #c4320a; }
+.p5 .p5-go:is(*, .x.x.x) { display: none !important; }
+.p5 .p5-door > span:last-child:is(*, .x.x.x) { display: block; flex: 1; min-width: 0; }
+.p5 :is(.p5-door, .p5-sq) b:is(*, .x.x.x) { display: block; font-size: 16px; line-height: 22px; font-weight: 600; color: #101828; margin: 0 !important; }
+.p5 :is(.p5-door, .p5-sq) small:is(*, .x.x.x) { display: block; margin: 1px 0 0 !important; font-size: 14px; line-height: 20px; color: #667085; }
+.p5 .p5-sq:is(*, .x.x.x) { flex-wrap: wrap; align-content: center; row-gap: 0; padding-left: 44px !important; }
+.p5 .p5-sq > .p5-di:is(*, .x.x.x) { position: absolute; left: 0; top: 50%; margin-top: -14px; }
+.p5 .p5-sq > b:is(*, .x.x.x), .p5 .p5-sq > small:is(*, .x.x.x) { flex-basis: 100%; }
+.p5 :is(.p5-door, .p5-sq) small.red:is(*, .x.x.x) { color: #c4320a; font-weight: 600; }
+.p5 :is(.p5-door, .p5-sq) small.ok:is(*, .x.x.x) { color: #0b6b4f; font-weight: 600; }
+/* Section headings and the business name row. */
+.p5 > h2.p5-h.sh.p5-sec:is(*, .x.x.x) { border-top: 0 !important; padding: 28px 20px 4px !important; }
+.p5 .p5-biz:is(*, .x.x.x) { display: flex; align-items: center; gap: 14px; margin: 8px 20px 4px; padding-bottom: 14px; border-bottom: 1px solid #e6e9ed; }
+.p5 .p5-biz-i:is(*, .x.x.x) { flex: none; width: 48px; height: 48px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #0f8a63, #0b6b4f); color: #fff; font-size: 20px; font-weight: 800; }
+.p5 .p5-biz b:is(*, .x.x.x) { display: block; font-size: 17px; line-height: 22px; font-weight: 700; color: #101828; }
+.p5 .p5-biz small:is(*, .x.x.x) { display: block; font-size: 14px; color: #667085; }
+/* Sections on white, divided by one thin line. Never a card. */
+.p5 > h2.p5-h.sh:is(*, .x.x.x) { padding: 22px 20px 0 !important; margin: 0 !important; border-top: 1px solid #e6e9ed; }
+.p5 > .p5-panel:not(.p5-qr):is(*, .x.x.x), .p5 > .p5-step:is(*, .x.x.x) { margin: 0 !important; width: 100% !important; border-radius: 0 !important; background: #fff !important;
+  box-shadow: none !important; border-top: 1px solid #e6e9ed !important; }
+
+/* Profile, each section its own shape (15 Dec): quick tiles in one row for "Your account" (Uber's Wallet/Help/Activity),
+   a photo card for the business (Airbnb's listing card), rows for the business's tools and Help. */
+.p5 .p5-doors.p5-quick:is(*, .x.x.x.x) { display: grid !important; grid-template-columns: repeat(3, 1fr) !important; gap: 10px; padding: 8px 20px 4px !important; }
+.p5 .p5-quick .p5-door:is(*, .x.x.x.x) { width: auto; margin: 0; min-height: 0 !important; padding: 14px 10px 12px !important; flex-direction: column !important; align-items: flex-start !important;
+  gap: 10px; border: 0 !important; border-radius: 16px !important; background: #f1f7f4 !important; }
+.p5 .p5-quick .p5-door:is(*, .x.x.x.x)::after { display: none; }
+.p5 .p5-quick .p5-door b:is(*, .x.x.x.x) { font-size: 15px; line-height: 20px; }
+.p5 .p5-quick .p5-door small:is(*, .x.x.x.x) { font-size: 13px; line-height: 18px; }
+.p5 .p5-quick .is-red:is(*, .x.x.x.x) { background: #fdf1ef !important; }
+.p5 .p5-bizcard:is(*, .x.x.x.x) { display: block; width: calc(100% - 40px); margin: 10px 20px 6px; padding: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.p5 .p5-bizcard .ph:is(*, .x.x.x.x) { display: block; height: 150px; border-radius: 18px; background: center 40% / cover no-repeat; }
+.p5 .p5-bizcard-t:is(*, .x.x.x.x) { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.p5 .p5-bizcard .p5-biz-i:is(*, .x.x.x.x) { flex: none; width: 44px; height: 44px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #0f8a63, #0b6b4f); color: #fff; font-size: 19px; font-weight: 800; }
+.p5 .p5-bizcard b:is(*, .x.x.x.x) { display: block; font-size: 17px; line-height: 22px; font-weight: 700; }
+.p5 .p5-bizcard small:is(*, .x.x.x.x) { display: block; font-size: 14px; color: #667085; }
+.p5 .p5-help:is(*, .x.x.x.x) { margin-top: 20px !important; border-top: 1px solid #e6e9ed; }
+.p5 .p5-help:is(*, .x.x.x.x) { border-top: 0 !important; margin: 20px 20px 0 !important; border-top: 1px solid #e6e9ed !important; } .p5 .p5-help .p5-door:is(*, .x.x.x.x) { width: 100%; margin: 0; }
+.p5 .p5-as:is(*, .x.x.x.x) { margin: 2px 20px 4px; font-size: 14px; line-height: 20px; color: #667085; }
+
+/* Profile rows, one style (15 Dec): every way in is the same row; the icon sits in a soft emerald chip (iOS Settings,
+   Revolut). One icon set, 2px stroke. Red chip when something needs doing. */
+.p5 .p5-di:is(*, .x.x.x.x.x) { width: 40px !important; height: 40px !important; border-radius: 12px !important; background: #ecf6f1 !important; }
+.p5 .p5-di svg:is(*, .x.x.x.x.x) { width: 22px !important; height: 22px !important; stroke-width: 2 !important; }
+.p5 .is-red .p5-di:is(*, .x.x.x.x.x) { background: #fdecea !important; }
+.p5 .p5-sq:is(*, .x.x.x.x.x) { padding-left: 56px !important; }
+.p5 .p5-sq > .p5-di:is(*, .x.x.x.x.x) { margin-top: -20px !important; }
+.p5 :is(.p5-door, .p5-sq):is(*, .x.x.x.x.x) { min-height: 72px !important; }
+.p5 .p5-di:is(*, .x.x.x.x.x) { display: inline-flex !important; align-items: center !important; justify-content: center !important; flex: none !important; }
+/* Profile: Get help / Do work switch under the photo. Words with a bar under the open one (CLAUDE.md: tabs are words,
+   never pills). Get help emerald, Do work lime, like the two sides everywhere else. */
+.p5 .p5-side:is(*, .x.x.x) { display: flex; gap: 28px; padding: 0 20px; border-bottom: 1px solid #e6e9ed; background: #fff; }
+.p5 .p5-side > button:is(*, .x.x.x) { position: relative; padding: 16px 0 14px; border: 0; background: none; font: inherit; font-size: 16px; line-height: 22px;
+  font-weight: 600; color: #667085; cursor: pointer; }
+.p5 .p5-side > button.on:is(*, .x.x.x) { color: #101828; }
+.p5 .p5-side > button.on:is(*, .x.x.x)::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: #0b6b4f; }
+.p5 .p5-side > button.work.on:is(*, .x.x.x)::after { background: #b9cc2f; }
+.p5 .p5-qr:is(*, .x.x.x) { margin-bottom: 6px !important; }
+.p5 .p5-first:is(*, .x.x.x) { margin-top: 12px !important; }
+.p5 .is-gold .p5-di:is(*, .x.x.x.x.x) { background: linear-gradient(145deg, #fff4cc, #ffe38a) !important; }
+.p5 .is-gold .p5-di svg:is(*, .x.x.x.x.x) { stroke: #a16207; }
+.p5 :is(.p5-door) small.gold:is(*, .x.x.x) { color: #667085; }
+/* Profile side switch (15 Dec): two halves across the full width under the photo. The open side is filled with its
+   colour (emerald Get help, lime Do work) and the numbers under it sit on that colour's light tint. */
+.p5 .p5-side2:is(*, .x.x.x) { display: grid; grid-template-columns: 1fr 1fr; background: #fff; border-bottom: 1px solid #e6e9ed; }
+.p5 .p5-side2 > button:is(*, .x.x.x) { display: flex; align-items: center; justify-content: center; gap: 8px; height: 56px; border: 0; background: #fff;
+  font: inherit; font-size: 17px; font-weight: 700; color: #667085; cursor: pointer; }
+.p5 .p5-side2 > button.help.on:is(*, .x.x.x) { background: linear-gradient(135deg, #0f8a63, #0b6b4f); color: #fff; }
+.p5 .p5-side2 > button.work.on:is(*, .x.x.x) { background: linear-gradient(135deg, #e2ef6a, #c9dc3c); color: #12210a; }
+.p5 .p5-side2.is-help ~ .p5-stats:is(*, .x.x.x) { background: #eef7f2; }
+.p5 .p5-side2.is-work ~ .p5-stats:is(*, .x.x.x) { background: #f6f9df; }
+.p5 .p5-side2 ~ .p5-stats > div:is(*, .x.x.x) + div { border-left-color: rgba(16,24,40,.08); }
+/* Plus: Get help's hero card, the same gold card as the Get help home, with rounded corners here. */
+.p5 .plus-band.p5-plus:is(*, .x.x.x) { width: calc(100% - 32px); margin: 16px 16px 4px; border-radius: 20px; overflow: hidden; }
+.p5 .plus-band.p5-plus .pb-t:is(*, .x.x.x) { position: relative; z-index: 2; max-width: 56%; }
+.p5 .plus-band.p5-plus .pb-t b:is(*, .x.x.x) { font-size: 26px; line-height: 30px; }
+.p5 .plus-band.p5-plus .pb-card:is(*, .x.x.x) { transform: rotate(-8deg) scale(.86); transform-origin: right center; right: -14px; }
+.p5 .plus-band.p5-plus .pb-t:is(*, .x.x.x.x) { max-width: 64%; }
+.p5 .plus-band.p5-plus .pb-t b:is(*, .x.x.x.x) { font-size: 24px; line-height: 29px; white-space: nowrap; }
+.p5 .p5-panel.p5-qr:is(*, .x.x.x.x) { margin-top: 16px !important; }
+/* Profile (15 Dec): you, Your account, then a Do work section and a Get help section, stacked. Each section's heading
+   carries its side's colour bar so the two are plain apart. */
+.p5 .p5-side-h:is(*, .x.x.x) { display: flex; align-items: center; gap: 10px; margin-top: 36px !important; }
+.p5 .p5-side-h:is(*, .x.x.x)::before { content: ""; width: 6px; height: 22px; border-radius: 3px; background: #0b6b4f; }
+.p5 .p5-side-h.work:is(*, .x.x.x)::before { background: #c9dc3c; }
+.p5 .p5-side-h + .p5-stats:is(*, .x.x.x) { margin: 12px 16px 0; border-radius: 18px; }
+.p5 .p5-side-h.work + .p5-stats:is(*, .x.x.x) { background: #f6f9df; }
+.p5 .p5-side-h.help + .p5-stats:is(*, .x.x.x) { background: #eef7f2; }
+.p5 .plus-band.p5-plus:is(*, .x.x.x.x) { margin: 20px 16px 8px; }
+.p5 .plus-band.p5-plus .pb-price:is(*, .x.x.x) { display: block; margin: 4px 0 12px; font-size: 15px; font-weight: 600; color: rgba(255,255,255,.82); }
+/* Edit profile: one clear button right under your name and photo, full width, white with a thin line. */
+.p5 .p5-edit:is(*, .x.x.x) { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 32px); height: 48px;
+  margin: 16px 16px 0; border: 1px solid #d0d5dd; border-radius: 14px; background: #fff; font: inherit; font-size: 16px; font-weight: 600; color: #101828; cursor: pointer; }
+/* Mahi Man for Business on Profile (15 Dec): a separate product, so it never looks like one of your tool rows. A real
+   photo carries its own rounded shape, a small label says who it is for, then the name and what it does. No box. */
+.p5 .p5-biz:is(*, .x.x.x) { display: flex; align-items: center; gap: 16px; width: calc(100% - 40px); margin: 24px 20px 8px; padding: 0;
+  border: 0; background: none; text-align: left; font: inherit; color: #98a2b3; cursor: pointer; }
+.p5 .p5-biz .ph:is(*, .x.x.x) { flex: none; width: 112px; height: 84px; border-radius: 16px; background: center/cover no-repeat;
+  box-shadow: 0 8px 20px -10px rgba(11,107,79,.45); }
+.p5 .p5-biz .t:is(*, .x.x.x) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.p5 .p5-biz .t small:is(*, .x.x.x) { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #0b6b4f; }
+.p5 .p5-biz .t b:is(*, .x.x.x) { font-size: 17px; line-height: 22px; font-weight: 700; color: #101828; }
+.p5 .p5-biz .t i:is(*, .x.x.x) { font-style: normal; font-size: 14px; line-height: 20px; color: #667085; }
+.p5 .p5-biz .ph:is(*, .x.x.x.x) { width: 92px; height: 80px; }
+.p5 .p5-biz .t b:is(*, .x.x.x.x) { font-size: 16px; white-space: nowrap; }
+.p5 .p5-biz:is(*, .x.x.x.x) { gap: 14px; }

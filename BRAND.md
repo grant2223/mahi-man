@@ -38,8 +38,34 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
   with a lit pill on the open page, a frosted top bar, a big page title, and each block of content on its own designed
   card. Key figures each sit on their own card with their own soft tint and a glow in the corner. Every page shows real,
   useful content: what needs you, what to do next, and where things stand. Never an empty card with one grey line.
-- **App screens** keep full-width sections on white with one thin line (#e6e9ed) between them, and depth in the hero,
-  photos, faces and icons.
+- **App screens: NO BOXES (15 Dec, Grant, final).** The phone app is not a dashboard. A screen is white, with full-width
+  sections divided by space and at most one thin line (#e6e9ed). Depth comes from the hero, photos, faces and icons only.
+  - **At most ONE card on a screen**: its hero card (like the QR card on Profile). Never a second.
+  - **Never a grid of tiles or cards. Never cards stacked down the page.** Not grey, not white, not "designed". Boxes and
+    boxes is the failure Grant keeps rejecting.
+  - **Mix the shapes. Never all one thing.** Not all tiles, not all circles, not all rows (Grant, 15 Dec: "why is it all
+    or nothing?"). Each section gets the shape that suits what it holds, the way Uber and Airbnb do:
+    - something with a picture (a business, a job, a person): a rounded photo with its name under it (Airbnb's listing);
+    - a list of tools or settings: rows with a bare 24px icon, name, status under it, arrow, thin line between;
+    - the one thing to act on: the hero card.
+  - **Figures** (jobs done, rating) sit straight on white in a row, big and bold, with a thin divider between them.
+  - Before showing any app screen, count the cards: more than one = redo it.
+- **Profile tab (15 Dec, Grant).** It is the person's profile, not a place to run jobs: jobs live in the bottom menu.
+  Top to bottom, no switch: their photo, name, tick and place; an **Edit profile** button under it (opens Edit your details: name,
+  mobile and email, suburb, birthday, photo); then **Plus, straight under the photo** for anyone not on
+  it (the gold Plus card, "Get the best. Go Plus.", the yearly price, Join Plus: memberships are how the business makes
+  money, so Plus is never further down the page); **Your account** (Money, Account, Help); then a **Do work**
+  section and a **Get help** section, each headed with its side's colour bar (lime / emerald) and its own numbers on that
+  colour's light tint.
+  - **Do work:** their worker numbers (jobs done, recommended, turns up), the QR card (the side's one hero card: customers scan it to book you for work), Work, and for a sole
+    trader "Your trade work, quoting as <trade name>" with Your level, Your trade page, Services and licences.
+  - **Get help:** their numbers as a customer (jobs posted, rating, ID checked), then Mahi Man for
+    Business (only where it may be shown) as its own thing: a photo of a business with its own rounded shape, a small
+    "For businesses" label, the name and one line. It is another product, so it never looks like one of the person's
+    tool rows (Your level, Your trade page). Different kinds of thing get different shapes.
+  - Every way in is the same row: a soft emerald icon chip (red when something needs doing, gold for Plus), the name,
+    its status under it, an arrow. One clean icon set (even 2px line icons). Never tiles, circles or hand-drawn icons
+    next to each other. Consistency and professionalism come first.
 - **Repeated items are always separated**: every job, person, invoice or setting row gets one thin line (#e6e9ed) under
   it, at every screen width. Two items must never run together as loose stacked text (11 Dec).
 - **One line, never two**: a line never sits within a few pixels of another line. No line under the last row when the next
