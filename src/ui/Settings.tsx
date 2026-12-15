@@ -38,7 +38,7 @@ interface Hub {
     licences: { n: number; pending: number; next: { name: string; expiry: string } | null } | null;
   };
 }
-type Sub = null | "money" | "work" | "tradie" | "tax" | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete";
+type Sub = null | "edit" | "money" | "work" | "tradie" | "tax" | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete";
 
 // The chat-bubble mark used beside a number that's on WhatsApp.
 export const waMark = (s = 18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="#1a9c4a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M4 20l1.4-4A8 8 0 1 1 8 18.6z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z" fill="#1a9c4a" stroke="none" /></svg>;
@@ -134,6 +134,7 @@ export function Settings() {
     <div className="app pr p5">
       <ProfileHero photo={profile.photo_path} name={card?.full_name ?? profile.full_name ?? ""} age={card?.age ?? null} verified={profile.id_status === "verified"}
         place={[place.suburb, place.area].filter(Boolean).join(", ")} />
+      <button className="p5-edit" onClick={() => setSub("edit")}>{ln(<><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" /></>, 18, "currentColor")}Edit profile</button>
 
 
       {/* Plus first: the membership is what we sell, so it is the first thing under you. */}
@@ -204,7 +205,7 @@ export function Settings() {
       <div className="p5-end" />
 
       <TabBar on="you" />
-      {sub === "account" && <Account prefs={hub?.prefs ?? null} onPrefs={(p) => setHub((h) => (h ? { ...h, prefs: p } : h))}
+      {(sub === "account" || sub === "edit") && <Account edit={sub === "edit"} prefs={hub?.prefs ?? null} onPrefs={(p) => setHub((h) => (h ? { ...h, prefs: p } : h))}
         onBack={() => { setSub(null); load(); loadWorker(); }} onOpen={open} />}
       {sub === "money" && <MoneyPage balance={bal} gift={gift} plus={plus} worker={worker} earnedMonth={wh?.earned_month ?? 0} trade={tw}
         onBack={() => { setSub(null); load(); }} onCards={() => open("cards")} onPayid={() => open("payid")} onTax={() => open("tax")} />}
@@ -258,11 +259,12 @@ export function PlusRow() {
 
 /* Account, the third door: you, what's still missing, your details, settings, safety, and Sign out on its own.
    Built to the approved mock of 4 Dec 2026. Delete account opens straight from Safety (Apple 5.1.1(v)), well away from Sign out. */
-function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPrefs: (p: Prefs) => void; onBack: () => void; onOpen: (s: Sub) => void }) {
+function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; prefs: Prefs | null; onPrefs: (p: Prefs) => void; onBack: () => void; onOpen: (s: Sub) => void }) {
   const { session, profile, reload } = useSession();
   const toast = useToast();
   const { areas } = useArea();
-  const [editing, setEditing] = useState<"menu" | "name" | "contact" | "about" | "suburb" | null>(null);
+  // Edit profile on the Profile page opens straight on the Edit your details list; Back from it goes back to Profile.
+  const [editing, setEditing] = useState<"menu" | "name" | "contact" | "about" | "suburb" | null>(edit ? "menu" : null);
   const [subName, setSubName] = useState("");
   const [subArea, setSubArea] = useState<number | null>(null);
   const [fromMenu, setFromMenu] = useState(false);
@@ -354,14 +356,14 @@ function Account({ prefs, onPrefs, onBack, onOpen }: { prefs: Prefs | null; onPr
   return (
     <Screen title="Account" onBack={onBack} why="Your details are private. Customers and workers only see your photo, first name, age, suburb and whether your ID is checked.">
       {editing === "menu" && (
-        <Screen title="Edit your details" onBack={() => { setFromMenu(false); setEditing(null); }}>
+        <Screen title="Edit your details" onBack={() => { setFromMenu(false); if (edit) onBack(); else setEditing(null); }}>
           <div className="screen-body p5">
             <section className="p5-panel">
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("name"); }}>{A.person}<span>Name</span><small>{[profile.first_name, profile.last_name].filter(Boolean).join(" ") || "Add"}</small>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("contact"); }}>{A.phone}<span>Mobile and email</span><small>{contact ? showPhone(contact.phone, contact.dial) : "Add"}</small>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("suburb"); }}>{A.pin}<span>Home suburb</span><small>{me.home_suburb_id ? subName ?? "" : "Add"}</small>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("about"); }}>{A.cake}<span>Birthday, gender, nationality</span>{chev}</button>
-              <button className="p5-li" onClick={() => { setFromMenu(false); setEditing(null); file.current?.click(); }}>{A.cam}<span>Photo</span>{chev}</button>
+              <button className="p5-li" onClick={() => file.current?.click()}>{A.cam}<span>Photo</span>{chev}</button>
             </section>
           </div>
         </Screen>

@@ -51,7 +51,8 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
   - **Figures** (jobs done, rating) sit straight on white in a row, big and bold, with a thin divider between them.
   - Before showing any app screen, count the cards: more than one = redo it.
 - **Profile tab (15 Dec, Grant).** It is the person's profile, not a place to run jobs: jobs live in the bottom menu.
-  Top to bottom, no switch: their photo, name, tick and place; then **Plus, straight under the photo** for anyone not on
+  Top to bottom, no switch: their photo, name, tick and place; an **Edit profile** button under it (opens Edit your details: name,
+  mobile and email, suburb, birthday, photo); then **Plus, straight under the photo** for anyone not on
   it (the gold Plus card, "Get the best. Go Plus.", the yearly price, Join Plus: memberships are how the business makes
   money, so Plus is never further down the page); **Your account** (Money, Account, Help); then a **Do work**
   section and a **Get help** section, each headed with its side's colour bar (lime / emerald) and its own numbers on that

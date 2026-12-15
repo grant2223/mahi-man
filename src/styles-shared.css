@@ -1378,3 +1378,6 @@ body:has(.hero.work-hero):not(:has(.screen))::after { background: #e2ef6a !impor
 .p5 .p5-side-h.help + .p5-stats:is(*, .x.x.x) { background: #eef7f2; }
 .p5 .plus-band.p5-plus:is(*, .x.x.x.x) { margin: 20px 16px 8px; }
 .p5 .plus-band.p5-plus .pb-price:is(*, .x.x.x) { display: block; margin: 4px 0 12px; font-size: 15px; font-weight: 600; color: rgba(255,255,255,.82); }
+/* Edit profile: one clear button right under your name and photo, full width, white with a thin line. */
+.p5 .p5-edit:is(*, .x.x.x) { display: flex; align-items: center; justify-content: center; gap: 8px; width: calc(100% - 32px); height: 48px;
+  margin: 16px 16px 0; border: 1px solid #d0d5dd; border-radius: 14px; background: #fff; font: inherit; font-size: 16px; font-weight: 600; color: #101828; cursor: pointer; }
