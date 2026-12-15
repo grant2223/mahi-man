@@ -1733,3 +1733,26 @@ html.biz body::after { background: #101828 !important; }
 .pw-page .pw-lead { margin: 0; font-size: 16px; line-height: 1.45; color: #475467; }
 .pw-page .pw-done { margin: 0; font-size: 15px; font-weight: 600; color: var(--emerald, #0b6b4f); }
 .pw-page .pw-hint { margin: -12px 0 0; }
+
+/* Mahi Man for Business, Profile (15 Dec): face and name, figures on white, one dark "what's next" card,
+   listing-style photos for what customers see, then settings rows with bare icons. */
+.bpx .bp-hero:is(*, .x) { background: #fff; padding-bottom: 6px; }
+.bpx-figs { display: grid; grid-template-columns: repeat(3, 1fr); margin: 10px 20px 4px; }
+.bpx-figs > * { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; border: 0; background: none; font: inherit; color: inherit; }
+.bpx-figs > * + * { border-left: 1px solid #e6e9ed; }
+.bpx-figs b { font-size: 24px; line-height: 30px; font-weight: 800; color: #101828; }
+.bpx-figs small { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #667085; }
+.bpx-next:is(*, .x) { padding-top: 14px; padding-bottom: 6px; }
+.bpx-bar { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: rgba(255,255,255,.16); overflow: hidden; }
+.bpx-bar i { display: block; height: 100%; border-radius: 3px; background: linear-gradient(90deg, #d2e34a, #3fbf8a); }
+.bpx-sec { padding: 26px 20px 4px; }
+.bpx-sec > h2 { margin: 0 0 12px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #667085; }
+.bpx-set:is(*, .x.x.x) { padding: 30px 0 4px !important; background: transparent; }
+.bpx-set > h2:is(*, .x) { margin-left: 20px; margin-right: 20px; }
+.bpx-set .p5-doors:is(*, .x.x.x.x) { background: transparent; }
+.bpx-pics { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.bpx-pics button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.bpx-pics .ph { width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; background: #eef2f6 center/cover; margin-bottom: 8px; box-shadow: 0 10px 22px -16px rgba(16,24,40,.6); }
+.bpx-pics b { font-size: 16px; line-height: 21px; font-weight: 700; color: #101828; }
+.bpx-pics small { font-size: 14px; color: #667085; }
+.app.biz-app.bpx { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
