@@ -186,34 +186,35 @@ function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () =>
   const done = steps - todo.length;
   return (
     <div className="app biz-app bpx">
-      {/* After Airbnb's Profile tab (2025): the page name, then one card with their face and name on the left and their
-          numbers stacked on the right. Tapping it opens their business page, as customers see it. */}
-      <section className="bpa">
+      {/* Mahi Man's own hero (BRAND.md 4 and 5): the emerald hero gradient, their face in a lime ring, their figures on
+          one light strip, and the one next step on the lime button. Sizes are BRAND.md 6 only. */}
+      <section className="bpm">
         <h1>Profile</h1>
-        <button className="bpa-card" onClick={() => setSub("page")}>
-          <span className="bpa-me">
-            <span className="bpa-face" style={pic ? { backgroundImage: `url(${pic})` } : undefined}>{!pic && (trade.business_name ?? "?").slice(0, 1)}
-              {trade.abn && <span className="bpa-tick" aria-label="ABN checked">{ln(<path d="m8 12.5 2.5 2.5L16 9.5" />, 14, "#fff")}</span>}</span>
-            <b>{trade.business_name ?? "Your business"}</b>
-            <small>{areas?.base?.name ?? "New on Mahi Man"}</small>
-          </span>
-          <span className="bpa-figs">
-            <span><b>{trade.jobs_done ?? 0}</b><small>Jobs done</small></span>
-            <span><b>{trade.stars ? trade.stars.toFixed(1) : "New"}</b><small>Rating</small></span>
-            <span><b>{lvl ?? "New"}</b><small>Level</small></span>
-          </span>
-        </button>
-        {/* After hipages for Business "You've completed 2 out of 4 milestones": progress to the first quote. */}
-        {todo.length > 0 && (
-          <button className="bpa-steps" onClick={() => setSub(todo[0].sub)}>
-            <span className="bpa-steps-t"><b>{done} of {steps} done before you can quote</b><small>Next: {todo[0].name.toLowerCase()}</small></span>
-            <span className="bpa-bar" aria-hidden="true"><i style={{ width: `${(done / steps) * 100}%` }} /></span>
+        <div className="bpm-card">
+          <button className="bpm-me" onClick={() => setSub("page")} aria-label="See your business page">
+            <span className="bpm-face" style={pic ? { backgroundImage: `url(${pic})` } : undefined}>{!pic && (trade.business_name ?? "?").slice(0, 1)}</span>
+            <span className="bpm-name">
+              <b>{trade.business_name ?? "Your business"}</b>
+              <small>{trade.abn ? <>{ln(<path d="m5 12.5 4.5 4.5L19 7.5" />, 16, "#d2e34a")} ABN checked</> : areas?.base?.name ?? "New on Mahi Man"}</small>
+            </span>
           </button>
-        )}
+          <div className="bpm-figs">
+            <span><small>Jobs done</small><b>{trade.jobs_done ?? 0}</b></span>
+            <span><small>Rating</small><b>{trade.stars ? `★ ${trade.stars.toFixed(1)}` : "New"}</b></span>
+            <span><small>Level</small><b>{lvl ?? "New"}</b></span>
+          </div>
+          {todo.length > 0 ? <>
+            <div className="bpm-prog">
+              <span><b>{done} of {steps} done</b> before you can quote</span>
+              <span className="bpm-bar" aria-hidden="true"><i style={{ width: `${(done / steps) * 100}%` }} /></span>
+            </div>
+            <button className="btn bpm-btn" onClick={() => setSub(todo[0].sub)}>{todo[0].name}</button>
+          </> : <button className="btn bpm-btn" onClick={() => setSub("page")}>See your business page</button>}
+        </div>
       </section>
 
       {/* Settings: a bare icon, the name, its status, an arrow. */}
-      <section className="bpx-sec bpx-set p5">
+      <section className="bpx-sec bpx-set p5 bpm-sec">
         <h2>Your business</h2>
         <div className="p5-doors p5-rows">
           <Door icon={P.iPage} name="Your business page" line="What customers see when you quote" onClick={() => setSub("page")} />
@@ -222,7 +223,7 @@ function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () =>
           <Door icon={P.iProof} name="Licences and insurance" line={trade.insured ? `Insured${trade.licences.length ? `, ${trade.licences.length} licence${trade.licences.length === 1 ? "" : "s"}` : ""}` : "Add your insurance"} tone={trade.insured ? undefined : "red"} onClick={() => setSub("licences")} />
         </div>
       </section>
-      <section className="bpx-sec bpx-set p5">
+      <section className="bpx-sec bpx-set p5 bpm-sec">
         <h2>Your account</h2>
         <div className="p5-doors p5-rows">
           <Door icon={LOCK} name="Password" line="Sign in without waiting for a code" onClick={() => setSub("password")} />

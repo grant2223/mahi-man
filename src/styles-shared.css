@@ -1785,3 +1785,32 @@ html.biz body::after { background: #101828 !important; }
 .bpa-bar { display: block; height: 6px; border-radius: 3px; background: #eaecf0; overflow: hidden; }
 .bpa-bar i { display: block; height: 100%; border-radius: 3px; background: #0b6b4f; }
 .bpa + .bpx-set:is(*, .x.x.x) { padding-top: 26px !important; }
+
+/* Business app Profile, Mahi Man's own look (15 Dec). Every size is from BRAND.md 6:
+   page title 32/40 800; section heading 18/24 800 caps +.04em; card title 16/24 600 (name, 18/24 800 as the hero's title);
+   body 16/24 400; help 14/20 400; small label over a figure 12/16 600 caps; button 16/24 600. */
+.bpm { padding: calc(env(safe-area-inset-top) + 16px) 20px 0; background: #fff; }
+.bpm > h1 { margin: 0 0 16px; font-size: 32px; line-height: 40px; font-weight: 800; color: #101828; letter-spacing: -.01em; }
+.bpm-card { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 18px; padding: 20px; border-radius: 24px; background: var(--hero); color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 16px 32px -18px rgba(11,107,79,.75); }
+.bpm-card::after { content: ""; position: absolute; right: -70px; top: -80px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(210,227,74,.30), transparent 70%); pointer-events: none; }
+.bpm-me { position: relative; z-index: 1; display: flex; align-items: center; gap: 14px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.bpm-face { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: #ecf6f1 center/cover; color: #0b6b4f; font-size: 24px; line-height: 32px; font-weight: 800; box-shadow: 0 0 0 3px #d2e34a; }
+.bpm-name { display: flex; flex-direction: column; min-width: 0; }
+.bpm-name b { font-size: 18px; line-height: 24px; font-weight: 800; color: #fff; overflow-wrap: anywhere; }
+.bpm-name small { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; line-height: 20px; font-weight: 400; color: rgba(255,255,255,.85); }
+.bpm-figs { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); padding: 12px 0; border-radius: 16px; background: rgba(255,255,255,.12); }
+.bpm-figs > span { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.bpm-figs > span + span { border-left: 1px solid rgba(255,255,255,.18); }
+.bpm-figs small { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: rgba(255,255,255,.75); }
+.bpm-figs b { font-size: 18px; line-height: 24px; font-weight: 800; color: #fff; }
+.bpm-prog { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 20px; color: rgba(255,255,255,.85); }
+.bpm-prog b { font-weight: 600; color: #fff; }
+.bpm-bar { display: block; height: 6px; border-radius: 3px; background: rgba(255,255,255,.18); overflow: hidden; }
+.bpm-bar i { display: block; height: 100%; border-radius: 3px; background: #d2e34a; }
+.bpm-card .bpm-btn:is(*, .x.x) { position: relative; z-index: 1; width: 100%; min-height: 52px; margin: 0; border: 0; border-radius: 14px; background: #d2e34a; color: #0b3d2e; font-size: 16px; line-height: 24px; font-weight: 600; box-shadow: 0 10px 22px -14px rgba(210,227,74,.9); }
+.bpm + .bpm-sec:is(*, .x.x.x) { padding-top: 24px !important; }
+.bpm-sec > h2:is(*, .x.x) { margin: 0 20px 12px; font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #101828; }
+.bpm-sec .p5-door b:is(*, .x.x.x.x) { font-size: 16px; line-height: 24px; font-weight: 600; color: #101828; }
+.bpm-sec .p5-door small:is(*, .x.x.x.x) { font-size: 14px; line-height: 20px; font-weight: 400; color: #667085; }
+.bpm-sec .p5-door small.red:is(*, .x.x.x.x) { color: #b42318; font-weight: 400; }
