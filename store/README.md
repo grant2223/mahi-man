@@ -11,7 +11,7 @@ What's ready, and what's left. Ticked items are done.
 - [x] Android notifications: Firebase project "mahi-man" (no Analytics), `android/app/google-services.json`, key in the Supabase secret `FCM_SERVICE_ACCOUNT`.
 - [x] Location foreground-service declaration with the demo video (`google-play/location-sharing-demo.mp4`, shared from Google Drive).
 - [x] **Live on Google Play** in Australia and New Zealand since 12 Nov 2026. **versionCode 15** (Your profile at sign-up, with its Data safety update) live 14 Nov 2026. **versionCode 18** (Snap it, licence scan, Profile tab) live 16 Nov 2026. **versionCode 19** (Plus paid by bank transfer) sent for review 16 Nov 2026. Earlier releases: 3, 4, 5, 6, 7, 8 (replaced by 10 in review), 10, 12, 14, 15, 16, 17. 9, 11 and 13 were never uploaded.
-- [x] **Store icon and feature graphic** updated 14 Nov 2026: house logo off the shirt, and the feature graphic uses the splash slogan "Get the help you need within minutes." Both are live.
+- [x] **Store icon and feature graphic** updated 14 Nov 2026: house logo off the shirt, and the feature graphic. The feature graphic was remade 16 Dec 2026 with the locked line "Get Help On Demand. Make your life easier."; upload it with the next release.
 - [ ] Play needs the **trader status declaration** by February 2027 (Play Console banner). It's a legal declaration, so you do it.
 - [ ] Optional: App content, Target audience, tick "Restrict users that Google has determined to be minors".
 - [ ] Internal testing release (draft): add tester emails if you want a private Android build before launch.
