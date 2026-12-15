@@ -9,7 +9,13 @@ export const demoOn = import.meta.env.DEV && (() => {
   } catch { return false; }
 })();
 
-const inH = (h: number) => new Date(Date.now() + h * 3600e3).toISOString();
+// On the hour, in working hours, so sample times read like real bookings (never "1:34 am").
+const inH = (h: number) => {
+  const d = new Date(Date.now() + h * 3600e3);
+  d.setMinutes(0, 0, 0);
+  if (d.getHours() < 8 || d.getHours() > 16) d.setHours(9 + (Math.abs(h) % 7));
+  return d.toISOString();
+};
 const base = { category: "Plumbing", earn_cents: 0, max_hours: 0, asap: false, photo_count: 3, video_path: null, customer_id: "demo",
   customer_photo: null, customer_verified: true, customer_since: "2026-11-02", others_keen: 0, invited_me: false, trade: true, quote_cap: 5, can_reply: true, excluded: [] as string[] };
 
