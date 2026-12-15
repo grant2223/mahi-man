@@ -14,6 +14,7 @@ import { BusinessPage } from "../worker/BusinessPage";
 import { Credentials } from "../worker/Skills";
 import { TopApply } from "../worker/TopTradie";
 import { Band, BizHero } from "./parts";
+import { CreditPage, dollars, useTradeCredit } from "./Credit";
 
 // An invoice, drawn like the Profile icons.
 const DOC = <><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5M10 13h6M10 17h4" /></>;
@@ -78,7 +79,7 @@ export function BizApp({ path }: { path: string }) {
   if (path === "/messages" || path.startsWith("/messages/")) return <MessagesPage jobId={path.split("/")[2]} thread={path.split("/")[3]} />;
   if (path === "/quotes") return <QuotesTab mine={work.mine} covers={work.covers} onChanged={work.poll} />;
   if (path === "/profile") return <ProfileTab trade={trade} onChanged={reload} />;
-  if (path === "/billing") return <BillingTab trade={trade} onChanged={reload} />;
+  if (path === "/billing" || path === "/credit") return <BillingTab trade={trade} onChanged={reload} credit={path === "/credit"} />;
   return <LeadsTab trade={trade} work={work} onChanged={reload} />;
 }
 
@@ -129,6 +130,8 @@ function Welcome({ name, onStart }: { name: string; onStart: () => void }) {
 function LeadsTab({ trade, work, onChanged }: { trade: TradeStatus; work: ReturnType<typeof useTradeWork>; onChanged: () => void }) {
   const [open, setOpen] = useState<Offer | null>(null);
   const [fees, setFees] = useState(false);
+  const [topUp, setTopUp] = useState<number | null>(null);
+  const [prem, setPrem] = useState(false);
   const blocked = feesBlocked(trade);
   return (
     <div className="app biz-app">
@@ -136,7 +139,10 @@ function LeadsTab({ trade, work, onChanged }: { trade: TradeStatus; work: Return
         figure={`${work.jobs.filter((j) => !j.locked).length} near you`}
         line={work.jobs.length ? "Send a quote to win the job" : "We'll alert you when a job comes in"} />} trade={trade} jobs={work.jobs} covers={work.covers} onBack={() => {}} ready={{ onChanged, onAbn: () => go("/profile?p=details"), onCreds: () => go("/profile?p=licences") }} onOpen={(o) => (blocked ? setFees(true) : setOpen(o))} onPay={() => setFees(true)} />
       {open && <TradeJob o={open} trade={trade} onBack={() => setOpen(null)} onSent={() => { setOpen(null); onChanged(); work.poll(); go("/quotes", true); }}
-        onGone={() => { setOpen(null); work.poll(); }} onCreds={() => go("/profile?p=licences")} onOwing={() => { setOpen(null); setFees(true); }} />}
+        onGone={() => { setOpen(null); work.poll(); }} onCreds={() => go("/profile?p=licences")} onOwing={() => { setOpen(null); setFees(true); }}
+        onTopUp={(need) => setTopUp(need)} onPremium={() => setPrem(true)} />}
+      {topUp != null && <CreditPage need={topUp} onBack={() => setTopUp(null)} />}
+      {prem && <TradeJoin trade={trade} joining={false} onBack={() => setPrem(false)} onJoined={() => { setPrem(false); onChanged(); }} />}
       {fees && <PayFees trade={trade} onBack={() => setFees(false)} onChanged={() => { setFees(false); onChanged(); }} />}
       <TabBar on="leads" />
     </div>
@@ -210,21 +216,27 @@ function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () =>
   );
 }
 
-function BillingTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () => void }) {
-  const [open, setOpen] = useState<null | "plan" | "fees" | "premium">(null);
+function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeStatus; onChanged: () => void; credit?: boolean }) {
+  const [open, setOpen] = useState<null | "plan" | "fees" | "premium" | "credit">(startCredit ? "credit" : null);
+  const { credit, reload: reloadCredit } = useTradeCredit(open !== "credit");
   const owed = trade.owed.reduce((a, x) => a + x.amount_cents, 0);
   const money = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
   const premium = !!trade.plan?.premium;
   return (
     <div className="app biz-app">
-      <BizHero label="Billing" photo="/work/building.jpg" figure={owed ? `${money(owed)} to pay` : "All paid"}
-        line={owed ? `${trade.owed.length} invoice${trade.owed.length === 1 ? "" : "s"}, paid by bank transfer` : `${trade.won_this_month} job${trade.won_this_month === 1 ? "" : "s"} won this month`}
-        action={owed > 0 ? <button className="btn bh-btn" onClick={() => setOpen("fees")}>Pay by bank transfer</button> : undefined} />
+      {/* Old invoices first if any are still owed; otherwise the figure that matters now is their lead credit. */}
+      {owed > 0
+        ? <BizHero label="Billing" photo="/work/building.jpg" figure={`${money(owed)} to pay`}
+            line={`${trade.owed.length} invoice${trade.owed.length === 1 ? "" : "s"}, paid by bank transfer`}
+            action={<button className="btn bh-btn" onClick={() => setOpen("fees")}>Pay by bank transfer</button>} />
+        : <BizHero label="Billing" photo="/work/building.jpg" figure={credit ? `${dollars(credit.balance)} credit` : " "}
+            line={premium ? "Premium: no lead fees" : credit?.open ? "Top-up waiting for your transfer" : "Leads come off your credit"}
+            action={premium ? undefined : <button className="btn bh-btn" onClick={() => setOpen("credit")}>Top up</button>} />}
       {!premium && (
         <section className="bp-prem" onClick={() => setOpen("premium")} role="button" tabIndex={0}>
           <span className="bp-prem-ph" aria-hidden="true" />
-          <span className="t"><small>Premium</small><b>Keep 100% of every job you win</b>
-            <i>{money(trade.prices.year_cents)} a year, or {money(trade.prices.month_cents)} a month</i>
+          <span className="t"><small>Premium</small><b>No lead fees, and jobs of {credit ? dollars(credit.premium_over + 1) : "$2,000"} and up</b>
+            <i>{money(trade.prices.year_cents)} a year</i>
             <span className="btn small">See Premium</span></span>
         </section>
       )}
@@ -244,12 +256,14 @@ function BillingTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () =>
       <div className="p5">
         <Band tone="em" title="Your plan" grow>
           <div className="p5-doors p5-rows">
+            <Door icon={P.iWallet} name="Lead credit" line={premium ? "Premium: leads are free" : credit ? `${dollars(credit.balance)}, tap to top up` : "Top up for leads"} onClick={() => setOpen("credit")} />
             <Door icon={P.iWallet} name="How you pay" line={premium ? "Premium" : `Pay per job: ${trade.prices.win_pct_bp / 100}% when you win`} onClick={() => setOpen("plan")} />
           </div>
         </Band>
       </div>
       {open === "plan" && <TradePlan trade={trade} onBack={() => setOpen(null)} onChanged={onChanged} onUpgrade={() => setOpen("premium")} />}
       {open === "fees" && <PayFees trade={trade} onBack={() => setOpen(null)} onChanged={() => { setOpen(null); onChanged(); }} />}
+      {open === "credit" && <CreditPage onBack={() => { setOpen(null); reloadCredit(); if (startCredit) history.replaceState(null, "", "/billing"); }} />}
       {open === "premium" && <TradeJoin trade={trade} joining={false} onBack={() => setOpen(null)} onJoined={() => { setOpen(null); onChanged(); }} />}
       <TabBar on="billing" />
     </div>

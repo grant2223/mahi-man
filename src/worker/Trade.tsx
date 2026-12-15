@@ -98,14 +98,16 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
   return (
     <div className="screen tj" role="dialog" aria-label="Premium" style={{ background: "var(--card)" }}>
       <div className="screen-body">
-        <section className="hx">
+        <section className="hx hx-prem">
+          {/* The Mahi Man himself, faded into the back of the Premium hero (16 Dec). */}
+          <span className="hx-man" aria-hidden="true" />
           <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button></div>
           <span className="hx-tag">Premium</span>
-          <h1>Keep 100% of every job.</h1>
+          <h1>Free leads. Bigger jobs.</h1>
           <span className="hx-price">{dollars(p.year_cents)}<small> a year</small></span>
-          <span className="hx-li">{Icon.tick("var(--gold)", 20)} A 0% fee on every job</span>
-          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Instead of {feeRule(p)} per job</span>
-          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Stop at any time</span>
+          <span className="hx-li">{Icon.tick("var(--gold)", 20)} No lead fees, on any job</span>
+          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Jobs of $2,000 and up are Premium only</span>
+          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Keep 100% of every job you win</span>
           <button className="btn hx-go" disabled={busy} onClick={() => join("premium")}>Go Premium {Icon.arrow("#2a2d32")}</button>
         </section>
         {joining && missing(trade).length > 0 && <section className="tj-sec"><TradeReady trade={trade} /></section>}
@@ -324,7 +326,7 @@ export function comeTimes(skip?: string | null, also?: number) {
 export type QuoteNow = { price_cents: number; included: string | null; can_come_at: string };
 
 // Send a quote: the job's photos first, the job, then the quote. With `change`, the same form opens prefilled and saves the change.
-export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, onOwing }: { o: Offer; trade: TradeStatus; change?: QuoteNow; onBack: () => void; onSent: (q?: QuoteNow) => void; onGone: () => void; onCreds: () => void; onOwing?: () => void }) {
+export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, onOwing, onTopUp, onPremium }: { o: Offer; trade: TradeStatus; change?: QuoteNow; onBack: () => void; onSent: (q?: QuoteNow) => void; onGone: () => void; onCreds: () => void; onOwing?: () => void; onTopUp?: (need: number) => void; onPremium?: () => void }) {
   const toast = useToast();
   const [pics, setPics] = useState<string[]>([]);
   const [idx, setIdx] = useState(0);
@@ -338,7 +340,6 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
   const [err, setErr] = useState("");
   // Sending the first quote on a job gets the lead: a second tap confirms the charge.
   const [confirmLead, setConfirmLead] = useState(false);
-  const billMonth = new Date().toLocaleString("en-AU", { month: "long" });
   // The customer's own time is selected already.
   const own = o.start_at && !o.asap && new Date(o.start_at).getTime() > Date.now() ? [{ id: o.start_at, label: dayTime(o.start_at).replace(/^./, (c) => c.toUpperCase()) }] : [];
   // When changing, the time already quoted stays on the list (and selected).
@@ -366,6 +367,8 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
     const c = Number(price) * 100;
     if (!c) { priceRef.current?.focus(); return shout("Add your price."); }
     if (!at) return shout("Select when you can come.");
+    // Jobs over the Premium line can't be quoted on without Premium (16 Dec): say so before they pay anything.
+    if (!change && o.premium_only && onPremium) { onPremium(); return; }
     if (lead && !sure) { setConfirmLead(true); return; }
     setConfirmLead(false); setErr(""); setBusy(true);
     try {
@@ -379,7 +382,9 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
     } catch (e) {
       const m = errText(e);
       if (m.startsWith("PAY_FEES") && onOwing) onOwing();
-      else if (/taken|not available|all the quotes|opens to you soon/i.test(m)) { toast(m); onGone(); } else setErr(m);
+      else if (m.startsWith("TOPUP") && onTopUp) onTopUp(lead ?? 0);
+      else if (m.startsWith("PREMIUM_ONLY") && onPremium) onPremium();
+      else if (/taken|not available|all the quotes|opens to you soon/i.test(m)) { toast(m); onGone(); } else setErr(m.replace(/^(PAY_FEES|TOPUP|PREMIUM_ONLY): /, ""));
     } finally { setBusy(false); }
   }
   return (
@@ -409,7 +414,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
           <label className="qk-price">
             <span>Your price</span>
             <span className="qk-amt"><b>$</b><input ref={priceRef} inputMode="numeric" pattern="[0-9]*" value={price} placeholder="0" style={{ width: `${Math.max(1, price.length) + 0.1}ch` }} onChange={(e) => { setPrice(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)); setErr(""); }} /></span>
-            <small>{lead ? `This lead costs ${cents2(lead)} on your ${billMonth} bill` : premium(trade) ? "On Premium, you keep 100%" : `Mahi Man takes ${Number(price) ? cents2(winFee(Number(price) * 100, trade.prices)) : feeRule(trade.prices)} if you're selected`}</small>
+            <small>{!change && o.premium_only ? "Jobs this big are for Premium members" : lead ? `This lead is ${cents2(lead)}, paid from your credit` : premium(trade) ? "On Premium, you keep 100%" : `Mahi Man takes ${Number(price) ? cents2(winFee(Number(price) * 100, trade.prices)) : feeRule(trade.prices)} if you're selected`}</small>
           </label>
           <button className="qk-row" onClick={() => setPick(true)}><span>When</span><b>{at ? times.find((t) => t.id === at)?.label ?? dayTime(at) : "Select a time"}</b>{Icon.chevron("var(--muted)")}</button>
           {noting
@@ -421,7 +426,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
         </div>
       </div>
       <div className="bottombar">
-        <button className="btn primary" style={{ width: "100%" }} disabled={busy} onClick={() => send()}>{busy ? (change ? "Saving…" : "Sending…") : change ? "Save quote" : "Send quote"} {Icon.arrow("#fff")}</button>
+        <button className="btn primary" style={{ width: "100%" }} disabled={busy} onClick={() => send()}>{busy ? (change ? "Saving…" : "Sending…") : change ? "Save quote" : o.premium_only && onPremium ? "Get Premium to quote" : "Send quote"} {Icon.arrow("#fff")}</button>
       </div>
       {confirmLead && (
         <div className="screen lc" role="dialog" aria-label="Get this lead">
@@ -435,8 +440,8 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
             <b className="lc-amt">{cents2(lead ?? 0)}</b>
             <h2>Get this lead and send your quote?</h2>
             <ul className="lc-pts">
-              <li>{Icon.card("#0b6b4f")}<span>Added to your {billMonth} bill</span></li>
-              <li>{Icon.clock("#0b6b4f")}<span>You pay the bill once a month</span></li>
+              <li>{Icon.card("#0b6b4f")}<span>Paid from your credit</span></li>
+              <li>{Icon.clock("#0b6b4f")}<span>Your quote goes to the customer now</span></li>
               <li>{Icon.lock("#0b6b4f")}<span>Leads can't be refunded</span></li>
             </ul>
           </div>

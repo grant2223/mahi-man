@@ -1831,3 +1831,104 @@ html.biz body::after { background: #101828 !important; }
 /* The verified seal (16 Dec): never squashed, sits on the text's middle; the white one on photos gets a soft shadow so it lifts. */
 .v-tick { flex: none; vertical-align: middle; }
 .v-tick.on-dark { filter: drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+
+/* Lead credit (bizapp/Credit.tsx, 16 Dec): a full white page like the other business tabs. Packs are rows with a
+   round choice dot and a thin line between them, never boxes. */
+.app.biz-app.cr { position: fixed; inset: 0; z-index: 60; overflow-y: auto; background: #fff; display: flex; flex-direction: column; padding-bottom: 0; scrollbar-width: none; }
+.cr .band.grow { flex: 0 0 auto; }
+.cr .cr-back { position: absolute; top: calc(env(safe-area-inset-top) + 8px); left: 10px; z-index: 2; width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; }
+.cr .bh2:is(*, .x.x) { padding-top: calc(env(safe-area-inset-top) + 60px); }
+.cr-packs { display: flex; flex-direction: column; padding: 0 20px; }
+.cr-pack { position: relative; display: flex; align-items: center; gap: 14px; min-height: 76px; padding: 14px 0; border: 0; border-bottom: 1px solid #dcebe3; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.cr-pack:last-child { border-bottom: 0; }
+.cr-pack .dot { flex: none; width: 24px; height: 24px; border-radius: 50%; box-shadow: inset 0 0 0 2px #98a2b3; transition: box-shadow .15s; }
+.cr-pack.on .dot { box-shadow: inset 0 0 0 7px #0b6b4f; }
+.cr-pack .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cr-pack b { font-size: 22px; font-weight: 800; color: #101828; letter-spacing: -.01em; }
+.cr-pack b em { font-style: normal; font-size: 15px; font-weight: 600; color: #667085; letter-spacing: 0; }
+.cr-pack small { font-size: 14px; color: #667085; }
+.cr-free { flex: none; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
+.cr-free b { font-size: 17px; font-weight: 800; color: #0b6b4f; }
+.cr-free small { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #0b6b4f; }
+.cr-line { margin: 10px 20px 0; font-size: 14px; line-height: 1.45; color: #667085; }
+.cr-go { position: sticky; bottom: 0; z-index: 3; margin-top: auto; padding: 14px 20px calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(180deg, rgba(255,255,255,0), #fff 22%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.cr-go .btn { min-height: 54px; font-size: 17px; }
+.cr-go small { font-size: 13px; color: #667085; }
+.cr-wait { display: flex; align-items: center; gap: 14px; padding: 6px 20px 8px; }
+.cr-wait .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cr-wait b { font-size: 16px; font-weight: 700; color: #101828; }
+.cr-wait small { font-size: 14px; color: #667085; }
+.cr-log { display: flex; flex-direction: column; padding: 0 20px; }
+.cr-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; min-height: 60px; border-bottom: 1px solid #dcebe3; }
+.cr-row:last-child { border-bottom: 0; }
+.cr-row .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cr-row b { font-size: 16px; font-weight: 700; color: #101828; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-row small { font-size: 14px; color: #667085; }
+.cr-row .a { flex: none; font-size: 16px; font-weight: 800; color: #101828; }
+.cr-row .a.up { color: #0b6b4f; }
+
+/* Premium hero (Trade.tsx TradeJoin, 16 Dec): the Mahi Man mascot faded into the right side, behind the words. */
+.hx.hx-prem { position: relative; overflow: hidden; isolation: isolate; }
+.hx-prem > :not(.hx-man) { position: relative; z-index: 1; }
+.hx-man { position: absolute; z-index: 0; right: -70px; bottom: -10px; width: 330px; height: 340px; background: url(/mascot.png) right bottom / contain no-repeat;
+  opacity: .2; filter: grayscale(.3); pointer-events: none;
+  -webkit-mask-image: linear-gradient(100deg, transparent 8%, #000 55%); mask-image: linear-gradient(100deg, transparent 8%, #000 55%); }
+.cr-row .i { flex: none; width: 24px; display: grid; place-items: center; }
+.cr-pack.on .t small { color: #0b6b4f; }
+/* Lead prices on the Credit page: three plain rows, the price big and dark on the right. */
+.cr-prices { display: flex; flex-direction: column; padding: 0 20px; }
+.cr-prices > div { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 52px; border-bottom: 1px solid #dcebe3; }
+.cr-prices > div:last-child { border-bottom: 0; }
+.cr-prices span { font-size: 16px; color: #344054; }
+.cr-prices b { font-size: 20px; font-weight: 800; color: #101828; }
+.cr-prices b.prem { font-size: 16px; color: #0b6b4f; }
+/* Selling the top-up (16 Dec): what you get leads each pack, the free part in emerald, the biggest marked best value. */
+.cr-sell { margin: 0 20px 4px; font-size: 15px; color: #475467; }
+.cr-pack b em { font-size: 15px; font-weight: 500; color: #667085; }
+.cr-best { font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #0b6b4f; }
+.cr-free b { font-size: 22px; }
+.cr-free small { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; }
+.cr-pack.on b { color: #0b6b4f; }
+.cr-info-link { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: 6px 20px 0; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: #0b6b4f; cursor: pointer; }
+/* What a lead costs: its own full screen page. */
+.cr-costs { z-index: 70; }
+.crc { padding: calc(env(safe-area-inset-top) + 60px) 20px 20px; }
+.crc h1 { margin: 0 0 10px; font-size: 30px; font-weight: 800; color: #101828; }
+.crc > p { margin: 0 0 18px; font-size: 16px; line-height: 1.45; color: #475467; }
+.crc-list > div { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid #dcebe3; }
+.crc-list > div:last-child { border-bottom: 0; }
+.crc-list b { flex: none; width: 92px; font-size: 26px; font-weight: 800; color: #101828; }
+.crc-list b.p { font-size: 18px; color: #0b6b4f; }
+.crc-list span { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: #667085; }
+.crc-list strong { font-size: 16px; font-weight: 700; color: #101828; }
+/* Top-up shelf (Credit page, 16 Dec): big swipeable pack cards, the picked one lit, others peeking either side. */
+.crs-top { padding: calc(env(safe-area-inset-top) + 60px) 20px 6px; }
+.crs-top h1 { margin: 0 0 6px; font-size: 32px; font-weight: 800; color: #101828; letter-spacing: -.01em; }
+.crs-top p { margin: 0; font-size: 16px; color: #475467; }
+.crs-top p b { color: #101828; font-weight: 800; }
+.crs { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 18px 20px 26px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.crs::-webkit-scrollbar { display: none; }
+.crs-card { position: relative; flex: 0 0 74%; max-width: 300px; scroll-snap-align: center; display: flex; flex-direction: column; overflow: hidden; padding: 0; border: 0; border-radius: 24px;
+  background: linear-gradient(170deg, #1d2939, #0c1220); color: #fff; text-align: left; font: inherit; cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 18px 34px -20px rgba(16,24,40,.7); transform: scale(.94); opacity: .78; transition: transform .25s, opacity .25s, box-shadow .25s; }
+.crs-card.on { transform: none; opacity: 1; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 0 0 3px #d2e34a, 0 22px 40px -18px rgba(11,107,79,.75); }
+.crs-card .ph { height: 132px; background: center/cover; -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent); mask-image: linear-gradient(180deg, #000 45%, transparent); }
+.crs-card .tag { position: absolute; top: 14px; left: 14px; padding: 6px 10px; border-radius: 10px; background: rgba(12,18,32,.78); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #fff; backdrop-filter: blur(6px); }
+.crs-card.best .tag { background: #d2e34a; color: #0b3d2e; }
+.crs-card .body { display: flex; flex-direction: column; padding: 0 20px 20px; margin-top: -26px; position: relative; }
+.crs-card .amt { font-size: 52px; font-weight: 800; line-height: 1; letter-spacing: -.02em; color: #fff; }
+.crs-card .of { margin-top: 4px; font-size: 15px; color: #d0d5dd; }
+.crs-card .free { margin-top: 14px; font-size: 22px; font-weight: 800; color: #d2e34a; }
+.crs-card .free.none { font-size: 16px; font-weight: 600; color: #98a2b3; }
+.crs-card .meta { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.12); font-size: 15px; color: #d0d5dd; }
+.crs-card .meta b { color: #fff; font-weight: 800; }
+.crs-card .tick { position: absolute; top: 14px; right: 14px; width: 28px; height: 28px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.7); background: rgba(12,18,32,.5); }
+.crs-card.on .tick { background: #d2e34a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230b3d2e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E") center/16px no-repeat; box-shadow: none; }
+.crs-dots { display: flex; justify-content: center; gap: 8px; margin-top: -10px; }
+.crs-dots i { width: 7px; height: 7px; border-radius: 50%; background: #d0d5dd; transition: width .2s; }
+.crs-dots i.on { width: 22px; border-radius: 4px; background: #0b6b4f; }
+.crs ~ .cr-info-link { align-self: center; }
+@media (prefers-reduced-motion: reduce) { .crs-card { transition: none; } }
+.crs:is(*, .x) { padding: 18px 13% 40px; scroll-padding: 0 13%; margin-bottom: -14px; }
+.crs-card:is(*, .x) { flex-basis: 100%; max-width: none; }
+.crs-card.on:is(*, .x) { box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 0 0 3px #d2e34a, 0 14px 26px -16px rgba(11,107,79,.6); }

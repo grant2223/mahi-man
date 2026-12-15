@@ -78,7 +78,7 @@ function Routes() {
   useEffect(() => { if (unfinished === null && ready && (!session || profile)) setUnfinished(!!session && !nameOf(profile)); }, [ready, session, profile, unfinished]);
   // Mahi Man for Business (its own app, docs/two-apps.md): its five tabs and its own front door. Job pages, help and
   // everything else shared still open from the routes below.
-  if (isBizApp && (path === "/" || /^\/(leads|quotes|profile|billing)$/.test(path) || path === "/messages" || path.startsWith("/messages/"))) return <BizApp path={path === "/" ? "/leads" : path} />;
+  if (isBizApp && (path === "/" || /^\/(leads|quotes|profile|billing|credit)$/.test(path) || path === "/messages" || path.startsWith("/messages/"))) return <BizApp path={path === "/" ? "/leads" : path} />;
   if (path === "/reset") return Capacitor.isNativePlatform() ? <div className="app"><ResetPassword onDone={() => go("/", true)} /></div> : <WebShell><div className="app"><ResetPassword onDone={() => go("/", true)} /></div></WebShell>;
   // Admin lives on its own address (admin.mahiman.app) and opens for anyone with the admin role. /admin keeps working on the main site until that address is connected.
   if (location.hostname.startsWith("admin.") || path.startsWith("/admin")) return <Admin />;
