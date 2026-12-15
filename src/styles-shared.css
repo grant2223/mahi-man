@@ -2081,30 +2081,30 @@ html.biz body::after { background: #101828 !important; }
 
 /* The customer's reviews, opened from their row (16 Dec, second pass): lime top with who they are, once; a white
    sheet rising over it with Pays on completion first, the other ratings as bars, then what workers wrote. */
-.cr-body { background: linear-gradient(160deg, #e2ef6a 0%, #d2e34a 55%, #c3d63a 100%) top / 100% 260px no-repeat local, #fff; }
-.cr-hero { display: flex; align-items: center; gap: 16px; padding: 6px 20px 44px; }
-.cr-hero .of3-face .tile { font-size: 22px; box-shadow: 0 0 0 3px rgba(255,255,255,.7); }
-.cr-hero > span:last-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.cr-hero b { font-size: 22px; font-weight: 800; line-height: 1.2; color: #12210a; }
-.cr-hero small { font-size: 14px; font-weight: 600; color: rgba(18,33,10,.78); }
-.cr-hero small i { margin-right: 4px; font-style: normal; color: #a86f00; }
-.cr { position: relative; margin-top: -26px; padding: 24px 20px 40px; border-radius: 26px 26px 0 0; background: #fff; box-shadow: 0 -8px 20px -16px rgba(28,42,6,.5); min-height: 60vh; }
-.cr-key { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px; border-radius: 20px;
+.crv-body { background: linear-gradient(160deg, #e2ef6a 0%, #d2e34a 55%, #c3d63a 100%) top / 100% 260px no-repeat local, #fff; }
+.crv-hero { display: flex; align-items: center; gap: 16px; padding: 6px 20px 44px; }
+.crv-hero .of3-face .tile { font-size: 22px; box-shadow: 0 0 0 3px rgba(255,255,255,.7); }
+.crv-hero > span:last-child { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.crv-hero b { font-size: 22px; font-weight: 800; line-height: 1.2; color: #12210a; }
+.crv-hero small { font-size: 14px; font-weight: 600; color: rgba(18,33,10,.78); }
+.crv-hero small i { margin-right: 4px; font-style: normal; color: #a86f00; }
+.crv { position: relative; margin-top: -26px; padding: 24px 20px 40px; border-radius: 26px 26px 0 0; background: #fff; box-shadow: 0 -8px 20px -16px rgba(28,42,6,.5); min-height: 60vh; }
+.crv-key { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 20px; border-radius: 20px;
   background: linear-gradient(160deg, #f4f9dd 0%, #e8f2bf 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 10px 24px -18px rgba(28,42,6,.45); }
-.cr-key > span:first-child { display: flex; flex-direction: column; gap: 6px; }
-.cr-key small { font-size: 14px; font-weight: 600; color: #4f5b2c; }
-.cr-key > span > b { font-size: 38px; font-weight: 800; letter-spacing: -0.6px; line-height: 1; color: #12210a; }
-.cr-key > span > b i { margin-left: 6px; font-style: normal; font-size: 26px; color: #f5b400; }
-.cr-key-facts { display: flex; flex-direction: column; gap: 8px; text-align: right; }
-.cr-key-facts em { font-style: normal; font-size: 14px; font-weight: 600; color: #4f5b2c; }
-.cr-key-facts em b { margin-right: 3px; font-size: 18px; font-weight: 800; color: #12210a; }
-.cr-h { margin: 32px 0 16px; font-size: 19px; font-weight: 700; color: #101828; }
-.cr-scores { display: flex; flex-direction: column; gap: 18px; }
-.cr-scores > div { display: grid; grid-template-columns: 1fr 110px 34px; align-items: center; gap: 12px; }
-.cr-scores span { font-size: 16px; font-weight: 600; color: #101828; }
-.cr-scores i { position: relative; height: 8px; border-radius: 4px; background: #eef0f3; overflow: hidden; }
-.cr-scores em { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: linear-gradient(90deg, #c3d63a, #7fa61f); }
-.cr-scores b { font-size: 16px; font-weight: 800; color: #101828; text-align: right; }
+.crv-key > span:first-child { display: flex; flex-direction: column; gap: 6px; }
+.crv-key small { font-size: 14px; font-weight: 600; color: #4f5b2c; }
+.crv-key > span > b { font-size: 38px; font-weight: 800; letter-spacing: -0.6px; line-height: 1; color: #12210a; }
+.crv-key > span > b i { margin-left: 6px; font-style: normal; font-size: 26px; color: #f5b400; }
+.crv-key-facts { display: flex; flex-direction: column; gap: 8px; text-align: right; }
+.crv-key-facts em { font-style: normal; font-size: 14px; font-weight: 600; color: #4f5b2c; }
+.crv-key-facts em b { margin-right: 3px; font-size: 18px; font-weight: 800; color: #12210a; }
+.crv-h { margin: 32px 0 16px; font-size: 19px; font-weight: 700; color: #101828; }
+.crv-scores { display: flex; flex-direction: column; gap: 18px; }
+.crv-scores > div { display: grid; grid-template-columns: 1fr 110px 34px; align-items: center; gap: 12px; }
+.crv-scores span { font-size: 16px; font-weight: 600; color: #101828; }
+.crv-scores i { position: relative; height: 8px; border-radius: 4px; background: #eef0f3; overflow: hidden; }
+.crv-scores em { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: linear-gradient(90deg, #c3d63a, #7fa61f); }
+.crv-scores b { font-size: 16px; font-weight: 800; color: #101828; text-align: right; }
 /* The Plus job mark: the small gold Plus card, as on Profile, instead of words. */
 .of3-pluscard { position: relative; flex: none; width: 62px; height: 40px; border-radius: 7px; overflow: hidden; display: block; align-self: center;
   background: linear-gradient(135deg, #fde68a 0%, #f5c518 30%, #c9971a 58%, #f7d567 80%, #b8860b 100%);
@@ -2116,17 +2116,17 @@ html.biz body::after { background: #101828 !important; }
 .of3-body .of3-card .of3-by { background: #f9fcec; border-bottom-color: #e8efcc; }
 .of3-body .of3-card .of3-by:active { background: #f1f7d9; }
 /* What workers wrote about the customer: who, the job, their score, then their words. */
-.cr-h { margin: 32px 0 14px; font-size: 19px; font-weight: 700; color: #101828; }
-.cr-said > div { padding: 18px 0; }
-.cr-said > div + div { border-top: 1px solid #eef0f3; }
-.cr-said > div:first-child { padding-top: 0; }
-.cr-who { display: flex; align-items: center; gap: 12px; }
-.cr-who .tile { flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden; font-size: 14px; font-weight: 700; color: #fff; background: linear-gradient(145deg, #2f7a5f, #1d5a45); }
-.cr-who .tile img { width: 100%; height: 100%; object-fit: cover; }
-.cr-who > span { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.cr-who b { font-size: 16px; font-weight: 700; color: #101828; }
-.cr-who small { font-size: 13px; color: #667085; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cr-who em { flex: none; font-style: normal; font-size: 15px; font-weight: 700; color: #101828; }
-.cr-who em i { margin-right: 3px; font-style: normal; color: #f5b400; }
-.cr-said q { display: block; margin-top: 12px; font-size: 16px; line-height: 1.55; color: #344054; quotes: "\201C" "\201D"; }
-.cr-facts { grid-template-columns: repeat(2, 1fr) !important; }
+.crv-h { margin: 32px 0 14px; font-size: 19px; font-weight: 700; color: #101828; }
+.crv-said > div { padding: 18px 0; }
+.crv-said > div + div { border-top: 1px solid #eef0f3; }
+.crv-said > div:first-child { padding-top: 0; }
+.crv-who { display: flex; align-items: center; gap: 12px; }
+.crv-who .tile { flex: none; border-radius: 50%; display: grid; place-items: center; overflow: hidden; font-size: 14px; font-weight: 700; color: #fff; background: linear-gradient(145deg, #2f7a5f, #1d5a45); }
+.crv-who .tile img { width: 100%; height: 100%; object-fit: cover; }
+.crv-who > span { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.crv-who b { font-size: 16px; font-weight: 700; color: #101828; }
+.crv-who small { font-size: 13px; color: #667085; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crv-who em { flex: none; font-style: normal; font-size: 15px; font-weight: 700; color: #101828; }
+.crv-who em i { margin-right: 3px; font-style: normal; color: #f5b400; }
+.crv-said q { display: block; margin-top: 12px; font-size: 16px; line-height: 1.55; color: #344054; quotes: "\201C" "\201D"; }
+.crv-facts { grid-template-columns: repeat(2, 1fr) !important; }

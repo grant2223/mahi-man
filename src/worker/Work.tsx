@@ -422,10 +422,10 @@ function CustomerRecord({ o, onBack }: { o: Offer; onBack: () => void }) {
   useEffect(() => { rpc<typeof said>("customer_reviews", { p_customer: o.customer_id, p_limit: 5 }).then((r) => setSaid(r ?? [])).catch(() => setSaid([])); }, [o.customer_id]);
   return (
     <div className="screen" role="dialog" aria-label={`${callName(o)}'s reviews`}>
-      <div className="screen-body cr-body" style={{ paddingBottom: 0 }}>
+      <div className="screen-body crv-body" style={{ paddingBottom: 0 }}>
         <div className="of3-bar"><button className="of3-icon" onClick={onBack} aria-label="Back">{Icon.back("#101828")}</button></div>
         {/* Who they are, once: photo or logo, name, overall stars, how long they've been with us. On the lime, like the job. */}
-        <div className="cr-hero">
+        <div className="crv-hero">
           <span className="of3-face">
             <Tile name={o.customer_name} photo={o.customer_photo} size={68} />
             {o.customer_verified && <span className="of3-badge"><VerifiedTick s={22} /></span>}
@@ -436,18 +436,18 @@ function CustomerRecord({ o, onBack }: { o: Offer; onBack: () => void }) {
             <small>Customer since {since}</small>
           </span>
         </div>
-        <div className="cr">
+        <div className="crv">
           {/* What a worker wants most: being paid. */}
-          <div className="cr-key">
+          <div className="crv-key">
             <span><small>Pays on completion</small><b>{sc?.avg?.paid != null ? Number(sc.avg.paid).toFixed(1) : "New"}{sc?.avg?.paid != null && <i>★</i>}</b></span>
-            <span className="cr-key-facts">
+            <span className="crv-key-facts">
               <em><b>{o.customer_paid_jobs ?? 0}</b> job{(o.customer_paid_jobs ?? 0) === 1 ? "" : "s"} paid</em>
               <em><b>{o.customer_cancel_pct == null || o.customer_cancel_pct === 0 ? "0" : `${o.customer_cancel_pct}%`}</b> cancelled</em>
             </span>
           </div>
           {sc?.reviewed ? <>
-            <h3 className="cr-h">Ratings</h3>
-            <div className="cr-scores">
+            <h3 className="crv-h">Ratings</h3>
+            <div className="crv-scores">
               {CUSTOMER_KEYS.filter((k) => k.k !== "paid").map((k) => {
                 const v = sc.avg?.[k.k] != null ? Number(sc.avg[k.k]) : null;
                 return (
@@ -461,11 +461,11 @@ function CustomerRecord({ o, onBack }: { o: Offer; onBack: () => void }) {
             </div>
           </> : null}
           {said && said.length > 0 && <>
-            <h3 className="cr-h">Reviews</h3>
-            <div className="cr-said">
+            <h3 className="crv-h">Reviews</h3>
+            <div className="crv-said">
               {said.map((r) => (
                 <div key={r.at}>
-                  <div className="cr-who">
+                  <div className="crv-who">
                     <Tile name={r.who} photo={r.photo} size={40} />
                     <span><b>{r.who}</b><small>{r.job}, {new Date(r.at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</small></span>
                     {r.score != null && <em><i>★</i>{Number(r.score).toFixed(1)}</em>}
