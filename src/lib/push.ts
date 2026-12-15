@@ -1,12 +1,15 @@
 import { Capacitor } from "@capacitor/core";
 import { rpc, sb } from "./supabase";
 import { go } from "./router";
-import { APP } from "./app";
+import { APP, isBizApp } from "./app";
 
 // Phone alerts in the iPhone and Android apps (Apple's push service and Firebase). The website never asks.
 const KEY = "mm-push-token";
 const platform = () => Capacitor.getPlatform() as "ios" | "android" | "web";
-export const pushSupported = () => Capacitor.isNativePlatform() && platform() !== "web";
+// Mahi Man for Business on Android has no Firebase set-up yet, so register() there would fail: alerts stay off for now.
+// TODO: lift this once google-services.json for com.mahiman.business is in apps/business/android/app/.
+const bizAndroidNoFirebase = () => isBizApp && platform() === "android";
+export const pushSupported = () => Capacitor.isNativePlatform() && platform() !== "web" && !bizAndroidNoFirebase();
 
 // Android shows alerts in a named channel people can see in Settings. "jobs" matches the send-push function.
 async function androidChannel() {
