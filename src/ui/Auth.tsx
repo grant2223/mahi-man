@@ -138,8 +138,8 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
             <button className="btn apple block" disabled={busy} onClick={apple}><img className="apple-logo" src="/apple-logo.png" alt="" /> Continue with Apple</button>
             <div className="or-line"><span>or</span></div>
           </>}
-          <label className="field"><span className="k">Email</span>
-            <input type="email" value={email} onChange={(e) => { setEmail(e.target.value); setErr(""); }} autoComplete="email" inputMode="email"
+          <label className={err ? "field bad" : "field"}><span className="k">Email</span>
+            <input type="email" aria-invalid={!!err} value={email} onChange={(e) => { setEmail(e.target.value); setErr(""); }} autoComplete="email" inputMode="email"
               onKeyDown={(e) => { if (e.key === "Enter" && !busy) sendCode(); }} /></label>
           {err && <p className="err">{err}</p>}
           <button className="btn primary block" style={{ marginTop: 14 }} disabled={busy || !email.trim()} onClick={sendCode}>
