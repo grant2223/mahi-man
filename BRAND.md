@@ -66,20 +66,30 @@ Business console: **Get help** mode is green, **Get work** mode is lime green `#
 as a coloured tag in the top bar, the switch button under the brand, the tint of the open menu item, and the page title prefix
 ("Get help: Overview"). The business name sits top right, as the account (15 Dec).
 
-## 6. Type
-- Montserrat throughout.
-- **App (phone)** uses the sizes below. **Admin and business console are working dashboards** and sit a step smaller,
-  like Stripe or Linear: body and tables 14px, labels 11.5 to 12px grey capitals, section headings 14 to 15px bold
-  capitals, page title 26px, key figures 26px. Text never shouts.
-- Page title: 30 to 38px, weight 800.
-- Section heading: 19px, weight 800, UPPERCASE, slight letter spacing (`h2.sh`).
-- Body: 16px; secondary lines 14 to 15px muted. Nothing under 12px.
-- Big numbers (prices, times) never clip: they shrink to fit.
+## 6. Type (15 Dec, locked; shared copy: "Mahi Man brand standard" doc, https://claude.ai/artifact/4caVgpXkj5cVvU3Sz92N7K)
+Montserrat on one scale, app and console alike (Untitled UI proportions). Bold is only for titles and headings.
+
+| Role | Size / line | Weight | Colour |
+| --- | --- | --- | --- |
+| Page title | 32/40 phone, 36/44 computer | 800 | #101828 |
+| Line under title | 16/24 | 400 | #667085 |
+| Section heading | 18/24 UPPERCASE +.04em | 800 | #101828 |
+| Card or choice title | 16/24 | 600 | #101828 |
+| Body | 16/24 | 400 | #2a2d32 |
+| Label above a field | 14/20 sentence case | 600 | #344054 |
+| Label inside a field | 13/18 sentence case | 500 | #667085 |
+| Typed or picked value, placeholder | 16/24 | 400 | #101828 / #98a2b3 |
+| Help or error line | 14/20 | 400 | #667085 / #b42318 |
+| Button / small button | 16/24 / 14/20 | 600 | |
+| Small label over a figure | 12/16 UPPERCASE | 600 | #667085 |
+
+Big numbers (prices, times) never clip: they shrink to fit.
 
 ## 7. Components
 - **Buttons** are solid filled shapes with rounded corners. Primary: emerald with white text. Secondary: `--ground` grey, or
   white inside a tinted block. One primary per screen area.
-- **Fields** are solid filled, no outline. A country code sits inside the phone field.
+- **Fields** are white with one thin border, never grey filled. Typed text is body weight, never bold. A country code sits inside the phone field. Exact spec in 7a.
+- **Bold is for titles and headings.** Body text, typed text and values in fields are regular weight.
 - **Tabs** are words with a bar under the open one. Never pills.
 - **Avatars** are always round. Photos carry their own rounded corners.
 - **Lists**: photo, bold title, one muted line, value on the right. No row tiles.
@@ -103,6 +113,29 @@ as a coloured tag in the top bar, the switch button under the brand, the tint of
 - **Job cancelled** (locked 11 Dec): the title and the job; a light strip with two figures centred (Charged, Cancelled
   time with the day under it); the reason underneath at full width (it can be long); then who was told, on its own light
   green strip. No red badge or X mark.
+
+## 7a. Forms: the exact standard (15 Dec, locked)
+Every form in the app, console, admin and website is built from these four pieces and nothing else. Check each one
+against this list before showing it. Never restyle them per screen.
+
+| Piece | Exact look |
+| --- | --- |
+| **Page title** | Montserrat 800, 32px phone, 36px computer, ink `#101828`. One per screen. |
+| **Line under the title** | 16px, `--muted`, one or two sentences. Never "takes a minute" (section 1). |
+| **Section heading** (sits OUTSIDE and above its fields, names a group: "Your business", "Contact details") | 18px, 800, UPPERCASE, letter spacing .04em, ink. 24px above, 12px below. This is `h2.sh`. |
+| **Input field** | WHITE, one thin `#d0d5dd` border (1px), radius 12px, 52px tall on phones and 48px on computers, 14px side padding. NEVER a grey filled box, anywhere. Its name sits inside as the placeholder ("First name"), 16px `#98a2b3`. Typed text is BODY text: 16px, weight 400, ink. Never bold. Focus: 2px emerald border. Never small capital labels inside. |
+| **Phone field** | One input field: flag and "+61" with one small down chevron on the left, a thin divider, then the number. Tapping the code opens the full-screen country picker. Never up/down arrows, never a browser select. |
+| **Choice card** (pick one of a few: "Sole trader" / "Company") | Must never look like an input. White card, 1.5px `#e4e7ec` border, radius 14px, soft shadow `0 6px 18px -12px rgba(16,24,40,.25)`, 16px padding. A bare 24px emerald line icon (no circle behind it), title 16px 600 ink, one 14px muted line. Picked: 2px emerald border, light emerald tint `#f1faf4`, small emerald tick top right. Sit side by side, stack on phone. |
+| **Problem with a field** | The border turns 2px red, the field stays white; one 14px red line under it saying what to do ("Add your business name"). |
+| **Main button** | Full width, emerald, white 16px 600 text, as tall as a field (52 phone, 48 computer). Busy state while saving. |
+
+**Where the field rule lives:** the "FIELDS, FINAL" and "CHOICE CARDS, FINAL" blocks at the end of `src/styles-shared.css`
+(loaded last). They cover every field, picker, search, chat box and choice card in the app, console and admin. Never give a
+field a background in a screen's own CSS; add its class to that list instead. Pickers show one small down chevron.
+
+## 7b. App bottom menu (15 Dec, Grant picked the dark bar)
+A dark `#16201b` bar across the full width (never floating), white icons and labels at 62%, the open tab's icon in a 36px
+filled circle: emerald, or lime with a dark icon on Do work. The Do work page header is lime; every other page emerald.
 
 ## 8. Platform rules
 - iPhone: Mahi Man for Business has no price or buy screen in the app (Apple 3.1.3(c)).

@@ -37,6 +37,9 @@ import { startPush } from "./lib/push";
 void startPush();
 startOpens();
 
+// Dev server only: localStorage "mm-dev-app" = "1" shows the phone app's screens in a desktop browser, for checking designs.
+const devApp = import.meta.env.DEV && (() => { try { return localStorage.getItem("mm-dev-app") === "1"; } catch { return false; } })();
+
 function GetRedirect() {
   useEffect(() => {
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent);
@@ -65,7 +68,7 @@ function Routes() {
   if (location.hostname.startsWith("business.") || path.startsWith("/console")) return <Console />;
   // Signed in on the app with a profile from before these details were asked: finish it first, once.
   // Workers use the app: in a browser, /work is the get-the-app page for workers (phone = app, computer = console).
-  if (path.startsWith("/work")) return Capacitor.isNativePlatform() ? <Work /> : <GetAppPage />;
+  if (path.startsWith("/work")) return Capacitor.isNativePlatform() || devApp ? <Work /> : <GetAppPage />;
   // The scanned code: phones go to the store when the app is listed there, otherwise straight into Mahi Man.
   if (path === "/get") return <GetRedirect />;
   if (path === "/privacy") return <Privacy />;
@@ -113,7 +116,7 @@ function Routes() {
     return <div className="web-job"><a className="web-job-back" href="/console">{Icon.back("currentColor")}Back to console</a><div className="web-job-in"><VerifyPage onClose={() => go("/console")} /></div></div>;
   }
   // Mahi Man is an app. The website is the landing page only; any app screen opened in a browser points to the app.
-  if (!Capacitor.isNativePlatform()) return path === "/" ? <Landing /> : <GetAppPage />;
+  if (!Capacitor.isNativePlatform() && !devApp) return path === "/" ? <Landing /> : <GetAppPage />;
   // Signed in but sign-up was never finished (the app closed on the profile form): bring the form back until they have a name.
   // Only when the app opens like that, never in the middle of signing in, where the sign-in screen asks for it itself.
   if (unfinished && session && profile && !nameOf(profile) && !path.startsWith("/reset"))

@@ -2318,7 +2318,7 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
   const ax = acct as (typeof acct & { kind?: string | null; dial?: string | null; phone?: string | null; email?: string | null; address?: string | null }) | null;
   const { profile } = useSession();
   const [f, setF] = useState<BizForm>(() => ({ kind: ((d.biz?.kind ?? ax?.kind) as BizForm["kind"]) || "", name: d.biz?.name ?? acct?.name ?? "", abn: d.biz?.abn ?? acct?.abn ?? "", acn: "", gst: null,
-    dial: d.biz?.dial ?? ax?.dial ?? "61", phone: d.biz?.phone ?? ax?.phone ?? "", email, address: d.biz?.address ?? ax?.address ?? "",
+    dial: d.biz?.dial ?? ax?.dial ?? "61", phone: d.biz?.phone ?? ax?.phone ?? "", email: d.biz?.email ?? ax?.email ?? "", address: d.biz?.address ?? ax?.address ?? "",
     first: profile?.first_name ?? "", last: profile?.last_name ?? "", country: "AU" }));
   // Their own name fills in the contact name, once it's loaded.
   useEffect(() => {
@@ -2331,7 +2331,7 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
       if (data?.phone) setF((o) => (o.phone ? o : { ...o, country: data.country || "AU", dial: data.dial || "61", phone: String(data.phone).replace(`+${data.dial}`, "") }));
     });
   }, [profile?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [bad, setBad] = useState<Partial<Record<"kind" | "name" | "first" | "last" | "phone", string>>>({});
+  const [bad, setBad] = useState<Partial<Record<"kind" | "name" | "first" | "last" | "phone" | "email", string>>>({});
   useEffect(() => { rpc<{ acn: string | null; gst: boolean | null } | null>("trade_business").then((x) => x && setF((o) => ({ ...o, acn: x.acn ?? "", gst: x.gst ?? null }))).catch(() => {}); }, []);
   const [only, setOnly] = useState(!!acct?.abn_only);
   const [paying, setPaying] = useState<{ id: number; reference: string; amount: number; pay: PayDetails } | null>(null);
@@ -2348,11 +2348,12 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
     if (f.first.trim().replace(/[^\p{L}]/gu, "").length < 2) b.first = "Add your first name";
     if (f.last.trim().replace(/[^\p{L}]/gu, "").length < 2) b.last = "Add your last name";
     if (!digits) b.phone = "Add your mobile number"; else if (badMobile(f.country, digits)) b.phone = "That mobile number doesn't look right. Check the digits.";
+    if (f.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.trim())) b.email = "That email doesn't look right. Check it.";
     setBad(b);
     if (Object.keys(b).length) return;
     await saveName(f.first, f.last);
     await rpc("save_contact", { p_country: f.country, p_dial: f.dial, p_number: digits, p_whatsapp: false });
-    await saveSide(u.work ? "work" : "help", f);
+    await saveSide(u.work ? "work" : "help", { ...f, email: f.email.trim() || email });
     await onChanged(); onOpen(); window.scrollTo(0, 0);
   });
   const saveHire = () => run(async () => { await rpc("business_save", { p_name: acct?.name ?? f.name, p_abn: acct?.abn ?? f.abn, p_abn_only: only }); onChanged(); next(); });
@@ -2376,7 +2377,7 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
     <>
       <ConsoleSetup who={acct?.name || d.biz?.name || who} s={s} onLater={onLater} at={at} setAt={(k) => { setErr(""); setAt(k); }} onUse={(x) => { setUse(x); }} art={at === "business" ? undefined : art[at]}
         title={at === "business" ? "Your business details" : undefined}
-        why={at === "business" ? "Takes a minute, then you're in to look around. Your ABN is checked later, before your first job." : undefined}
+        why={at === "business" ? "Then you're in to look around. Your ABN is checked later, before your first job." : undefined}
         onNext={onNext} nextLabel={busy ? "Saving…" : at === "business" ? "Get started" : at === "plan" ? (s.plan !== "none" ? "Continue" : `Pay ${price} by bank transfer`) : undefined} err={err}>
         {at === "business" && <SuBizForm f={f} bad={bad} work={u.work} set={(x) => { setErr(""); setBad((o) => { const n = { ...o }; for (const k of Object.keys(x)) delete n[(k === "dial" || k === "country" ? "phone" : k) as keyof typeof bad]; return n; }); setF({ ...f, ...x }); }} />}
         {at === "trades" && <SuTrades refApi={tradeRef} onErr={setErr} />}
@@ -2414,36 +2415,42 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
   );
 }
 
-function SuBizForm({ f, set, bad, work }: { f: BizForm; set: (x: Partial<BizForm>) => void; bad: Partial<Record<"kind" | "name" | "first" | "last" | "phone", string>>; work: boolean }) {
+// Built only from the form pieces in BRAND.md 7a: section headings outside, filled fields with their name inside,
+// choice cards that don't look like fields, the country code inside the phone field.
+function SuBizForm({ f, set, bad, work }: { f: BizForm; set: (x: Partial<BizForm>) => void; bad: Partial<Record<"kind" | "name" | "first" | "last" | "phone" | "email", string>>; work: boolean }) {
   const [pick, setPick] = useState(false);
   const dc = DIAL_CODES.find(([c]) => c === f.country) ?? DIAL_CODES[0];
-  const msg = (k: keyof typeof bad) => bad[k] && <p className="su-bad" role="alert">{bad[k]}</p>;
+  const msg = (k: keyof typeof bad) => bad[k] && <p className="mm-bad" role="alert">{bad[k]}</p>;
+  const down = <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>;
+  const person = <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7" /></svg>;
+  const building = <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3" /></svg>;
   return (
-    <div className="su-form su-f2">
-      <div className="su-q">
-        <span className="su-lbl">Are you a sole trader or a company?</span>
-        <div className={`su-kind${bad.kind ? " bad" : ""}`} role="radiogroup">
-          {([["sole", "Sole trader", "Just you, under your own ABN"], ["company", "Company", "A Pty Ltd, with staff or partners"]] as const).map(([k, t, sub]) => (
-            <button key={k} role="radio" aria-checked={f.kind === k} className={f.kind === k ? "on" : ""} onClick={() => set({ kind: k })}>
-              <i>{f.kind === k && Icon.tick("#fff", 14)}</i><span><b>{t}</b><small>{sub}</small></span></button>))}
-        </div>
-        {msg("kind")}
+    <div className="su-form mm-form">
+      <h2 className="sh mm-sh">Your business</h2>
+      <div className={`mm-choices${bad.kind ? " bad" : ""}`} role="radiogroup" aria-label="Sole trader or company">
+        {([["sole", "Sole trader", "Just you, under your own ABN", person], ["company", "Company", "A Pty Ltd, with staff or partners", building]] as const).map(([k, t, sub, ic]) => (
+          <button key={k} type="button" role="radio" aria-checked={f.kind === k} className={`mm-choice${f.kind === k ? " on" : ""}`} onClick={() => set({ kind: k })}>
+            <span className="mm-cic">{ic}</span><span className="mm-ctx"><b>{t}</b><small>{sub}</small></span>
+            {f.kind === k && <i className="mm-ctick">{Icon.tick("#fff", 12)}</i>}</button>))}
       </div>
-      <label className={`field big${bad.name ? " bad" : ""}`}><span className="k">Business name</span>
-        <input value={f.name} autoComplete="organization" placeholder={work ? "For example, Goes Plumbing" : "For example, Nina's Cafe"} onChange={(e) => set({ name: e.target.value })} /></label>
+      {msg("kind")}
+      <label className={`field mm-field${bad.name ? " bad" : ""}`}>
+        <input value={f.name} autoComplete="organization" aria-label="Business name" placeholder={work ? "Business name, like Goes Plumbing" : "Business name, like Nina's Cafe"} onChange={(e) => set({ name: e.target.value })} /></label>
       {msg("name")}
-      <div className="su-two">
-        <label className={`field big${bad.first ? " bad" : ""}`}><span className="k">Contact first name</span><input value={f.first} autoComplete="given-name" autoCapitalize="words" placeholder="For example, Sam" onChange={(e) => set({ first: e.target.value })} /></label>
-        <label className={`field big${bad.last ? " bad" : ""}`}><span className="k">Contact last name</span><input value={f.last} autoComplete="family-name" autoCapitalize="words" placeholder="For example, Taylor" onChange={(e) => set({ last: e.target.value })} /></label>
+      <h2 className="sh mm-sh">Contact details</h2>
+      <div className="mm-two">
+        <label className={`field mm-field${bad.first ? " bad" : ""}`}><input value={f.first} autoComplete="given-name" autoCapitalize="words" aria-label="First name" placeholder="First name" onChange={(e) => set({ first: e.target.value })} /></label>
+        <label className={`field mm-field${bad.last ? " bad" : ""}`}><input value={f.last} autoComplete="family-name" autoCapitalize="words" aria-label="Last name" placeholder="Last name" onChange={(e) => set({ last: e.target.value })} /></label>
       </div>
       {msg("first") || msg("last")}
-      <div className={`su-mob${bad.phone ? " bad" : ""}`}>
-        <button className="field big sel su-cc" onClick={() => setPick(true)} aria-label="Country code"><span className="k">Country</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
-        <label className="field big"><span className="k">Mobile</span><input value={f.phone} inputMode="tel" autoComplete="tel-national" placeholder={dc[0] === "AU" ? "For example, 412 345 678" : "Mobile number"} onChange={(e) => set({ phone: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
+      <div className={`field mm-field mm-phone${bad.phone ? " bad" : ""}`}>
+        <button type="button" className="mm-cc" onClick={() => setPick(true)} aria-label={`Country code, ${dc[1]}`}><span className="mm-flag">{flag(dc[0])}</span>+{dc[2]}{down}</button>
+        <input value={f.phone} inputMode="tel" autoComplete="tel-national" aria-label="Mobile number" placeholder="Mobile number" onChange={(e) => set({ phone: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} />
       </div>
       {msg("phone")}
-      <div className="field big su-signin"><span className="k">Email</span><span className="v">{f.email}</span>
-        <small>{Icon.info("var(--emerald)")}You sign in to Mahi Man with this email. Change it in Your account.</small></div>
+      <label className={`field mm-field${bad.email ? " bad" : ""}`}>
+        <input value={f.email} type="email" inputMode="email" autoComplete="email" autoCapitalize="none" aria-label="Business email" placeholder="Business email (optional)" onChange={(e) => set({ email: e.target.value })} /></label>
+      {msg("email")}
       {pick && <SearchPicker title="Country code" placeholder="Search countries" value={[f.country]}
         options={DIAL_CODES.map(([c, n, d]) => ({ id: c, label: `${flag(c)}  ${n}`, right: `+${d}` }))} onClose={() => setPick(false)}
         onChange={(v) => { const c = DIAL_CODES.find(([x]) => x === String(v[0])); if (c) set({ country: c[0], dial: c[2] }); setPick(false); }} />}

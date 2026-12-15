@@ -6203,3 +6203,24 @@ button.tk-row { cursor: pointer; }
 @media (max-width: 1000px) { .bzc.bzc .of2-two, .bzc.bzc .of2-hero { grid-template-columns: 1fr; } .bzc.bzc .of2-hero img { min-height: 160px; -webkit-mask-image: none; mask-image: none; } }
 @media (max-width: 860px) { .bzc.bzc .of2-hero > span { padding: 24px 20px; } .bzc.bzc .of2-hero b { font-size: 24px; } }
 .bzc.bzc .cx-listpane { position: sticky; top: 76px; }
+/* PROPOSAL (15 Dec, not approved yet): Do work, the worker side, in lime; the bottom menu its own bar (BRAND.md 7b). */
+.hero.work-hero { background: radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,.35), transparent 55%), linear-gradient(160deg, #e2ef6a 0%, #d2e34a 45%, #b9cc2f 100%); color: #1c2a06; }
+.hero.work-hero .brand, .hero.work-hero .avail-sw { color: #1c2a06; }
+.hero.work-hero h1 { color: #12210a; }
+.hero.work-hero .lede { color: rgba(18,33,10,.8); }
+.hero.work-hero .switch.on { background: #0b6b4f; }
+.hero.work-hero svg { color: #1c2a06; stroke: currentColor; }
+.hero.work-hero .of-hero-go { background: linear-gradient(180deg, #11835f, #0b6b4f); color: #fff; box-shadow: 0 10px 22px -10px rgba(11,107,79,.7); }
+.hero.work-hero .hero-icon .count { background: #0b6b4f; color: #fff; }
+.hero.work-hero .switch { background: rgba(18,33,10,.18); }
+/* Bottom menu (15 Dec, Grant picked the dark bar, full width): a dark bar across the whole bottom, white icons,
+   the open tab in a filled circle, green, or lime on Do work. */
+.tb.tb { background: #16201b; box-shadow: 0 -6px 20px -10px rgba(0,0,0,.35); padding: 8px 4px calc(var(--safe-bottom) + 8px); max-width: none; }
+.tb.tb button { height: 54px; gap: 4px; color: rgba(255,255,255,.62); font-size: 12px; font-weight: 500; }
+.tb.tb button.on { color: #fff; font-weight: 600; }
+.tb.tb .tb-i { width: 36px; height: 36px; margin: -4px 0 -2px; align-items: center; justify-content: center; border-radius: 50%; }
+.tb.tb button.on .tb-i { background: #0b6b4f; }
+.tb.tb.tb-work button.on { color: #d2e34a; }
+.tb.tb.tb-work button.on .tb-i { background: #d2e34a; }
+.tb.tb.tb-work button.on .tb-i svg { color: #16201b; stroke: #16201b; }
+.tb-space { height: calc(var(--safe-bottom) + 70px); }
