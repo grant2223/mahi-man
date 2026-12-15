@@ -4,7 +4,7 @@ import { api, avatarUrl, mediaUrls, rpc, sb, errText, confirmWrite } from "../li
 import { shrinkImage, validAbn } from "../lib/format";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
-import { AuthScreen } from "../ui/Auth";
+import { AuthScreen, PasswordSettings } from "../ui/Auth";
 import { PhoneField, QuickProfileForm, nameProblem, saveName } from "../ui/Profile";
 import { DIAL_CODES, badMobile, flag } from "../lib/people";
 import { signOut } from "../lib/push";
@@ -131,7 +131,7 @@ export function Console() {
     f(); const t = setInterval(f, 60000); return () => clearInterval(t);
   }, [live0]);
   if (!ready) return null;
-  if (!session) return <div className="bz-auth"><AuthScreen title="Business sign in" reason="Sign in with your Mahi Man business account." quick="business" nameTitle="About you" onBack={() => go("/")} onDone={() => {}} /></div>;
+  if (!session) return <div className="bz-auth"><AuthScreen title="Business sign in" reason="Sign in with your Mahi Man business account." quick="business" password nameTitle="About you" onBack={() => go("/")} onDone={() => {}} /></div>;
   // Signed in but no name yet (an account made before the console asked): name and mobile first, so workers know who they're working for.
   if (profile && !profile.first_name?.trim()) return <div className="bz-auth"><div className="bz-name"><h1>About you</h1><p>Workers see your name, so they know who they're working for.</p><QuickProfileForm button="Continue" onSaved={() => { void reload(); }} /></div></div>;
   // Wait for every part of the status, so a business that's set up never sees setup flash up (and stick).
@@ -2098,6 +2098,7 @@ function YourAccount() {
       {err.contact && <p className="err">{err.contact}</p>}
       {contactChanged && <button className="btn primary" disabled={busy === "contact"} onClick={saveContact}>{busy === "contact" ? "Saving" : "Save"}</button>}
     </section>
+    <PasswordSettings email={session.user.email ?? ""} onSaved={(m) => toast(m)} />
     <section className="ba-sec">
       <h2 className="cx-h2 sh">Delete account</h2>
       <p className="ba-why">This deletes your account straight away and can't be undone. Open bookings are cancelled. You can make a new account later with the same email.</p>

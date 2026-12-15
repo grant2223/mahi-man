@@ -43,9 +43,49 @@ async function hasProfile(quick?: "customer" | "worker" | "business") {
   return !!x?.first_name?.trim() && !!x?.last_name?.trim() && !!c?.phone && (quick !== "worker" || !!x?.home_suburb_id);
 }
 
-export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker" | "business"; nameTitle?: string }) {
-  const [step, setStep] = useState<"start" | "code" | "name">("start");
+// Show or hide what's typed in a password field. A bare line eye, no box behind it (BRAND.md 4).
+const eye = (open: boolean) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#667085" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" /><circle cx="12" cy="12" r="3" />{!open && <path d="M4 4l16 16" />}
+  </svg>
+);
+export function PasswordField({ label, value, onChange, err, autoComplete, onEnter, hint }: { label: string; value: string; onChange: (v: string) => void; err?: string; autoComplete: "current-password" | "new-password"; onEnter?: () => void; hint?: string }) {
+  const [show, setShow] = useState(false);
+  return <>
+    <label className={err ? "field pw-field bad" : "field pw-field"}><span className="k">{label}</span>
+      <span className="ph1-row pw-in">
+        <input type={show ? "text" : "password"} aria-invalid={!!err} value={value} autoComplete={autoComplete} autoCapitalize="none" spellCheck={false}
+          onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") onEnter?.(); }} />
+        <button type="button" className="pw-eye" aria-label={show ? "Hide password" : "Show password"} onClick={(e) => { e.preventDefault(); setShow(!show); }}>{eye(!show)}</button>
+      </span>
+    </label>
+    {err ? <p className="err">{err}</p> : hint ? <p className="pw-hint">{hint}</p> : null}
+  </>;
+}
+const pwProblem = (pw: string) => (pw.length < 8 ? "Use at least 8 characters" : pw.length > 72 ? "Use 72 characters or fewer" : "");
+// Saves a password on the signed-in account and remembers that it has one, so the "Set a password" step isn't asked again.
+export async function savePassword(pw: string) {
+  const { error } = await sb.auth.updateUser({ password: pw, data: { has_password: true } });
+  if (!error) return;
+  if (/different from the old/i.test(error.message)) throw new Error("That's your current password. Choose a new one.");
+  if (/weak|pwned|leaked|known/i.test(error.message)) throw new Error("That password is too easy to guess. Choose another.");
+  throw new Error(plain(error.message));
+}
+const SKIP_KEY = "mm-pw-skip";
+
+export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle, password = isBizApp }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker" | "business"; nameTitle?: string;
+  /* Mahi Man for Business and the business console: email and password first, with an emailed code as the other way in.
+     Mahi Man customers and workers keep the emailed code only. */
+  password?: boolean }) {
+  const [step, setStep] = useState<"start" | "code" | "name" | "forgot" | "setpw">("start");
   const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [pwErr, setPwErr] = useState("");
+  const [emailErr, setEmailErr] = useState("");
+  const [tries, setTries] = useState(0);
+  const [lockedUntil, setLockedUntil] = useState(0);
+  // Came through "Forgot password?": after the code they must choose a new password.
+  const [resetting, setResetting] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -65,6 +105,51 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     try { await f(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   };
   const finish = async () => { if (!askProfile || (await hasProfile(quick))) onDone(); else setStep("name"); };
+  // Signed in with a code: in the business apps, offer a password once (skippable), or require one after "Forgot password?".
+  const afterCode = async () => {
+    if (password) {
+      const { data } = await sb.auth.getUser();
+      const has = !!data.user?.user_metadata?.has_password;
+      let skipped = false;
+      try { skipped = localStorage.getItem(SKIP_KEY) === data.user?.id; } catch { /* ignore */ }
+      if (resetting || (!has && !skipped)) { setPw(""); setPwErr(""); setStep("setpw"); return; }
+    }
+    await finish();
+  };
+  const emailOk = () => {
+    const e = cleanEmail(email);
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) { setEmailErr(e ? "That email address doesn't look right. Please check it." : "Add your email"); return null; }
+    return e;
+  };
+  const signInPw = () => { setDoing("check"); return run(async () => {
+    setPwErr(""); setEmailErr("");
+    const e = emailOk();
+    if (!e) return;
+    if (!pw) { setPwErr("Add your password"); return; }
+    if (Date.now() < lockedUntil) { setPwErr("Too many tries. Email yourself a code, or wait 5 minutes and try again."); return; }
+    const { error } = await sb.auth.signInWithPassword({ email: e, password: pw });
+    if (error && isOffline(`${error.name} ${error.message}`)) throw new Error(OFFLINE);
+    if (error) {
+      const n = tries + 1;
+      setTries(n);
+      if (n >= 5 || /rate|too many/i.test(error.message)) { setLockedUntil(Date.now() + 5 * 60000); setPwErr("Too many tries. Email yourself a code, or wait 5 minutes and try again."); }
+      else setPwErr("That email and password don't match. Try again, or email yourself a code.");
+      return;
+    }
+    await finish();
+  }); };
+  const savePw = () => { setDoing("check"); return run(async () => {
+    const bad = pwProblem(pw);
+    if (bad) { setPwErr(bad); return; }
+    try { await savePassword(pw); } catch (e) { setPwErr((e as Error).message); return; }
+    setResetting(false);
+    await finish();
+  }); };
+  const skipPw = async () => {
+    const { data } = await sb.auth.getUser();
+    try { if (data.user) localStorage.setItem(SKIP_KEY, data.user.id); } catch { /* ignore */ }
+    await finish();
+  };
 
   const apple = () => { setDoing("check"); return run(async () => {
     const raw = crypto.randomUUID();
@@ -80,11 +165,15 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     await finish();
   }); };
 
-  const sendCode = () => { setDoing("send"); const again = step === "code"; return run(async () => {
+  const sendCode = (forgot = false) => { setDoing("send"); const again = step === "code"; return run(async () => {
     const e = cleanEmail(email);
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error("That email address doesn't look right. Please check it.");
+    if (password && step !== "code") { setEmailErr(""); setPwErr(""); if (!emailOk()) return; }
+    else if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) throw new Error("That email address doesn't look right. Please check it.");
+    setResetting(forgot || (step === "code" && resetting));
     if (isReview(e)) { setCode(""); setStep("code"); window.setTimeout(() => codeRef.current?.focus(), 200); return; }
-    const { error } = await sb.auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } });
+    const reset = forgot || (step === "code" && resetting);
+    const { error } = await sb.auth.signInWithOtp({ email: e, options: { shouldCreateUser: !reset } });
+    if (error && reset && /signups? not allowed|not found|user/i.test(error.message)) throw new Error("We couldn't find an account with that email. Check it, or choose Email me a code instead to make one.");
     if (error) throw new Error(/rate|seconds/i.test(error.message) ? "Wait a minute, then send the code again." : /validate email|invalid format|email address/i.test(error.message) ? "That email address doesn't look right. Please check it." : error.message);
     setCode(""); setStep("code");
     if (again) setNote("We sent a new code. Use the newest email.");
@@ -98,22 +187,21 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     // Offline isn't a wrong code: keep what they typed so they can try again once they're back online.
     if (error && isOffline(`${error.name} ${error.message}`)) throw new Error(OFFLINE);
     if (error) { setCode(""); throw new Error("That code didn't work. Check it, or send a new one."); }
-    await finish();
+    await afterCode();
   }); };
 
+  const back = step === "start" ? onBack : step === "name" ? onBack : step === "setpw" ? () => { if (resetting) { setStep("start"); setResetting(false); sb.auth.signOut(); } else void skipPw(); } : () => { setStep("start"); setErr(""); setNote(""); setEmailErr(""); setPwErr(""); };
 
-
-  const back = step === "start" ? onBack : step === "name" ? onBack : () => { setStep("start"); setErr(""); setNote(""); };
-
-  const heading = step === "code" ? "Enter the code" : step === "name" ? (nameTitle ?? "Your profile") : title;
+  const heading = step === "code" ? "Enter the code" : step === "name" ? (nameTitle ?? "Your profile") : step === "forgot" ? "Reset your password" : step === "setpw" ? (resetting ? "Choose a new password" : "Set a password") : title;
+  const stepNo = step === "start" ? 1 : step === "code" || step === "forgot" ? 2 : 3;
   // The short sign-up looks like the posting steps that follow it: white, progress bars, the question as the title.
   const frame = quick ? (children: React.ReactNode) => (
     <div className="screen wk-auth" role="dialog" aria-label={heading}>
       <div className="wk-head">
         <div className="wk-auth-top">
           <button className="wk-auth-back" onClick={back} aria-label="Back">{Icon.back("var(--ink)")}</button>
-          <div className="wk-prog" style={{ gridTemplateColumns: "repeat(3, 1fr)" }} aria-label={`Sign up, step ${step === "start" ? 1 : step === "code" ? 2 : 3} of 3`}>
-            {[1, 2, 3].map((i) => <i key={i} className={i <= (step === "start" ? 1 : step === "code" ? 2 : 3) ? "on" : ""} />)}
+          <div className="wk-prog" style={{ gridTemplateColumns: "repeat(3, 1fr)" }} aria-label={`Sign up, step ${stepNo} of 3`}>
+            {[1, 2, 3].map((i) => <i key={i} className={i <= stepNo ? "on" : ""} />)}
           </div>
           <button className="wk-auth-back" onClick={() => go("/support")} aria-label="Help">{Icon.help("var(--ink)", 22)}</button>
         </div>
@@ -141,14 +229,30 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
             <button className="btn apple block" disabled={busy} onClick={apple}><img className="apple-logo" src="/apple-logo.png" alt="" /> Continue with Apple</button>
             <div className="or-line"><span>or</span></div>
           </>}
+          {password ? <>
+            <label className={emailErr ? "field bad" : "field"}><span className="k">Email</span>
+              <input type="email" aria-invalid={!!emailErr} value={email} onChange={(e) => { setEmail(e.target.value); setEmailErr(""); setErr(""); }} autoComplete="username" inputMode="email" autoCapitalize="none"
+                placeholder="For example, sam@business.com.au" /></label>
+            {emailErr && <p className="err">{emailErr}</p>}
+            <PasswordField label="Password" value={pw} onChange={(v) => { setPw(v); setPwErr(""); }} err={pwErr} autoComplete="current-password" onEnter={() => { if (!busy) signInPw(); }} />
+            {err && <p className="err">{err}</p>}
+            <button className="btn primary block" style={{ marginTop: 20 }} disabled={busy} onClick={signInPw}>
+              {busy && doing === "check" ? "Signing in…" : "Sign in"}
+            </button>
+            <div className="pw-links">
+              <button className="link" disabled={busy} onClick={() => { setErr(""); setPwErr(""); setEmailErr(""); setStep("forgot"); }}>Forgot password?</button>
+              <button className="link" disabled={busy} onClick={() => sendCode()}>{busy && doing === "send" ? "Sending…" : "Email me a code instead"}</button>
+            </div>
+          </> : <>
           <label className={err ? "field bad" : "field"}><span className="k">Email</span>
             <input type="email" aria-invalid={!!err} value={email} onChange={(e) => { setEmail(e.target.value); setErr(""); }} autoComplete="email" inputMode="email"
               onKeyDown={(e) => { if (e.key === "Enter" && !busy) sendCode(); }} /></label>
           {err && <p className="err">{err}</p>}
-          <button className="btn primary block" style={{ marginTop: 14 }} disabled={busy || !email.trim()} onClick={sendCode}>
+          <button className="btn primary block" style={{ marginTop: 14 }} disabled={busy || !email.trim()} onClick={() => sendCode()}>
             {busy && doing === "send" ? "Sending…" : "Email me a code"}
           </button>
-          <p className="t14 muted" style={{ margin: "14px 0 0", lineHeight: 1.5 }}>New here? This creates your account. By continuing, you agree to the{" "}
+          </>}
+          <p className="t14 muted" style={{ margin: "14px 0 0", lineHeight: 1.5 }}>{password ? "New here? Choose Email me a code instead and we'll make your account." : "New here? This creates your account."} By continuing, you agree to the{" "}
             <a className="au-legal" href="/terms" onClick={(e) => { e.preventDefault(); go("/terms"); }}>Terms</a> and{" "}
             <a className="au-legal" href="/privacy" onClick={(e) => { e.preventDefault(); go("/privacy"); }}>Privacy policy</a>.</p>
         </>}
@@ -169,7 +273,23 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
           {err && <p className="err">{err}</p>}
           {busy && <p className="t15 muted">{doing === "send" ? "Sending a new code…" : "Checking the code…"}</p>}
           {!busy && !err && note && <p className="t15 ok-note" role="status">{note}</p>}
-          <div className="auth-switch row between" style={{ alignItems: "center", gap: 12 }}><span>No email? Check your junk folder.</span><button className="btn stone small" disabled={busy} onClick={sendCode}>Send a new code</button></div>
+          <div className="auth-switch row between" style={{ alignItems: "center", gap: 12 }}><span>No email? Check your junk folder.</span><button className="btn stone small" disabled={busy} onClick={() => sendCode()}>Send a new code</button></div>
+        </>}
+
+        {step === "forgot" && <>
+          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>We'll email you a 6-digit code. Enter it, then choose a new password.</p>
+          <label className={emailErr || err ? "field bad" : "field"}><span className="k">Email</span>
+            <input type="email" aria-invalid={!!(emailErr || err)} value={email} onChange={(e) => { setEmail(e.target.value); setEmailErr(""); setErr(""); }} autoComplete="username" inputMode="email" autoCapitalize="none"
+              placeholder="For example, sam@business.com.au" onKeyDown={(e) => { if (e.key === "Enter" && !busy) sendCode(true); }} /></label>
+          {(emailErr || err) && <p className="err">{emailErr || err}</p>}
+          <button className="btn primary block" style={{ marginTop: 20 }} disabled={busy} onClick={() => sendCode(true)}>{busy ? "Sending…" : "Email me a code"}</button>
+        </>}
+
+        {step === "setpw" && <>
+          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{resetting ? "You're signed in. Choose a new password for next time." : "Next time, sign in with your email and password. No code to wait for."}</p>
+          <PasswordField label={resetting ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setPwErr(""); }} err={pwErr} autoComplete="new-password" hint="At least 8 characters" onEnter={() => { if (!busy) savePw(); }} />
+          <button className="btn primary block" style={{ marginTop: 20 }} disabled={busy} onClick={savePw}>{busy ? "Saving…" : "Save password"}</button>
+          {!resetting && <div className="pw-links one"><button className="link" disabled={busy} onClick={() => void skipPw()}>Not now</button></div>}
         </>}
 
         {step === "name" && <>
@@ -181,6 +301,37 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
   );
 }
 
+
+// Account settings, business side: set or change the password. "Password" heading, one line, then the field once opened.
+export function PasswordSettings({ email, onSaved }: { email: string; onSaved?: (msg: string) => void }) {
+  const [has, setHas] = useState<boolean | null>(null);
+  const [open, setOpen] = useState(false);
+  const [pw, setPw] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { sb.auth.getUser().then(({ data }) => setHas(!!data.user?.user_metadata?.has_password)); }, []);
+  if (has === null) return null;
+  const save = async () => {
+    const bad = pwProblem(pw);
+    if (bad) return setErr(bad);
+    setBusy(true);
+    try { await savePassword(pw); setHas(true); setOpen(false); setPw(""); onSaved?.(has ? "Password changed" : "Password saved"); }
+    catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <section className="ba-sec pw-sec">
+      <h2 className="cx-h2 sh">Password</h2>
+      <p className="ba-why">{has ? `You sign in with ${email} and your password. You can still ask for an emailed code any time.` : "Add a password to sign in without waiting for an emailed code."}</p>
+      {open ? <>
+        <PasswordField label={has ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setErr(""); }} err={err} autoComplete="new-password" hint="At least 8 characters" onEnter={() => { if (!busy) void save(); }} />
+        <div className="row" style={{ gap: 10, marginTop: 16 }}>
+          <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save password"}</button>
+          <button className="btn stone" disabled={busy} onClick={() => { setOpen(false); setPw(""); setErr(""); }}>Cancel</button>
+        </div>
+      </> : <button className="btn stone" onClick={() => setOpen(true)}>{has ? "Change password" : "Set a password"}</button>}
+    </section>
+  );
+}
 
 export function ResetPassword({ onDone }: { onDone: () => void }) {
   const [pw, setPw] = useState("");

@@ -1716,3 +1716,14 @@ html.biz body::after { background: #101828 !important; }
 .hero-icon:is(*, .x.x) { padding: 9px; margin: -9px; }
 .hero-icon .count:is(*, .x.x) { top: 1px; right: -3px; font-size: 12px; }
 .tb .tb-i > b:is(*, .x.x) { font-size: 12px; }
+
+/* Password sign-in (Mahi Man for Business and the business console): the eye sits inside the field, links under the button. */
+.pw-field .pw-in { display: flex; align-items: center; gap: 8px; width: 100%; }
+.pw-field .pw-in input { flex: 1; min-width: 0; }
+.pw-eye { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: 0 -12px 0 0; padding: 0; border: 0; background: none; cursor: pointer; flex-shrink: 0; }
+.pw-hint { margin: -8px 0 0; font-size: 14px; color: #667085; }
+.pw-links { display: flex; justify-content: space-between; align-items: center; gap: 0 4px; flex-wrap: wrap; margin-top: 10px; }
+.pw-links.one { justify-content: center; }
+.pw-links .link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--emerald, #0b6b4f); font-size: 15px; font-weight: 600; cursor: pointer; }
+.pw-links .link:disabled { opacity: .5; }
+.pw-sec .pw-state { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 16px; color: #101828; }

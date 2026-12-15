@@ -110,7 +110,7 @@ export function Admin() {
   };
   const TITLE = Object.fromEntries(GROUPS.flatMap((g) => g.items.map(([k, l]) => [k, l]))) as Record<Tab, string>;
   if (!ready) return null;
-  if (!session) return <div className="admin"><AuthScreen title="Admin sign in" reason="Sign in with your admin account." askProfile={false} onBack={() => go("/")} onDone={() => {}} /></div>;
+  if (!session) return <div className="admin"><AuthScreen title="Admin sign in" reason="Sign in with your admin account." askProfile={false} password={false} onBack={() => go("/")} onDone={() => {}} /></div>;
   if (!profile?.is_admin) return (
     <div className="admin solo"><div className="admin-head"><span className="brand"><Logo /> Mahi Man Admin</span><h1 style={{ margin: "16px 0 0", fontWeight: 600 }}>Admins only</h1>
       <p className="light">This account isn't an admin. <button className="hero-link" onClick={() => sb.auth.signOut()}>Sign out</button></p></div></div>
