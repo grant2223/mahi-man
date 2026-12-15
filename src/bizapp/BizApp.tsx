@@ -5,7 +5,10 @@ import { mediaUrls, rpc, avatarUrl } from "../lib/supabase";
 import { AuthScreen, PasswordPage } from "../ui/Auth";
 import { TabBar } from "../ui/TabBar";
 import { MessagesPage } from "../ui/Messages";
-import { Empty, Loading } from "../ui/kit";
+import { Empty, Loading, sure, useToast } from "../ui/kit";
+import { DeleteAccount } from "../ui/Settings";
+import { signOut } from "../lib/push";
+import { errText } from "../lib/supabase";
 import { Door, P, ln } from "../ui/ProfileV5";
 import { availableJobs, type MyOffer, type Offer } from "../worker/Work";
 import { TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, PayFees, feesBlocked, joined, useTrade, type TradeStatus } from "../worker/Trade";
@@ -18,6 +21,7 @@ import { Band, BizHero } from "./parts";
 // An invoice, drawn like the Profile icons.
 const DOC = <><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5M10 13h6M10 17h4" /></>;
 // A map pin, drawn like the Profile icons.
+const BIN = <><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></>;
 const LOCK = <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>;
 const PIN = <><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>;
 
@@ -160,19 +164,22 @@ function QuotesTab({ mine, covers, onChanged }: { mine: MyOffer[]; covers: Recor
   );
 }
 
-type ProfileSub = null | "details" | "page" | "areas" | "licences" | "level" | "password";
+type ProfileSub = null | "details" | "page" | "areas" | "licences" | "level" | "password" | "delete";
 function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () => void }) {
   const { profile } = useSession();
   const [sub, setSub] = useState<ProfileSub>(() => (new URLSearchParams(location.search).get("p") as ProfileSub) ?? null);
   const [areas, setAreas] = useState<Parameters<typeof AreasStep>[0]["areas"] | null>(null);
   useEffect(() => { rpc<typeof areas>("my_areas").then(setAreas).catch(() => {}); }, [sub]);
   const pic = avatarUrl(profile?.photo_path ?? null);
+  const toast = useToast();
+  const [outBusy, setOutBusy] = useState(false);
   const close = () => { setSub(null); onChanged(); history.replaceState(null, "", "/profile"); };
   if (sub === "details") return <div className="app biz-app"><TradeSetup onBack={close} onDone={close} /></div>;
   if (sub === "page") return <div className="app biz-app"><BusinessPage onBack={close} onPhotos={() => go("/profile?p=page")} /></div>;
   if (sub === "licences") return <div className="app biz-app"><Credentials onBack={close} /></div>;
   if (sub === "level") return <div className="app biz-app"><TopApply onBack={close} /></div>;
   if (sub === "password") return <div className="app biz-app"><PasswordPage onBack={close} /></div>;
+  if (sub === "delete") return <div className="app biz-app"><DeleteAccount onBack={close} /></div>;
   if (sub === "areas" && areas) return <div className="app biz-app"><AreasStep areas={areas} onBack={close} onSaved={close} /></div>;
   const lvl = trade.level ? { good: "Good", better: "Better", best: "Best" }[trade.level] : null;
   // What still stands between them and their first quote, in the order they'd fix it.
@@ -219,8 +226,8 @@ function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () =>
         <div className="p5-doors p5-rows">
           <Door icon={P.iPage} name="Your business page" line="What customers see when you quote" onClick={() => setSub("page")} />
           <Door icon={PIN} name="Where you work" line={areas?.base ? `${areas.base.name}, up to ${areas.radius_km} km${areas.extra.length ? `, plus ${areas.extra.length} more suburb${areas.extra.length === 1 ? "" : "s"}` : ""}` : "Add your suburb"} tone={areas && !areas.base ? "red" : undefined} onClick={() => setSub("areas")} />
-          <Door icon={P.iWork} name="Business details" line={trade.abn ? "ABN checked" : "Add your ABN"} tone={trade.abn ? undefined : "red"} onClick={() => setSub("details")} />
-          <Door icon={P.iProof} name="Licences and insurance" line={trade.insured ? `Insured${trade.licences.length ? `, ${trade.licences.length} licence${trade.licences.length === 1 ? "" : "s"}` : ""}` : "Add your insurance"} tone={trade.insured ? undefined : "red"} onClick={() => setSub("licences")} />
+          <Door icon={P.iWork} name="Business details" line={trade.abn ? "ABN checked" : "Add your ABN"} tone={trade.abn ? "ok" : "red"} onClick={() => setSub("details")} />
+          <Door icon={P.iProof} name="Licences and insurance" line={trade.insured ? `Insured${trade.licences.length ? `, ${trade.licences.length} licence${trade.licences.length === 1 ? "" : "s"}` : ""}` : "Add your insurance"} tone={trade.insured ? "ok" : "red"} onClick={() => setSub("licences")} />
         </div>
       </section>
       <section className="bpx-sec bpx-set p5 bpm-sec">
@@ -228,7 +235,14 @@ function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () =>
         <div className="p5-doors p5-rows">
           <Door icon={LOCK} name="Password" line="Sign in without waiting for a code" onClick={() => setSub("password")} />
           <Door icon={P.iHelp} name="Help" line="We reply within hours" onClick={() => go("/support")} />
+          <Door icon={BIN} name="Delete account" line="Remove your business for good" onClick={() => setSub("delete")} />
         </div>
+        <div className="bpm-out"><button className="btn stone" disabled={outBusy} onClick={async () => {
+          if (!(await sure({ title: "Sign out?", body: "You won't get new leads on this phone until you sign in again.", yes: "Yes, sign out", no: "Stay signed in", danger: false }))) return;
+          setOutBusy(true);
+          try { await signOut(); go("/", true); }
+          catch (e) { toast(errText(e, "We couldn't sign you out. Try again."), "err"); setOutBusy(false); }
+        }}>{outBusy ? "Signing out…" : "Sign out"}</button></div>
       </section>
       <TabBar on="you" />
     </div>

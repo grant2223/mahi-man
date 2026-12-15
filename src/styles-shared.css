@@ -1814,3 +1814,6 @@ html.biz body::after { background: #101828 !important; }
 .bpm-sec .p5-door b:is(*, .x.x.x.x) { font-size: 16px; line-height: 24px; font-weight: 600; color: #101828; }
 .bpm-sec .p5-door small:is(*, .x.x.x.x) { font-size: 14px; line-height: 20px; font-weight: 400; color: #667085; }
 .bpm-sec .p5-door small.red:is(*, .x.x.x.x) { color: #b42318; font-weight: 400; }
+.bpm-sec .p5-door small.ok:is(*, .x.x.x.x) { color: #0b6b4f; font-weight: 400; }
+.bpm-out { padding: 20px 20px 8px; }
+.bpm-out .btn:is(*, .x.x) { width: 100%; min-height: 52px; border: 0; border-radius: 14px; background: #eef2f6; color: #101828; font-size: 16px; line-height: 24px; font-weight: 600; }
