@@ -2,7 +2,7 @@ import { WorkerPage } from "./ui/WorkerPage";
 import { startOpens } from "./lib/opens";
 import { PartnerPage } from "./ui/PartnerPage";
 import { OfferDetail, OffersPage } from "./ui/LocalOffers";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from "@capacitor/core";
 import { usePath, go } from "./lib/router";
 import { SessionProvider, useSession } from "./lib/session";
 import { Icon, ToastProvider } from "./ui/kit";
@@ -39,6 +39,22 @@ startOpens();
 
 // Dev server only: localStorage "mm-dev-app" = "1" shows the phone app's screens in a desktop browser, for checking designs.
 const devApp = import.meta.env.DEV && (() => { try { return localStorage.getItem("mm-dev-app") === "1"; } catch { return false; } })();
+
+// Phone app: the status bar clock and battery turn dark on the lime Do work page (white is unreadable on lime),
+// and white everywhere else (emerald strip). Follows the page as screens open and close.
+if (Capacitor.isNativePlatform() && typeof MutationObserver !== "undefined") {
+  let last = "", queued = false;
+  const check = () => {
+    queued = false;
+    const lime = !!document.querySelector(".hero.work-hero") && !document.querySelector(".screen");
+    const want = lime ? SystemBarsStyle.Light : SystemBarsStyle.Dark;
+    if (want === last) return;
+    last = want;
+    SystemBars.setStyle({ style: want, bar: SystemBarType.StatusBar }).catch(() => { last = ""; });
+  };
+  const start = () => { new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(check); } }).observe(document.body, { childList: true, subtree: true }); check(); };
+  if (document.body) start(); else addEventListener("DOMContentLoaded", start);
+}
 
 function GetRedirect() {
   useEffect(() => {

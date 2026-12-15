@@ -77,7 +77,7 @@ Montserrat on one scale, app and console alike (Untitled UI proportions). Bold i
 | Card or choice title | 16/24 | 600 | #101828 |
 | Body | 16/24 | 400 | #2a2d32 |
 | Label above a field | 14/20 sentence case | 600 | #344054 |
-| Label inside a field | 13/18 sentence case | 500 | #667085 |
+| Field label (ABOVE the field, never inside) | 14/20 sentence case | 600 | #344054 |
 | Typed or picked value, placeholder | 16/24 | 400 | #101828 / #98a2b3 |
 | Help or error line | 14/20 | 400 | #667085 / #b42318 |
 | Button / small button | 16/24 / 14/20 | 600 | |
@@ -123,19 +123,22 @@ against this list before showing it. Never restyle them per screen.
 | **Page title** | Montserrat 800, 32px phone, 36px computer, ink `#101828`. One per screen. |
 | **Line under the title** | 16px, `--muted`, one or two sentences. Never "takes a minute" (section 1). |
 | **Section heading** (sits OUTSIDE and above its fields, names a group: "Your business", "Contact details") | 18px, 800, UPPERCASE, letter spacing .04em, ink. 24px above, 12px below. This is `h2.sh`. |
-| **Input field** | WHITE, one thin `#d0d5dd` border (1px), radius 12px, 52px tall on phones and 48px on computers, 14px side padding. NEVER a grey filled box, anywhere. Its name sits inside as the placeholder ("First name"), 16px `#98a2b3`. Typed text is BODY text: 16px, weight 400, ink. Never bold. Focus: 2px emerald border. Never small capital labels inside. |
+| **Field label** | Sits ABOVE its field, 6px gap: 14px, weight 600, `#344054`, sentence case ("First name", "Date of birth"). It is the field's heading, so it is always clearly darker and heavier than what is in the box. NEVER a small grey label inside the box, NEVER small capitals. |
+| **Input field** | WHITE, one thin `#d0d5dd` border (1px), radius 12px, 52px tall on phones and 48px on computers, 14px side padding. NEVER a grey filled box, anywhere. It holds only the answer. Typed text is BODY text: 16px, weight 400, ink `#101828`. Never bold. An empty field shows an example in 16px `#98a2b3` ("For example, Sam"; "Choose one"), never the label again. Focus: 2px emerald border. 16px between fields. |
 | **Phone field** | One input field: flag and "+61" with one small down chevron on the left, a thin divider, then the number. Tapping the code opens the full-screen country picker. Never up/down arrows, never a browser select. |
 | **Choice card** (pick one of a few: "Sole trader" / "Company") | Must never look like an input. White card, 1.5px `#e4e7ec` border, radius 14px, soft shadow `0 6px 18px -12px rgba(16,24,40,.25)`, 16px padding. A bare 24px emerald line icon (no circle behind it), title 16px 600 ink, one 14px muted line. Picked: 2px emerald border, light emerald tint `#f1faf4`, small emerald tick top right. Sit side by side, stack on phone. |
-| **Problem with a field** | The border turns 2px red, the field stays white; one 14px red line under it saying what to do ("Add your business name"). |
+| **Problem with a field** | The border turns 2px red, the field stays white; one 14px red line right under THAT field saying what to do ("Add your business name"). Never one message at the bottom of the form. A choice card with a problem stays white too. |
+| **Picker lists** (Gender, Nationality) | Full screen. Each choice is body text, 16px 400, with a thin line between rows; the chosen one emerald 600. Never a bold list. |
 | **Main button** | Full width, emerald, white 16px 600 text, as tall as a field (52 phone, 48 computer). Busy state while saving. |
 
-**Where the field rule lives:** the "FIELDS, FINAL" and "CHOICE CARDS, FINAL" blocks at the end of `src/styles-shared.css`
+**Where the field rule lives:** the "LABELS ABOVE THE FIELD, FINAL", "FIELDS, FINAL" and "CHOICE CARDS, FINAL" blocks at the end of `src/styles-shared.css`
 (loaded last). They cover every field, picker, search, chat box and choice card in the app, console and admin. Never give a
 field a background in a screen's own CSS; add its class to that list instead. Pickers show one small down chevron.
 
 ## 7b. App bottom menu (15 Dec, Grant picked the dark bar)
 A dark `#16201b` bar across the full width (never floating), white icons and labels at 62%, the open tab's icon in a 36px
 filled circle: emerald, or lime with a dark icon on Do work. The Do work page header is lime; every other page emerald.
+The phone's status bar strip takes the page's colour: lime with dark clock and battery on Do work, emerald with white elsewhere.
 
 ## 8. Platform rules
 - iPhone: Mahi Man for Business has no price or buy screen in the app (Apple 3.1.3(c)).

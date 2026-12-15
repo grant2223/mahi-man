@@ -105,9 +105,9 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
     if (!f.day && !f.month && !f.year) return setErr("Add your date of birth");
     if (!d || !m || f.year.length !== 4 || dt.getUTCDate() !== d || dt.getUTCMonth() !== m - 1) return setErr("Check your date of birth");
     if (dt > adultCutoff()) return setErr("You need to be 18 or over to use Mahi Man");
-    if (!f.gender) return setErr("Select your gender, or Prefer not to say");
-    if (!f.nationality) return setErr("Select your nationality");
-    if (!f.suburb) return setErr("Select your suburb");
+    if (!f.gender) return setErr("Choose your gender, or Prefer not to say");
+    if (!f.nationality) return setErr("Choose your nationality");
+    if (!f.suburb) return setErr("Choose your suburb");
     if (!f.heard) return setErr("Tell us how you heard about us");
     const dial = DIAL_CODES.find(([c]) => c === f.country)?.[2] ?? "";
     const digits = f.number.replace(/\D/g, "").replace(/^0+/, "");
@@ -128,20 +128,17 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
     <>
       <NameFields value={f.name} onChange={(name) => set({ name })} />
       <h3 className="pf-h sh">About you</h3>
-      <DobField day={f.day} month={f.month} year={f.year} onChange={set} />
-      <GenderChoice value={f.gender} onOpen={() => setPick("gender")} />
-      <NationalityField value={f.nationality} onOpen={() => setPick("nationality")} />
-      <PickRow k="Your suburb" v={subName} ph="Choose your suburb" onOpen={() => setPick("suburb")} />
-      <PickRow k="How you heard about us" v={f.heard} ph="Choose one" onOpen={() => setPick("heard")} />
+      <Fld k="dob" err={err}><DobField day={f.day} month={f.month} year={f.year} onChange={set} /></Fld>
+      <Fld k="gender" err={err}><GenderChoice value={f.gender} onOpen={() => setPick("gender")} /></Fld>
+      <Fld k="nationality" err={err}><NationalityField value={f.nationality} onOpen={() => setPick("nationality")} /></Fld>
+      <Fld k="suburb" err={err}><PickRow k="Your suburb" v={subName} ph="Choose your suburb" onOpen={() => setPick("suburb")} /></Fld>
+      <Fld k="heard" err={err}><PickRow k="How you heard about us" v={f.heard} ph="Choose one" onOpen={() => setPick("heard")} /></Fld>
       <h3 className="pf-h sh">Mobile</h3>
-      <div className="pf-mob">
-        <button className="field sel" onClick={() => setPick("dial")}><span className="k">Country code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
-        <label className="field"><span className="k">Number</span><input inputMode="tel" autoComplete="tel-national" value={f.number} placeholder="Mobile number" onChange={(e) => set({ number: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
-      </div>
+      <Fld k="phone" err={err}><PhoneField dc={dc} number={f.number} onPick={() => setPick("dial")} onNumber={(n) => set({ number: n })} /></Fld>
       <div className="pf-wa"><WaMark /><span>This number is on WhatsApp</span>
         <button className={f.whatsapp ? "on" : ""} role="switch" aria-checked={f.whatsapp} aria-label="This number is on WhatsApp" onClick={() => set({ whatsapp: !f.whatsapp })}><i /></button></div>
       <span className="small light muted" style={{ display: "block", marginTop: 10 }}>You need to be 18 or over. Only the Mahi Man team sees your date of birth, gender, nationality and mobile.</span>
-      {err && <p className="err">{err}</p>}
+      {err && !errKey(err) && <p className="err">{err}</p>}
       <button className="btn primary block" style={{ marginTop: 18 }} disabled={busy} onClick={save}>{busy ? "Saving…" : button}</button>
 
       {pick === "gender" && <SearchPicker title="Gender" search={false} value={[f.gender]} options={GENDERS.map(([id, label]) => ({ id, label }))} onClose={() => setPick(null)} onChange={(v) => set({ gender: String(v[0]) })} />}
@@ -209,10 +206,7 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
         <label className="field big"><input placeholder="Last name" value={last} onChange={(e) => { setLast(e.target.value); setErr(""); }} autoComplete="family-name" autoCapitalize="words" /></label>
       </div>
       <h3 className="qp-h sh">Mobile</h3>
-      <div className="pf-mob">
-        <button className="field big sel" onClick={() => setPick("dial")}><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
-        <label className="field big"><input inputMode="tel" autoComplete="tel-national" value={number} placeholder="Mobile number" onChange={(e) => { setNumber(e.target.value.replace(/[^\d ]/g, "").slice(0, 16)); setErr(""); }} /></label>
-      </div>
+      <PhoneField dc={dc} number={number} onPick={() => setPick("dial")} onNumber={(n) => { setNumber(n); setErr(""); }} />
       <p className="qp-why">{Icon.info("var(--emerald)")}<span>{worker ? "Customers see your first name. Only the Mahi Man team sees your mobile number. You and your customer talk in Messages." : "Your worker sees your first name. Only the Mahi Man team sees your mobile number. You and your worker talk in Messages."}</span></p>
       {worker && <>
         <h3 className="pf-h sh">Where you're based</h3>
@@ -231,6 +225,21 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
 }
 
 /* Your account, Contact, Edit: only the mobile and the email. */
+// The one phone field (BRAND.md 7a): flag, code and a small down chevron, a thin divider, then the number, all in one field.
+// Tapping the code opens the full-screen country picker.
+export function PhoneField({ dc, number, onPick, onNumber, label }: { dc: readonly [string, string, string]; number: string; onPick: () => void; onNumber: (n: string) => void; label?: string }) {
+  return (
+    <div className={`field ph1${label ? " ph1-k" : ""}`}>
+      {label && <span className="k">{label}</span>}
+      <span className="ph1-row">
+        <button type="button" className="ph1-cc" onClick={onPick} aria-label={`Country code, ${dc[1]}`}><span className="ph1-flag">{flag(dc[0])}</span>+{dc[2]}
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg></button>
+        <input inputMode="tel" autoComplete="tel-national" aria-label="Mobile number" value={number} placeholder="Mobile number" onChange={(e) => onNumber(e.target.value.replace(/[^\d ]/g, "").slice(0, 16))} />
+      </span>
+    </div>
+  );
+}
+
 export function ContactEdit({ onBack, onDone }: { onBack: () => void; onDone: (msg: string) => void }) {
   const { session } = useSession();
   const [f, setF] = useState<{ country: string; number: string; whatsapp: boolean; email: string } | null>(null);
@@ -269,10 +278,7 @@ export function ContactEdit({ onBack, onDone }: { onBack: () => void; onDone: (m
     <Screen title="Contact" onBack={onBack} why="The Mahi Man team uses these to reach you about a job. Nobody else sees them.">
       <div className="screen-body pe-body">
         {f && (<>
-          <div className="pf-mob pe-mob">
-            <button className="field sel" onClick={() => setPick(true)}><span className="k">Country code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
-            <label className="field"><span className="k">Number</span><input inputMode="tel" autoComplete="tel-national" value={f.number} placeholder="Mobile number" onChange={(e) => set({ number: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
-          </div>
+          <PhoneField label="Mobile" dc={dc} number={f.number} onPick={() => setPick(true)} onNumber={(n) => set({ number: n })} />
           <div className="pf-wa"><span>This number is on WhatsApp</span>
             <button className={f.whatsapp ? "on" : ""} role="switch" aria-checked={f.whatsapp} aria-label="This number is on WhatsApp" onClick={() => set({ whatsapp: !f.whatsapp })}><i /></button></div>
           <label className="field pe-gap"><span className="k">Email</span><input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={f.email} onChange={(e) => set({ email: e.target.value })} /></label>
@@ -330,6 +336,23 @@ export function NameEdit({ onBack, onDone }: { onBack: () => void; onDone: () =>
 }
 
 /* Your account, About you, Edit: only birthday, gender and nationality. Everything else saved is sent back unchanged. */
+// Which field a problem belongs to, so the message shows right under that field (BRAND.md 7a).
+function errKey(e: string): string | null {
+  if (/date of birth|18 or over/i.test(e)) return "dob";
+  if (/gender/i.test(e)) return "gender";
+  if (/nationality/i.test(e)) return "nationality";
+  if (/suburb/i.test(e)) return "suburb";
+  if (/heard about/i.test(e)) return "heard";
+  if (/mobile/i.test(e)) return "phone";
+  if (/first name/i.test(e)) return "first";
+  if (/last name/i.test(e)) return "last";
+  return null;
+}
+function Fld({ k, err, children }: { k: string; err: string; children: React.ReactNode }) {
+  const on = !!err && errKey(err) === k;
+  return <div className={on ? "pf-fld pf-bad" : "pf-fld"}>{children}{on && <p className="pf-badmsg" role="alert">{err}</p>}</div>;
+}
+
 export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () => void }) {
   const { session, reload } = useSession();
   const [d, setD] = useState<Record<string, unknown> | null>(null);
@@ -360,9 +383,9 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
     if (!f.day && !f.month && !f.year) return setErr("Add your date of birth");
     if (!dd || !m || f.year.length !== 4 || dt.getUTCDate() !== dd || dt.getUTCMonth() !== m - 1) return setErr("Check your date of birth");
     if (dt > adultCutoff()) return setErr("You need to be 18 or over to use Mahi Man");
-    if (!f.gender) return setErr("Select your gender, or Prefer not to say");
-    if (!f.nationality) return setErr("Select your nationality");
-    if (!f.suburb) return setErr("Select your suburb");
+    if (!f.gender) return setErr("Choose your gender, or Prefer not to say");
+    if (!f.nationality) return setErr("Choose your nationality");
+    if (!f.suburb) return setErr("Choose your suburb");
     if (!f.heard) return setErr("Tell us how you heard about us");
     setBusy(true);
     try {
@@ -376,13 +399,13 @@ export function AboutEdit({ onBack, onDone }: { onBack: () => void; onDone: () =
     <Screen title="About you" onBack={onBack} why="Only your age can show on your profile. The Mahi Man team sees the rest. If you're 60 or over, you pay no booking fees.">
       <div className="screen-body pe-body">
         {d && (<>
-          <DobField day={f.day} month={f.month} year={f.year} onChange={set} />
-          <GenderChoice value={f.gender} onOpen={() => setPick("gender")} />
-          <NationalityField value={f.nationality} onOpen={() => setPick("nationality")} />
-          {ask.suburb && <PickRow k="Your suburb" v={f.subName} ph="Choose your suburb" onOpen={() => setPick("suburb")} />}
-          {ask.heard && <PickRow k="How you heard about us" v={f.heard} ph="Choose one" onOpen={() => setPick("heard")} />}
+          <Fld k="dob" err={err}><DobField day={f.day} month={f.month} year={f.year} onChange={set} /></Fld>
+          <Fld k="gender" err={err}><GenderChoice value={f.gender} onOpen={() => setPick("gender")} /></Fld>
+          <Fld k="nationality" err={err}><NationalityField value={f.nationality} onOpen={() => setPick("nationality")} /></Fld>
+          {ask.suburb && <Fld k="suburb" err={err}><PickRow k="Your suburb" v={f.subName} ph="Choose your suburb" onOpen={() => setPick("suburb")} /></Fld>}
+          {ask.heard && <Fld k="heard" err={err}><PickRow k="How you heard about us" v={f.heard} ph="Choose one" onOpen={() => setPick("heard")} /></Fld>}
         </>)}
-        {err && <p className="err">{err}</p>}
+        {err && !errKey(err) && <p className="err">{err}</p>}
       </div>
       <div className="pe-foot"><button className="btn primary block" disabled={!d || busy} onClick={save}>{busy ? "Saving…" : "Save"}</button></div>
       {pick === "gender" && <SearchPicker title="Gender" search={false} value={[f.gender]} options={GENDERS.map(([id, label]) => ({ id, label }))} onClose={() => setPick(null)} onChange={(v) => set({ gender: String(v[0]) })} />}
