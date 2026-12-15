@@ -1327,3 +1327,26 @@ body:has(.hero.work-hero):not(:has(.screen))::after { background: #e2ef6a !impor
 .p5 .p5-help:is(*, .x.x.x.x) { margin-top: 20px !important; border-top: 1px solid #e6e9ed; }
 .p5 .p5-help:is(*, .x.x.x.x) { border-top: 0 !important; margin: 20px 20px 0 !important; border-top: 1px solid #e6e9ed !important; } .p5 .p5-help .p5-door:is(*, .x.x.x.x) { width: 100%; margin: 0; }
 .p5 .p5-as:is(*, .x.x.x.x) { margin: 2px 20px 4px; font-size: 14px; line-height: 20px; color: #667085; }
+
+/* Profile rows, one style (15 Dec): every way in is the same row; the icon sits in a soft emerald chip (iOS Settings,
+   Revolut). One icon set, 2px stroke. Red chip when something needs doing. */
+.p5 .p5-di:is(*, .x.x.x.x.x) { width: 40px !important; height: 40px !important; border-radius: 12px !important; background: #ecf6f1 !important; }
+.p5 .p5-di svg:is(*, .x.x.x.x.x) { width: 22px !important; height: 22px !important; stroke-width: 2 !important; }
+.p5 .is-red .p5-di:is(*, .x.x.x.x.x) { background: #fdecea !important; }
+.p5 .p5-sq:is(*, .x.x.x.x.x) { padding-left: 56px !important; }
+.p5 .p5-sq > .p5-di:is(*, .x.x.x.x.x) { margin-top: -20px !important; }
+.p5 :is(.p5-door, .p5-sq):is(*, .x.x.x.x.x) { min-height: 72px !important; }
+.p5 .p5-di:is(*, .x.x.x.x.x) { display: inline-flex !important; align-items: center !important; justify-content: center !important; flex: none !important; }
+/* Profile: Get help / Do work switch under the photo. Words with a bar under the open one (CLAUDE.md: tabs are words,
+   never pills). Get help emerald, Do work lime, like the two sides everywhere else. */
+.p5 .p5-side:is(*, .x.x.x) { display: flex; gap: 28px; padding: 0 20px; border-bottom: 1px solid #e6e9ed; background: #fff; }
+.p5 .p5-side > button:is(*, .x.x.x) { position: relative; padding: 16px 0 14px; border: 0; background: none; font: inherit; font-size: 16px; line-height: 22px;
+  font-weight: 600; color: #667085; cursor: pointer; }
+.p5 .p5-side > button.on:is(*, .x.x.x) { color: #101828; }
+.p5 .p5-side > button.on:is(*, .x.x.x)::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: #0b6b4f; }
+.p5 .p5-side > button.work.on:is(*, .x.x.x)::after { background: #b9cc2f; }
+.p5 .p5-qr:is(*, .x.x.x) { margin-bottom: 6px !important; }
+.p5 .p5-first:is(*, .x.x.x) { margin-top: 12px !important; }
+.p5 .is-gold .p5-di:is(*, .x.x.x.x.x) { background: linear-gradient(145deg, #fff4cc, #ffe38a) !important; }
+.p5 .is-gold .p5-di svg:is(*, .x.x.x.x.x) { stroke: #a16207; }
+.p5 :is(.p5-door) small.gold:is(*, .x.x.x) { color: #667085; }

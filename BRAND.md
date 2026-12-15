@@ -45,17 +45,21 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
     boxes is the failure Grant keeps rejecting.
   - **Mix the shapes. Never all one thing.** Not all tiles, not all circles, not all rows (Grant, 15 Dec: "why is it all
     or nothing?"). Each section gets the shape that suits what it holds, the way Uber and Airbnb do:
-    - the 3 things you open most: one row of small soft-tint quick tiles (Uber's Wallet / Help / Activity);
     - something with a picture (a business, a job, a person): a rounded photo with its name under it (Airbnb's listing);
     - a list of tools or settings: rows with a bare 24px icon, name, status under it, arrow, thin line between;
     - the one thing to act on: the hero card.
   - **Figures** (jobs done, rating) sit straight on white in a row, big and bold, with a thin divider between them.
   - Before showing any app screen, count the cards: more than one = redo it.
-- **Profile tab reference (Airbnb guest/host, Airtasker poster/tasker, Uber rider/business).** Top: who you are (photo,
-  name, tick, your numbers on white). Then the one promo card (the QR card). Then sections with plain headings: "Your
-  account" (quick tiles: Money, Work, Account) and "Your business" (its photo, logo or initial and name first, then its
-  rows of tools), and Help as a row at the end. The person and the business are never mixed in one list, and the business is always labelled as the
-  business. Look at these references before changing any profile or account screen.
+- **Profile tab (15 Dec, Grant).** One person. Top: their photo, name, tick and place. Under it, a word switch
+  **Get help | Do work** (bar under the open one: emerald for Get help, lime for Do work); workers open on Do work.
+  - **Do work:** their worker numbers (jobs done, recommended, turns up), the QR card (the one card), Work, and for a sole
+    trader "Your trade work, quoting as <trade name>" with Trade jobs, Your level, Your trade page, Services and licences.
+  - **Get help:** their numbers as a customer (jobs posted, rating, ID checked), Your jobs, Mahi Man Plus, Mahi Man for
+    Business (only where it may be shown).
+  - **Your account, under both:** Money, Account, Help. These are what everyone uses.
+  - Every way in is the same row: a soft emerald icon chip (red when something needs doing, gold for Plus), the name,
+    its status under it, an arrow. One clean icon set (even 2px line icons). Never tiles, circles or hand-drawn icons
+    next to each other. Consistency and professionalism come first.
 - **Repeated items are always separated**: every job, person, invoice or setting row gets one thin line (#e6e9ed) under
   it, at every screen width. Two items must never run together as loose stacked text (11 Dec).
 - **One line, never two**: a line never sits within a few pixels of another line. No line under the last row when the next

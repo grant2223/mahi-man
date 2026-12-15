@@ -48,6 +48,8 @@ export function Settings() {
   const { session, profile, reload, ready } = useSession();
   const toast = useToast();
   const [hub, setHub] = useState<Hub | null>(null);
+  // Which side of the Profile is open: what you do when you get help, or when you do work. Workers open on Do work.
+  const [side, setSide] = useState<"help" | "work" | null>(null);
   const [sub, setSub] = useState<Sub>(() => { const q = new URLSearchParams(location.search); return q.has("tax") ? "tax" : q.has("skills") ? "skills" : q.has("money") ? "money" : null; });
   // One level of memory: a screen opened from Money, Work or Account goes back there, not to the Profile tab.
   const [from, setFrom] = useState<Sub>(null);
@@ -118,6 +120,7 @@ export function Settings() {
   };
   // Approval needs ID, a photo and a skill. Bank details are optional: workers can be paid in cash.
   const finishProfile = () => setSub(profile.id_status !== "verified" ? "verify" : !profile.photo_path ? "account" : "skills");
+  const on = side ?? (worker ? "work" : "help");
   const recPct = card?.reviewed ? Math.round(((card.recommended ?? 0) / card.reviewed) * 100) : null;
 
   // Work door: what still stops jobs reaching them (no skills, profile not finished). Tax details show on the Money door, where they live.
@@ -133,7 +136,12 @@ export function Settings() {
       <ProfileHero photo={profile.photo_path} name={card?.full_name ?? profile.full_name ?? ""} age={card?.age ?? null} verified={profile.id_status === "verified"}
         place={[place.suburb, place.area].filter(Boolean).join(", ")} />
 
-      {worker ? (<>
+      <nav className="p5-side" role="tablist" aria-label="Get help or do work">
+        <button role="tab" aria-selected={on === "help"} className={on === "help" ? "on" : ""} onClick={() => setSide("help")}>Get help</button>
+        <button role="tab" aria-selected={on === "work"} className={`work${on === "work" ? " on" : ""}`} onClick={() => setSide("work")}>Do work</button>
+      </nav>
+
+      {on === "work" && worker && (<>
         <section className="p5-stats">
           <div><b>{wh?.done ?? 0}</b><small>Jobs done</small></div>
           <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommended"}</small></div>
@@ -141,22 +149,9 @@ export function Settings() {
         </section>
         <button className="p5-panel p5-qr" onClick={() => setSub("card")}>{ln(P.qr, 50)}<span className="t"><b>Your QR card</b><small>Customers scan it to book you</small></span>
           <span className="btn small primary">{ln(P.share, 18, "#fff")}Share</span></button>
-      </>) : (
-        <section className="p5-stats">
-          <div><b>{hub?.jobs_total ?? 0}</b><small>Jobs posted</small></div>
-          <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommended"}</small></div>
-          <div><b>{profile.id_status === "verified" ? "Yes" : "No"}</b><small>ID checked</small></div>
-        </section>
-      )}
-
-      <h2 className="p5-h sh p5-sec">Your account</h2>
-      <div className="p5-doors p5-quick">
-        <Door icon={P.money} name="Money" line={taxNeeded ? "Tax details needed" : `${money(bal)} credit`} tone={taxNeeded ? "red" : undefined} onClick={() => setSub("money")} />
-        {worker ? <Door icon={P.work} name="Work" line={!wh ? "" : workLeft ? `${workLeft} thing${workLeft === 1 ? "" : "s"} to finish` : `${wh.does.length} skill${wh.does.length === 1 ? "" : "s"}`} tone={workLeft ? "red" : undefined} onClick={() => setSub("work")} />
-          : <Door icon={P.jobs} name="Your jobs" line={hub?.jobs_total ? `${hub.jobs_total} posted` : "None yet"} onClick={() => go("/jobs")} />}
-        <Door icon={P.me} name="Account" line={idLabel} tone={profile.id_status === "verified" ? "ok" : worker || profile.id_status === "retake" || profile.id_status === "rejected" ? "red" : undefined} onClick={() => setSub("account")} />
-      </div>
-
+        <div className="p5-doors p5-rows p5-first">
+          <Door icon={P.iWork} name="Work" line={!wh ? "" : workLeft ? `${workLeft} thing${workLeft === 1 ? "" : "s"} to finish` : `${wh.does.length} skill${wh.does.length === 1 ? "" : "s"}`} tone={workLeft ? "red" : undefined} onClick={() => setSub("work")} />
+        </div>
       {worker && !wh && <div className="p5-pad"><Loading failed={loadFailed} onRetry={loadWorker} /></div>}
       {worker && wh && wh.done === 0 && <Step n={stepsDone} of={4} title="Get your first job" line={nextLine} onClick={nextAct} img="/tradies/crew.webp" />}
 
@@ -172,19 +167,37 @@ export function Settings() {
         <h2 className="p5-h sh p5-sec">Your trade work</h2>
         <p className="p5-as">Quoting as {tw.business ?? "your trade name"}</p>
         <div className="p5-sqs p5-rows">
-          <Sq icon={ln(P.quote)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : tw.checking ? "Being checked" : "Finish setting up"} tone={tw.plan || tw.checking ? undefined : "red"} onClick={() => (tw.plan || approved ? go("/work?trade=start") : setSub("tradie"))} />
-          <Sq icon={ln(P.star)} name="Your level" line={tw.top === "approved" ? "Best quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
-          <Sq icon={ln(P.biz)} name="Your trade page" line="What customers see" onClick={() => go("/work/page")} />
-          <Sq icon={ln(P.cert)} name="Services and licences" line="What you quote on, and your proof" onClick={() => go("/work/trade")} />
+          <Sq icon={ln(P.iJobs)} name="Trade jobs" line={tw.plan ? "Jobs and quotes" : tw.checking ? "Being checked" : "Finish setting up"} tone={tw.plan || tw.checking ? undefined : "red"} onClick={() => (tw.plan || approved ? go("/work?trade=start") : setSub("tradie"))} />
+          <Sq icon={ln(P.iLevel)} name="Your level" line={tw.top === "approved" ? "Best quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
+          <Sq icon={ln(P.iPage)} name="Your trade page" line="What customers see" onClick={() => go("/work/page")} />
+          <Sq icon={ln(P.iProof)} name="Services and licences" line="What you quote on, and your proof" onClick={() => go("/work/trade")} />
         </div>
       </>)}
 
-      {!worker && <>
-        {!plus && <section className="p5-panel p5-tight"><PlusRow /></section>}
-        <section className="p5-panel p5-tight"><BusinessRow /></section>
+      </>)}
+      {on === "work" && !worker && (
+        <div className="p5-doors p5-rows"><Door icon={P.iWork} name="Start doing work" line="Earn from jobs near you" onClick={() => go("/work")} /></div>
+      )}
+      {on === "help" && (<>
+        <section className="p5-stats">
+          <div><b>{hub?.jobs_total ?? 0}</b><small>Jobs posted</small></div>
+          <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommended"}</small></div>
+          <div><b>{profile.id_status === "verified" ? "Yes" : "No"}</b><small>ID checked</small></div>
+        </section>
+        <div className="p5-doors p5-rows p5-first">
+          <Door icon={P.iJobs} name="Your jobs" line={hub?.jobs_total ? `${hub.jobs_total} posted` : "None yet"} onClick={() => go("/jobs")} />
+          {!plus && <Door icon={P.star} name="Mahi Man Plus" line="Get the best. Go Plus." tone="gold" onClick={() => go("/plus")} />}
+          <BusinessRow row />
+        </div>
         <YourPeople onAll={() => setSub("people")} />
-      </>}
-      <div className="p5-doors p5-rows p5-help"><Door icon={P.help} name="Help" line="We reply within hours" onClick={() => go("/support")} /></div>
+      </>)}
+
+      <h2 className="p5-h sh p5-sec">Your account</h2>
+      <div className="p5-doors p5-rows">
+        <Door icon={P.iWallet} name="Money" line={taxNeeded ? "Tax details needed" : `${money(bal)} credit`} tone={taxNeeded ? "red" : undefined} onClick={() => setSub("money")} />
+        <Door icon={P.iUser} name="Account" line={idLabel} tone={profile.id_status === "verified" ? "ok" : worker || profile.id_status === "retake" || profile.id_status === "rejected" ? "red" : undefined} onClick={() => setSub("account")} />
+        <Door icon={P.iHelp} name="Help" line="We reply within hours" onClick={() => go("/support")} />
+      </div>
       <div className="p5-end" />
 
       <TabBar on="you" />
@@ -213,11 +226,12 @@ export function Settings() {
 }
 
 /* Mahi Man for Business: one plan for a business and its staff. */
-export function BusinessRow() {
+export function BusinessRow({ row }: { row?: boolean } = {}) {
   // On iPhone the row only shows for people already on a business account: Business isn't sold in the iPhone app.
   const [on, setOn] = useState(sellsBusiness);
   useEffect(() => { if (!sellsBusiness) rpc<Mine>("business_mine").then((m) => setOn(!!m.account)).catch(() => {}); }, []);
   if (!on) return null;
+  if (row) return <Door icon={P.iWork} name="Mahi Man for Business" line="Your staff on one account" onClick={() => go("/business/account")} />;
   return (
     <button className="pr-plus" onClick={() => go("/business/account")}>
       <svg width="40" height="40" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3" fill="#0d8a5f" /><path d="M9 7V5.5A1.5 1.5 0 0 1 10.5 4h3A1.5 1.5 0 0 1 15 5.5V7" stroke="#0d8a5f" strokeWidth="2" fill="none" /><path d="M3 12.5h18" stroke="#fff" strokeOpacity=".5" strokeWidth="1.4" /></svg>
