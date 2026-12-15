@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { go } from "../lib/router";
 import { useSession } from "../lib/session";
 import { mediaUrls, rpc, avatarUrl } from "../lib/supabase";
-import { AuthScreen } from "../ui/Auth";
+import { AuthScreen, PasswordPage } from "../ui/Auth";
 import { TabBar } from "../ui/TabBar";
 import { MessagesPage } from "../ui/Messages";
 import { Empty, Loading } from "../ui/kit";
@@ -18,6 +18,7 @@ import { Band, BizHero } from "./parts";
 // An invoice, drawn like the Profile icons.
 const DOC = <><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5M10 13h6M10 17h4" /></>;
 // A map pin, drawn like the Profile icons.
+const LOCK = <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>;
 const PIN = <><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>;
 
 /* Mahi Man for Business: the app for tradies, sole traders and companies (docs/two-apps.md).
@@ -159,7 +160,7 @@ function QuotesTab({ mine, covers, onChanged }: { mine: MyOffer[]; covers: Recor
   );
 }
 
-type ProfileSub = null | "details" | "page" | "areas" | "licences" | "level";
+type ProfileSub = null | "details" | "page" | "areas" | "licences" | "level" | "password";
 function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () => void }) {
   const { profile } = useSession();
   const [sub, setSub] = useState<ProfileSub>(() => (new URLSearchParams(location.search).get("p") as ProfileSub) ?? null);
@@ -171,6 +172,7 @@ function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () =>
   if (sub === "page") return <div className="app biz-app"><BusinessPage onBack={close} onPhotos={() => go("/profile?p=page")} /></div>;
   if (sub === "licences") return <div className="app biz-app"><Credentials onBack={close} /></div>;
   if (sub === "level") return <div className="app biz-app"><TopApply onBack={close} /></div>;
+  if (sub === "password") return <div className="app biz-app"><PasswordPage onBack={close} /></div>;
   if (sub === "areas" && areas) return <div className="app biz-app"><AreasStep areas={areas} onBack={close} onSaved={close} /></div>;
   const lvl = trade.level ? { good: "Good", better: "Better", best: "Best" }[trade.level] : null;
   return (
@@ -202,7 +204,10 @@ function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () =>
           </div>
         </Band>
         <Band tone="em" grow>
-          <div className="p5-doors p5-rows"><Door icon={P.iHelp} name="Help" line="We reply within hours" onClick={() => go("/support")} /></div>
+          <div className="p5-doors p5-rows">
+            <Door icon={LOCK} name="Password" line="Sign in without waiting for a code" onClick={() => setSub("password")} />
+            <Door icon={P.iHelp} name="Help" line="We reply within hours" onClick={() => go("/support")} />
+          </div>
         </Band>
       </div>
       <TabBar on="you" />

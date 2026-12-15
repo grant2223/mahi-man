@@ -333,6 +333,36 @@ export function PasswordSettings({ email, onSaved }: { email: string; onSaved?: 
   );
 }
 
+// The phone's Password page (Mahi Man for Business, Profile). Same steps as the console's Password section.
+export function PasswordPage({ onBack }: { onBack: () => void }) {
+  const [has, setHas] = useState<boolean | null>(null);
+  const [email, setEmail] = useState("");
+  const [pw, setPw] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState("");
+  useEffect(() => { sb.auth.getUser().then(({ data }) => { setHas(!!data.user?.user_metadata?.has_password); setEmail(data.user?.email ?? ""); }); }, []);
+  const save = async () => {
+    const bad = pwProblem(pw);
+    if (bad) return setErr(bad);
+    setBusy(true);
+    try { await savePassword(pw); setDone(has ? "Password changed." : "Password saved."); setHas(true); setPw(""); }
+    catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+  };
+  return (
+    <Screen title="Password" onBack={onBack}>
+      <div className="screen-body pw-page">
+        {has === null ? null : <>
+          <p className="pw-lead">{has ? `You sign in with ${email} and your password. You can still ask for an emailed code any time.` : `Add a password to sign in with ${email} without waiting for an emailed code.`}</p>
+          {done ? <p className="pw-done" role="status">{done}</p> : null}
+          <PasswordField label={has ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setErr(""); setDone(""); }} err={err} autoComplete="new-password" hint="At least 8 characters" onEnter={() => { if (!busy) void save(); }} />
+          <button className="btn primary block" disabled={busy || !pw} onClick={save}>{busy ? "Saving…" : has ? "Change password" : "Save password"}</button>
+        </>}
+      </div>
+    </Screen>
+  );
+}
+
 export function ResetPassword({ onDone }: { onDone: () => void }) {
   const [pw, setPw] = useState("");
   const [err, setErr] = useState("");

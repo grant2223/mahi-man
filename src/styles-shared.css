@@ -1727,3 +1727,9 @@ html.biz body::after { background: #101828 !important; }
 .pw-links .link { min-height: 44px; padding: 0; border: 0; background: none; color: var(--emerald, #0b6b4f); font-size: 15px; font-weight: 600; cursor: pointer; }
 .pw-links .link:disabled { opacity: .5; }
 .pw-sec .pw-state { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 16px; color: #101828; }
+
+/* Password page on the phone (Mahi Man for Business, Profile) */
+.pw-page { padding: 20px 16px 32px; display: flex; flex-direction: column; gap: 20px; background: #fff; }
+.pw-page .pw-lead { margin: 0; font-size: 16px; line-height: 1.45; color: #475467; }
+.pw-page .pw-done { margin: 0; font-size: 15px; font-weight: 600; color: var(--emerald, #0b6b4f); }
+.pw-page .pw-hint { margin: -12px 0 0; }
