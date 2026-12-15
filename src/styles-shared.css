@@ -1098,3 +1098,10 @@ dl.cx-sum { align-items: baseline; }
 @media (max-width: 560px) { .mm-form .mm-choices { grid-template-columns: 1fr; } }
 .su3 .su-form.mm-form .field.mm-field input, .su3 .su-form.mm-form .mm-cc { font-size: 17px !important; font-weight: 500 !important; }
 .su3 .su-form.mm-form .field.mm-field input::placeholder { font-size: 17px; font-weight: 400 !important; }
+/* Fields: white with one thin border, never grey filled (Grant, 15 Dec). Typed text is body text, not bold. */
+.su3 .su-form.mm-form .field.mm-field, .mm-form .field.mm-field { background: #fff !important; box-shadow: inset 0 0 0 1px #d0d5dd !important; }
+.su3 .su-form.mm-form .field.mm-field:hover { box-shadow: inset 0 0 0 1px #98a2b3 !important; }
+.su3 .su-form.mm-form .field.mm-field:focus-within, .mm-form .field.mm-field:focus-within { box-shadow: inset 0 0 0 2px #0b6b4f !important; }
+.su3 .su-form.mm-form .field.mm-field.bad, .mm-form .field.mm-field.bad { background: #fff !important; box-shadow: inset 0 0 0 2px #f04438 !important; }
+.su3 .su-form.mm-form .field.mm-field input, .su3 .su-form.mm-form .mm-cc { font-size: 16px !important; font-weight: 400 !important; color: #2a2d32 !important; }
+.su3 .su-form.mm-form .field.mm-field input::placeholder { font-size: 16px; color: #98a2b3; }
