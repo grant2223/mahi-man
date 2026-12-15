@@ -1756,3 +1756,9 @@ html.biz body::after { background: #101828 !important; }
 .bpx-pics b { font-size: 16px; line-height: 21px; font-weight: 700; color: #101828; }
 .bpx-pics small { font-size: 14px; color: #667085; }
 .app.biz-app.bpx { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.bpx-head { display: flex; align-items: center; gap: 14px; padding: calc(env(safe-area-inset-top) + 22px) 20px 4px; background: #fff; }
+.bpx-head .bp-face:is(*, .x) { flex: none; margin: 0; width: 64px; height: 64px; font-size: 26px; box-shadow: 0 8px 18px -12px rgba(11,107,79,.8); }
+.bpx-head .t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bpx-head b { font-size: 22px; line-height: 28px; font-weight: 800; color: #101828; }
+.bpx-head small { font-size: 15px; color: #475467; }
+.bpx-head + .bpx-next:is(*, .x.x) { padding-top: 18px; }
