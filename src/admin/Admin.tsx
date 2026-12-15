@@ -15,7 +15,7 @@ const ask = (text: string, yes?: string) => {
   const pay = /^Mark |paid\?/.test(title);
   return sure({ title, body, yes: yes ?? (pay ? "Yes, mark paid" : "Yes"), no: "Go back", danger: !pay });
 };
-import { UsersPage } from "./Users";
+import { APP_NAME, type AppUse, UsersPage } from "./Users";
 
 // Admin only says Saved once the database confirms the change. Without permission (signed out, or another account)
 // the database changes nothing and reports no error, so a save that changed no rows is a failed save.
@@ -1087,7 +1087,17 @@ function Reports({ onChanged }: { onChanged: () => void }) {
 
 // ---------- People: every account, customers and workers ----------
 interface Person { id: string; email: string; full_name: string; photo_path: string | null; is_worker: boolean; id_status: string; suspended: boolean;
-  created_at: string; abn: string | null; approved: boolean; jobs_posted: number; jobs_worked: number }
+  created_at: string; abn: string | null; approved: boolean; jobs_posted: number; jobs_worked: number; apps?: AppUse[] }
+const PHONE_NAME: Record<string, string> = { ios: "iPhone", android: "Android" };
+// "Mahi Man on iPhone, last open 12 Dec 2026" for each app the person has, newest first.
+function appUseText(a?: AppUse[]) {
+  if (!a?.length) return "No app with alerts on";
+  return a.map((x) => {
+    const on = (x.platforms ?? "").split(",").map((p) => PHONE_NAME[p]).filter(Boolean).join(" and ");
+    const seen = x.last_seen ? new Date(x.last_seen).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "";
+    return `${APP_NAME[x.app]}${on ? ` on ${on}` : ""}${seen ? `, last open ${seen}` : ""}`;
+  }).join("; ");
+}
 const ID_BADGE: Record<string, [string, string]> = { none: ["", "Not verified"], pending: ["y", "Checking"], verified: ["g", "Verified"], retake: ["y", "Retake asked"], rejected: ["r", "Rejected"] };
 
 // One user's page, opened from the Users list: knows whether they're staff or flagged for review.
@@ -1169,6 +1179,7 @@ function UserDetail({ p, isAdmin, isOwner, openStaff, review, test, onBack, onCh
           <Row k="Name" v={[prof?.first_name, prof?.middle_names, prof?.last_name].filter(Boolean).join(" ") || "—"} />
           <Row k="Email" v={p.email} />
           <Row k="Mobile" v={contact?.phone ? <a href={`tel:${contact.phone}`}>{showPhone(contact.phone, contact.dial)}{contact.whatsapp ? ", WhatsApp" : ""}</a> : "—"} />
+          <Row k="Apps" v={appUseText(p.apps)} />
           <Row k="ID check" v={<span className={`badge ${ID_BADGE[p.id_status]?.[0] ?? ""}`}>{ID_BADGE[p.id_status]?.[1] ?? p.id_status}</span>} />
           {!!prof?.id_note && <Row k="ID note" v={prof.id_note as string} />}
           <Row k="Saved card" v={prof?.card_last4 ? `${String(prof.card_brand).toUpperCase()} ending ${prof.card_last4}` : "None"} />
@@ -1498,7 +1509,7 @@ function Types() {
 const FEE_LABEL: Record<string, string> = { paid: "paid", refunded: "refunded", due: "due", invoice: "when a worker's selected", invoiced: "invoiced", void: "given back" };
 
 // Settings in groups, each with a plain explanation. Money is shown in dollars; nothing saves until Save.
-type SetField = { k: string; label: string; hint?: string } & ({ t: "toggle"; on: string; off: string } | { t: "num"; unit: "%" | "$" | "hours" | "minutes" | "days" | "strikes" | "cancels" | "jobs" | "tradies" | "km" | "seats" | "years" | "stars" | "reviews" | "photos" | "customers" | "leads" } | { t: "text"; ph: string });
+type SetField = { k: string; label: string; hint?: string } & ({ t: "toggle"; on: string; off: string } | { t: "num"; unit: "%" | "$" | "hours" | "minutes" | "days" | "strikes" | "cancels" | "jobs" | "tradies" | "km" | "seats" | "years" | "stars" | "reviews" | "photos" | "customers" | "leads" } | { t: "text"; ph: string } | { t: "steps" });
 const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
   { title: "Payments", text: "Customers pay workers directly. The booking fee is billed when the customer selects a worker, with the rate the job was posted with, and paid by bank transfer on an invoice or from their balance. It's given back if the job doesn't go ahead.", fields: [
     { k: "pilot_mode", label: "Pilot mode", hint: "Customers pay workers directly by bank transfer or cash, and Mahi Man fees are invoiced. Turn off to hold the full price on a card.", t: "toggle", on: "true", off: "false" },
@@ -1525,13 +1536,7 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
   ] },
   { title: "Leads", text: "Tradies pay for a lead when they get a customer's details or send their first quote on a trade job. One bill a month, no refunds. The lead price goes by the job's value from the price guide.", fields: [
     { k: "leads_on", label: "Pay per lead", hint: "Turn on when the new app ships. Off keeps the fee on jobs won.", t: "toggle", on: "on", off: "off" },
-    { k: "lead_1_cents", unit: "$", label: "Lead price, small jobs", t: "num" },
-    { k: "lead_1_upto_cents", unit: "$", label: "Small jobs go up to", t: "num" },
-    { k: "lead_2_cents", unit: "$", label: "Lead price, medium jobs", t: "num" },
-    { k: "lead_2_upto_cents", unit: "$", label: "Medium jobs go up to", t: "num" },
-    { k: "lead_3_cents", unit: "$", label: "Lead price, large jobs", t: "num" },
-    { k: "lead_3_upto_cents", unit: "$", label: "Large jobs go up to", t: "num" },
-    { k: "lead_4_cents", unit: "$", label: "Lead price, bigger jobs", t: "num" },
+    { k: "lead_prices", label: "Lead prices", hint: "What a lead costs, by the job's value. Add or remove steps; the last step covers every bigger job.", t: "steps" },
     { k: "price_inflation_pct", unit: "%", label: "Price guide increase each 1 July", hint: "Prices not checked in the last 6 months go up by this.", t: "num" },
   ] },
   { title: "Quality levels", text: "What the customer picks at step 4: Save money, Good value or Top quality. Worked out live from each tradie's numbers, nobody approves it. Top quality also needs Premium, and only Plus customers can pick it.", fields: [
@@ -1593,6 +1598,8 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "testflight_url", label: "TestFlight public link", hint: "App Store Connect, TestFlight, your external group, Public Link.", t: "text", ph: "https://testflight.apple.com/join/…" },
     { k: "app_store_url", label: "App Store link", hint: "Once Mahi Man is in the App Store. The website then shows Get the app instead of Join the launch.", t: "text", ph: "https://apps.apple.com/…" },
     { k: "play_store_url", label: "Google Play link", t: "text", ph: "https://play.google.com/…" },
+    { k: "biz_app_store_url", label: "Mahi Man for Business, App Store link", hint: "Mahi Man sends tradies and businesses here. Empty until it's in the App Store; until then they go to the business website.", t: "text", ph: "https://apps.apple.com/…" },
+    { k: "biz_play_store_url", label: "Mahi Man for Business, Google Play link", t: "text", ph: "https://play.google.com/…" },
   ] },
   { title: "Customers", text: "Checks a customer needs before they can book.", fields: [
     { k: "verify_within_hours", label: "Time to verify ID after signing up", hint: "Customers can post jobs until then without a verified ID. After it, they verify first. Workers always verify before taking work.", t: "num", unit: "hours" },
@@ -1605,6 +1612,54 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
   ] },
 ];
 const isCents = (k: string) => k.endsWith("_cents");
+
+// Lead prices are steps by job value, kept as JSON in settings.lead_prices: [{ upto: cents | null, cents }], last upto null.
+type Step = { upto: number | null; cents: number };
+function readSteps(v: string | undefined): Step[] {
+  try { const a = JSON.parse(v || "[]"); if (Array.isArray(a)) return a.map((x) => ({ upto: x.upto == null ? null : Number(x.upto), cents: Number(x.cents) || 0 })); } catch { /* shown empty */ }
+  return [];
+}
+function stepsProblem(v: string | undefined): string | null {
+  const a = readSteps(v);
+  if (!a.length) return "Add at least one lead price";
+  if (a[a.length - 1].upto !== null) return "The last lead price step covers every bigger job";
+  for (let i = 0; i < a.length - 1; i++) {
+    const u = a[i].upto ?? 0;
+    if (!(u > 0)) return "Each lead price step needs a job value";
+    if (i > 0 && u <= (a[i - 1].upto ?? 0)) return "Lead price steps go from small jobs to big ones";
+  }
+  return null;
+}
+const stepDollars = (c: number | null) => (c == null ? "" : String(c / 100));
+const stepCents = (d: string) => (d === "" ? 0 : Math.round(Number(d) * 100));
+function LeadSteps({ value, onChange }: { value: string | undefined; onChange: (v: string) => void }) {
+  const a = readSteps(value);
+  const put = (b: Step[]) => onChange(JSON.stringify(b));
+  const edit = (i: number, s: Partial<Step>) => put(a.map((x, j) => (j === i ? { ...x, ...s } : x)));
+  const add = () => {
+    const last = a.slice(0, -1).at(-1)?.upto ?? 0;
+    const next: Step = { upto: last ? last * 2 : 100000, cents: a.at(-1)?.cents ?? 1000 };
+    put(a.length ? [...a.slice(0, -1), next, a[a.length - 1]] : [next, { upto: null, cents: 2000 }]);
+  };
+  return (
+    <div className="lead-steps">
+      {a.map((x, i) => (
+        <div key={i} className="lead-step">
+          {x.upto === null ? <span className="lead-step-k">{a.length > 1 ? "Bigger jobs" : "Every job"}</span> : (
+            <label className="set-num"><span>Jobs up to $</span>
+              <input inputMode="decimal" aria-label="Jobs up to" value={stepDollars(x.upto)} onChange={(e) => edit(i, { upto: stepCents(e.target.value.replace(/[^\d.]/g, "")) })} />
+            </label>
+          )}
+          <label className="set-num"><span>Lead $</span>
+            <input inputMode="decimal" aria-label="Lead price" value={stepDollars(x.cents)} onChange={(e) => edit(i, { cents: stepCents(e.target.value.replace(/[^\d.]/g, "")) })} />
+          </label>
+          {x.upto !== null && <button className="lead-step-x" aria-label="Remove this step" onClick={() => put(a.filter((_, j) => j !== i))}>{Icon.x("var(--muted)")}</button>}
+        </div>
+      ))}
+      <button className="btn stone small" onClick={add}>Add a step</button>
+    </div>
+  );
+}
 
 // Payment details (bank, PayID, ABN) are the owner's only; the database refuses anyone else.
 function Settings({ payDetails }: { payDetails: boolean }) {
@@ -1630,6 +1685,9 @@ function Settings({ payDetails }: { payDetails: boolean }) {
     if ((vals.fee_mode === "invoice" || vals.pilot_mode === "true") && !vals.pay_payid?.trim() && !(vals.pay_bsb?.trim() && vals.pay_account?.trim())) return toast("Add a PayID or a BSB and account under Payment details before charging the fee", "err");
     if (vals.pay_abn?.trim() && !validAbn(vals.pay_abn)) return toast("That ABN doesn't look right. Check the 11 digits.", "err");
     if (vals.pay_bsb?.trim() && !/^\d{3}-?\d{3}$/.test(vals.pay_bsb.trim())) return toast("A BSB is 6 digits", "err");
+    if (changed.includes("lead_prices")) { const bad = stepsProblem(vals.lead_prices); if (bad) return toast(bad, "err"); }
+    if (vals.biz_app_store_url?.trim() && !/^https:\/\/apps\.apple\.com\//.test(vals.biz_app_store_url.trim())) return toast("The App Store link starts with https://apps.apple.com/", "err");
+    if (vals.biz_play_store_url?.trim() && !/^https:\/\/play\.google\.com\//.test(vals.biz_play_store_url.trim())) return toast("The Google Play link starts with https://play.google.com/", "err");
     if (saving) return;
     setSaving(true);
     try {
@@ -1647,12 +1705,14 @@ function Settings({ payDetails }: { payDetails: boolean }) {
           <div className="set-about"><h3>{g.title}</h3><p>{g.text}</p></div>
           <div className="set-card">
             {g.fields.map((f) => (
-              <div key={f.k} className="set-row">
+              <div key={f.k} className={f.t === "steps" ? "set-row set-row-steps" : "set-row"}>
                 <span className="stack" style={{ gap: 3, flex: 1, minWidth: 0 }}>
                   <span className="set-label">{f.label}</span>
                   {f.hint && <span className="set-hint">{f.hint}</span>}
                 </span>
-                {f.t === "toggle" ? (
+                {f.t === "steps" ? (
+                  <LeadSteps value={vals[f.k]} onChange={(v) => setVals({ ...vals, [f.k]: v })} />
+                ) : f.t === "toggle" ? (
                   <button className={`toggle${vals[f.k] === f.on ? " on" : ""}`} role="switch" aria-checked={vals[f.k] === f.on} aria-label={f.label}
                     onClick={() => setVals({ ...vals, [f.k]: vals[f.k] === f.on ? f.off : f.on })} />
                 ) : f.t === "num" ? (

@@ -1,6 +1,7 @@
 import { Capacitor } from "@capacitor/core";
 import { rpc, sb } from "./supabase";
 import { go } from "./router";
+import { APP } from "./app";
 
 // Phone alerts in the iPhone and Android apps (Apple's push service and Firebase). The website never asks.
 const KEY = "mm-push-token";
@@ -49,7 +50,8 @@ export async function startPush() {
   await P.addListener("registration", async ({ value }) => {
     try { localStorage.setItem(KEY, value); } catch { /* ignore */ }
     const { data } = await sb.auth.getUser();
-    if (data.user) await sb.from("push_tokens").upsert({ token: value, user_id: data.user.id, platform: platform(), updated_at: new Date().toISOString() });
+    // Each token says which app it came from (Mahi Man or Mahi Man for Business), so send-push routes alerts to the right app.
+    if (data.user) await sb.from("push_tokens").upsert({ token: value, user_id: data.user.id, platform: platform(), app: APP, updated_at: new Date().toISOString() }, { onConflict: "token" });
   });
   await P.addListener("pushNotificationActionPerformed", async ({ actionId, notification }) => {
     const d = (notification.data ?? {}) as { url?: string; job?: string; worker?: string; broadcast?: string };

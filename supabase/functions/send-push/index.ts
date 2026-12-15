@@ -1,5 +1,8 @@
 // Mahi Man: sends queued alerts (public.push_queue) to phones: Apple (APNs) for iPhones, Firebase (FCM) for Android.
 // Runs when an alert is queued. Keys come from Edge Function secrets; a platform without keys is skipped.
+// Two apps share this backend (docs/two-apps.md). Each token says its app (push_tokens.app): lead and quote alerts
+// go to Mahi Man for Business, casual job and customer alerts go to Mahi Man. Someone who doesn't have the right app
+// yet gets the alert on the app they do have, so nothing is lost while people move across.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -7,7 +10,12 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const APNS_KEY = Deno.env.get("APNS_KEY_P8");
 const APNS_KEY_ID = Deno.env.get("APNS_KEY_ID") ?? "J53YNHAJ3B";
 const APNS_TEAM_ID = Deno.env.get("APNS_TEAM_ID") ?? "3N7J224W53";
-const APNS_TOPIC = Deno.env.get("APNS_BUNDLE_ID") ?? "com.mahiman.app";
+type App = "mahiman" | "business";
+// Apple topic and Android package per app. One Apple key (same team) and one Firebase project serve both.
+const BUNDLE: Record<App, string> = {
+  mahiman: Deno.env.get("APNS_BUNDLE_ID") ?? "com.mahiman.app",
+  business: Deno.env.get("APNS_BUNDLE_ID_BUSINESS") ?? "com.mahiman.business",
+};
 const APNS_HOST = Deno.env.get("APNS_SANDBOX") === "true" ? "api.sandbox.push.apple.com" : "api.push.apple.com";
 const FCM_SA = Deno.env.get("FCM_SERVICE_ACCOUNT");
 
@@ -49,11 +57,11 @@ async function fcmAuth() {
 type Msg = { title: string; body: string; url: string; category?: string | null; data?: Record<string, unknown> };
 
 // Returns "ok", "gone" (token no longer valid: forget it) or an error text.
-async function sendIos(token: string, m: Msg) {
+async function sendIos(token: string, m: Msg, app: App) {
   if (!APNS_KEY || !APNS_KEY_ID) return "no Apple key yet";
   const r = await fetch(`https://${APNS_HOST}/3/device/${token}`, {
     method: "POST",
-    headers: { authorization: `bearer ${await apnsAuth()}`, "apns-topic": APNS_TOPIC, "apns-push-type": "alert", "apns-priority": "10", "content-type": "application/json" },
+    headers: { authorization: `bearer ${await apnsAuth()}`, "apns-topic": BUNDLE[app], "apns-push-type": "alert", "apns-priority": "10", "content-type": "application/json" },
     body: JSON.stringify({ aps: { alert: { title: m.title, body: m.body }, sound: "default", ...(m.category ? { category: m.category } : {}) }, url: m.url, ...(m.data ?? {}) }),
   });
   if (r.ok) return "ok";
@@ -61,13 +69,13 @@ async function sendIos(token: string, m: Msg) {
   return reason === "BadDeviceToken" || reason === "Unregistered" ? "gone" : `apple: ${reason}`;
 }
 
-async function sendAndroid(token: string, m: Msg) {
+async function sendAndroid(token: string, m: Msg, app: App) {
   if (!FCM_SA) return "no Firebase key yet";
   const a = await fcmAuth();
   const r = await fetch(`https://fcm.googleapis.com/v1/projects/${a.project}/messages:send`, {
     method: "POST",
     headers: { authorization: `Bearer ${a.token}`, "content-type": "application/json" },
-    body: JSON.stringify({ message: { token, notification: { title: m.title, body: m.body }, data: { url: m.url, ...Object.fromEntries(Object.entries(m.data ?? {}).map(([k, v]) => [k, String(v)])) }, android: { priority: "high", notification: { channel_id: "jobs", icon: "ic_stat_mahi", color: "#0B6B4F" } } } }),
+    body: JSON.stringify({ message: { token, notification: { title: m.title, body: m.body }, data: { url: m.url, ...Object.fromEntries(Object.entries(m.data ?? {}).map(([k, v]) => [k, String(v)])) }, android: { restricted_package_name: BUNDLE[app], priority: "high", notification: { channel_id: "jobs", icon: "ic_stat_mahi", color: "#0B6B4F" } } } }),
   });
   if (r.ok) return "ok";
   const j = await r.json().catch(() => ({}));
@@ -75,23 +83,52 @@ async function sendAndroid(token: string, m: Msg) {
   return code === "UNREGISTERED" || code === "NOT_FOUND" ? "gone" : `google: ${code}`;
 }
 
+// Which app an alert belongs to. An explicit data.app wins. Otherwise: the business console and account, the trade feed,
+// leads and lead bills go to Mahi Man for Business, and so does anything about a trade (quoted) job sent to the tradie,
+// such as a new message or winning the job. Everything else (casual jobs, customers, gifts, Plus, broadcasts) goes to Mahi Man.
+const BIZ_URL = /^\/(console|business)(\/|\?|$)|^\/work\?(trade|pay=fees)/;
+// Alerts only tradies and hiring businesses get. Premium, Standard and fees stay with Mahi Man: casual workers have them too.
+const BIZ_TITLE = /^(New job to quote|You're a Top tradie|Top tradie: |Your business page is updated|Not approved for your page|Your leads bill for |Over your monthly budget)/;
+const jobCache = new Map<string, { trade: boolean; customer_id: string | null } | null>();
+async function appFor(q: { user_id: string; title: string; body: string; url: string; data?: Record<string, unknown> | null }): Promise<App> {
+  const d = q.data ?? {};
+  if (d.app === "business" || d.app === "mahiman") return d.app;
+  if (BIZ_URL.test(q.url ?? "") || BIZ_TITLE.test(q.title ?? "")) return "business";
+  const jobId = typeof d.job === "string" ? d.job : null;
+  if (jobId) {
+    if (!jobCache.has(jobId)) {
+      const { data: j } = await db.from("jobs").select("trade, customer_id").eq("id", jobId).maybeSingle();
+      jobCache.set(jobId, j ? { trade: !!j.trade, customer_id: j.customer_id } : null);
+    }
+    const j = jobCache.get(jobId);
+    if (j?.trade && j.customer_id !== q.user_id) return "business";
+  }
+  return "mahiman";
+}
+
 Deno.serve(async () => {
+  jobCache.clear();
   const { data: queue } = await db.from("push_queue").select("*").is("sent_at", null).order("id").limit(200);
   for (const q of queue ?? []) {
     // Claim it first so a second run never sends it twice.
     const { data: claimed } = await db.from("push_queue").update({ sent_at: new Date().toISOString() }).eq("id", q.id).is("sent_at", null).select("id");
     if (!claimed?.length) continue;
-    const { data: phones } = await db.from("push_tokens").select("*").eq("user_id", q.user_id);
+    const { data: all } = await db.from("push_tokens").select("*").eq("user_id", q.user_id);
+    const target = await appFor(q);
+    // The right app's phones; if they don't have that app yet, the app they do have.
+    const mine = (all ?? []).filter((p) => (p.app ?? "mahiman") === target);
+    const phones = mine.length ? mine : (all ?? []);
     const results: string[] = [];
-    for (const p of phones ?? []) {
+    for (const p of phones) {
+      const app: App = p.app === "business" ? "business" : "mahiman";
       let res: string;
       try {
-        res = p.platform === "ios" ? await sendIos(p.token, q) : await sendAndroid(p.token, q);
+        res = p.platform === "ios" ? await sendIos(p.token, q, app) : await sendAndroid(p.token, q, app);
       } catch (e) {
         res = `error: ${(e as Error).message}`;
       }
       if (res === "gone") await db.from("push_tokens").delete().eq("token", p.token);
-      results.push(`${p.platform}:${res}`);
+      results.push(`${app}/${p.platform}:${res}`);
     }
     await db.from("push_queue").update({ result: results.join(", ") || "no phone" }).eq("id", q.id);
   }

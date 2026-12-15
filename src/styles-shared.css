@@ -1639,3 +1639,19 @@ p.err:is(*, .x.x.x.x.x) { color: #b42318 !important; font-size: 14px !important;
 .tb.tb.tb-work button.on .tb-i:is(*, .x) { background: none; }
 .tb.tb.tb-work button.on .tb-i svg:is(*, .x) { color: #d2e34a; stroke: #d2e34a; }
 .bw-steps .i:is(*, .x.x.x.x) { display: none !important; }
+
+/* Admin, two apps (docs/two-apps.md): which app each person uses, and the lead price steps in Settings. */
+.mu-apps { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.mu-app { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #0b6b4f; white-space: nowrap; }
+.mu-app::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #0b6b4f; }
+.mu-app.business { color: #5f6b12; }
+.mu-app.business::before { background: #d2e34a; }
+.set-row.set-row-steps { align-items: flex-start; flex-wrap: wrap; }
+.lead-steps { display: flex; flex-direction: column; align-items: flex-start; gap: 0; flex: 1 1 360px; min-width: 0; }
+.lead-step { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; border-bottom: 1px solid #e6e9ed; }
+.lead-step:first-child { padding-top: 0; }
+.lead-step .set-num input { width: 84px; }
+.lead-step-k { flex: 0 0 auto; min-width: 190px; font-size: 14px; font-weight: 600; color: #0f1d1a; padding-left: 2px; }
+.lead-step-x { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; margin-left: auto; padding: 0; border: 0; background: none; cursor: pointer; }
+.lead-steps > .btn { margin-top: 12px; }
+@media (max-width: 720px) { .lead-step { flex-wrap: wrap; } .lead-step-k { min-width: 0; } }

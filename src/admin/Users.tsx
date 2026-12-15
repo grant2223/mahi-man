@@ -117,7 +117,12 @@ type Usage = { skills: Row[]; suburbs: Row[]; heat: { d: number; h: number; n: n
 type Who = { total: number; age: Row[]; gender: Row[]; nationality: Row[]; city: Row[]; suburb: Row[]; heard: Row[]; phone: Row[]; back: Row[] };
 export interface UserRow { id: string; email: string; full_name: string; photo_path: string | null; is_worker: boolean; id_status: string; suspended: boolean;
   created_at: string; abn: string | null; approved: boolean; jobs_posted: number; jobs_worked: number; online: boolean; platform: string | null;
-  suburb: string | null; city: string | null; age_band: string | null; gender: string | null; nationality: string | null; heard_from: string | null; last_open: string | null }
+  suburb: string | null; city: string | null; age_band: string | null; gender: string | null; nationality: string | null; heard_from: string | null; last_open: string | null;
+  apps?: AppUse[] }
+// Which app or apps a person has on their phone (from push_tokens.app), and when each last checked in.
+export interface AppUse { app: "mahiman" | "business"; platforms: string | null; last_seen: string | null }
+export const APP_NAME: Record<AppUse["app"], string> = { mahiman: "Mahi Man", business: "Mahi Man for Business" };
+export const appsText = (a?: AppUse[]) => (a?.length ? a.map((x) => APP_NAME[x.app]).join(", ") : "");
 
 // ---------- Page ----------
 type Tab = "summary" | "usage" | "who" | "all";
@@ -389,24 +394,33 @@ function ago(iso: string | null) {
   const d = Math.floor((Date.now() - new Date(iso).getTime()) / 86400000);
   return d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 30 ? `${d} days ago` : dmy(new Date(iso), true);
 }
-type Filters = { role: string; online: string; phone: string; suburb: string; age: string };
+type Filters = { role: string; online: string; phone: string; app: string; suburb: string; age: string };
+const appKey = (r: UserRow) => { const a = new Set((r.apps ?? []).map((x) => x.app)); return a.has("mahiman") && a.has("business") ? "both" : a.has("business") ? "business" : a.has("mahiman") ? "mahiman" : "none"; };
 function Everyone({ detail }: { detail: (row: UserRow, back: () => void, reload: () => void) => ReactNode }) {
   const toast = useToast();
   const [rows, setRows] = useState<UserRow[] | null>(null);
   const [q, setQ] = useState("");
-  const [f, setF] = useState<Filters>({ role: "", online: "", phone: "", suburb: "", age: "" });
+  const [f, setF] = useState<Filters>({ role: "", online: "", phone: "", app: "", suburb: "", age: "" });
   const [pick, setPick] = useState<keyof Filters | null>(null);
   const [open, setOpen] = useState<string | null>(null);
-  const load = () => rpc<UserRow[]>("admin_user_rows").then(setRows).catch((e) => toast((e as Error).message, "err"));
+  const load = () => Promise.all([
+    rpc<UserRow[]>("admin_user_rows"),
+    rpc<(AppUse & { id: string })[]>("admin_user_apps").catch(() => [] as (AppUse & { id: string })[]),
+  ]).then(([people, apps]) => {
+    const by = new Map<string, AppUse[]>();
+    for (const a of apps ?? []) by.set(a.id, [...(by.get(a.id) ?? []), { app: a.app, platforms: a.platforms, last_seen: a.last_seen }].sort((x, y) => x.app.localeCompare(y.app)).reverse());
+    setRows((people ?? []).map((r) => ({ ...r, apps: by.get(r.id) ?? [] })));
+  }).catch((e) => toast((e as Error).message, "err"));
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const role = (r: UserRow) => (r.is_worker ? (r.jobs_posted > 0 ? "Both" : "Worker") : "Customer");
   const shown = (rows ?? []).filter((r) => `${r.full_name} ${r.email}`.toLowerCase().includes(q.trim().toLowerCase())
     && (!f.role || role(r) === f.role || (f.role === "Worker" && r.is_worker)) && (!f.online || (f.online === "online" ? r.online : !r.online))
-    && (!f.phone || r.platform === f.phone) && (!f.suburb || r.suburb === f.suburb) && (!f.age || r.age_band === f.age));
+    && (!f.phone || r.platform === f.phone) && (!f.app || appKey(r) === f.app) && (!f.suburb || r.suburb === f.suburb) && (!f.age || r.age_band === f.age));
   const opts: Record<keyof Filters, [string, string][]> = {
     role: [["", "Everyone"], ["Customer", "Customers"], ["Worker", "Workers"], ["Both", "Customers who also work"]],
     online: [["", "Any"], ["online", "Online now"], ["offline", "Not online"]],
     phone: [["", "Any"], ["ios", "iPhone"], ["android", "Android"]],
+    app: [["", "Any"], ["mahiman", "Mahi Man only"], ["business", "Mahi Man for Business only"], ["both", "Both apps"], ["none", "No app with alerts on"]],
     suburb: [["", "Any"], ...[...new Set((rows ?? []).map((r) => r.suburb).filter(Boolean) as string[])].sort().map((s) => [s, s] as [string, string])],
     age: [["", "Any"], ...["18–24", "25–34", "35–44", "45–54", "55–64", "65+"].map((a) => [a, a] as [string, string])],
   };
@@ -414,9 +428,9 @@ function Everyone({ detail }: { detail: (row: UserRow, back: () => void, reload:
   const person = rows?.find((r) => r.id === open);
   if (person) return <>{detail(person, () => setOpen(null), load)}</>;
   const csv = () => {
-    const head = ["Name", "Email", "Role", "Phone", "City", "Suburb", "Age", "Gender", "Nationality", "Heard from", "Joined", "Last open", "Jobs posted", "Jobs worked"];
+    const head = ["Name", "Email", "Role", "Phone", "App", "City", "Suburb", "Age", "Gender", "Nationality", "Heard from", "Joined", "Last open", "Jobs posted", "Jobs worked"];
     const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const body = shown.map((r) => [r.full_name, r.email, role(r), PHONE[r.platform ?? ""] ?? "", r.city, r.suburb, r.age_band, GENDER[r.gender ?? ""] ?? "", r.nationality, r.heard_from,
+    const body = shown.map((r) => [r.full_name, r.email, role(r), PHONE[r.platform ?? ""] ?? "", appsText(r.apps), r.city, r.suburb, r.age_band, GENDER[r.gender ?? ""] ?? "", r.nationality, r.heard_from,
       r.created_at.slice(0, 10), r.last_open?.slice(0, 10) ?? "", r.jobs_posted, r.jobs_worked].map(esc).join(","));
     const url = URL.createObjectURL(new Blob([[head.map(esc).join(","), ...body].join("\n")], { type: "text/csv" }));
     const a = document.createElement("a"); a.href = url; a.download = `mahi-man-users-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); window.setTimeout(() => URL.revokeObjectURL(url), 2000);
@@ -426,13 +440,13 @@ function Everyone({ detail }: { detail: (row: UserRow, back: () => void, reload:
       <div className="ov-h"><h2 className="sh">Everyone</h2><span className="row" style={{ gap: 14 }}>{shown.length} {shown.length === 1 ? "person" : "people"} <button className="btn stone small" onClick={csv} disabled={!shown.length}>Download CSV</button></span></div>
       <div className="mu-filters">
         <label className="search mu-search">{Icon.search("var(--muted)")}<input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email" /></label>
-        {([["role", "Role"], ["online", "Online"], ["phone", "Phone"], ["suburb", "Suburb"], ["age", "Age"]] as [keyof Filters, string][]).map(([k, l]) => (
+        {([["role", "Role"], ["online", "Online"], ["phone", "Phone"], ["app", "App"], ["suburb", "Suburb"], ["age", "Age"]] as [keyof Filters, string][]).map(([k, l]) => (
           <button key={k} className="mu-drop" onClick={() => setPick(k)}><span className="k">{l}</span><span className="v">{label(k)}</span></button>
         ))}
       </div>
       <div className="table-wrap">
         <table className="rows">
-          <thead><tr><th>User</th><th>Role</th><th>Phone</th><th>Suburb</th><th>Age</th><th>Heard from</th><th>Last open</th><th>Jobs</th></tr></thead>
+          <thead><tr><th>User</th><th>Role</th><th>Phone</th><th>App</th><th>Suburb</th><th>Age</th><th>Heard from</th><th>Last open</th><th>Jobs</th></tr></thead>
           <tbody>
             {shown.map((r) => (
               <tr key={r.id} className="click" onClick={() => setOpen(r.id)}>
@@ -440,17 +454,19 @@ function Everyone({ detail }: { detail: (row: UserRow, back: () => void, reload:
                   {r.photo_path ? <img className="u-pic" src={avatarUrl(r.photo_path)!} alt="" /> : <span className="u-pic none">{(r.full_name || r.email).slice(0, 1).toUpperCase()}</span>}
                   <span className="stack" style={{ gap: 1 }}><span className="w5">{r.full_name || "No name yet"}</span><span className="small muted light">{r.email}</span></span></span></td>
                 <td><span className={r.is_worker ? "badge g" : "badge"}>{role(r)}</span>{r.online && <span className="mu-on">Online</span>}{r.suspended && <span className="badge r" style={{ marginLeft: 6 }}>Paused</span>}</td>
-                <td className="light">{PHONE[r.platform ?? ""] ?? "—"}</td><td className="light">{r.suburb ?? "—"}</td><td className="light">{r.age_band ?? "—"}</td>
+                <td className="light">{PHONE[r.platform ?? ""] ?? "—"}</td>
+                <td>{r.apps?.length ? <span className="mu-apps">{r.apps.map((a) => <span key={a.app} className={`mu-app ${a.app}`}>{a.app === "business" ? "For Business" : "Mahi Man"}</span>)}</span> : <span className="light muted">—</span>}</td>
+                <td className="light">{r.suburb ?? "—"}</td><td className="light">{r.age_band ?? "—"}</td>
                 <td className="light">{r.heard_from ?? "—"}</td><td className="light">{ago(r.last_open)}</td>
                 <td className="light">{[r.jobs_posted ? `${r.jobs_posted} posted` : "", r.jobs_worked ? `${r.jobs_worked} worked` : ""].filter(Boolean).join(", ") || "None yet"}</td>
               </tr>
             ))}
-            {rows && !shown.length && <tr><td colSpan={8} className="muted">No one matches.</td></tr>}
-            {!rows && <tr><td colSpan={8} className="muted">Loading…</td></tr>}
+            {rows && !shown.length && <tr><td colSpan={9} className="muted">No one matches.</td></tr>}
+            {!rows && <tr><td colSpan={9} className="muted">Loading…</td></tr>}
           </tbody>
         </table>
       </div>
-      {pick && <SearchPicker title={{ role: "Role", online: "Online", phone: "Phone", suburb: "Suburb", age: "Age" }[pick]} placeholder="Search" value={[f[pick]]}
+      {pick && <SearchPicker title={{ role: "Role", online: "Online", phone: "Phone", app: "App", suburb: "Suburb", age: "Age" }[pick]} placeholder="Search" value={[f[pick]]}
         options={opts[pick].map(([id, label]) => ({ id, label }))} onClose={() => setPick(null)} onChange={(v) => setF({ ...f, [pick]: String(v[0]) })} />}
     </section>
   );
