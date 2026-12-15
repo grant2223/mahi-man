@@ -20,7 +20,8 @@ import { useArea } from "../lib/area";
 import { TabBar } from "./TabBar";
 import { PeopleScreen, YourPeople } from "../customer/People";
 import { ProfileHero, ShareCard, type Driving, type TradeWork, type WorkerHomeData } from "./ProfileHome";
-import { Door, MoneyPage, P, Sq, Step, TradieHub, WorkPage, ln, Ring } from "./ProfileV5";
+import { isBizApp, openBizApp } from "../lib/app";
+import { Door, MoneyPage, P, Step, TradieHub, WorkPage, ln, Ring } from "./ProfileV5";
 
 /* The You page. Each band shows how things stand right now (money, jobs, work), and tapping it opens the detail.
    Account details, area, alerts, card and blocked people live on their own Account page. */
@@ -167,23 +168,8 @@ export function Settings() {
       {worker && !wh && <div className="p5-pad"><Loading failed={loadFailed} onRetry={loadWorker} /></div>}
       {worker && wh && wh.done === 0 && <Step n={stepsDone} of={4} title="Get your first job" line={nextLine} onClick={nextAct} img="/tradies/crew.webp" />}
 
-      {worker && tw && !tw.tradie && (<>
-        <section className="p5-panel p5-tradie">
-          <h2 className="p5-h sh">Are you a tradie?</h2>
-          <div className="ph" style={{ backgroundImage: "url(/tradies/electrical.jpg)" }} />
-          <div className="p5-tx"><small>Quote your own price on trade jobs. You'll need your ABN, insurance, and the licence or card for each trade.</small>
-            <button className="btn primary" onClick={() => setSub("tradie")}>{tw.business ? "Finish registering" : "Register as a tradie"}</button></div>
-        </section>
-      </>)}
-      {worker && tw?.tradie && (<>
-        <h2 className="p5-h sh p5-sec">Your trade work</h2>
-        <p className="p5-as">Quoting as {tw.business ?? "your trade name"}</p>
-        <div className="p5-sqs p5-rows">
-          <Sq icon={ln(P.iLevel)} name="Your level" line={tw.top === "approved" ? "Best quality" : "See your numbers"} tone={tw.top === "approved" ? "ok" : undefined} onClick={() => go("/work/top")} />
-          <Sq icon={ln(P.iPage)} name="Your trade page" line="What customers see" onClick={() => go("/work/page")} />
-          <Sq icon={ln(P.iProof)} name="Services and licences" line="What you quote on, and your proof" onClick={() => go("/work/trade")} />
-        </div>
-      </>)}
+      {/* Trade work lives in its own app now (docs/two-apps.md): one way to it, for anyone who runs a business. */}
+      {!isBizApp && <GetBizApp />}
 
       </>)}
       {!worker && (
@@ -224,6 +210,17 @@ export function Settings() {
       {sub === "delete" && <DeleteAccount onBack={close} />}
       {sub === "verify" && <VerifyFlow onClose={() => { close(); reload(); loadWorker(); }} />}
     </div>
+  );
+}
+
+/* The business app (Mahi Man for Business): tradies and companies quote and get leads there. Opens its store page. */
+export function GetBizApp() {
+  return (
+    <button className="p5-biz p5-bizapp" onClick={openBizApp}>
+      <span className="ph" style={{ backgroundImage: "url(/hero/plumbing.jpg)" }} aria-hidden="true" />
+      <span className="t"><small>Run a business?</small><b>Get Mahi Man for Business</b><i>Leads, quotes and billing in its own app</i></span>
+      {ln(<path d="m9 6 6 6-6 6" />, 20, "currentColor")}
+    </button>
   );
 }
 

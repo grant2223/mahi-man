@@ -259,19 +259,20 @@ export function FeeDue({ trade, onPay }: { trade: TradeStatus; onPay: () => void
   );
 }
 
-export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, onOpen, onPay }: { trade: TradeStatus; jobs: Offer[]; quotes?: MyOffer[]; onQuote?: (job: string) => void; covers: Record<string, string>; onBack: () => void; onOpen: (o: Offer) => void; ready: Ready; onPay?: () => void }) {
+export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, onOpen, onPay, tab }: { tab?: boolean; trade: TradeStatus; jobs: Offer[]; quotes?: MyOffer[]; onQuote?: (job: string) => void; covers: Record<string, string>; onBack: () => void; onOpen: (o: Offer) => void; ready: Ready; onPay?: () => void }) {
   const [view, setView] = useState<"jobs" | "quotes">("jobs");
   const waitingN = quotes.filter((m) => m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).length;
   return (
-    <div className="screen tj" role="dialog" aria-label="Jobs">
+    // In Mahi Man for Business it is the Leads tab: a page under the menu, not a screen with a back arrow.
+    <div className={tab ? "tj biz-tab" : "screen tj"} role={tab ? undefined : "dialog"} aria-label={tab ? "Leads" : "Jobs"}>
       <div className="screen-body tf" style={{ background: "var(--card)" }}>
         <section className="step-hero" style={{ paddingBottom: 22 }}>
-          <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button></div>
-          <h1>Jobs</h1>
+          {!tab && <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button></div>}
+          <h1>{tab ? "Leads" : "Jobs"}</h1>
         </section>
         {missing(trade).length > 0 && <div className="tj-sec"><TradeReady trade={trade} /></div>}
         {onPay && <FeeDue trade={trade} onPay={onPay} />}
-        {quotes.length > 0 && (
+        {!tab && quotes.length > 0 && (
           <div className="wk-tabs" role="tablist">
             <button role="tab" aria-selected={view === "jobs"} className={view === "jobs" ? "on" : ""} onClick={() => setView("jobs")}>{Icon.pin(view === "jobs" ? "var(--emerald)" : "var(--muted)")} Jobs</button>
             <button role="tab" aria-selected={view === "quotes"} className={view === "quotes" ? "on" : ""} onClick={() => setView("quotes")}>{Icon.doc(view === "quotes" ? "var(--emerald)" : "var(--muted)")} My quotes{waitingN > 0 && <span className="n">{waitingN}</span>}</button>
@@ -348,6 +349,8 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
   // Open at the top, with the photo and Back in view, not wherever the list underneath was scrolled to.
   useEffect(() => { window.scrollTo(0, 0); }, []);
   useEffect(() => {
+    // Dev-only sample leads (Mahi Man for Business mocks) carry a plain site photo instead of uploads.
+    if (import.meta.env.DEV && o.id.startsWith("demo-")) { if (o.cover_path) setPics([o.cover_path]); return; }
     sb.from("job_media").select("path,kind,sort").eq("job_id", o.id).eq("kind", "photo").order("sort").then(async ({ data }) => {
       const rows = (data ?? []) as { path: string }[];
       const urls = await mediaUrls(rows.map((r) => r.path));

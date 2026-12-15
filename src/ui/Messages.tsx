@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { isBizApp } from "../lib/app";
 import { avatarUrl, rpc, sb } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
@@ -63,7 +64,7 @@ export function MessagesPage({ jobId, thread }: { jobId?: string; thread?: strin
 
   return (
     <div className="app" style={{ background: "var(--card)" }}>
-      <StepHero title="Messages" sub="Every job you have posted or taken, in one place." />
+      <StepHero title="Messages" sub={isBizApp ? "Every customer you have quoted, in one place." : "Every job you have posted or taken, in one place."} />
       {!threads && <Loading failed={failed} onRetry={load} />}
       {shown && shown.length > 0 && <div className="threads seg seg-pad msg-seg">
         {shown.map((t) => (

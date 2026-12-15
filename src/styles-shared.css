@@ -1399,3 +1399,40 @@ body:has(.hero.work-hero):not(:has(.screen))::after { background: #e2ef6a !impor
 p.err:is(*, .x.x.x.x.x) { color: #b42318 !important; font-size: 14px !important; line-height: 20px !important; font-weight: 500 !important; }
 .field.bad input:is(*, .x.x.x.x.x), input[aria-invalid="true"]:is(*, .x.x.x.x.x) { border-color: #d92d20 !important; box-shadow: 0 0 0 3px rgba(217,45,32,.12) !important; }
 .mm-two.mm-two-bad:is(*, .x.x.x) { margin-top: 0; } .mm-two.mm-two-bad > div:empty { min-height: 0; }
+/* Mahi Man for Business (App 2): the same look as Mahi Man, its own five tabs. */
+.biz-app .tj.biz-tab:is(*, .x.x) { position: static; min-height: 100vh; }
+.biz-app .tj.biz-tab .screen-body:is(*, .x.x) { position: static; overflow: visible; height: auto; }
+.biz-app .step-hero.biz-h:is(*, .x.x) { padding: calc(var(--safe-top, 0px) + 28px) 20px 22px; }
+.biz-app .step-hero.biz-h h1:is(*, .x.x) { margin: 0; }
+.biz-empty { margin: 0; padding: 24px 20px; font-size: 16px; line-height: 24px; color: #667085; }
+.biz-welcome { display: flex; flex-direction: column; min-height: 100vh; padding: calc(var(--safe-top, 0px) + 48px) 24px 32px; background: #fff; }
+.biz-welcome .mark { width: 88px; height: 88px; border-radius: 50%; object-fit: cover; background: #ecf6f1; }
+.biz-welcome h1 { margin: 24px 0 8px; font-size: 30px; line-height: 36px; font-weight: 800; color: #101828; }
+.biz-welcome p { margin: 0 0 24px; font-size: 16px; line-height: 24px; color: #475467; }
+.biz-welcome ul { list-style: none; margin: 0 0 auto; padding: 0; display: flex; flex-direction: column; gap: 18px; }
+.biz-welcome li { display: flex; align-items: center; gap: 14px; font-size: 16px; font-weight: 600; color: #101828; }
+.biz-welcome li svg { flex: none; width: 40px; height: 40px; padding: 9px; border-radius: 12px; background: #ecf6f1; stroke: #0b6b4f; box-sizing: border-box; }
+.biz-welcome .btn { margin-top: 32px; }
+.biz-me { display: flex; align-items: center; gap: 16px; padding: calc(var(--safe-top, 0px) + 32px) 20px 20px; background: linear-gradient(160deg, #0f8a63, #0b6b4f); color: #fff; }
+.biz-me .ph { flex: none; display: grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; background: #ecf6f1 center/cover; color: #0b6b4f; font-size: 28px; font-weight: 800; box-shadow: 0 0 0 3px rgba(255,255,255,.35); }
+.biz-me .t { display: flex; flex-direction: column; gap: 2px; }
+.biz-me b { font-size: 22px; line-height: 28px; font-weight: 800; }
+.biz-me small { font-size: 15px; color: rgba(255,255,255,.85); }
+.biz-due { margin: 16px; padding: 20px; border-radius: 20px; background: linear-gradient(160deg, #f4faf7, #e7f4ee); box-shadow: inset 0 1px 0 #fff, 0 10px 24px -18px rgba(11,107,79,.6); display: flex; flex-direction: column; gap: 4px; }
+.biz-due small { font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #0b6b4f; }
+.biz-due b { font-size: 34px; line-height: 40px; font-weight: 800; color: #101828; }
+.biz-due span { font-size: 15px; color: #475467; }
+.biz-due .btn { margin-top: 14px; }
+/* The back arrow on a job's photo: a dark round backing so the white arrow shows on any photo. */
+.fq-back:is(*, .x.x) { margin: 0; left: 12px; top: calc(var(--safe-top, 0px) + 12px); width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: rgba(16, 24, 40, .45); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.biz-front { position: relative; min-height: 100vh; display: flex; flex-direction: column; justify-content: flex-end; background: #0b3d2e; color: #fff; overflow: hidden; }
+.biz-front .bf-ph { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,61,46,0) 30%, rgba(11,61,46,.92) 62%, #0b3d2e 80%), url(/hero/plumbing.jpg) center top/cover; }
+.biz-front .bf-tx { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 0 24px calc(var(--safe-bottom, 0px) + 32px); }
+.biz-front .mark { width: 64px; height: 64px; border-radius: 50%; background: #fff; object-fit: cover; box-shadow: 0 0 0 3px #d2e34a; }
+.biz-front small { margin-top: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #d2e34a; }
+.biz-front h1 { margin: 0; font-size: 34px; line-height: 40px; font-weight: 800; }
+.biz-front p { margin: 0 0 14px; font-size: 17px; line-height: 25px; color: rgba(255,255,255,.85); }
+.biz-front .btn.primary:is(*, .x.x) { background: #d2e34a; color: #0b3d2e; box-shadow: 0 10px 24px -12px rgba(210,227,74,.7); }
+/* Get Mahi Man for Business, on Mahi Man's Profile (Do work side): the lime of the business app on its label. */
+.p5 .p5-bizapp .t small:is(*, .x.x.x.x) { color: #5f6e00; }
+.p5 .p5-bizapp .t b:is(*, .x.x.x.x.x) { white-space: normal; }

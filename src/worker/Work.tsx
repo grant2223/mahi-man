@@ -1,4 +1,5 @@
 import { AlertsBell } from "../ui/Alerts";
+import { isBizApp, openBizApp } from "../lib/app";
 import { recLine, ScoreStrip, type Scores } from "../ui/Ratings";
 import { endsAnotherDay, quotesLine, timeLeft } from "../lib/quotes";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
@@ -92,7 +93,7 @@ export function Work() {
 
   const [setupOpen, setSetupOpen] = useState(false);
   // Just signed up: ask once whether they're a business.
-  const [askTradie, setAskTradie] = useState(() => location.search.includes("asktradie"));
+  const [askTradie, setAskTradie] = useState(() => isBizApp && location.search.includes("asktradie"));
   if (!ready) return <div className="app"><section className="hero short"><span className="brand"><Logo /> Mahi Man</span></section><Loading /></div>;
 
   // Not a worker yet: straight into sign-up. The jobs feed already explains what's needed.
@@ -102,7 +103,7 @@ export function Work() {
         <AuthScreen title="Earn with Mahi Man" reason="Here's what you need to start:"
           need={["A clear photo of yourself", "Your passport or national ID. We usually verify you within a few hours.", "Your PayID or bank account, if you want to be paid by bank transfer. You can also be paid in cash."]}
           onBack={() => (history.length > 1 ? history.back() : go("/"))}
-          onDone={async () => { await rpc("become_worker"); setAskTradie(true); await reload(); }} />
+          onDone={async () => { await rpc("become_worker"); if (isBizApp) setAskTradie(true); await reload(); }} />
       </div>
     );
   }
@@ -193,7 +194,9 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
   const tqWaiting = tq.filter((m) => m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).length;
   const seen = useRef<Set<string>>(new Set());
   const pending = useRef(0);
-  const { trade, reload: reloadTrade } = useTrade();
+  // Trade work (quotes, leads, fees) is in Mahi Man for Business, so Mahi Man's Do work never shows it.
+  const { trade: tradeAny, reload: reloadTrade } = useTrade();
+  const trade = isBizApp ? tradeAny : null;
   const isTradie = joined(trade);
   const [tradeScreen, setTradeScreen] = useState<null | "join" | "plan" | "feed" | "premium" | "fees">(null);
   // Licensed jobs aren't on Do work. They open from the profile page or an alert: /work?trade=feed, plan, join, premium or start; /work?pay=fees from a fee invoice.
@@ -534,7 +537,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
         {o.can_reply === false && o.cant_reason && <span className="of-cant">{o.cant_reason}</span>}
         <div className="of-btns">
           <button className="btn stone" onClick={onPass}>{Icon.cancel("currentColor")}Not for me</button>
-          {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => go("/work/trade")}>{full ? "Full" : o.can_reply === false ? "Closed" : "Quote on this job"}</button> :
+          {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => (isBizApp ? go("/work/trade") : void openBizApp())}>{full ? "Full" : o.can_reply === false ? "Closed" : "Quote on this job"}</button> :
           <button className="btn primary" disabled={busy || full || o.can_reply === false} onClick={offer}>{busy ? "Sending…" : full ? "Full" : o.can_reply === false ? "Closed" : <>{Icon.tick("#fff", 20)}I'm available</>}</button>}
         </div>
       </div>
