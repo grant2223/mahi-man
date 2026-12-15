@@ -1623,3 +1623,19 @@ p.err:is(*, .x.x.x.x.x) { color: #b42318 !important; font-size: 14px !important;
 .lc-top b:is(*, .x.x.x) { color: #101828; }
 .lc-top span:is(*, .x.x.x) { color: #475467; }
 .fq-qh:is(*, .x.x) { font-size: 13px; letter-spacing: .08em; color: #667085; font-weight: 700; } .fq-qh:is(*, .x.x)::before { display: none; }
+
+/* NO BOX BEHIND AN ICON (BRAND.md 4, 15 Dec): every icon is bare, in its own column. */
+.p5 .p5-di:is(*, .x.x.x.x.x.x) { width: 28px !important; height: 28px !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
+.p5 .is-red .p5-di:is(*, .x.x.x.x.x.x), .p5 .is-gold .p5-di:is(*, .x.x.x.x.x.x) { background: none !important; }
+.p5 .p5-di svg:is(*, .x.x.x.x.x.x) { width: 26px !important; height: 26px !important; stroke: #0b6b4f; }
+.p5 .is-red .p5-di svg:is(*, .x.x.x.x.x.x) { stroke: #c4320a; }
+.p5 .is-gold .p5-di svg:is(*, .x.x.x.x.x.x) { stroke: #a16207; }
+.p5 .p5-sq > .p5-di:is(*, .x.x.x.x.x.x) { margin-top: -14px !important; }
+.bi .i:is(*, .x.x.x), .bw-steps .i:is(*, .x.x.x) { background: none !important; box-shadow: none !important; border: 0 !important; width: 28px; height: 28px; border-radius: 0; }
+.bi .i svg:is(*, .x.x.x), .bw-steps .i svg:is(*, .x.x.x) { width: 26px; height: 26px; stroke: #0b6b4f; }
+.biz-welcome .bw-note svg:is(*, .x.x.x.x.x), .lc-pts li svg:is(*, .x.x.x) { background: none !important; box-shadow: none !important; border-radius: 0 !important; padding: 0 !important; width: 26px !important; height: 26px !important; }
+.bw-steps .n:is(*, .x.x.x) { background: none !important; box-shadow: none !important; color: #0b6b4f; font-size: 26px; font-weight: 800; width: 24px; }
+.tb.tb button.on .tb-i:is(*, .x) { background: none; }
+.tb.tb.tb-work button.on .tb-i:is(*, .x) { background: none; }
+.tb.tb.tb-work button.on .tb-i svg:is(*, .x) { color: #d2e34a; stroke: #d2e34a; }
+.bw-steps .i:is(*, .x.x.x.x) { display: none !important; }

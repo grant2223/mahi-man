@@ -63,16 +63,22 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
     Business (only where it may be shown) as its own thing: a photo of a business with its own rounded shape, a small
     "For businesses" label, the name and one line. It is another product, so it never looks like one of the person's
     tool rows (Your level, Your trade page). Different kinds of thing get different shapes.
-  - Every way in is the same row: a soft emerald icon chip (red when something needs doing, gold for Plus), the name,
+  - Every way in is the same row: a bare line icon in emerald (red when something needs doing, gold for Plus), the name,
     its status under it, an arrow. One clean icon set (even 2px line icons). Never tiles, circles or hand-drawn icons
     next to each other. Consistency and professionalism come first.
+- **NO BOX BEHIND AN ICON (15 Dec, Grant: "no fucking boxes behind all these icons... then comes another box in a box").**
+  Icons are bare: the line icon alone, in brand emerald (red for needs doing, gold for Plus), about 24px, lined up in
+  its own column. Never a tinted square, rounded tile, circle or chip behind an icon, in any app, console, admin or
+  website. Never an icon box inside a row, card or band (box in a box). Photos and faces keep their own rounded
+  shape; icons do not get one. Check before showing: search the screen for any filled shape whose only content is an
+  icon, and remove it.
 - **NEVER TEXT ON A PLAIN BACKGROUND (15 Dec, Grant, said many times: follow it without being told).** No part of an app
   screen is words sitting on flat white or flat grey. Every screen and every section is built from real visual things:
   - **The top of every screen**: the page's name big and dark on white, then ONE dark summary card (ink #101828
     gradient, 20px corners) with the figure that matters big in white (what's owing, quotes waiting, leads near you),
     a round work photo in its corner, and its one action as a full-width white button. Reference: hipages for Business
     "To Do" tiles and Thumbtack Pro (checked 15 Dec on their App Store screenshots).
-  - **Every item in a list carries a picture**: the job's photo, the customer's face, or an icon in a soft brand chip.
+  - **Every item in a list carries a picture**: the job's photo, the customer's face, or a bare line icon.
     Never a row that is only text, and never a grey letter in a grey circle when a photo or face exists.
   - **NO COLOUR WASHES (15 Dec, Grant: "ugly green background, unprofessional").** Pages are white. Never a green,
     lime or gold tinted band behind a section, never a green tint over a photo. Brand green is for buttons, icons, small
@@ -199,4 +205,5 @@ The phone's status bar strip takes the page's colour: lime with dark clock and b
    window. Checked by measurement as well as by eye: text and arrows clear every edge by 14px or more, every list has a line
    between items, no two lines sit together, no text larger than its place in the type scale.
 3. Every screen passes the "cover the words" check in section 4: no part of it is text on a plain background.
-4. Fix everything found, re-test, then build. Never build first and check after.
+4. No icon has a box, chip or circle behind it (section 4, "NO BOX BEHIND AN ICON").
+5. Fix everything found, re-test, then build. Never build first and check after.
