@@ -3,6 +3,7 @@ import QRCode from "qrcode";
 import { rpc, sb, type Category } from "../lib/supabase";
 import { money, jobPay } from "../lib/format";
 import { pctLabel } from "../lib/fee";
+import { usePlusRule, type PlusRule } from "../lib/plusRule";
 import { go } from "../lib/router";
 import { CatIcon, Icon, Logo } from "./kit";
 import { CAT_PHOTO, UNS } from "../lib/catPhotos";
@@ -68,7 +69,9 @@ const fill = (text: string, f: Fee) => text.replace(/\{(\w+)\}/g, (all, k: strin
   pct: pctLabel(f.wpct), wmax: money(f.wmax), premium: money(f.pyear), premiumyear: money(f.pyear) } as Record<string, string>)[k.toLowerCase()] ?? all);
 export const customerLine = (f: Fee) => fill(f.copyCustomer, f);
 export const workerLine = (f: Fee) => fill(f.copyWorker, f);
-const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
+// With the Plus rule on (16 Dec): helping-hand jobs under the line are free for everyone, bigger ones need Plus. No booking fees.
+const faq = (fee: Fee, pr: PlusRule): [string, [string, React.ReactNode][]][] => faqAll(fee, pr).map(([g, items]) => [g, items.filter((x): x is [string, React.ReactNode] => !!x)]);
+const faqAll = (fee: Fee, pr: PlusRule): [string, ([string, React.ReactNode] | false)[]][] => [
   ["Getting help", [
     ["How fast can someone come?", `The moment you post, everyone available near you gets an alert at the same time. If nobody says they're available within ${fee.widen} minutes, workers further away are alerted too.`],
     ["What jobs can I post?", "You can post almost any job, including cleaning, gardening, moving, rubbish removal, handyman work, personal training, haircuts, beauty, cooking, social media, design, websites, photos and video, admin and bookkeeping. See every service at mahiman.app/services. You can't post passenger transport jobs."],
@@ -79,7 +82,8 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
   ["Doing work", [
     ["Who can work on Mahi Man?", "Anyone aged 18 or over can work on Mahi Man, using their real name and photo. You verify your ID before you take your first job."],
     ["Do I need an ABN?", "No, you don't need an ABN. You can start without one."],
-    ["What does Mahi Man take?", `Mahi Man takes ${pctLabel(fee.wpct)} of the agreed price, never more than ${money(fee.wmax)} a job, and only when a customer selects you. We send you an invoice, and you have 7 days to pay it. If you owe ${money(fee.block)} or more, you can't take new jobs until it's paid. You can also go Premium for ${money(fee.pyear)} a year and keep 100%.`],
+    pr.on && ["What does Mahi Man take?", `Nothing. You keep all of the price on every job. Jobs under ${money(pr.from)} are free to take. To take jobs of ${money(pr.from)} or more, you need Mahi Man Plus, ${money(pr.year)} a year.`],
+    !pr.on && ["What does Mahi Man take?", `Mahi Man takes ${pctLabel(fee.wpct)} of the agreed price, never more than ${money(fee.wmax)} a job, and only when a customer selects you. We send you an invoice, and you have 7 days to pay it. If you owe ${money(fee.block)} or more, you can't take new jobs until it's paid. You can also go Premium for ${money(fee.pyear)} a year and keep 100%.`],
     ["How do I get paid?", "The customer pays you directly, by bank transfer or cash, when the job is finished."],
     ["Can I choose when I work?", "Yes, you choose when you work. Switch on when you're available, take only the jobs you want, and switch off when you're done."],
     ["What about jobs that need a licence?", "Jobs that need a licence, like electrical work or an RSA, only go to workers whose licence we've checked and found current."],
@@ -102,7 +106,7 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
     ["What if my worker is late?", `If your worker is more than ${fee.late} minutes later than the time they gave you, you can cancel for free. If they change their arrival time, you can accept the new time or cancel for free.`],
     ["What if my worker cancels or doesn't turn up?", "Your job goes straight back to the top of the list, and everyone who can take it is alerted. If your worker cancels close to the start time or doesn't turn up, you get credit and they get a strike."],
     ["What if I'm not home when they arrive?", `Your worker waits ${fee.wait} minutes. If they still can't get in, the job is cancelled, and the ${money(fee.cancel)} cancellation fee goes to them.`],
-    ["Is the booking fee refunded?", "Yes, the booking fee is refunded if you cancel before your worker is on the way, or if your worker cancels. Once they're on the way, it isn't refunded."],
+    !pr.on && ["Is the booking fee refunded?", "Yes, the booking fee is refunded if you cancel before your worker is on the way, or if your worker cancels. Once they're on the way, it isn't refunded."],
     ["What if I cancel a lot?", `If you cancel ${fee.fc30} posted jobs in 30 days, you can't post for ${fee.pause} days. Cancelling before you post never counts. After ${fee.lc30} late cancellations in 30 days, you pay for your next jobs upfront.`],
     ["What about storms or emergencies?", "If a storm or emergency stops a job, tell us through Get help. Nobody pays a cancellation fee."],
   ]],
@@ -116,11 +120,13 @@ const faq = (fee: Fee): [string, [string, React.ReactNode][]][] => [
     ["What's my Turns up score?", "Your Turns up score shows how often you turn up on time for the jobs you take. Customers see it every time you say you're available."],
   ]],
   ["Payments and fees", [
-    ["What does it cost?", `When you select someone, you pay a booking fee of ${pctLabel(fee.pct)} of the job price, between ${money(fee.min)} and ${money(fee.max)}. Tradie jobs have no booking fee. You pay your worker directly, by bank transfer or cash.`],
-    ["How do I pay the fee?", `You pay the booking fee by bank transfer. You can choose to get an invoice after each job, every week, or every 2 weeks on your payday. If you have credit, your fees come off it first.`],
+    pr.on && ["What does it cost?", `Jobs under ${money(pr.from)} are free to post, with no booking fee. Jobs of ${money(pr.from)} or more need Mahi Man Plus, ${money(pr.year)} a year. Tradie jobs are always free for you. You pay your worker directly, by bank transfer or cash, when the job is done.`],
+    pr.on && ["What does Plus give me?", `Jobs of ${money(pr.from)} or more, Best quality tradies, and local offers. Plus is ${money(pr.year)} a year, paid once, and doesn't renew by itself. If you're 60 or over, Plus is free once your ID confirms your age.`],
+    !pr.on && ["What does it cost?", `When you select someone, you pay a booking fee of ${pctLabel(fee.pct)} of the job price, between ${money(fee.min)} and ${money(fee.max)}. Tradie jobs have no booking fee. You pay your worker directly, by bank transfer or cash.`],
+    !pr.on && ["How do I pay the fee?", `You pay the booking fee by bank transfer. You can choose to get an invoice after each job, every week, or every 2 weeks on your payday. If you have credit, your fees come off it first.`],
     ["Is my card safe?", "Yes. Your card is stored by Stripe, our payment provider. We never see or keep your full card number."],
-    ["Is there a way to pay less?", `Yes. Mahi Man Plus costs ${money(fee.plusYear)} a year. It gives you no booking fees on any job and access to Best quality tradies, so it suits people who book often. Customers aged 60 and over pay no booking fees.`],
-    ["Can I give Mahi Man as a gift?", "Yes. A Mahi Man gift card of $50, $100 or $200 pays for any job, including the worker and the fee. You can text it from your phone, or we can email it on the day you pick, like Christmas morning. Buy one in the app under Profile, Money, Gift cards, or at mahiman.app/gift. Each gift card lasts 3 years."],
+    !pr.on && ["Is there a way to pay less?", `Yes. Mahi Man Plus costs ${money(fee.plusYear)} a year. It gives you no booking fees on any job and access to Best quality tradies, so it suits people who book often. Customers aged 60 and over pay no booking fees.`],
+    ["Can I give Mahi Man as a gift?", "Yes. A Mahi Man gift card of $50, $100 or $200 pays for any job on Mahi Man. You can text it from your phone, or we can email it on the day you pick, like Christmas morning. Buy one in the app under Profile, Money, Gift cards, or at mahiman.app/gift. Each gift card lasts 3 years."],
   ]],
   ["Local offers", [
     ["What are local offers?", "Local offers are local businesses saying thanks to the people who help each other: discounts in store or when you book, like money off a skip bin or at the hardware store. They come with Mahi Man Plus, for customers and workers, wherever you are. Tap Offers in the app to see them."],
@@ -143,6 +149,7 @@ export function Landing() {
   const [cats, setCats] = useState<Category[]>([]);
   // Every price and rule, from the live settings.
   const fee = useSiteFees();
+  const pr = usePlusRule();
   const [open, setOpen] = useState<{ id: string; job_name: string; category: string | null; icon: string; suburb: string; asap: boolean; pay_cents: number }[]>([]);
   useEffect(() => {
     sb.from("categories").select("*").eq("active", true).order("sort").then(({ data }) => setCats((data ?? []) as Category[]));
@@ -252,7 +259,7 @@ export function Landing() {
         <div className="ld-wrap ld-faq">
           <h2>Common questions</h2>
           <div className="ld-faq-groups">
-            {faq(fee).map(([group, items]) => (
+            {faq(fee, pr).map(([group, items]) => (
               <div key={group} className="ld-faq-group">
                 <h3 className="sh">{group}</h3>
                 {items.map(([q, a]) => <details key={q}><summary>{q}{Icon.down("var(--muted)")}</summary><p>{a}</p></details>)}

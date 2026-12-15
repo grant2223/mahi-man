@@ -48,7 +48,12 @@ What's ready, and what's left. Ticked items are done.
 Card payments for real-world services (jobs done in person) are allowed outside Apple's and Google's in-app purchase systems, so Stripe is fine on both stores.
 Mahi Man gift cards are the same: they only pay for real-world jobs (the worker and the booking fee), so they're sold outside in-app purchase too. If a reviewer asks, say that.
 
-## Pricing (launch, from 8 Dec 2026, all set in Admin → Settings)
+## Pricing (all set in Admin → Settings)
+
+- **From 16 Dec 2026 (Plus rule on, `plus_rule_on`):** customers and helping-hand workers pay nothing on jobs under $100, and there are no booking fees. Posting or taking a job of $100 or more needs Plus, $99 a year (60 and over free). Business accounts count as Plus. Tradie jobs are free for customers; tradies pay as below. The launch lines that follow apply only if the rule is switched off.
+
+Launch pricing (8 Dec 2026):
+
 
 - Customers: booking fee 10% of the job price, $2 minimum, never more than $10, when they select someone (invoiced while pilot mode is on). Plus $99 a year (yearly only), no booking fees. 60 and over pay none.
 - Every worker, tradie and business: Mahi Man takes 10% of the job price or selected quote, never more than $100 a job, invoiced when selected, 7 days to pay. Owing $50 or more stops new jobs and quotes. Premium $97 a month or $970 a year, 0%.

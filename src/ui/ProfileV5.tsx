@@ -110,7 +110,7 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
     <Screen title="Money" onBack={() => { if (location.search.includes("money")) history.replaceState(null, "", location.pathname); onBack(); }} right={<button className="p5-hist" onClick={() => leave("/payments")}>History</button>}>
       <div className="screen-body p5">
         <section className={`p5-money${worker ? "" : " one"}`}>
-          <div><small>Credit</small><b>{money(balance)}</b><span>{gift > 0 ? `Gift card balance ${money(gift)}` : "Used for booking fees"}</span></div>
+          <div><small>Credit</small><b>{money(balance)}</b><span>{gift > 0 ? `Gift card balance ${money(gift)}` : "Pays for Plus and fees"}</span></div>
           {worker && <div><small>Earned this month</small><b>{money(earnedMonth)}</b><span>From jobs you finished</span></div>}
         </section>
         <div className="p5-sqs">

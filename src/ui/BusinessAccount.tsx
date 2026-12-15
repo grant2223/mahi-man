@@ -29,7 +29,7 @@ const months = () => Array.from({ length: 12 }, (_, i) => { const d = new Date()
 const monthName = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-AU", { month: "long", year: "numeric" });
 
 const PERKS: [string, string][] = [
-  ["No booking fees", "You pay no booking fees on any job, all year."],
+  ["Plus for everyone", "Your whole team posts jobs of any size, with no booking fees."],
   ["Your staff on one account", "Your staff post jobs and select workers, and you see everything."],
   ["A statement every month", "It lists every job and every worker's ABN."],
   ["ABN-only workers", "Switch it on so only workers with an ABN can take your jobs."],
@@ -73,7 +73,7 @@ export function BusinessAccountPage() {
       <div className="ba-body">
         <section className="ba-status on">
           {Icon.shieldTick("var(--emerald)", 34, 1.8)}
-          <span><b>You're on {a.name ?? "a business account"}</b><small>{a.active ? "You pay no booking fees on the jobs you post." : `${a.owner_name ?? "The owner"} needs to renew the plan.`}</small></span>
+          <span><b>You're on {a.name ?? "a business account"}</b><small>{a.active ? "You can post jobs of any size, with no booking fees." : `${a.owner_name ?? "The owner"} needs to renew the plan.`}</small></span>
         </section>
         <p className="ba-note">{a.owner_name ?? "The owner"} can see the jobs you post on the monthly statement.</p>
       </div>
@@ -86,7 +86,7 @@ export function BusinessAccountPage() {
       <div className="ba-body">
         <section className="ba-status">
           {Icon.shieldTick("var(--faint)", 34, 1.8)}
-          <span><b>{a ? `${a.name ?? "Your business"}'s plan has ended` : "This account doesn't have a Business plan"}</b><small>{a ? "Booking fees now apply to new jobs." : "Booking fees apply to your jobs as normal."}</small></span>
+          <span><b>{a ? `${a.name ?? "Your business"}'s plan has ended` : "This account doesn't have a Business plan"}</b><small>{a ? "Your new jobs are back on the normal prices." : "Your jobs are on the normal prices."}</small></span>
         </section>
       </div>
     </Shell>
@@ -193,7 +193,7 @@ export function StaffList({ a, seats, onChanged }: { a: Account; seats: number; 
   return (
     <section className="ba-sec">
       <h2 className="sh">Your staff</h2>
-      <p className="ba-why">Your staff post jobs and select workers with no booking fees. The plan covers {seats} people, including you.</p>
+      <p className="ba-why">Your staff post jobs of any size and select workers, with no booking fees. The plan covers {seats} people, including you.</p>
       <ul className="ba-staff">
         <li><span className="ba-av">{(a.owner_name ?? "Y").charAt(0)}</span><span><b>{a.owner_name ?? "You"}</b><small>Owner</small></span></li>
         {a.staff.map((s) => (
