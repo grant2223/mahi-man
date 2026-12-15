@@ -38,8 +38,15 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
   with a lit pill on the open page, a frosted top bar, a big page title, and each block of content on its own designed
   card. Key figures each sit on their own card with their own soft tint and a glow in the corner. Every page shows real,
   useful content: what needs you, what to do next, and where things stand. Never an empty card with one grey line.
-- **App screens** keep full-width sections on white with one thin line (#e6e9ed) between them, and depth in the hero,
-  photos, faces and icons.
+- **App screens: NO BOXES (15 Dec, Grant, final).** The phone app is not a dashboard. A screen is white, with full-width
+  sections divided by space and at most one thin line (#e6e9ed). Depth comes from the hero, photos, faces and icons only.
+  - **At most ONE card on a screen**: its hero card (like the QR card on Profile). Never a second.
+  - **Never a grid of tiles or cards. Never cards stacked down the page.** Not grey, not white, not "designed". Boxes and
+    boxes is the failure Grant keeps rejecting.
+  - **Ways into other pages** are icons, not tiles: a row of round 56px emerald-tint icons with the name under each (like
+    a phone's home screen), on white. A status sits under the name in colour (red when something needs doing).
+  - **Figures** (jobs done, rating) sit straight on white in a row, big and bold, with a thin divider between them.
+  - Before showing any app screen, count the cards: more than one = redo it.
 - **Repeated items are always separated**: every job, person, invoice or setting row gets one thin line (#e6e9ed) under
   it, at every screen width. Two items must never run together as loose stacked text (11 Dec).
 - **One line, never two**: a line never sits within a few pixels of another line. No line under the last row when the next
