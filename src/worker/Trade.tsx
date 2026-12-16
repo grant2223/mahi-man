@@ -10,6 +10,7 @@ import { Credentials } from "./Skills";
 import type { Offer, MyOffer } from "./Work";
 import { ChatScreen } from "../ui/Chat";
 import { useSession } from "../lib/session";
+import { leadLine, leadRange, useLeads, type LeadTier } from "../lib/leads";
 
 // The customer's choice, shown on every lead so a tradie knows what the customer is after before quoting.
 export const LEVEL_NAME = { good: "Lowest price", better: "Good value", best: "Best quality" } as const;
@@ -50,6 +51,10 @@ export const feesBlocked = (t: TradeStatus | null) => !!t && (t.owing_cents ?? 0
 const day = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 export const joined = (t: TradeStatus | null) => !!t?.plan;
 export const premium = (t: TradeStatus | null) => !!t?.plan?.premium;
+// With leads on (Admin leads_on): the job value from which only Premium tradies get the lead ("$2,000").
+const premiumFrom = (tiers: LeadTier[]) => { const u = tiers.filter((t) => t.upto != null).pop()?.upto; return u != null ? dollars(u + 1) : "$2,000"; };
+// How pay per lead works, from the live prices: the same words on every screen.
+export const perLeadText = (tiers: LeadTier[]) => `Pay only for the leads you want: ${leadLine(tiers)}. Top up your credit and each lead comes off it. Jobs of ${premiumFrom(tiers)} and up are for Premium members.`;
 // What a tradie still needs before they can quote.
 export const missing = (t: TradeStatus) => [!t.trades?.length && "trades", !t.business_name?.trim() && "business name", !t.abn && "ABN", !t.insured && "insurance"].filter(Boolean) as string[];
 
@@ -77,7 +82,13 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState(false);
   const example = 40000;
-  const rows: [string, string, string][] = [
+  const L = useLeads();
+  const leads = !!L?.on;
+  const rows: [string, string, string][] = leads && L ? [
+    ["To join", "Free", `${dollars(p.year_cents)} a year`],
+    ["Each lead", leadRange(L.tiers), "Free"],
+    [`Jobs of ${premiumFrom(L.tiers)} and up`, "No", "Yes"],
+  ] : [
     ["To join", "Free", `${dollars(p.year_cents)} a year`],
     ["Mahi Man takes", feeRule(p), "0%"],
     [`On a ${dollars(example)} job`, cents2(winFee(example, p)), "$0"],
@@ -106,32 +117,32 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
           <h1>Free leads. Bigger jobs.</h1>
           <span className="hx-price">{dollars(p.year_cents)}<small> a year</small></span>
           <span className="hx-li">{Icon.tick("var(--gold)", 20)} No lead fees, on any job</span>
-          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Jobs of $2,000 and up are Premium only</span>
-          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Keep 100% of every job you win</span>
+          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Jobs of {L ? premiumFrom(L.tiers) : "$2,000"} and up are Premium only</span>
+          <span className="hx-li">{Icon.tick("var(--gold)", 20)} {leads ? "Customers pay you directly, always" : "Keep 100% of every job you win"}</span>
           <button className="btn hx-go" disabled={busy} onClick={() => join("premium")}>Go Premium {Icon.arrow("#2a2d32")}</button>
         </section>
         {joining && missing(trade).length > 0 && <section className="tj-sec"><TradeReady trade={trade} /></section>}
         <section className="tj-sec last">
           {joining && (
             <div className="of-alt">
-              <span className="of-k">Or pay per job. It's free to join.<button className="of-i" onClick={() => setInfo(true)} aria-label="About paying per job">{Icon.info("var(--muted)", 18)}</button></span>
+              <span className="of-k">{leads ? "Or pay per lead" : "Or pay per job"}. It's free to join.<button className="of-i" onClick={() => setInfo(true)} aria-label={leads ? "About paying per lead" : "About paying per job"}>{Icon.info("var(--muted)", 18)}</button></span>
               <button className="btn stone small" disabled={busy} onClick={() => join("standard")}>Select</button>
             </div>
           )}
           <button className="cmp-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
-            <span>Compare pay per job and Premium</span>
+            <span>{leads ? "Compare pay per lead and Premium" : "Compare pay per job and Premium"}</span>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" style={{ transform: open ? "rotate(180deg)" : undefined }}><path d="M6 9l6 6 6-6" /></svg>
           </button>
           {open && (
             <div className="tj-table cmp">
-              <span /><span className="tj-col"><b>Per job</b></span><span className="tj-col on"><b>Premium</b></span>
+              <span /><span className="tj-col"><b>{leads ? "Per lead" : "Per job"}</b></span><span className="tj-col on"><b>Premium</b></span>
               {rows.map(([k, a, b]) => [<span key={k + "k"} className="tj-k">{k}</span>, <span key={k + "a"} className="tj-v">{a}</span>, <span key={k + "b"} className="tj-v on">{b}</span>])}
             </div>
           )}
         </section>
       </div>
-      {info && <Screen title="Pay per job" onBack={() => setInfo(false)}><div className="screen-body of-info">
-        <p>It's free to join. When a customer selects you, Mahi Man takes {p.fee_pct ?? p.win_pct_bp / 100}% of the agreed price, and never more than {dollars(p.win_max_cents)} a job. On a {dollars(example)} job, the fee is {cents2(winFee(example, p))}. We send you an invoice, and you have 7 days to pay it.</p>
+      {info && <Screen title={leads ? "Pay per lead" : "Pay per job"} onBack={() => setInfo(false)}><div className="screen-body of-info">
+        {leads && L ? <p>It's free to join. {perLeadText(L.tiers)} Customers pay you directly, and Mahi Man takes nothing from the job.</p> : <p>It's free to join. When a customer selects you, Mahi Man takes {p.fee_pct ?? p.win_pct_bp / 100}% of the agreed price, and never more than {dollars(p.win_max_cents)} a job. On a {dollars(example)} job, the fee is {cents2(winFee(example, p))}. We send you an invoice, and you have 7 days to pay it.</p>}
       </div></Screen>}
     </div>
   );
@@ -185,6 +196,9 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade, sell = true, pe
   const [fees, setFees] = useState(false);
   const oName = o?.billing === "year" ? "Premium (yearly)" : "Premium (monthly)";
   const owed = trade.owed.reduce((a, x) => a + x.amount_cents, 0);
+  const L = useLeads();
+  const leadsOn = !!L?.on || !!perLead;
+  const per = perLead ?? (L?.on ? perLeadText(L.tiers) : undefined);
   const due = o && o.status !== "claimed" ? { id: o.id, amount: o.amount_cents, name: oName } : null;
   const run = async (fn: string, done: string) => {
     setBusy(true);
@@ -196,10 +210,10 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade, sell = true, pe
     <Screen title="How you pay" onBack={onBack}>
       <div className="screen-body" style={{ background: "var(--card)", display: "flex", flexDirection: "column" }}>
         <div className="cp-sec">
-          <span className="cp-title">{pl?.premium ? "Premium" : perLead ? "Pay per lead" : "Pay per job"}</span>
+          <span className="cp-title">{pl?.premium ? "Premium" : per ? "Pay per lead" : "Pay per job"}</span>
           {pl?.premium
-            ? <span className="t15 light muted">{pl.status === "stopped" ? (pl.renews_at ? `You've stopped Premium. It runs until ${day(pl.renews_at)}, then you move to pay per job.` : "You've stopped Premium. You move to pay per job when it ends.") : `You pay ${pl.billing === "year" ? "yearly" : "monthly"}.${pl.renews_at ? ` Premium renews on ${day(pl.renews_at)}.` : ""} You keep 100% of every job.`}</span>
-            : perLead ? <span className="t15 light muted">{perLead}</span>
+            ? <span className="t15 light muted">{pl.status === "stopped" ? (pl.renews_at ? `You've stopped Premium. It runs until ${day(pl.renews_at)}, then you move to pay per ${leadsOn ? "lead" : "job"}.` : `You've stopped Premium. You move to pay per ${leadsOn ? "lead" : "job"} when it ends.`) : `You pay ${pl.billing === "year" ? "yearly" : "monthly"}.${pl.renews_at ? ` Premium renews on ${day(pl.renews_at)}.` : ""} ${leadsOn ? "No lead fees." : "You keep 100% of every job."}`}</span>
+            : per ? <span className="t15 light muted">{per}</span>
             : <span className="t15 light muted">When a customer selects you, Mahi Man takes {feeRule(trade.prices)} of the job. We send you an invoice for it.</span>}
         </div>
         {owed > 0 && (
@@ -227,7 +241,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade, sell = true, pe
           </div>
         )}
         {missing(trade).length > 0 && trade.trades.length > 0 && <div className="cp-sec"><TradeReady trade={trade} /></div>}
-        {!pl?.premium && sell && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year, ${perLead ? "with no lead fees" : "and you keep 100% of every job"}.`}</Note>}
+        {!pl?.premium && sell && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year, ${per ? "with no lead fees" : "and you keep 100% of every job"}.`}</Note>}
         <div style={{ flex: 1 }} />
         {pl?.premium && pl.status === "active" && (
           <div style={{ padding: "0 16px 12px" }}><button className="btn stone" disabled={busy} onClick={async () => { if (await sure({ title: "Stop Premium?", body: "It won't renew. You keep it until the end of what you've paid for.", yes: "Yes, stop it", no: "Keep Premium" })) run("trade_stop", "Premium is stopped and won't renew."); }}>Stop Premium</button></div>
@@ -335,6 +349,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
   /** Mahi Man for Business with leads on: no quote form; paying for the lead gives the customer's details. */
   onGot?: (c: LeadContact) => void; getLead?: (job: string) => Promise<LeadContact> }) {
   const toast = useToast();
+  const leadsNow = !!useLeads()?.on;
   const [pics, setPics] = useState<string[]>([]);
   const [idx, setIdx] = useState(0);
   const [price, setPrice] = useState(change ? String(Math.round(change.price_cents / 100)) : "");
@@ -380,7 +395,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
       if (m.startsWith("PAY_FEES") && onOwing) onOwing();
       else if (m.startsWith("TOPUP") && onTopUp) onTopUp(o.lead_cents ?? 0);
       else if (m.startsWith("PREMIUM_ONLY") && onPremium) onPremium();
-      else if (/taken|not available|closed|all the tradies/i.test(m)) { toast(m); onGone(); } else setErr(m.replace(/^(PAY_FEES|TOPUP|PREMIUM_ONLY): /, ""));
+      else if (/taken|not available|closed|all the tradies/i.test(m)) { toast(m); onGone(); } else setErr(m.replace(/^(PAY_FEES|TOPUP|PREMIUM_ONLY): /, "").replace(/Top up to get it\.?$/, "") + (m.startsWith("TOPUP") && !onTopUp ? "Top up your credit in the Mahi Man for Business app." : ""));
     } finally { setBusy(false); }
   }
   async function send(sure = false) {
@@ -405,7 +420,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
       if (m.startsWith("PAY_FEES") && onOwing) onOwing();
       else if (m.startsWith("TOPUP") && onTopUp) onTopUp(lead ?? 0);
       else if (m.startsWith("PREMIUM_ONLY") && onPremium) onPremium();
-      else if (/taken|not available|all the quotes|opens to you soon/i.test(m)) { toast(m); onGone(); } else setErr(m.replace(/^(PAY_FEES|TOPUP|PREMIUM_ONLY): /, ""));
+      else if (/taken|not available|all the quotes|opens to you soon/i.test(m)) { toast(m); onGone(); } else setErr(m.replace(/^(PAY_FEES|TOPUP|PREMIUM_ONLY): /, "").replace(/Top up to get it\.?$/, "") + (m.startsWith("TOPUP") && !onTopUp ? "Top up your credit in the Mahi Man for Business app." : ""));
     } finally { setBusy(false); }
   }
   return (
@@ -447,7 +462,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
           <label className="qk-price">
             <span>Your price</span>
             <span className="qk-amt"><b>$</b><input ref={priceRef} inputMode="numeric" pattern="[0-9]*" value={price} placeholder="0" style={{ width: `${Math.max(1, price.length) + 0.1}ch` }} onChange={(e) => { setPrice(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)); setErr(""); }} /></span>
-            <small>{!change && o.premium_only ? "Jobs this big are for Premium members" : lead ? `This lead is ${cents2(lead)}, paid from your credit` : premium(trade) ? "On Premium, you keep 100%" : `Mahi Man takes ${Number(price) ? cents2(winFee(Number(price) * 100, trade.prices)) : feeRule(trade.prices)} if you're selected`}</small>
+            <small>{!change && o.premium_only ? "Jobs this big are for Premium members" : lead ? `This lead is ${cents2(lead)}, paid from your credit` : premium(trade) ? (leadsNow ? "On Premium, leads are free" : "On Premium, you keep 100%") : `Mahi Man takes ${Number(price) ? cents2(winFee(Number(price) * 100, trade.prices)) : feeRule(trade.prices)} if you're selected`}</small>
           </label>
           <button className="qk-row" onClick={() => setPick(true)}><span>When</span><b>{at ? times.find((t) => t.id === at)?.label ?? dayTime(at) : "Select a time"}</b>{Icon.chevron("var(--muted)")}</button>
           {noting
