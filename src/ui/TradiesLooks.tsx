@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { money } from "../lib/format";
 import { leadLine, leadRange, type Leads } from "../lib/leads";
 import { Icon } from "./kit";
@@ -18,7 +17,6 @@ export const TRADES: [string, string][] = [
 ];
 export const MORE_TRADES = ["Air conditioning", "Painting", "Tiling", "Fencing", "Cleaning", "Mobile mechanic", "Appliance repair", "Locksmith"];
 
-export const lookOpt = (): 0 | 1 | 2 => { const v = new URLSearchParams(location.search).get("look"); return v === "1" ? 1 : v === "2" ? 2 : 0; };
 
 // The two ways to pay, as lists of what you get. [label, value, strong]
 type Plan = { name: string; price: string; per: string; items: [string, string][] };
@@ -69,10 +67,6 @@ export function faqGroups(t: T, l: Leads | null): [string, [string, string][]][]
   return g.map(([k, items]) => [k, items.filter((x): x is [string, string] => !!x)]);
 }
 
-const Head = ({ k, title, line }: { k?: string; title: string; line?: string }) => (
-  <div className="tv-head">{k && <small>{k}</small>}<h2>{title}</h2>{line && <p>{line}</p>}</div>
-);
-
 /* The key facts of each way to pay, as figures: [icon, figure, what it means]. Never rows of text (Grant, 16 Dec). */
 type Fact = [(c: string) => React.ReactNode, string, string];
 type Way = { name: string; price: string; per: string; note: string; facts: Fact[] };
@@ -93,7 +87,7 @@ export function ways(t: T, l: Leads | null): [Way, Way] {
 }
 // The lead price steps, as bars that grow with the job: [price, for which jobs].
 const whole = (c: number) => "$" + Math.floor(c / 100).toLocaleString("en-AU");
-function ladder(l: Leads | null): [string, string][] {
+export function ladder(l: Leads | null): [string, string][] {
   if (!l?.on) return [];
   const out: [string, string][] = []; let from = 0;
   for (const x of l.tiers) {
@@ -104,146 +98,6 @@ function ladder(l: Leads | null): [string, string][] {
   out.push(["Premium", `Jobs ${whole(from)} and up`]);
   return out;
 }
-const NEED_PICS = ["/hero/assembly.jpg", "/tradies/roofing.jpg", "/hero/electrical.jpg"];
-const mail = "mailto:hello@mahiman.app?subject=Mahi%20Man%20for%20tradies";
+export const NEED_PICS = ["/hero/assembly.jpg", "/tradies/roofing.jpg", "/hero/electrical.jpg"];
+export const mail = "mailto:hello@mahiman.app?subject=Mahi%20Man%20for%20tradies";
 
-function Trades1() {
-  return (
-    <section className="ld-wrap tv-sec">
-      <Head k="Trades" title="The trades we need" />
-      <div className="tv1-trades">
-        {TRADES.map(([label, f]) => <figure key={f}><img src={`/tradies/${f}.jpg`} alt={label} loading="lazy" /><figcaption>{label}</figcaption></figure>)}
-      </div>
-      <div className="tv-card tv1-more">
-        <b>We also want</b>
-        <ul>{MORE_TRADES.map((m) => <li key={m}>{Icon.tick("var(--emerald)", 20)}{m}</li>)}<li>{Icon.tick("var(--emerald)", 20)}And more</li></ul>
-      </div>
-    </section>
-  );
-}
-
-/* ---------- Option 1: two plan cards with big figures, photo cards, open answers ---------- */
-
-export function Look1({ t, l, Setup }: { t: T; l: Leads | null; Setup: () => React.ReactElement }) {
-  const w = ways(t, l);
-  const groups = faqGroups(t, l);
-  const [tab, setTab] = useState(0);
-  return (
-    <div className="tv tv1">
-      <Trades1 />
-
-      <section className="ld-wrap tv-sec">
-        <Head k="Pricing" title="How you pay" line="Joining is free. Pick the way that suits how much work you want." />
-        <div className="tv1-plans">
-          {w.map((p, i) => (
-            <div key={p.name} className={`tv-card tv1-plan${i ? " on" : ""}`}>
-              <div className="tv1-ptop">
-                <span className="tv1-pn">{p.name}</span>
-                <div className="tv1-pp"><b>{p.price}</b><span>{p.per}</span></div>
-                <p>{p.note}</p>
-              </div>
-              <div className="tv1-facts">
-                {p.facts.map(([ic, fig, lab]) => <div key={lab}>{ic(i ? "var(--lime)" : "var(--emerald)")}<b>{fig}</b><small>{lab}</small></div>)}
-              </div>
-              <Setup />
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="ld-wrap tv-sec">
-        <Head k="Joining" title="What you need" line="We check each one by hand before you can quote." />
-        <div className="tv1-need3">
-          {NEED.map(([b, s, ic], i) => (
-            <div key={b} className="tv-card">
-              <img src={NEED_PICS[i]} alt="" loading="lazy" />
-              <div>{ic("var(--emerald)")}<b>{b}</b><span>{s}</span></div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="ld-wrap tv-sec">
-        <Head k="Help" title="Common questions" />
-        <div className="tv-tabs">{groups.map(([g], i) => <button key={g} className={i === tab ? "on" : ""} onClick={() => setTab(i)}>{g}</button>)}</div>
-        <div className="tv1-qa">
-          {groups[tab][1].map(([q, a]) => <div key={q} className="tv-card"><b>{q}</b><p>{a}</p></div>)}
-          <div className="tv-card tv1-ask">
-            <img src="/mascot.png" alt="" />
-            <b>Still have a question?</b>
-            <span>Email us and we'll answer.</span>
-            <a className="btn primary" href={mail}>{Icon.mail("#fff")} Email us</a>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
-}
-
-/* ---------- Option 2: a dark money band with the lead price steps, numbered photos, one answer at a time ---------- */
-
-export function Look2({ t, l, Setup }: { t: T; l: Leads | null; Setup: () => React.ReactElement }) {
-  const w = ways(t, l);
-  const steps = ladder(l);
-  const groups = faqGroups(t, l);
-  const all = groups.flatMap(([g, items]) => items.map(([q, a]) => ({ g, q, a })));
-  const [pick, setPick] = useState(Math.max(0, all.findIndex((x) => /lead cost|Mahi Man take/.test(x.q))));
-  const cur = all[pick];
-  return (
-    <div className="tv tv2">
-      <Trades1 />
-
-      <section className="tv2-money">
-        <div className="ld-wrap">
-          <Head k="Pricing" title="How you pay" line="Joining is free. Pick the way that suits how much work you want." />
-          <div className="tv2-ways">
-            <div className="tv2-way">
-              <span className="tv2-pn">{w[0].name}</span>
-              <div className="tv2-pp"><b>{w[0].price}</b><span>{w[0].per}</span></div>
-              <p>{w[0].note}</p>
-              {steps.length ? (
-                <div className="tv2-ladder">
-                  {steps.map(([fig, lab], i) => <div key={lab} className={`s${i}${i === steps.length - 1 ? " last" : ""}`}><i /><b>{fig}</b><small>{lab}</small></div>)}
-                </div>
-              ) : <div className="tv1-facts">{w[0].facts.map(([ic, fig, lab]) => <div key={lab}>{ic("var(--lime)")}<b>{fig}</b><small>{lab}</small></div>)}</div>}
-            </div>
-            <div className="tv2-way on">
-              <span className="tv2-pn">{w[1].name}</span>
-              <div className="tv2-pp"><b>{w[1].price}</b><span>{w[1].per}</span></div>
-              <p>{w[1].note}</p>
-              <div className="tv1-facts">{w[1].facts.map(([ic, fig, lab]) => <div key={lab}>{ic("#101828")}<b>{fig}</b><small>{lab}</small></div>)}</div>
-            </div>
-          </div>
-          <div className="tv2-cta"><Setup /></div>
-        </div>
-      </section>
-
-      <section className="ld-wrap tv-sec">
-        <Head k="Joining" title="What you need" line="We check each one by hand before you can quote." />
-        <div className="tv2-need3">
-          {NEED.map(([b, s], i) => (
-            <figure key={b}>
-              <img src={NEED_PICS[i]} alt="" loading="lazy" />
-              <figcaption><span className="tv2-n">{i + 1}</span><b>{b}</b><small>{s}</small></figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
-
-      <section className="ld-wrap tv-sec">
-        <Head k="Help" title="Common questions" />
-        <div className="tv2-ask">
-          <div className="tv-card tv2-ans">
-            <small>{cur.g}</small>
-            <h3>{cur.q}</h3>
-            <p>{cur.a}</p>
-            <a className="tv2-mail" href={mail}>{Icon.mail("var(--emerald)")} Still stuck? Email us</a>
-          </div>
-          <div className="tv2-qs">
-            {all.map((x, i) => <button key={x.q} className={i === pick ? "on" : ""} onClick={() => setPick(i)}>{x.q}</button>)}
-          </div>
-        </div>
-      </section>
-    </div>
-  );
-}

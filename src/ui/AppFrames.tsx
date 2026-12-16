@@ -27,14 +27,14 @@ const dark = () => new URLSearchParams(location.search).get("band") === "dark";
 // desk: a console screen shown behind the phones, so the desk and the phone are seen together (Grant, 16 Dec).
 // The same band on /business (Mahi Man, green, Get help) and /tradies (Mahi Man for Business, lime, Get work): siblings,
 // only the colour and the words change. cta: the one action under the steps.
-export function AppsSection({ title, line, shots, lime, desk, cta }: { title: string; line: string; shots: Shot[]; lime?: boolean; desk?: [src: string, alt: string]; cta?: React.ReactNode }) {
+export function AppsSection({ title, line, shots, lime, desk, cta, points }: { title: string; line: string; shots: Shot[]; lime?: boolean; desk?: [src: string, alt: string]; cta?: React.ReactNode; points?: string[] }) {
   return (
     <section className={`af-fan${lime && !dark() ? " lime" : ""}`}>
       <div className="ld-wrap af-fan-in">
         <div className="af-fan-tx">
           <h2>{title}</h2>
           <p>{line}</p>
-          <ol>{shots.map((s, i) => <li key={s[0]}><span>{i + 1}</span>{s[1]}</li>)}</ol>
+          <ol>{(points ?? shots.map((s) => s[1])).map((p, i) => <li key={p}><span>{i + 1}</span>{p}</li>)}</ol>
           {cta && <div className="af-cta">{cta}</div>}
         </div>
         <div className={`af-fan-ph${desk ? " desk" : ""}`}>
