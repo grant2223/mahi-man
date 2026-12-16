@@ -6,6 +6,7 @@ import { Icon, Logo } from "./kit";
 import { LdLinks, SiteFooter, useSiteFees } from "./Landing";
 import { leadLine, leadRange, useLeads, type Leads } from "../lib/leads";
 import { AppsSection, BIZ_SHOTS } from "./AppFrames";
+import { Look1, Look2, lookOpt } from "./TradiesLooks";
 
 /* mahiman.app/tradies: one job, get businesses and tradespeople to download Mahi Man and finish a business profile.
    Every price and number comes from the live settings. */
@@ -32,14 +33,18 @@ export function TradiesPage() {
   const t = useSiteFees();
   const l = useLeads();
   return (
-    <div className="ld td">
+    <div className={`ld td${lookOpt() ? " tvon" : ""}`}>
       <header className="ld-nav"><div className="ld-wrap ld-nav-in">
         <a className="brand" href="/" onClick={(e) => { e.preventDefault(); go("/"); }}><Logo /> Mahi Man</a>
         <LdLinks />
       </div></header>
       <Hero />
       <AppsSection title="Quote from your phone" line="The Mahi Man for Business app shows every new lead in your trade and area. Get the lead, then call the customer." shots={BIZ_SHOTS} />
-      {/* How it works, the trades we need, then the money. */}
+      {/* How it works, the trades we need, then the money. MOCK: ?look=1 or 2 shows the redesigned lower half. */}
+      {lookOpt() ? <>
+        <div className="td-flow"><Steps /></div>
+        {lookOpt() === 1 ? <Look1 t={t} l={l} Setup={SetupBtn} /> : <Look2 t={t} l={l} Setup={SetupBtn} />}
+      </> : <>
       <div className="td-flow">
         <Steps />
         <Trades />
@@ -48,7 +53,7 @@ export function TradiesPage() {
       <div className="td-flow">
         <Need />
         <Faq t={t} l={l} />
-      </div>
+      </div></>}
       <Final />
       <SiteFooter />
     </div>
