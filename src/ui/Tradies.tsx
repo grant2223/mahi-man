@@ -35,12 +35,12 @@ export function TradiesPage() {
       </div></header>
 
       <Hero h1="See the job and the budget before you pay" line="Job alerts for your trade and area. Every job shows the work, the photos and the customer's price range, free. Pay only for the leads you want."
-        slides={TRADES.map(([label, f]) => [label, `/tradies/${f}.jpg`])} cta={<SetupBtn />} />
+        slides={TRADES.map(([label, f]) => [label, `/site/trade-${f}.jpg`])} cta={<SetupBtn />} />
 
       <Steps tone="lime" title="Work in three steps" items={[
-        ["/tradies/electrical.jpg", "Get a job alert", "A new job in your trade and area, the moment it's posted."],
-        ["/tradies/plumbing.jpg", "See the job and the budget", "Photos, the customer's price range and when they need it."],
-        ["/tradies/carpentry.jpg", "Get the lead and quote", "Their name, phone and address. Call them and quote your way."],
+        ["/site/tradie-step-alert.jpg", "Get a job alert", "A new job in your trade and area, the moment it's posted."],
+        ["/site/tradie-step-see.jpg", "See the job and the budget", "Photos, the customer's price range and when they need it."],
+        ["/site/tradie-step-quote.jpg", "Get the lead and quote", "Their name, phone and address. Call them and quote your way."],
       ]} />
 
       <AppsSection title="Get work on your desk and your phone" line="See every new job in your trade and area, in the console on your computer or the Mahi Man for Business app."
@@ -50,7 +50,7 @@ export function TradiesPage() {
       <section className="ld-wrap sp-sec">
         <SHead k="Trades" title="The trades we need" tone="lime" />
         <div className="sp-trades">
-          {TRADES.map(([label, f]) => <figure key={f}><img src={`/tradies/${f}.jpg`} alt={label} loading="lazy" /><figcaption>{label}</figcaption></figure>)}
+          {TRADES.map(([label, f]) => <figure key={f}><img src={`/site/trade-${f}.jpg`} alt={label} loading="lazy" /><figcaption>{label}</figcaption></figure>)}
         </div>
         <div className="sp-also"><small>We also want</small><ul>{MORE_TRADES.map((m) => <li key={m}>{Icon.tick("var(--emerald)", 20)}{m}</li>)}<li>{Icon.tick("var(--emerald)", 20)}And more</li></ul></div>
       </section>

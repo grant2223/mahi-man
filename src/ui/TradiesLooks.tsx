@@ -98,6 +98,6 @@ export function ladder(l: Leads | null): [string, string][] {
   out.push(["Premium", `Jobs ${whole(from)} and up`]);
   return out;
 }
-export const NEED_PICS = ["/hero/assembly.jpg", "/tradies/roofing.jpg", "/hero/electrical.jpg"];
+export const NEED_PICS = ["/site/tradie-need-abn.jpg", "/site/tradie-need-insurance.jpg", "/site/tradie-need-licence.jpg"];
 export const mail = "mailto:hello@mahiman.app?subject=Mahi%20Man%20for%20tradies";
 

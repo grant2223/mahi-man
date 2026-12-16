@@ -4,7 +4,6 @@ import { sb } from "../lib/supabase";
 import { go } from "../lib/router";
 import { money } from "../lib/format";
 import { usePlusRule } from "../lib/plusRule";
-import { CAT_PHOTO, UNS } from "../lib/catPhotos";
 import { Icon, Logo } from "./kit";
 import { LdLinks, SiteFooter } from "./Landing";
 import { AppsSection, MM_SHOTS } from "./AppFrames";
@@ -26,20 +25,20 @@ const SetUp = ({ label = "Set up your business" }: { label?: string }) => onPhon
 
 // What businesses book most, one at a time in the hero: [what, photo].
 const USES: [string, string][] = [
-  ["Cleaning after close", "/hero/cleaning.jpg"], ["Deliveries and pick-ups", "/hero/delivery.jpg"], ["Heavy lifting", "/hero/moving.jpg"],
-  ["Fit-outs and assembly", "/hero/assembly.jpg"], ["Errands", "/hero/errands.jpg"], ["Repairs", "/hero/plumbing.jpg"],
+  ["Cafés and venues", "/site/biz-venues.jpg"], ["Turnover cleans", "/site/biz-turnover.jpg"], ["Stocktake and shelves", "/site/biz-stocktake.jpg"],
+  ["Deliveries and pick-ups", "/site/biz-delivery.jpg"], ["Heavy lifting", "/site/biz-lifting.jpg"], ["Fit-outs and assembly", "/site/biz-fitout.jpg"],
 ];
 
 // The businesses that need help again and again: [who, what they book, photo].
 const LEAD: [string, string, string][] = [
-  ["Cafés, pubs and venues", "Kitchen hands, glassies, set-up and pack-down, cleaning after close", UNS(CAT_PHOTO.cooking, 900)],
-  ["Holiday rentals and property managers", "Turnover cleans, linen runs, mowing, vacate cleans", UNS(CAT_PHOTO.pool, 900)],
-  ["Shops", "Stocktake help, deliveries, fit-outs and flat-pack builds", UNS(CAT_PHOTO.retail, 900)],
+  ["Cafés, pubs and venues", "Kitchen hands, glassies, set-up and pack-down, cleaning after close", "/site/biz-lead-cafe.jpg"],
+  ["Holiday rentals and property managers", "Turnover cleans, linen runs, mowing, vacate cleans", "/site/biz-lead-rentals.jpg"],
+  ["Shops", "Stocktake help, deliveries, fit-outs and flat-pack builds", "/site/biz-lead-shops.jpg"],
 ];
 // And more: [who, photo].
 const MORE: [string, string][] = [
-  ["Offices", CAT_PHOTO.admin], ["Gyms and studios", CAT_PHOTO.fitness], ["Salons and barbers", CAT_PHOTO.barber], ["Builders", CAT_PHOTO.handyman],
-  ["Tour operators", CAT_PHOTO.car], ["Online stores", CAT_PHOTO.social], ["Schools and childcare", CAT_PHOTO.kids], ["Warehouses", CAT_PHOTO.moving],
+  ["Offices", "offices"], ["Gyms and studios", "gyms"], ["Salons and barbers", "salons"], ["Builders", "builders"],
+  ["Tour operators", "tours"], ["Online stores", "online"], ["Schools and childcare", "schools"], ["Warehouses", "warehouses"],
 ];
 
 export function BusinessPage() {
@@ -84,9 +83,9 @@ export function BusinessPage() {
         slides={USES} cta={<SetUp />} />
 
       <Steps tone="green" title="Help in three steps" items={[
-        ["/hero/errands.jpg", "Post a job", "Say what you need, where and when."],
-        ["/hero/moving.jpg", "Select who comes", "See their profile, reviews and ID check, then choose."],
-        ["/hero/delivery.jpg", "Pay them when it's done", "Pay them direct, by bank transfer or cash."],
+        ["/site/biz-step-post.jpg", "Post a job", "Say what you need, where and when."],
+        ["/site/biz-step-select.jpg", "Select who comes", "See their profile, reviews and ID check, then choose."],
+        ["/site/biz-step-pay.jpg", "Pay them when it's done", "Pay them direct, by bank transfer or cash."],
       ]} />
 
       <AppsSection title="Get Help On Demand" line="Make your life easier. Run it from the console on your computer or the Mahi Man app on your phone."
@@ -103,7 +102,7 @@ export function BusinessPage() {
         </div>
         <div className="sp-more">
           <small>And more</small>
-          <div>{MORE.map(([w, id]) => <figure key={w}><img src={UNS(id, 300)} alt="" loading="lazy" /><figcaption>{w}</figcaption></figure>)}</div>
+          <div>{MORE.map(([w, id]) => <figure key={w}><img src={`/site/biz-more-${id}.jpg`} alt="" loading="lazy" /><figcaption>{w}</figcaption></figure>)}</div>
         </div>
       </section>
 
