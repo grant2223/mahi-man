@@ -136,7 +136,7 @@ SAFE AND FAIR
 Same account as Mahi Man: if you already use Mahi Man, sign in with the same email and everything carries over.
 
 **Graphics**
-- App icon (512 × 512) and feature graphic (1024 × 500): not made yet (they need the Business app icon).
+- App icon: `google-play/icon-512.png` (512 × 512). Feature graphic: `google-play/feature-graphic.png` (1024 × 500).
 - Phone screenshots: `google-play/screenshots/01-leads.png` to `07-credit.png` (1320 × 2640).
 - App Store screenshots: 01, 02, 04, 05, 06 (no pay screens).
 
