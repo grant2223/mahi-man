@@ -25,19 +25,19 @@ const SetUp = ({ label = "Set up your business" }: { label?: string }) => onPhon
 
 // What businesses book most, one at a time in the hero: [what, photo].
 const USES: [string, string][] = [
-  ["Cafés and venues", "/site/biz-venues.jpg"], ["Turnover cleans", "/site/biz-turnover.jpg"], ["Stocktake and shelves", "/site/biz-stocktake.jpg"],
-  ["Deliveries and pick-ups", "/site/biz-delivery.jpg"], ["Heavy lifting", "/site/biz-lifting.jpg"], ["Fit-outs and assembly", "/site/biz-fitout.jpg"],
+  ["Cafés and restaurants", "/site/biz-venues.jpg"], ["Gyms and studios", "/site/biz-gyms.jpg"], ["Holiday rental turnovers", "/site/biz-turnover.jpg"],
+  ["Bars and venues", "/site/biz-bars.jpg"], ["Salons", "/site/biz-salons.jpg"], ["Offices", "/site/biz-offices.jpg"],
 ];
 
 // The businesses that need help again and again: [who, what they book, photo].
 const LEAD: [string, string, string][] = [
   ["Cafés, pubs and venues", "Kitchen hands, glassies, set-up and pack-down, cleaning after close", "/site/biz-lead-cafe.jpg"],
   ["Holiday rentals and property managers", "Turnover cleans, linen runs, mowing, vacate cleans", "/site/biz-lead-rentals.jpg"],
-  ["Shops", "Stocktake help, deliveries, fit-outs and flat-pack builds", "/site/biz-lead-shops.jpg"],
+  ["Gyms and studios", "Cleaning between classes, set-up and pack-down, front desk cover", "/site/biz-lead-gyms.jpg"],
 ];
 // And more: [who, photo].
 const MORE: [string, string][] = [
-  ["Offices", "offices"], ["Gyms and studios", "gyms"], ["Salons and barbers", "salons"], ["Builders", "builders"],
+  ["Offices", "offices"], ["Shops", "shops"], ["Salons and barbers", "salons"], ["Builders", "builders"],
   ["Tour operators", "tours"], ["Online stores", "online"], ["Schools and childcare", "schools"], ["Warehouses", "warehouses"],
 ];
 

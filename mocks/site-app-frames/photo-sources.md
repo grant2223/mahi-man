@@ -18,21 +18,21 @@ Every photo is from Unsplash (Unsplash Licence) or Pexels (Pexels Licence). Both
 | public/site/tradie-need-licence.jpg | Tradies: What you need | https://www.pexels.com/photo/17842832/ |
 | public/site/biz-venues.jpg | Business hero slide | https://unsplash.com/photos/8jp-6SjVibM |
 | public/site/biz-turnover.jpg | Business hero slide | https://unsplash.com/photos/5-S_JpT7NGQ |
-| public/site/biz-stocktake.jpg | Business hero slide | https://unsplash.com/photos/YJxMAewMsLU |
-| public/site/biz-delivery.jpg | Business hero slide | https://unsplash.com/photos/t0Aio60jD4Q |
-| public/site/biz-lifting.jpg | Business hero slide | https://unsplash.com/photos/x8l4lN6-xd0 |
-| public/site/biz-fitout.jpg | Business hero slide | https://unsplash.com/photos/WEWTGkPUVT0 |
 | public/site/biz-step-post.jpg | Business: Help in three steps | https://unsplash.com/photos/k63Or81F8-M |
 | public/site/biz-step-select.jpg | Business: Help in three steps | https://unsplash.com/photos/C7ihelan_j8 |
 | public/site/biz-step-pay.jpg | Business: Help in three steps | https://unsplash.com/photos/T5QgMRe-sCs |
 | public/site/biz-lead-cafe.jpg | Business: Who it's for | https://unsplash.com/photos/xD8Faf4RCtA |
 | public/site/biz-lead-rentals.jpg | Business: Who it's for | https://unsplash.com/photos/hoZgnmemzc8 |
-| public/site/biz-lead-shops.jpg | Business: Who it's for | https://unsplash.com/photos/fz8jz2ZtgLw |
 | public/site/biz-more-offices.jpg | Business: And more | https://unsplash.com/photos/jPLvaZ06uy0 |
-| public/site/biz-more-gyms.jpg | Business: And more | https://unsplash.com/photos/rD0poLlu57M |
 | public/site/biz-more-salons.jpg | Business: And more | https://unsplash.com/photos/35NAaB_Nmx8 |
 | public/site/biz-more-builders.jpg | Business: And more | https://unsplash.com/photos/EWoU3snzadU |
 | public/site/biz-more-tours.jpg | Business: And more | https://unsplash.com/photos/Cecb0_8Hx-o |
 | public/site/biz-more-online.jpg | Business: And more | https://unsplash.com/photos/8Ve775FNeBM |
 | public/site/biz-more-schools.jpg | Business: And more | https://unsplash.com/photos/eJVnBi25Xms |
 | public/site/biz-more-warehouses.jpg | Business: And more | https://unsplash.com/photos/ZlOlRnWk8zU |
+| public/site/biz-gyms.jpg | Business hero slide | https://unsplash.com/photos/y0SMHt74yqc |
+| public/site/biz-bars.jpg | Business hero slide | https://unsplash.com/photos/h_5gJyQMUkw |
+| public/site/biz-salons.jpg | Business hero slide | https://unsplash.com/photos/WXmHwPcFamo |
+| public/site/biz-offices.jpg | Business hero slide | https://unsplash.com/photos/9cItQ3I3uHU |
+| public/site/biz-lead-gyms.jpg | Business: Who it's for | https://unsplash.com/photos/prbmux92JTU |
+| public/site/biz-more-shops.jpg | Business: And more (cropped from the shelves photo) | https://unsplash.com/photos/fz8jz2ZtgLw |
