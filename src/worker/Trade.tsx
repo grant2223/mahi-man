@@ -34,10 +34,11 @@ export interface TradeStatus {
   level?: "good" | "better" | "best"; stars?: number; jobs_done?: number;
 }
 
-export function useTrade() {
+// who: the signed-in user's id, so a sign-in (or a change of account) loads their own status, never the signed-out one.
+export function useTrade(who?: string) {
   const [t, setT] = useState<TradeStatus | null>(null);
   const load = useCallback(() => { rpc<TradeStatus>("trade_status").then(setT).catch(() => {}); }, []);
-  useEffect(load, [load]);
+  useEffect(() => { setT(null); load(); }, [load, who]);
   return { trade: t, reload: load };
 }
 

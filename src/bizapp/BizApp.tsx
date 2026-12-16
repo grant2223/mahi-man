@@ -64,7 +64,7 @@ function useTradeWork(on: boolean) {
 
 export function BizApp({ path }: { path: string }) {
   const { session, profile, ready } = useSession();
-  const { trade, reload } = useTrade();
+  const { trade, reload } = useTrade(session?.user.id);
   const [setup, setSetup] = useState(false);
   const [choosePlan, setChoosePlan] = useState(false);
   const [signIn, setSignIn] = useState(false);
