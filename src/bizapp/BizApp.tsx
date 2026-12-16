@@ -289,6 +289,18 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
   const owed = trade.owed.reduce((a, x) => a + x.amount_cents, 0);
   const money = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
   const premium = !!trade.plan?.premium;
+  // Live lead prices (Admin, lead_prices): "$20 for jobs under $500, $50 for jobs from $500 to $1,999".
+  const [steps, setSteps] = useState<{ upto: number | null; cents: number }[] | null>(null);
+  useEffect(() => { rpc<{ prices: { upto: number | null; cents: number }[] }>("my_leads").then((x) => setSteps(x.prices ?? [])).catch(() => {}); }, []);
+  const over = credit?.premium_over ?? 199999;
+  const tiers = (steps ?? []).filter((_s, i, a) => (i === 0 ? 0 : (a[i - 1].upto ?? 0) + 1) <= over);
+  const tierText = tiers.map((s, i) => {
+    const from = i === 0 ? 0 : (tiers[i - 1].upto ?? 0) + 1;
+    const to = s.upto == null || s.upto > over ? over : s.upto;
+    return from === 0 ? `${money(s.cents)} for jobs under ${money(to + 1)}` : `${money(s.cents)} for jobs from ${money(from)} to ${money(Math.floor(to / 100) * 100)}`;
+  }).join(", ");
+  const cheapest = tiers.length ? Math.min(...tiers.map((s) => s.cents)) : null, dearest = tiers.length ? Math.max(...tiers.map((s) => s.cents)) : null;
+  const perLead = tierText ? `Pay only for the leads you want: ${tierText}. Top up your credit by bank transfer and each lead comes off it. Jobs of ${money(over + 1)} or more are for Premium members.` : undefined;
   return (
     <div className="app biz-app">
       {/* Old invoices first if any are still owed; otherwise the figure that matters now is their lead credit. */}
@@ -325,11 +337,11 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
         <Band tone="em" title="Your plan" grow>
           <div className="p5-doors p5-rows">
             <Door icon={P.iWallet} name="Lead credit" line={premium ? "Premium: leads are free" : credit ? `${dollars(credit.balance)}, tap to top up` : "Top up for leads"} onClick={() => setOpen("credit")} />
-            <Door icon={P.iWallet} name="How you pay" line={premium ? "Premium" : `Pay per job: ${trade.prices.win_pct_bp / 100}% when you win`} onClick={() => setOpen("plan")} />
+            <Door icon={P.iWallet} name="How you pay" line={premium ? "Premium: no lead fees" : cheapest == null ? "Pay per lead" : cheapest === dearest ? `Pay per lead: ${money(cheapest)}` : `Pay per lead: ${money(cheapest)} to ${money(dearest!)}`} onClick={() => setOpen("plan")} />
           </div>
         </Band>
       </div>
-      {open === "plan" && <TradePlan trade={trade} onBack={() => setOpen(null)} onChanged={onChanged} onUpgrade={() => setOpen("premium")} sell={sellsBusiness} />}
+      {open === "plan" && <TradePlan trade={trade} onBack={() => setOpen(null)} onChanged={onChanged} onUpgrade={() => setOpen("premium")} sell={sellsBusiness} perLead={perLead} />}
       {open === "fees" && <PayFees trade={trade} onBack={() => setOpen(null)} onChanged={() => { setOpen(null); onChanged(); }} />}
       {open === "credit" && <CreditPage onBack={() => { setOpen(null); reloadCredit(); if (startCredit) history.replaceState(null, "", "/billing"); }} />}
       {open === "premium" && sellsBusiness && <TradeJoin trade={trade} joining={false} onBack={() => setOpen(null)} onJoined={() => { setOpen(null); onChanged(); }} />}

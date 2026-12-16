@@ -177,7 +177,7 @@ export function PayFees({ trade, onBack, onChanged }: { trade: TradeStatus; onBa
 }
 
 // How they pay: per job or Premium, anything to pay and how, and a way to change.
-export function TradePlan({ trade, onBack, onChanged, onUpgrade, sell = true }: { trade: TradeStatus; onBack: () => void; onChanged: () => void; onUpgrade: () => void; ready?: Ready; /** false: no Premium price or Go Premium (Mahi Man for Business on iPhone). */ sell?: boolean }) {
+export function TradePlan({ trade, onBack, onChanged, onUpgrade, sell = true, perLead }: { /** Mahi Man for Business: how leads are priced, in place of the 10% win fee. */ perLead?: string; trade: TradeStatus; onBack: () => void; onChanged: () => void; onUpgrade: () => void; ready?: Ready; /** false: no Premium price or Go Premium (Mahi Man for Business on iPhone). */ sell?: boolean }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const pl = trade.plan, o = trade.order, pay = trade.pay;
@@ -196,9 +196,10 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade, sell = true }: 
     <Screen title="How you pay" onBack={onBack}>
       <div className="screen-body" style={{ background: "var(--card)", display: "flex", flexDirection: "column" }}>
         <div className="cp-sec">
-          <span className="cp-title">{pl?.premium ? "Premium" : "Pay per job"}</span>
+          <span className="cp-title">{pl?.premium ? "Premium" : perLead ? "Pay per lead" : "Pay per job"}</span>
           {pl?.premium
             ? <span className="t15 light muted">{pl.status === "stopped" ? (pl.renews_at ? `You've stopped Premium. It runs until ${day(pl.renews_at)}, then you move to pay per job.` : "You've stopped Premium. You move to pay per job when it ends.") : `You pay ${pl.billing === "year" ? "yearly" : "monthly"}.${pl.renews_at ? ` Premium renews on ${day(pl.renews_at)}.` : ""} You keep 100% of every job.`}</span>
+            : perLead ? <span className="t15 light muted">{perLead}</span>
             : <span className="t15 light muted">When a customer selects you, Mahi Man takes {feeRule(trade.prices)} of the job. We send you an invoice for it.</span>}
         </div>
         {owed > 0 && (
@@ -226,7 +227,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade, sell = true }: 
           </div>
         )}
         {missing(trade).length > 0 && trade.trades.length > 0 && <div className="cp-sec"><TradeReady trade={trade} /></div>}
-        {!pl?.premium && sell && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year, and you keep 100% of every job.`}</Note>}
+        {!pl?.premium && sell && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year, ${perLead ? "with no lead fees" : "and you keep 100% of every job"}.`}</Note>}
         <div style={{ flex: 1 }} />
         {pl?.premium && pl.status === "active" && (
           <div style={{ padding: "0 16px 12px" }}><button className="btn stone" disabled={busy} onClick={async () => { if (await sure({ title: "Stop Premium?", body: "It won't renew. You keep it until the end of what you've paid for.", yes: "Yes, stop it", no: "Keep Premium" })) run("trade_stop", "Premium is stopped and won't renew."); }}>Stop Premium</button></div>
