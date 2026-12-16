@@ -47,7 +47,7 @@ One account does both. Switch between Get help and Do work whenever you like.
 
 **Graphics**
 - App icon: `icon-512.png` (512 × 512)
-- Feature graphic: `feature-graphic.png` (1024 × 500): "Mahi Man" with the old splash slogan "Get the help you need within minutes." Needs remaking with "Get Help On Demand. Make your life easier."
+- Feature graphic: `feature-graphic.png` (1024 × 500): "Mahi Man" with the locked line "Get Help On Demand. Make your life easier." Remade 16 Dec 2026.
 - Phone screenshots: `screenshots/01-home.png` to `08-paid.png` (1320 × 2640)
 
 **Category**: Lifestyle (or House & Home). **Tags**: Home services, Local services, Jobs.

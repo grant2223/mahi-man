@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { rpc } from "../lib/supabase";
 import { money } from "../lib/format";
 import { Icon } from "./kit";
+import { useLeads } from "../lib/leads";
 
 /* The two upsells, once a month each, from upsell_status() (every number is a setting Admin edits).
    Customers: on posting their 2nd job in a month, Plus ("Get the best. Go Plus."; the totals count fees charged, paid or not).
@@ -28,6 +29,7 @@ export const wantsPremiumUpsell = (s: UpsellStatus | null) =>
 export function UpsellScreen({ kind, s, onSelect, onLater }: { kind: "plus" | "premium"; s: UpsellStatus; onSelect: () => void; onLater: () => void }) {
   useEffect(() => { const prev = document.body.style.overflow; document.body.style.overflow = "hidden"; return () => { document.body.style.overflow = prev; }; }, []);
   const plus = kind === "plus";
+  const leadsOn = !!useLeads()?.on;
   const paid = plus ? s.fees_month_cents : s.work_fees_month_cents;
   return (
     <div className="app pq up" role="dialog" aria-label={plus ? "Mahi Man Plus" : "Mahi Man Premium"}>
@@ -39,7 +41,7 @@ export function UpsellScreen({ kind, s, onSelect, onLater }: { kind: "plus" | "p
       <p className="up-line">
         {plus
           ? <>Get the best. Go Plus.</>
-          : <>Your Mahi Man fees this month come to {money(paid)}. Premium costs {money(s.premium_cents)} a year, and you keep 100% of every job.</>}
+          : <>Your Mahi Man fees this month come to {money(paid)}. Premium costs {money(s.premium_cents)} a year, {leadsOn ? "with no lead fees." : "and you keep 100% of every job."}</>}
       </p>
       <div className="up-btns">
         <button className="btn stone" onClick={() => { markSeen(kind, s.month); onLater(); }}>{Icon.x("currentColor", 18)}Not now</button>

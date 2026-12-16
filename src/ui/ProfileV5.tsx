@@ -4,6 +4,7 @@ import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { money } from "../lib/format";
 import { useCardsOn } from "../lib/cards";
+import { useLeads } from "../lib/leads";
 import { CatIcon, Icon, Screen } from "./kit";
 import { useTax } from "./Tax";
 import { WorkPastJobs } from "../worker/PastJobs";
@@ -84,6 +85,7 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
   const { session, profile } = useSession();
   const { tax } = useTax();
   const cardsOn = useCardsOn();
+  const leadsOn = !!useLeads()?.on;
   // Leaving Money for another page: Back comes back here, not to the Profile front page.
   const leave = (to: string) => { go(`${location.pathname}?money`, true); go(to); };
   const [pay, setPay] = useState<Pay | null>(null);
@@ -124,7 +126,7 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
             btn={paid ? "Change" : "Add"} soft={paid} onClick={onPayid} />
           <Step n={3 - Math.min(3, taxLeft)} of={3} warn={taxLeft > 0} title="Tax details" line={taxLeft ? `${tax!.missing[0].replace(/^./, (c) => c.toUpperCase())} needed` : "All done"} tone={taxLeft ? "red" : "ok"}
             btn={taxLeft ? "Add" : "Change"} soft={!taxLeft} onClick={onTax} />
-          {trade?.tradie && <Step n={trade.plan ? 1 : 0} of={1} title={trade.plan === "premium" ? "Premium" : "How you pay"} line={trade.plan === "premium" ? "You keep 100% of every job" : trade.plan ? "You pay per job" : "Choose how you pay so you can start quoting"}
+          {trade?.tradie && <Step n={trade.plan ? 1 : 0} of={1} title={trade.plan === "premium" ? "Premium" : "How you pay"} line={trade.plan === "premium" ? (leadsOn ? "No lead fees" : "You keep 100% of every job") : trade.plan ? (leadsOn ? "You pay per lead" : "You pay per job") : "Choose how you pay so you can start quoting"}
             tone={trade.plan ? undefined : "red"} btn={trade.plan ? "Change" : "Choose"} soft={!!trade.plan} onClick={() => leave("/work?trade=plan")} />}
           <section className="p5-panel p5-chart">
             <h2 className="sh" style={{ margin: "0 0 4px" }}>Earnings</h2>
@@ -151,7 +153,7 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
   const driveLine = !drive ? "" : drive.status === "verified" ? "Licensed" : drive.status === "pending" ? "Being checked" : drive.status === "expired" ? "Expired" : drive.status ? "Send again" : "Add licence";
   const busyMax = Math.max(0, ...(d.busy ?? []));
   return (
-    <Screen title="Work" onBack={onBack} why="Your level grows with every job you do well. Customers see your Turns up score and reviews. You only get jobs for the skills you add.">
+    <Screen title="Work" onBack={onBack} whyTitle="How your level grows" why="Your level grows with every job you do well. Customers see your Turns up score and reviews. You only get jobs for the skills you add.">
       <div className="screen-body p5">
         {!d.steps.profile && onFinish && <Step n={0} of={1} title="Finish your profile" line="Jobs reach you once it's done" tone="red" btn="Finish" onClick={onFinish} />}
         <section className="p5-panel p5-lv">

@@ -201,7 +201,7 @@ export function Tile({ name, photo, size = 56 }: { name: string; photo?: string 
 /* ---------- Full-bleed screen (every menu, picker and sheet) ---------- */
 // Every full-screen page has the emerald brand header. Emergency is red so it stands out; reports use dark ink.
 // why: whenever a screen asks for something, an information dot in the header opens the reason, so nobody is asked for details without one.
-export function Screen({ title, onBack, children, right, why, tone = "brand" }: { title: string; onBack: () => void; children: ReactNode; right?: ReactNode; why?: string; brand?: boolean; tone?: "brand" | "danger" | "ink" }) {
+export function Screen({ title, onBack, children, right, why, whyTitle, tone = "brand" }: { title: string; onBack: () => void; children: ReactNode; right?: ReactNode; why?: string; whyTitle?: string; brand?: boolean; tone?: "brand" | "danger" | "ink" }) {
   const [whyOpen, setWhyOpen] = useState(false);
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -217,14 +217,14 @@ export function Screen({ title, onBack, children, right, why, tone = "brand" }: 
         {why && <button className="of-i" onClick={() => setWhyOpen(true)} aria-label="Why we ask">{Icon.info("#fff", 22)}</button>}
       </div>
       {children}
-      {whyOpen && why && <WhyScreen text={why} onBack={() => setWhyOpen(false)} />}
+      {whyOpen && why && <WhyScreen text={why} title={whyTitle} onBack={() => setWhyOpen(false)} />}
     </div>
   );
 }
 
 // The information dot opens this: why we ask, full screen.
-export function WhyScreen({ text, onBack }: { text: string; onBack: () => void }) {
-  return <Screen title="Why we ask" onBack={onBack}><div className="screen-body of-info"><p>{text}</p></div></Screen>;
+export function WhyScreen({ text, title = "Why we ask", onBack }: { text: string; title?: string; onBack: () => void }) {
+  return <Screen title={title} onBack={onBack}><div className="screen-body of-info"><p>{text}</p></div></Screen>;
 }
 
 /* ---------- Info button: a small (i) beside a label. Tapping it opens the full explanation on its own screen.

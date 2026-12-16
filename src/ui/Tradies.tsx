@@ -4,6 +4,7 @@ import { money } from "../lib/format";
 import { go } from "../lib/router";
 import { Icon, Logo } from "./kit";
 import { LdLinks, SiteFooter, useSiteFees } from "./Landing";
+import { leadLine, leadRange, useLeads, type Leads } from "../lib/leads";
 
 /* mahiman.app/tradies: one job, get businesses and tradespeople to download Mahi Man and finish a business profile.
    Every price and number comes from the live settings. */
@@ -28,6 +29,7 @@ const SetupBtn = () => <a className="btn lime" href={SETUP} onClick={setup}>{SET
 
 export function TradiesPage() {
   const t = useSiteFees();
+  const l = useLeads();
   return (
     <div className="ld td">
       <header className="ld-nav"><div className="ld-wrap ld-nav-in">
@@ -39,11 +41,11 @@ export function TradiesPage() {
       <div className="td-flow">
         <Steps />
         <Trades />
-        <Plans t={t} />
+        <Plans t={t} l={l} />
       </div>
       <div className="td-flow">
         <Need />
-        <Faq t={t} />
+        <Faq t={t} l={l} />
       </div>
       <Final />
       <SiteFooter />
@@ -100,8 +102,14 @@ function Steps() {
   );
 }
 
-function Plans({ t }: { t: T }) {
-  const rows: [string, React.ReactNode, React.ReactNode][] = [
+function Plans({ t, l }: { t: T; l: Leads | null }) {
+  const lo = !!l?.on;
+  const rows: [string, React.ReactNode, React.ReactNode][] = lo ? [
+    ["Job alerts", <b className="em">Instant</b>, <b className="gd">Instant</b>],
+    ["Each lead", leadRange(l!.tiers), <b className="gd">Free</b>],
+    ["Jobs of $2,000 and up", "No", <b className="gd">Yes</b>],
+    ["Billed", "Per lead, from your credit", "Yearly"],
+  ] : [
     ["Job alerts", <b className="em">Instant</b>, <b className="gd">Instant</b>],
     ["Mahi Man takes", rule(t), <b className="gd">0%</b>],
     [`On a ${money(150000)} job`, money(fee(150000, t)), "$0"],
@@ -113,7 +121,7 @@ function Plans({ t }: { t: T }) {
         <h2>How you pay</h2>
         <div className="td-plans">
           <div className="td-ph"><span /></div>
-          <div className="td-ph"><span>Pay per job</span><b>$0</b><small>to join</small></div>
+          <div className="td-ph"><span>{lo ? "Pay per lead" : "Pay per job"}</span><b>$0</b><small>to join</small></div>
           <div className="td-ph on"><span>Premium</span><b>{money(t.pyear)}</b><small>a year</small></div>
           {rows.map(([k, a, c], i) => (
             <div key={k} className={`td-pr${i % 2 ? "" : " z"}`}>
@@ -145,8 +153,9 @@ function Need() {
 }
 
 // Every answer is how the platform works (the terms say the same). Numbers come from the live settings.
-function Faq({ t }: { t: T }) {
-  const groups: [string, [string, string][]][] = [
+function Faq({ t, l }: { t: T; l: Leads | null }) {
+  const lo = !!l?.on;
+  const groups: [string, (false | [string, string])[]][] = [
     ["Joining", [
       ["Who can join as a business?", "Sole traders and companies with an ABN and public liability insurance can join. Work that always needs a licence, like electrical, plumbing, gas, air conditioning or locksmithing, also needs that licence."],
       ["How do I sign up?", "Tap Set up your business on a computer and sign in with your email. Then add whether you're a sole trader or a company, your business details, your trades and where you work, and your licences and insurance. You can also do it in the Mahi Man app, under Register as a tradie on your Profile. We check your ABN, insurance and any licence by hand before you can quote. Then see jobs and send quotes from the console or the app."],
@@ -162,11 +171,12 @@ function Faq({ t }: { t: T }) {
     ]],
     ["Money", [
       ["How do I get paid?", "The customer pays you directly, by bank transfer or cash, when the job's done. Mahi Man never holds your money."],
+      lo ? ["What does a lead cost?", `You see every job in your trades for free. To get the customer's details and quote, you pay for the lead: ${leadLine(l!.tiers)}. Top up your credit by bank transfer and each lead comes off it. Jobs of $2,000 or more are for Premium members. Mahi Man takes nothing from the job itself.`] :
       ["What does Mahi Man take?", `Mahi Man takes ${t.wpct}% of the agreed price, never more than ${money(t.wmax)} a job. We invoice you when a customer selects you. On a $170 job, the fee is ${cents2(fee(17000, t))}. Quotes that aren't selected cost nothing. You have 7 days to pay.`],
-      ["What if I don't pay?", `If you owe ${money(t.block)} or more, you can't take new jobs or send quotes until it's paid. You can pay it in the app.`],
-      ["How much is Premium?", `Premium costs ${money(t.pyear)} a year, and you keep 100% of every job.`],
+      !lo && ["What if I don't pay?", `If you owe ${money(t.block)} or more, you can't take new jobs or send quotes until it's paid. You can pay it in the app.`],
+      ["How much is Premium?", lo ? `Premium costs ${money(t.pyear)} a year. Every lead is free, and jobs of $2,000 or more are Premium only.` : `Premium costs ${money(t.pyear)} a year, and you keep 100% of every job.`],
       ["How do I pay for Premium?", "You pay by bank transfer for now. Premium starts once your first payment arrives."],
-      ["Can I cancel Premium?", "Yes, you can cancel at any time. There's no contract. Premium runs until the end of the period you've paid for. If a renewal isn't paid within 7 days, you go back to paying per job."],
+      ["Can I cancel Premium?", `Yes, you can cancel at any time. There's no contract. Premium runs until the end of the period you've paid for. If a renewal isn't paid within 7 days, you go back to paying per ${lo ? "lead" : "job"}.`],
     ]],
   ];
   return (
@@ -177,7 +187,7 @@ function Faq({ t }: { t: T }) {
           {groups.map(([g, items]) => (
             <div key={g} className="td-faq-g">
               <h3 className="sh">{g}</h3>
-              {items.map(([q, a]) => <details key={q} className="td-q"><summary>{q}{Icon.down("var(--emerald)")}</summary><p>{a}</p></details>)}
+              {items.filter((x): x is [string, string] => !!x).map(([q, a]) => <details key={q} className="td-q"><summary>{q}{Icon.down("var(--emerald)")}</summary><p>{a}</p></details>)}
             </div>
           ))}
         </div>
