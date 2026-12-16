@@ -8,7 +8,7 @@ import { usePlusRule } from "../lib/plusRule";
 import { CAT_PHOTO, UNS } from "../lib/catPhotos";
 import { Icon, Logo } from "./kit";
 import { LdLinks, SiteFooter } from "./Landing";
-import { AppsSection, MM_SHOTS, Phone, appsOpt } from "./AppFrames";
+import { MM_SHOTS, Phone } from "./AppFrames";
 
 /* mahiman.app/business: Mahi Man for Business. One yearly price, no booking fees, a few staff on one account
    and a statement every month. Get Business opens the Business screen (BusinessAccount.tsx), paid by bank transfer. */
@@ -96,16 +96,13 @@ export function BusinessPage() {
       <section className="bz-product">
         <div className="ld-wrap bz-product-in">
           <div>
-            <h2>{appsOpt() === "b" ? "Run it from your desk or your phone" : "Run it from your desk"}</h2>
+            <h2>Run it from your desk or your phone</h2>
             <p>See who's coming today, which jobs need you, what you've spent and how much you've saved on fees. Book your regular workers again in one click.</p>
             <a className="btn stone" href="/console" onClick={nav("/console")}>Open the console {Icon.arrow("currentColor")}</a>
           </div>
-          {appsOpt() === "b"
-            ? <div className="af-desk"><img src="/business/console.jpg" alt="The Mahi Man console: jobs that need you, who's coming today, spend by week" loading="lazy" /><Phone shot={MM_SHOTS[1]} className="af-desk-ph" /></div>
-            : <img src="/business/console.jpg" alt="The Mahi Man console: jobs that need you, who's coming today, spend by week" loading="lazy" />}
+          <div className="af-desk"><img src="/business/console.jpg" alt="The Mahi Man console: jobs that need you, who's coming today, spend by week" loading="lazy" /><Phone shot={MM_SHOTS[1]} className="af-desk-ph" /></div>
         </div>
       </section>
-      {appsOpt() !== "b" && <AppsSection title="Or book from your phone" line="Or use the Mahi Man app. Post a job, select who comes, and pay them when it's done." shots={MM_SHOTS} />}
 
       <section className="ld-wrap bz-sec">
         <h2>Book often? Get Mahi Man for Business</h2>
