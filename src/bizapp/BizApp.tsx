@@ -3,7 +3,7 @@ import { go } from "../lib/router";
 import { useSession } from "../lib/session";
 import { mediaUrls, rpc, avatarUrl } from "../lib/supabase";
 import { AuthScreen, PasswordPage } from "../ui/Auth";
-import { TabBar } from "../ui/TabBar";
+import { TabBar, setBizLeads } from "../ui/TabBar";
 import { MessagesPage } from "../ui/Messages";
 import { Empty, Loading, sure, useToast } from "../ui/kit";
 import { DeleteAccount } from "../ui/Settings";
@@ -18,6 +18,8 @@ import { Credentials } from "../worker/Skills";
 import { TopApply } from "../worker/TopTradie";
 import { Band, BizHero } from "./parts";
 import { CreditPage, dollars, useTradeCredit } from "./Credit";
+import { CustomerPage, CustomersTab, useLeadMode, useMyLeads, type LeadJob } from "./Lead";
+import type { LeadContact } from "../worker/Trade";
 
 // An invoice, drawn like the Profile icons.
 const DOC = <><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5M10 13h6M10 17h4" /></>;
@@ -40,7 +42,7 @@ function useTradeWork(on: boolean) {
     // Sample leads for the dev server only (?demo=1); store builds never load this file.
     if (import.meta.env.DEV) {
       const d = await import("./demo");
-      if (d.demoOn) { setJobs(d.DEMO_JOBS); setMine(d.DEMO_QUOTES); setCovers(d.DEMO_COVERS); setLoaded(true); return; }
+      if (d.demoOn) { setJobs(d.demoFresh()); setMine(d.DEMO_QUOTES); setCovers(d.DEMO_COVERS); setLoaded(true); return; }
     }
     try {
       const [list, my, lk] = await Promise.all([availableJobs(), rpc<MyOffer[]>("my_offers"), rpc<Offer[]>("locked_best_jobs").catch(() => [] as Offer[])]);
@@ -67,6 +69,9 @@ export function BizApp({ path }: { path: string }) {
   const [signIn, setSignIn] = useState(false);
   const set = !!trade && joined(trade);
   const work = useTradeWork(!!session && set);
+  const leadMode = !!useLeadMode();
+  setBizLeads(leadMode);
+  const my = useMyLeads(!!session && set && leadMode);
 
   if (!ready) return null;
   if (!session) return signIn
@@ -82,10 +87,11 @@ export function BizApp({ path }: { path: string }) {
   if (!set || preview) return <div className="app biz-app"><Welcome onStart={() => setSetup(true)} name={profile.first_name ?? ""} /></div>;
 
   if (path === "/messages" || path.startsWith("/messages/")) return <MessagesPage jobId={path.split("/")[2]} thread={path.split("/")[3]} />;
+  if (path === "/quotes" && leadMode) return <CustomersRoute my={my} />;
   if (path === "/quotes") return <QuotesTab mine={work.mine} covers={work.covers} onChanged={work.poll} />;
   if (path === "/profile") return <ProfileTab trade={trade} onChanged={reload} />;
   if (path === "/billing" || path === "/credit") return <BillingTab trade={trade} onChanged={reload} credit={path === "/credit"} />;
-  return <LeadsTab trade={trade} work={work} onChanged={reload} />;
+  return <LeadsTab trade={trade} work={work} onChanged={reload} leadMode={leadMode} onGot={my.reload} />;
 }
 
 // The front door, signed out: what the app is for, and one way in.
@@ -97,7 +103,7 @@ function Front({ onStart }: { onStart: () => void }) {
         <img className="mark" src="/mascot.png" alt="" />
         <small>Mahi Man for Business</small>
         <h1>Win more jobs from your phone.</h1>
-        <p>Leads near you, quick quotes, and every customer in one place.</p>
+        <p>Jobs near you, with the customer's name, phone and address to call and quote.</p>
         <button className="btn primary block" onClick={onStart}>Sign in or sign up</button>
       </div>
     </div>
@@ -132,24 +138,45 @@ function Welcome({ name, onStart }: { name: string; onStart: () => void }) {
   );
 }
 
-function LeadsTab({ trade, work, onChanged }: { trade: TradeStatus; work: ReturnType<typeof useTradeWork>; onChanged: () => void }) {
+function LeadsTab({ trade, work, onChanged, leadMode, onGot }: { trade: TradeStatus; work: ReturnType<typeof useTradeWork>; onChanged: () => void; leadMode: boolean; onGot: () => void }) {
   const [open, setOpen] = useState<Offer | null>(null);
+  // A lead just got: straight to the customer's details.
+  const [got, setGot] = useState<{ job: LeadJob; c: LeadContact; pic?: string } | null>(null);
+  const demoGet = import.meta.env.DEV && open?.id.startsWith("demo-") ? async (id: string) => (await import("./demo")).demoGetLead(id) : undefined;
+  const gotLead = (o: Offer, c: LeadContact) => {
+    setOpen(null); work.poll(); onGot();
+    setGot({ c, pic: o.cover_path ? work.covers[o.cover_path] : undefined, job: { id: o.id, title: o.job_name, details: o.details ?? null, customer: c.name, suburb: o.suburb ?? null, postcode: c.postcode,
+      got_at: c.got_at, cents: c.cents, status: "searching", asap: !!o.asap, start_at: o.start_at ?? null, band: o.band ?? null, types: o.types ?? [], photos: o.cover_path ? [o.cover_path] : [], won: false } });
+  };
   const [fees, setFees] = useState(false);
   const [topUp, setTopUp] = useState<number | null>(null);
   const [prem, setPrem] = useState(false);
   const blocked = feesBlocked(trade);
   return (
     <div className="app biz-app">
-      <TradeFeed tab hero={<BizHero label="Leads" photo="/hero/electrical.jpg"
+      <TradeFeed tab leads={leadMode} hero={<BizHero label="Leads" photo="/hero/electrical.jpg"
         figure={`${work.jobs.filter((j) => !j.locked).length} near you`}
-        line={work.jobs.length ? "Send a quote to win the job" : "We'll alert you when a job comes in"} />} trade={trade} jobs={work.jobs} covers={work.covers} onBack={() => {}} ready={{ onChanged, onAbn: () => go("/profile?p=details"), onCreds: () => go("/profile?p=licences") }} onOpen={(o) => (blocked ? setFees(true) : setOpen(o))} onPay={() => setFees(true)} />
+        line={work.jobs.length ? (leadMode ? "Get a lead to call the customer" : "Send a quote to win the job") : "We'll alert you when a job comes in"} />} trade={trade} jobs={work.jobs} covers={work.covers} onBack={() => {}} ready={{ onChanged, onAbn: () => go("/profile?p=details"), onCreds: () => go("/profile?p=licences") }} onOpen={(o) => (blocked ? setFees(true) : setOpen(o))} onPay={() => setFees(true)} />
       {open && <TradeJob o={open} trade={trade} onBack={() => setOpen(null)} onSent={() => { setOpen(null); onChanged(); work.poll(); go("/quotes", true); }}
         onGone={() => { setOpen(null); work.poll(); }} onCreds={() => go("/profile?p=licences")} onOwing={() => { setOpen(null); setFees(true); }}
-        onTopUp={(need) => setTopUp(need)} onPremium={() => setPrem(true)} />}
+        onTopUp={(need) => setTopUp(need)} onPremium={() => setPrem(true)}
+        onGot={leadMode ? (c) => gotLead(open, c) : undefined} getLead={demoGet} />}
+      {got && <CustomerPage job={got.job} contact={got.c} pic={got.pic} onBack={() => { setGot(null); go("/quotes", true); }} />}
       {topUp != null && <CreditPage need={topUp} onBack={() => setTopUp(null)} />}
       {prem && <TradeJoin trade={trade} joining={false} onBack={() => setPrem(false)} onJoined={() => { setPrem(false); onChanged(); }} />}
       {fees && <PayFees trade={trade} onBack={() => setFees(false)} onChanged={() => { setFees(false); onChanged(); }} />}
       <TabBar on="leads" />
+    </div>
+  );
+}
+
+function CustomersRoute({ my }: { my: ReturnType<typeof useMyLeads> }) {
+  const [open, setOpen] = useState<LeadJob | null>(null);
+  return (
+    <div className="app biz-app">
+      <CustomersTab leads={my.leads} pics={my.pics} onOpen={setOpen} />
+      {open && <CustomerPage job={open} pic={my.pics[open.photos[0]]} onBack={() => setOpen(null)} />}
+      <TabBar on="quotes" />
     </div>
   );
 }
@@ -218,7 +245,7 @@ function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () =>
           </div>
           {todo.length > 0 ? <>
             <div className="bpm-prog">
-              <span><b>{done} of {steps} done</b> before you can quote</span>
+              <span><b>{done} of {steps} done</b> before you can get leads</span>
               <span className="bpm-bar" aria-hidden="true"><i style={{ width: `${(done / steps) * 100}%` }} /></span>
             </div>
             <button className="btn bpm-btn" onClick={() => setSub(todo[0].sub)}>{todo[0].name}</button>

@@ -2230,3 +2230,41 @@ html.biz body::after { background: #101828 !important; }
 .cr-who em i { margin-right: 3px; font-style: normal; color: #f5b400; }
 .cr-said q { display: block; margin-top: 12px; font-size: 16px; line-height: 1.55; color: #344054; quotes: "\201C" "\201D"; }
 .cr-facts { grid-template-columns: repeat(2, 1fr) !important; }
+
+/* Mahi Man for Business, leads (16 Dec): Get this lead on the job, then the customer page with Call, Text, Directions, Email. */
+.fq-lead .fq-get { margin-top: 4px; }
+.fq-get li svg:is(*, .x.x) { width: 26px; height: 26px; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+.fq-get li { font-weight: 500; }
+.fq-price { display: flex; align-items: baseline; gap: 10px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #eaecf0; }
+.fq-price small { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #667085; }
+.fq-price b { font-size: 24px; line-height: 32px; font-weight: 800; color: #101828; }
+.fq-price em { font-style: normal; font-size: 14px; color: #667085; margin-left: auto; }
+.cu-row .cu-job { font-size: 14px; line-height: 20px; color: #475467; }
+.tq-st.won { color: #0b6b4f; font-weight: 600; }
+.cu:is(*, .x.x) { padding: 0; background: var(--card); }
+.cu-top { position: relative; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px;
+  padding: calc(var(--safe-top, 0px) + 20px) 20px 24px; border-bottom: 1px solid #eaecf0; }
+.cu-top .back { position: absolute; left: 12px; top: calc(var(--safe-top, 0px) + 12px); }
+.cu-face { width: 72px; height: 72px; border-radius: 50%; display: grid; place-items: center; margin: 8px 0 8px; font-size: 28px; font-weight: 800; color: #fff;
+  background: var(--hero, linear-gradient(135deg, #0b6b4f, #0e8a64)); box-shadow: 0 0 0 3px #fff, 0 0 0 5px #d2e34a; }
+.cu-top h1 { margin: 0; font-size: 26px; line-height: 32px; font-weight: 800; color: #101828; }
+.cu-sub { font-size: 16px; line-height: 24px; color: #475467; }
+.cu-acts { display: flex; justify-content: center; gap: 28px; margin-top: 20px; }
+.cu-acts a { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: #101828; font-size: 14px; line-height: 20px; font-weight: 600; min-width: 56px; }
+.cu-acts a.off { opacity: .35; pointer-events: none; }
+.cu-sec { padding: 24px 20px 8px; }
+.cu-sec h2 { margin: 0 0 8px; font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #101828; }
+.cu-dl { margin: 0; }
+.cu-dl div { display: flex; justify-content: space-between; gap: 16px; padding: 14px 0; border-bottom: 1px solid #eaecf0; }
+.cu-dl dt { font-size: 14px; line-height: 20px; color: #667085; flex: none; }
+.cu-dl dd { margin: 0; font-size: 16px; line-height: 24px; font-weight: 600; color: #101828; text-align: right; }
+.cu-tip { display: flex; gap: 10px; align-items: flex-start; margin: 16px 0 0; font-size: 14px; line-height: 20px; color: #475467; }
+.cu-tip svg { flex: none; }
+.cu-pic { display: block; height: 180px; border-radius: 20px; background: #eef2f0 center/cover; margin: 8px 0 4px; }
+.cu-d { margin: 14px 0 0; font-size: 16px; line-height: 24px; color: #344054; }
+.cu-msg { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 16px; padding: 16px 0; border: 0; border-top: 1px solid #eaecf0; border-bottom: 1px solid #eaecf0; background: none;
+  font: inherit; font-size: 16px; font-weight: 600; color: #101828; text-align: left; cursor: pointer; }
+.cu-msg span { flex: 1; }
+.cu-paid { display: block; margin: 16px 0 40px; font-size: 14px; color: #667085; }
+.fa-lead { font-size: 14px; line-height: 20px; color: #667085; align-self: center; }
+.fa-lead b { font-size: 16px; font-weight: 800; color: #101828; margin-left: 4px; }

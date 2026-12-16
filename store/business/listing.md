@@ -8,7 +8,12 @@ sample leads: `SHOT_EMAIL=… SHOT_PASSWORD=… node store/business/make-shots.m
 Prices checked against the live settings on 16 Dec 2026: lead $20 for jobs under $500, $50 for $500 to $1,999,
 jobs of $2,000 or more for Premium only, Premium $999 a year. Leads are still switched off (`leads_on` = off).
 
-Apple guideline 3.1.3(c): the App Store text has no prices and no way to buy. The Play text may name them.
+How it works (Grant, 16 Dec): a tradie sees a job, pays for the lead from their credit and gets the customer's name,
+phone and address straight away. They call or text to arrange a visit and quote however they like. Up to 5 tradies
+can get each lead. Leads can't be refunded. The customer sees who has their job and that they'll be in touch.
+
+Apple guidelines 3.1.1 and 3.1.3(c): the App Store text and screenshots have no prices and no pay screen. The Play
+text and screenshots may show them (Play has two extra shots: `03-get` and `07-credit`).
 
 ---
 
@@ -18,10 +23,10 @@ Apple guideline 3.1.3(c): the App Store text has no prices and no way to buy. Th
 Mahi Man for Business
 
 **Subtitle** (30 max)
-Leads and quotes for tradies
+Job leads for tradies
 
 **Promotional text** (170 max)
-Jobs in your trade and area come straight to your phone. See the whole job, send your quote, and track every customer in one place.
+Jobs in your trade and area come straight to your phone. Get the lead, call the customer, and quote your way.
 
 **Description** (4000 max)
 
@@ -30,14 +35,17 @@ Win more jobs from your phone. Mahi Man for Business is for tradies and sole tra
 JOBS NEAR YOU
 When a customer near you posts a job in your trade, it comes straight to your phone. Each job shows its photos, the suburb and distance, when they need it, and the customer's price range: Lowest price, Good value or Best quality.
 
-QUOTE FROM THE JOB
-Open the job, set your price and when you can come, add a note if you like, and send it. The customer sees your quote with your business page, your licences and your reviews.
+GET THE LEAD
+Want the job? Get the lead and you have the customer's name, phone number and street address straight away. Up to 5 tradies can get each job, so you're never one of dozens.
 
-TRACK EVERY QUOTE
-See who's still deciding and how long they have, which jobs you've won, and the customers you've worked with. Message a customer once you're booked.
+CALL AND QUOTE YOUR WAY
+Call, text or get directions in one tap. Arrange a visit, check the details, and send your quote however you like: from your own quoting software, by email, or in person. The customer knows you'll be in touch.
+
+EVERY CUSTOMER IN ONE PLACE
+Everyone whose lead you got is in Customers, with their details and the job they posted, ready to call back.
 
 YOUR BUSINESS PAGE
-Your logo, a short video, photos of your work and your reviews: what customers see when you quote. Add your ABN, licences and insurance once, and they show on every quote.
+Your logo, a short video, photos of your work and your reviews: what customers see when you get their job. Add your ABN, licences and insurance once, and customers see them.
 
 WHERE YOU WORK
 Choose your home suburb and how far you'll travel, and add any other suburbs you cover. You only get jobs in your area.
@@ -46,8 +54,8 @@ SIGN IN YOUR WAY
 Sign in with your email and a password, or ask for a code by email instead.
 
 SAFE AND FAIR
-• See whether a customer's ID is checked before you quote
-• You see the street address only once you're booked
+• See whether a customer's ID is checked before you get the lead
+• Only tradies who get the lead see the customer's details
 • Reviews both ways
 • Report or block anyone, right in the app
 • Delete your account any time in the app
@@ -55,7 +63,7 @@ SAFE AND FAIR
 Same account as Mahi Man: if you already use Mahi Man, sign in with the same email and everything carries over.
 
 **Keywords** (100 max, commas, no spaces)
-tradie,leads,quotes,plumber,electrician,jobs,sole trader,builder,handyman,quote,trade,business,ABN
+tradie,leads,plumber,electrician,jobs,sole trader,builder,handyman,quote,trade,business,customers
 
 **Category**: Business (secondary: Productivity)
 **Support URL**: https://mahiman.app/support **Marketing URL**: https://mahiman.app/business
@@ -69,9 +77,10 @@ user content, identifiers for push notifications). None used for tracking.
 
 ### App Review notes (paste into App Review Information → Notes)
 
-Mahi Man for Business is the tradie side of Mahi Man (same company, same accounts). Tradies get job leads from
-customers nearby, send quotes and message customers. All work is done in person at the customer's home, and any
-fees are for those real-world jobs, so nothing is sold as an in-app purchase and the app has no price or buy screen.
+Mahi Man for Business is the tradie side of Mahi Man (same company, same accounts). Tradies see jobs posted by
+customers nearby and get the customer's contact details to arrange a visit and quote. All work is done in person at
+the customer's home. Tradies pay for leads from a credit balance topped up by bank transfer outside the app
+(the same way as on the website), so nothing is sold as an in-app purchase.
 
 Sign in: tick "Sign-in required" and use the same review account as Mahi Man (review@mahiman.app). Enter the
 email, tap "Email me a code instead", then type the code from App Review Information (no email is sent for this
@@ -87,7 +96,7 @@ Account deletion: Profile → Delete account.
 Mahi Man for Business
 
 **Short description** (80 max)
-Job leads for tradies. See the whole job, send your quote, win the work.
+Job leads for tradies. Get the customer's details, call them, quote your way.
 
 **Full description** (4000 max)
 
@@ -96,17 +105,20 @@ Win more jobs from your phone. Mahi Man for Business is for tradies and sole tra
 JOBS NEAR YOU
 When a customer near you posts a job in your trade, it comes straight to your phone. Each job shows its photos, the suburb and distance, when they need it, and the customer's price range: Lowest price, Good value or Best quality.
 
-QUOTE FROM THE JOB
-Open the job, set your price and when you can come, add a note if you like, and send it. The customer sees your quote with your business page, your licences and your reviews.
+GET THE LEAD
+Want the job? Get the lead and you have the customer's name, phone number and street address straight away. Up to 5 tradies can get each job, so you're never one of dozens.
 
-TRACK EVERY QUOTE
-See who's still deciding and how long they have, which jobs you've won, and the customers you've worked with. Message a customer once you're booked.
+CALL AND QUOTE YOUR WAY
+Call, text or get directions in one tap. Arrange a visit, check the details, and send your quote however you like: from your own quoting software, by email, or in person. The customer knows you'll be in touch.
+
+EVERY CUSTOMER IN ONE PLACE
+Everyone whose lead you got is in Customers, with their details and the job they posted, ready to call back.
 
 PAY PER LEAD, OR GO PREMIUM
-Pay only for the leads you want: $20 for jobs under $500, $50 for jobs from $500 to $1,999. Top up your credit by bank transfer and each lead comes off it. Or go Premium for $999 a year: no lead fees, and jobs of $2,000 or more go to Premium members only. Customers pay you directly; Mahi Man never holds your money.
+Pay only for the leads you want: $20 for jobs under $500, $50 for jobs from $500 to $1,999. Top up your credit by bank transfer and each lead comes off it. No contracts, no monthly bills. Or go Premium for $999 a year: no lead fees, and jobs of $2,000 or more go to Premium members only. Customers pay you directly; Mahi Man never holds your money.
 
 YOUR BUSINESS PAGE
-Your logo, a short video, photos of your work and your reviews: what customers see when you quote. Add your ABN, licences and insurance once, and they show on every quote.
+Your logo, a short video, photos of your work and your reviews: what customers see when you get their job. Add your ABN, licences and insurance once, and customers see them.
 
 WHERE YOU WORK
 Choose your home suburb and how far you'll travel, and add any other suburbs you cover. You only get jobs in your area.
@@ -115,8 +127,8 @@ SIGN IN YOUR WAY
 Sign in with your email and a password, or ask for a code by email instead.
 
 SAFE AND FAIR
-• See whether a customer's ID is checked before you quote
-• You see the street address only once you're booked
+• See whether a customer's ID is checked before you get the lead
+• Only tradies who get the lead see the customer's details
 • Reviews both ways
 • Report or block anyone, right in the app
 • Delete your account any time in the app
@@ -125,7 +137,8 @@ Same account as Mahi Man: if you already use Mahi Man, sign in with the same ema
 
 **Graphics**
 - App icon (512 × 512) and feature graphic (1024 × 500): not made yet (they need the Business app icon).
-- Phone screenshots: `google-play/screenshots/01-leads.png` to `04-profile.png` (1320 × 2640).
+- Phone screenshots: `google-play/screenshots/01-leads.png` to `07-credit.png` (1320 × 2640).
+- App Store screenshots: 01, 02, 04, 05, 06 (no pay screens).
 
 **Category**: Business. **Tags**: Home services, Local services.
 **Contact email**: hello@mahiman.app. **Website**: https://mahiman.app/business.
@@ -146,5 +159,7 @@ Same account as Mahi Man: if you already use Mahi Man, sign in with the same ema
 3. **Firebase**: add an Android app `com.mahiman.business` to the "mahi-man" project and drop its
    `google-services.json` into `apps/business/android/app/`, so Android job alerts work.
 4. **Review account**: make sure review@mahiman.app has a trade (for example Plumbing), an ABN and insurance on its
-   worker profile, so a reviewer sees the Leads, Quotes and Profile screens working.
-5. Say **build** and **merge** when ready: nothing is built, uploaded or merged to main until then.
+   worker profile, so a reviewer sees the Leads, Customers and Profile screens working.
+5. **Switch leads on** in Admin (`leads_on`) before the app goes live. While it's off, the app still shows the old
+   quote form and the Quotes tab, not Get this lead and Customers.
+6. Say **build** and **merge** when ready: nothing is built, uploaded or merged to main until then.

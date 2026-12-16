@@ -262,7 +262,7 @@ export function FeeDue({ trade, onPay }: { trade: TradeStatus; onPay: () => void
   );
 }
 
-export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, onOpen, onPay, tab, hero }: { tab?: boolean; hero?: ReactNode; trade: TradeStatus; jobs: Offer[]; quotes?: MyOffer[]; onQuote?: (job: string) => void; covers: Record<string, string>; onBack: () => void; onOpen: (o: Offer) => void; ready: Ready; onPay?: () => void }) {
+export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, onOpen, onPay, tab, hero, leads }: { leads?: boolean; tab?: boolean; hero?: ReactNode; trade: TradeStatus; jobs: Offer[]; quotes?: MyOffer[]; onQuote?: (job: string) => void; covers: Record<string, string>; onBack: () => void; onOpen: (o: Offer) => void; ready: Ready; onPay?: () => void }) {
   const [view, setView] = useState<"jobs" | "quotes">("jobs");
   const waitingN = quotes.filter((m) => m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).length;
   return (
@@ -296,6 +296,7 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
               <div className="fa-foot">
                 {locked
                   ? <><span className="fa-lock">{Icon.lock("var(--muted)")}<span>Best quality job</span><span className="fa-need">For Premium tradies who meet the targets</span></span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); go("/work/top"); }}>See your level</button></>
+                  : leads ? <><span className="fa-lead">{o.premium_only ? "Premium only" : o.lead_cents ? <>Lead <b>{cents2(o.lead_cents)}</b></> : "Free on Premium"}</span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>See lead</button></>
                   : <><span /><button className="btn primary small" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>Send quote</button></>}
               </div>
             </div>
@@ -326,7 +327,12 @@ export function comeTimes(skip?: string | null, also?: number) {
 export type QuoteNow = { price_cents: number; included: string | null; can_come_at: string };
 
 // Send a quote: the job's photos first, the job, then the quote. With `change`, the same form opens prefilled and saves the change.
-export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, onOwing, onTopUp, onPremium }: { o: Offer; trade: TradeStatus; change?: QuoteNow; onBack: () => void; onSent: (q?: QuoteNow) => void; onGone: () => void; onCreds: () => void; onOwing?: () => void; onTopUp?: (need: number) => void; onPremium?: () => void }) {
+// A bought lead: the customer's details, so the tradie can call them, visit and quote in their own way (Grant, 16 Dec).
+export interface LeadContact { job: string; name: string; first: string; phone: string | null; email: string | null; address: string | null; suburb: string | null; postcode: string | null; got_at: string; cents: number }
+
+export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, onOwing, onTopUp, onPremium, onGot, getLead }: { o: Offer; trade: TradeStatus; change?: QuoteNow; onBack: () => void; onSent: (q?: QuoteNow) => void; onGone: () => void; onCreds: () => void; onOwing?: () => void; onTopUp?: (need: number) => void; onPremium?: () => void;
+  /** Mahi Man for Business with leads on: no quote form; paying for the lead gives the customer's details. */
+  onGot?: (c: LeadContact) => void; getLead?: (job: string) => Promise<LeadContact> }) {
   const toast = useToast();
   const [pics, setPics] = useState<string[]>([]);
   const [idx, setIdx] = useState(0);
@@ -363,7 +369,21 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
   const priceRef = useRef<HTMLInputElement>(null);
   const shout = (m: string) => { setErr(m); setTimeout(() => document.querySelector(".fq-body .err")?.scrollIntoView({ behavior: "smooth", block: "center" }), 50); };
   const showTypes = !!o.types?.length && o.types.join(", ").toLowerCase() !== (o.job_name ?? "").trim().toLowerCase();
+  async function take(sure = false) {
+    if (o.premium_only && onPremium) { onPremium(); return; }
+    if (o.lead_cents && !sure) { setConfirmLead(true); return; }
+    setConfirmLead(false); setErr(""); setBusy(true);
+    try { onGot!(await (getLead ?? ((j: string) => rpc<LeadContact>("get_lead", { p_job: j })))(o.id)); }
+    catch (e) {
+      const m = errText(e);
+      if (m.startsWith("PAY_FEES") && onOwing) onOwing();
+      else if (m.startsWith("TOPUP") && onTopUp) onTopUp(o.lead_cents ?? 0);
+      else if (m.startsWith("PREMIUM_ONLY") && onPremium) onPremium();
+      else if (/taken|not available|closed|all the tradies/i.test(m)) { toast(m); onGone(); } else setErr(m.replace(/^(PAY_FEES|TOPUP|PREMIUM_ONLY): /, ""));
+    } finally { setBusy(false); }
+  }
   async function send(sure = false) {
+    if (onGot) return take(sure);
     const c = Number(price) * 100;
     if (!c) { priceRef.current?.focus(); return shout("Add your price."); }
     if (!at) return shout("Select when you can come.");
@@ -409,6 +429,18 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
           <p className="fq-d">{o.details}</p>
           {o.customer_verified ? <span className="badge-ver">{Icon.shieldTick("var(--emerald)")}{o.customer_name}, ID verified</span> : <span className="t15 light muted">{o.customer_name}</span>}
         </div>
+        {onGot ? (
+          <div className="fq-body fq-quote fq-lead" style={{ paddingBottom: 130 }}>
+            <h2 className="fq-qh">Get this lead</h2>
+            <ul className="lc-pts fq-get">
+              <li>{Icon.face("#0b6b4f")}<span>{(o.customer_name ?? "Their").split(" ")[0]}'s full name and phone number</span></li>
+              <li>{Icon.pin("#0b6b4f")}<span>The street address for a visit</span></li>
+              <li>{Icon.msg("#0b6b4f")}<span>Call or text to arrange a visit, then quote your way</span></li>
+            </ul>
+            <span className="fq-price"><small>Lead</small><b>{o.premium_only ? "Premium only" : o.lead_cents ? cents2(o.lead_cents) : "Free on Premium"}</b>{!!o.lead_cents && !o.premium_only && <em>From your credit</em>}</span>
+            {err && <p className="err" style={{ margin: "10px 0 0" }}>{err}</p>}
+          </div>
+        ) : (
         <div className="fq-body fq-quote" style={{ paddingBottom: 130 }}>
           <h2 className="fq-qh">Your quote</h2>
           <label className="qk-price">
@@ -424,9 +456,10 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
           {err && <p className="err" style={{ margin: "10px 0 0" }}>{err}</p>}
           {/QBCC|insurance/i.test(err) && <button className="btn stone small" style={{ marginTop: 10, alignSelf: "flex-start" }} onClick={onCreds}>Add your {/QBCC/.test(err) ? "QBCC licence" : "insurance"}</button>}
         </div>
+        )}
       </div>
       <div className="bottombar">
-        <button className="btn primary" style={{ width: "100%" }} disabled={busy} onClick={() => send()}>{busy ? (change ? "Saving…" : "Sending…") : change ? "Save quote" : o.premium_only && onPremium ? "Get Premium to quote" : "Send quote"} {Icon.arrow("#fff")}</button>
+        <button className="btn primary" style={{ width: "100%" }} disabled={busy} onClick={() => send()}>{onGot ? (busy ? "Getting the lead…" : o.premium_only && onPremium ? "Get Premium for this lead" : o.lead_cents ? `Get this lead, ${cents2(o.lead_cents)}` : "Get this lead") : busy ? (change ? "Saving…" : "Sending…") : change ? "Save quote" : o.premium_only && onPremium ? "Get Premium to quote" : "Send quote"} {Icon.arrow("#fff")}</button>
       </div>
       {confirmLead && (
         <div className="screen lc" role="dialog" aria-label="Get this lead">
@@ -434,14 +467,14 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
           <div className="lc-top" style={pics[0] ? { backgroundImage: `url("${pics[0]}")` } : undefined}>
             <small>The lead</small>
             <b>{o.job_name}</b>
-            <span>{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}{Number(price) ? `. Your quote: $${Number(price).toLocaleString("en-AU")}` : ""}</span>
+            <span>{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}{!onGot && Number(price) ? `. Your quote: $${Number(price).toLocaleString("en-AU")}` : ""}</span>
           </div>
           <div className="lc-body">
             <b className="lc-amt">{cents2(lead ?? 0)}</b>
-            <h2>Get this lead and send your quote?</h2>
+            <h2>{onGot ? "Get this lead?" : "Get this lead and send your quote?"}</h2>
             <ul className="lc-pts">
               <li>{Icon.card("#0b6b4f")}<span>Paid from your credit</span></li>
-              <li>{Icon.clock("#0b6b4f")}<span>Your quote goes to the customer now</span></li>
+              {onGot ? <li>{Icon.face("#0b6b4f")}<span>Their name, phone and address now</span></li> : <li>{Icon.clock("#0b6b4f")}<span>Your quote goes to the customer now</span></li>}
               <li>{Icon.lock("#0b6b4f")}<span>Leads can't be refunded</span></li>
             </ul>
           </div>

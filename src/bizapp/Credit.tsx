@@ -100,7 +100,7 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
                 })}
               </div>
               <ul className="crg-why">
-                <li>{ico(I_TICK)}Pay only for jobs you quote on</li>
+                <li>{ico(I_TICK)}Pay only for the leads you want</li>
                 <li>{ico(I_TICK)}Jobs near you, straight to your phone</li>
                 <li>{ico(I_TICK)}Free credit on bigger top-ups</li>
                 <li>{ico(I_TICK)}No monthly bills, top up when you like</li>

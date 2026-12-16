@@ -20,6 +20,10 @@ const ICON: Record<Tab, ReactNode> = {
   offers: <><path d="M3 12V4h8l10 10-8 8z" /><circle cx="7.5" cy="8.5" r="1.3" /></>,
   you: <><circle cx="12" cy="8" r="4" /><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" /></>,
 };
+// With leads on, Mahi Man for Business calls its second tab Customers: the people whose details a tradie has got.
+export function setBizLeads(on: boolean) { LABEL.quotes = on ? "Customers" : "Quotes"; ICON.quotes = on ? CUSTOMERS : QUOTES; }
+const QUOTES = <><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5M10 13h6M10 17h4" /></>;
+const CUSTOMERS = <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6.5 6.5-6.5s6.5 2.9 6.5 6.5" /><path d="M16 4.6a3.5 3.5 0 0 1 0 6.8M18 13.8c2 .8 3.5 3 3.5 6.2" /></>;
 const LABEL: Record<Tab, string> = { help: "Get help", work: "Do work", messages: "Messages", offers: "Offers", you: "Profile", leads: "Leads", quotes: "Quotes", billing: "Billing" };
 // Mahi Man for Business has its own five: the work a business does, in the order they use it.
 const TABS: Tab[] = isBizApp ? ["leads", "quotes", "messages", "you", "billing"] : ["help", "work", "messages", "offers", "you"];

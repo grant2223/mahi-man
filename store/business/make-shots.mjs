@@ -19,10 +19,14 @@ if (!email || !password) throw new Error("Set SHOT_EMAIL and SHOT_PASSWORD (a te
 
 // The screens, in store order. Headlines: short, gold first word, one plain line under.
 const SHOTS = [
-  { id: "01-leads", path: "/leads", gold: "Jobs", rest: " near you", line: "New jobs in your trade and area, as soon as they're posted." },
-  { id: "02-quote", path: "/leads", open: "Fix a leaking kitchen tap", price: "190", scrollTo: "Your price", gold: "Quote", rest: " from the job", line: "See the whole job, set your price and send it in one tap." },
-  { id: "03-quotes", path: "/quotes", gold: "Track", rest: " every quote", line: "See who's still deciding and how long they have." },
-  { id: "04-profile", path: "/profile", gold: "Your", rest: " business", line: "Your page, your area, your licences and your numbers." },
+  { id: "01-leads", path: "/leads", gold: "Leads", rest: " near you", line: "New jobs in your trade and area, as soon as they're posted." },
+  { id: "02-lead", path: "/leads", open: "Fix a leaking kitchen tap", gold: "See", rest: " the whole job", line: "Photos, the customer's price range and when they need it." },
+  { id: "03-get", path: "/leads", open: "Fix a leaking kitchen tap", clicks: ["Get this lead, $20"], only: "android", gold: "Get", rest: " the lead", line: "Pay only for the jobs you want. No contracts." },
+  { id: "04-customer", path: "/leads", open: "Fix a leaking kitchen tap", clicks: ["Get this lead, $20", "Get the lead"], gold: "Call", rest: " the customer", line: "Their name, phone and address, straight away. Visit and quote your way." },
+  { id: "05-customers", path: "/quotes", gold: "Every", rest: " customer", line: "Everyone whose lead you got, ready to call back." },
+  { id: "06-profile", path: "/profile", gold: "Your", rest: " business", line: "Your page, your area, your licences and your numbers." },
+  // Play only (03 and 07): the App Store set never shows a pay screen (Apple 3.1.1 and 3.1.3).
+  { id: "07-credit", path: "/credit", only: "android", gold: "Top up", rest: " your credit", line: "Each lead comes off it. Or go Premium and pay no lead fees." },
 ];
 
 const SIZES = [
@@ -66,6 +70,7 @@ const raw = {};
 for (const s of SHOTS) {
   await go(APP + s.path + "?demo=1");
   if (s.open) { await js(`[...document.querySelectorAll("b,h3,span,div")].find(e => e.textContent.trim() === ${JSON.stringify(s.open)})?.click(); true`); await sleep(1500); }
+  for (const c of s.clicks ?? []) { await js(`[...document.querySelectorAll("button")].filter(b => b.textContent.trim() === ${JSON.stringify(c)}).pop()?.click(); true`); await sleep(1500); }
   if (s.price) {
     await js(`(() => { const i = document.querySelector('input[inputmode="decimal"], input[inputmode="numeric"]'); if (!i) return false; const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set; set.call(i, ${JSON.stringify(s.price)}); i.dispatchEvent(new Event("input", { bubbles: true })); i.blur(); return true; })()`);
     await sleep(800);
@@ -107,7 +112,7 @@ const page = (s, z) => {
 for (const z of SIZES) {
   const out = join(here, z.dir); mkdirSync(out, { recursive: true });
   await cdp("Emulation.setDeviceMetricsOverride", { width: z.w, height: z.h, deviceScaleFactor: 1, mobile: false });
-  for (const s of SHOTS) {
+  for (const s of SHOTS.filter((x) => !x.only || x.only === z.frame)) {
     const f = join(tmp, `${z.frame}-${z.w}-${s.id}.html`);
     writeFileSync(f, page(s, z));
     await go("file://" + f);

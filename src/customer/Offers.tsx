@@ -205,7 +205,8 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
           <Empty title="Waiting for quotes" line={`${best ? "Premium tradies" : "Tradies"} near you have your job. You'll get an alert for each quote.`} />
         )}
         {shown.length > 0 && <div className="offers seg seg-pad of-list">
-          <h2 className="sh">{shown.length === 1 ? "Your quote" : "Your quotes"}</h2>
+          {/* With leads on, tradies who got the lead come here without a price: they'll call to arrange a visit, then quote (Grant, 16 Dec). */}
+          <h2 className="sh">{shown.every((o) => o.price_cents == null) ? "Who's contacting you" : shown.length === 1 ? "Your quote" : "Your quotes"}</h2>
           {sortOffers(shown, sortBy, work).map((o) => {
             const creds = (extras[o.worker_id]?.creds ?? []).filter((c) => c !== "Insured");
             const rec = recLine(o.scores, "customers");
@@ -218,7 +219,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                     <span className="row between" style={{ alignItems: "baseline", gap: 8 }}>
                       <button className="name-link" onClick={() => setProfile(o.worker_id)}>{o.business_name ?? o.full_name}{Icon.chevron("var(--muted)")}</button>
                       {o.price_cents != null ? <span style={{ fontSize: 26, fontWeight: 800, letterSpacing: -0.28 }}>{money(o.price_cents)}</span>
-                        : <span className="t15 w5" style={{ color: "var(--emerald)" }}>Price to come</span>}
+                        : null}
                     </span>
                     {o.top_worker && <TopBadge cat={o.top_worker} trade />}
                     <span className="row" style={{ gap: "2px 12px", flexWrap: "wrap" }}>
@@ -228,11 +229,12 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                     <span className="m">{o.business_name ? `${o.full_name}, ` : ""}{rec || (o.is_new ? "New to Mahi Man" : `${o.jobs_done} job${o.jobs_done === 1 ? "" : "s"} done`)}{work[o.worker_id]?.established ? `, in business since ${work[o.worker_id]!.established}` : ""}</span>
                     {o.included && <span className="m">{o.included}</span>}
                     {o.can_come_at && <span className="m em">Can come {dayTime(o.can_come_at)}</span>}
+                    {o.price_cents == null && <span className="m em">Will contact you to arrange a visit or check the details, then give you an accurate quote</span>}
                   </span>
                 </div>
                 <div className="row" style={{ gap: 10 }}>
                   <button className="btn stone" style={{ flex: 1 }} onClick={() => setChat(o)} disabled={!!busy}>{Icon.msg("var(--ink)")} Message</button>
-                  <button className="btn primary" style={{ flex: 1 }} onClick={() => choose(o)} disabled={!!busy || o.price_cents == null}>{busy === o.worker_id ? "Booking…" : "Select"}</button>
+                  {o.price_cents != null && <button className="btn primary" style={{ flex: 1 }} onClick={() => choose(o)} disabled={!!busy}>{busy === o.worker_id ? "Booking…" : "Select"}</button>}
                 </div>
               </div>
             );
