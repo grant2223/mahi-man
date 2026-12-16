@@ -66,7 +66,7 @@ export function BusinessPage() {
         ? `Posting a job is free. Jobs under ${money(pr.from)} are free to book. From ${money(pr.from)}, you need Plus. Get the best. Go Plus.`
         : "Posting a job is free. You see who can come and what they charge before you select anyone."],
     ]],
-    ["Mahi Man for Business", [
+    ["Business plan", [
       ["What is Mahi Man for Business?", `One account for your team, for businesses that book often. It's ${money(s.price)} a year, with Plus for up to ${s.seats} staff and a statement every month.`],
       ["Can my managers post jobs?", "Yes. Managers and staff post jobs and select workers on one business account."],
       ["What's on the monthly statement?", "Every job and every worker's ABN, ready to download for your bookkeeper."],
@@ -80,8 +80,8 @@ export function BusinessPage() {
         <LdLinks />
       </div></header>
 
-      <Hero tone="green" h1="Reliable help for your business" line="No hiring and no agency. Post the job, pick who comes from their profile and reviews, and pay them direct."
-        slides={USES} cta={<SetUp />} shot={MM_SHOTS[1]} />
+      <Hero h1="Reliable help for your business" line="No hiring and no agency. Post the job, pick who comes from their profile and reviews, and pay them direct."
+        slides={USES} cta={<SetUp />} />
 
       <Steps tone="green" title="Help in three steps" items={[
         ["/hero/errands.jpg", "Post a job", "Say what you need, where and when."],
@@ -92,7 +92,7 @@ export function BusinessPage() {
       <AppsSection title="Get Help On Demand" line="Make your life easier. Run it from the console on your computer or the Mahi Man app on your phone."
         shots={MM_SHOTS} points={["See who's coming today", "Book your regulars again in one click", "Every job and what you spent, in one place"]}
         desk={["/business/console.jpg", "The Mahi Man console: jobs that need you, who's coming today, spend by week"]}
-        cta={<a className="btn lime" href="/console?k=book" onClick={nav("/console?k=book")}>Open the console {Icon.arrow("var(--ink)")}</a>} />
+        cta={onPhone ? <SetUp /> : <a className="btn lime" href="/console?k=book" onClick={nav("/console?k=book")}>Open the console {Icon.arrow("var(--ink)")}</a>} />
 
       <section className="ld-wrap sp-sec">
         <SHead k="Who it's for" title="Made for businesses that need help again and again" tone="green" />

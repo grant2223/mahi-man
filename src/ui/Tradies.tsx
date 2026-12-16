@@ -34,8 +34,8 @@ export function TradiesPage() {
         <LdLinks />
       </div></header>
 
-      <Hero tone="lime" h1="See the job and the budget before you pay" line="Job alerts for your trade and area. Every job shows the work, the photos and the customer's price range, free. Pay only for the leads you want."
-        slides={TRADES.map(([label, f]) => [label, `/tradies/${f}.jpg`])} cta={<SetupBtn />} shot={BIZ_SHOTS[1]} />
+      <Hero h1="See the job and the budget before you pay" line="Job alerts for your trade and area. Every job shows the work, the photos and the customer's price range, free. Pay only for the leads you want."
+        slides={TRADES.map(([label, f]) => [label, `/tradies/${f}.jpg`])} cta={<SetupBtn />} />
 
       <Steps tone="lime" title="Work in three steps" items={[
         ["/tradies/electrical.jpg", "Get a job alert", "A new job in your trade and area, the moment it's posted."],

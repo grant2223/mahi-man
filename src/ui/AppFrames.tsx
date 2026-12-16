@@ -21,15 +21,12 @@ export function Phone({ shot, className = "" }: { shot: Shot; className?: string
   return <figure className={`af-phone ${className}`}><img src={shot[0]} alt={shot[2]} loading="lazy" /></figure>;
 }
 
-// MOCK: ?band=dark shows the Business band in dark green, to compare with the lime. Goes once Grant has seen it.
-const dark = () => new URLSearchParams(location.search).get("band") === "dark";
-
 // desk: a console screen shown behind the phones, so the desk and the phone are seen together (Grant, 16 Dec).
 // The same band on /business (Mahi Man, green, Get help) and /tradies (Mahi Man for Business, lime, Get work): siblings,
 // only the colour and the words change. cta: the one action under the steps.
 export function AppsSection({ title, line, shots, lime, desk, cta, points }: { title: string; line: string; shots: Shot[]; lime?: boolean; desk?: [src: string, alt: string]; cta?: React.ReactNode; points?: string[] }) {
   return (
-    <section className={`af-fan${lime && !dark() ? " lime" : ""}`}>
+    <section className={`af-fan${lime ? " lime" : ""}`}>
       <div className="ld-wrap af-fan-in">
         <div className="af-fan-tx">
           <h2>{title}</h2>
