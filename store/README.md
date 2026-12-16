@@ -51,6 +51,7 @@ Mahi Man gift cards are the same: they only pay for real-world jobs (the worker 
 ## Pricing (all set in Admin → Settings)
 
 - **From 16 Dec 2026 (Plus rule on, `plus_rule_on`):** customers and helping-hand workers pay nothing on jobs under $100, and there are no booking fees. Posting or taking a job of $100 or more needs Plus, $99 a year (60 and over free). Business accounts count as Plus. Tradie jobs are free for customers; tradies pay as below. The launch lines that follow apply only if the rule is switched off.
+- **From 16 Dec 2026 (leads on, `leads_on`):** tradies see every job in their trades free and pay per lead to get the customer's details and quote: $20 for jobs under $500, $50 for jobs from $500 to $1,999 (Admin `lead_prices`). Leads come off credit topped up by bank transfer in Mahi Man for Business or the website console. Jobs of $2,000 or more are Premium only; Premium is $999 a year with every lead free. No share of the job price is taken.
 
 Launch pricing (8 Dec 2026):
 
