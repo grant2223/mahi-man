@@ -37,7 +37,7 @@ export function AddCardScreen({ onBack, onSaved }: { onBack: () => void; onSaved
       .catch((e) => setErr(plain(e.message)));
   }, []);
   return (
-    <Screen title="Add a card" onBack={onBack} why="This card pays the Mahi Man booking fee when you select someone. Stripe stores your card, and we never see the full number.">
+    <Screen title="Add a card" onBack={onBack} why="This card pays for Mahi Man Plus and any Mahi Man fees. Stripe stores your card, and we never see the full number.">
       <div className="screen-body" style={{ padding: 16 }}>
         {err && <p className="err">{err}</p>}
         {pk && secret && (

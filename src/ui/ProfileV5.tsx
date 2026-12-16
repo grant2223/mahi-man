@@ -151,7 +151,7 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
   const driveLine = !drive ? "" : drive.status === "verified" ? "Licensed" : drive.status === "pending" ? "Being checked" : drive.status === "expired" ? "Expired" : drive.status ? "Send again" : "Add licence";
   const busyMax = Math.max(0, ...(d.busy ?? []));
   return (
-    <Screen title="Work" onBack={onBack} why="Your level grows with every job you do well. Customers see your Turns up score and reviews. You only get jobs for the skills you add.">
+    <Screen title="Work" onBack={onBack} whyTitle="How your level grows" why="Your level grows with every job you do well. Customers see your Turns up score and reviews. You only get jobs for the skills you add.">
       <div className="screen-body p5">
         {!d.steps.profile && onFinish && <Step n={0} of={1} title="Finish your profile" line="Jobs reach you once it's done" tone="red" btn="Finish" onClick={onFinish} />}
         <section className="p5-panel p5-lv">
