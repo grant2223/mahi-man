@@ -18,6 +18,7 @@ import { Credentials } from "../worker/Skills";
 import { TopApply } from "../worker/TopTradie";
 import { Band, BizHero } from "./parts";
 import { CreditPage, dollars, useTradeCredit } from "./Credit";
+import { sellsBusiness } from "../ui/BusinessAccount";
 import { CustomerPage, CustomersTab, useLeadMode, useMyLeads, type LeadJob } from "./Lead";
 import type { LeadContact } from "../worker/Trade";
 
@@ -159,11 +160,11 @@ function LeadsTab({ trade, work, onChanged, leadMode, onGot }: { trade: TradeSta
         line={work.jobs.length ? (leadMode ? "Get a lead to call the customer" : "Send a quote to win the job") : "We'll alert you when a job comes in"} />} trade={trade} jobs={work.jobs} covers={work.covers} onBack={() => {}} ready={{ onChanged, onAbn: () => go("/profile?p=details"), onCreds: () => go("/profile?p=licences") }} onOpen={(o) => (blocked ? setFees(true) : setOpen(o))} onPay={() => setFees(true)} />
       {open && <TradeJob o={open} trade={trade} onBack={() => setOpen(null)} onSent={() => { setOpen(null); onChanged(); work.poll(); go("/quotes", true); }}
         onGone={() => { setOpen(null); work.poll(); }} onCreds={() => go("/profile?p=licences")} onOwing={() => { setOpen(null); setFees(true); }}
-        onTopUp={(need) => setTopUp(need)} onPremium={() => setPrem(true)}
+        onTopUp={(need) => setTopUp(need)} onPremium={sellsBusiness ? () => setPrem(true) : undefined}
         onGot={leadMode ? (c) => gotLead(open, c) : undefined} getLead={demoGet} />}
       {got && <CustomerPage job={got.job} contact={got.c} pic={got.pic} onBack={() => { setGot(null); go("/quotes", true); }} />}
       {topUp != null && <CreditPage need={topUp} onBack={() => setTopUp(null)} />}
-      {prem && <TradeJoin trade={trade} joining={false} onBack={() => setPrem(false)} onJoined={() => { setPrem(false); onChanged(); }} />}
+      {prem && sellsBusiness && <TradeJoin trade={trade} joining={false} onBack={() => setPrem(false)} onJoined={() => { setPrem(false); onChanged(); }} />}
       {fees && <PayFees trade={trade} onBack={() => setFees(false)} onChanged={() => { setFees(false); onChanged(); }} />}
       <TabBar on="leads" />
     </div>
@@ -298,7 +299,8 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
         : <BizHero label="Billing" photo="/work/building.jpg" figure={credit ? `${dollars(credit.balance)} credit` : " "}
             line={premium ? "Premium: no lead fees" : credit?.open ? "Top-up waiting for your transfer" : "Leads come off your credit"}
             action={premium ? undefined : <button className="btn bh-btn" onClick={() => setOpen("credit")}>Top up</button>} />}
-      {!premium && (
+      {/* Premium is never priced or sold in the iPhone app (Apple 3.1.3(c)); Android and the website keep it. */}
+      {!premium && sellsBusiness && (
         <section className="bp-prem" onClick={() => setOpen("premium")} role="button" tabIndex={0}>
           <span className="bp-prem-ph" aria-hidden="true" />
           <span className="t"><small>Premium</small><b>No lead fees, and jobs of {credit ? dollars(credit.premium_over + 1) : "$2,000"} and up</b>
@@ -327,10 +329,10 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
           </div>
         </Band>
       </div>
-      {open === "plan" && <TradePlan trade={trade} onBack={() => setOpen(null)} onChanged={onChanged} onUpgrade={() => setOpen("premium")} />}
+      {open === "plan" && <TradePlan trade={trade} onBack={() => setOpen(null)} onChanged={onChanged} onUpgrade={() => setOpen("premium")} sell={sellsBusiness} />}
       {open === "fees" && <PayFees trade={trade} onBack={() => setOpen(null)} onChanged={() => { setOpen(null); onChanged(); }} />}
       {open === "credit" && <CreditPage onBack={() => { setOpen(null); reloadCredit(); if (startCredit) history.replaceState(null, "", "/billing"); }} />}
-      {open === "premium" && <TradeJoin trade={trade} joining={false} onBack={() => setOpen(null)} onJoined={() => { setOpen(null); onChanged(); }} />}
+      {open === "premium" && sellsBusiness && <TradeJoin trade={trade} joining={false} onBack={() => setOpen(null)} onJoined={() => { setOpen(null); onChanged(); }} />}
       <TabBar on="billing" />
     </div>
   );

@@ -177,7 +177,7 @@ export function PayFees({ trade, onBack, onChanged }: { trade: TradeStatus; onBa
 }
 
 // How they pay: per job or Premium, anything to pay and how, and a way to change.
-export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: TradeStatus; onBack: () => void; onChanged: () => void; onUpgrade: () => void; ready?: Ready }) {
+export function TradePlan({ trade, onBack, onChanged, onUpgrade, sell = true }: { trade: TradeStatus; onBack: () => void; onChanged: () => void; onUpgrade: () => void; ready?: Ready; /** false: no Premium price or Go Premium (Mahi Man for Business on iPhone). */ sell?: boolean }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const pl = trade.plan, o = trade.order, pay = trade.pay;
@@ -226,12 +226,12 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade }: { trade: Trad
           </div>
         )}
         {missing(trade).length > 0 && trade.trades.length > 0 && <div className="cp-sec"><TradeReady trade={trade} /></div>}
-        {!pl?.premium && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year, and you keep 100% of every job.`}</Note>}
+        {!pl?.premium && sell && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year, and you keep 100% of every job.`}</Note>}
         <div style={{ flex: 1 }} />
         {pl?.premium && pl.status === "active" && (
           <div style={{ padding: "0 16px 12px" }}><button className="btn stone" disabled={busy} onClick={async () => { if (await sure({ title: "Stop Premium?", body: "It won't renew. You keep it until the end of what you've paid for.", yes: "Yes, stop it", no: "Keep Premium" })) run("trade_stop", "Premium is stopped and won't renew."); }}>Stop Premium</button></div>
         )}
-        {!pl?.premium && !o && <ActionBar><button className="btn hx-go" style={{ flex: 1 }} onClick={onUpgrade}>Go Premium</button></ActionBar>}
+        {!pl?.premium && !o && sell && <ActionBar><button className="btn hx-go" style={{ flex: 1 }} onClick={onUpgrade}>Go Premium</button></ActionBar>}
       </div>
     </Screen>
       {paying && due && <div className="app pq tp-paying">
@@ -459,7 +459,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
         )}
       </div>
       <div className="bottombar">
-        <button className="btn primary" style={{ width: "100%" }} disabled={busy} onClick={() => send()}>{onGot ? (busy ? "Getting the lead…" : o.premium_only && onPremium ? "Get Premium for this lead" : o.lead_cents ? `Get this lead, ${cents2(o.lead_cents)}` : "Get this lead") : busy ? (change ? "Saving…" : "Sending…") : change ? "Save quote" : o.premium_only && onPremium ? "Get Premium to quote" : "Send quote"} {Icon.arrow("#fff")}</button>
+        <button className="btn primary" style={{ width: "100%" }} disabled={busy || (!change && !!o.premium_only && !onPremium)} onClick={() => send()}>{!change && o.premium_only && !onPremium ? "For Premium members" : onGot ? (busy ? "Getting the lead…" : o.premium_only && onPremium ? "Get Premium for this lead" : o.lead_cents ? `Get this lead, ${cents2(o.lead_cents)}` : "Get this lead") : busy ? (change ? "Saving…" : "Sending…") : change ? "Save quote" : o.premium_only && onPremium ? "Get Premium to quote" : "Send quote"} {Icon.arrow("#fff")}</button>
       </div>
       {confirmLead && (
         <div className="screen lc" role="dialog" aria-label="Get this lead">
