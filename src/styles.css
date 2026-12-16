@@ -6418,3 +6418,9 @@ button.tk-row { cursor: pointer; }
 .sp-page .af-fan h2 { margin-bottom:16px; }
 @media (max-width:900px) { .sp-page .af-fan { margin-top:72px; } }
 @media (max-width:480px) { .sp-tabs { gap:22px; } .sp-tabs button { font-size:15px; } }
+/* Hero 1 on /business and /tradies: a stronger fade behind the words so they read on every photo (16 Dec). */
+.sp-page .sp-hero1::after { background:
+  linear-gradient(90deg, rgba(8,20,16,.86) 0%, rgba(8,20,16,.7) 34%, rgba(8,20,16,.28) 62%, rgba(8,20,16,0) 82%),
+  linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,.55) 100%); }
+.sp-page .sp-hero1 h1, .sp-hero1-line, .sp-hero1 .bz-use { text-shadow:0 1px 14px rgba(0,0,0,.45); }
+@media (max-width:900px) { .sp-page .sp-hero1::after { background:linear-gradient(180deg, rgba(8,20,16,.2) 0%, rgba(8,20,16,.62) 30%, rgba(8,20,16,.86) 55%, rgba(8,20,16,.94) 100%); } }
