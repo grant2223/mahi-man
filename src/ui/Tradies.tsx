@@ -39,7 +39,7 @@ export function TradiesPage() {
         <LdLinks />
       </div></header>
       <Hero />
-      <AppsSection title="Quote from your phone" line="The Mahi Man for Business app shows every new lead in your trade and area. Get the lead, then call the customer." shots={BIZ_SHOTS} lime />
+      <AppsSection title="Run it from your desk or your phone" line="Set up your business in the console on a computer. Then the Mahi Man for Business app shows every new lead in your trade and area. Get the lead, then call the customer." shots={BIZ_SHOTS} lime desk={["/apps/biz-console-home.jpg", "The Mahi Man for Business console: setting up, new leads and this month's bill"]} />
       {/* How it works, the trades we need, then the money. MOCK: ?look=1 or 2 shows the redesigned lower half. */}
       {lookOpt() ? <>
         <div className="td-flow"><Steps /></div>

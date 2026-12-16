@@ -24,7 +24,8 @@ export function Phone({ shot, className = "" }: { shot: Shot; className?: string
 // MOCK: ?band=dark shows the Business band in dark green, to compare with the lime. Goes once Grant has seen it.
 const dark = () => new URLSearchParams(location.search).get("band") === "dark";
 
-export function AppsSection({ title, line, shots, lime }: { title: string; line: string; shots: Shot[]; lime?: boolean }) {
+// desk: a console screen shown behind the phones, so the desk and the phone are seen together (Grant, 16 Dec).
+export function AppsSection({ title, line, shots, lime, desk }: { title: string; line: string; shots: Shot[]; lime?: boolean; desk?: [src: string, alt: string] }) {
   return (
     <section className={`af-fan${lime && !dark() ? " lime" : ""}`}>
       <div className="ld-wrap af-fan-in">
@@ -33,7 +34,8 @@ export function AppsSection({ title, line, shots, lime }: { title: string; line:
           <p>{line}</p>
           <ol>{shots.map((s, i) => <li key={s[0]}><span>{i + 1}</span>{s[1]}</li>)}</ol>
         </div>
-        <div className="af-fan-ph">
+        <div className={`af-fan-ph${desk ? " desk" : ""}`}>
+          {desk && <img className="af-fan-desk" src={desk[0]} alt={desk[1]} loading="lazy" />}
           {shots.map((s, i) => <Phone key={s[0]} shot={s} className={`f${i}`} />)}
         </div>
       </div>

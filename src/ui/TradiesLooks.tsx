@@ -3,7 +3,6 @@ import { money } from "../lib/format";
 import { leadLine, leadRange, type Leads } from "../lib/leads";
 import { Icon } from "./kit";
 import type { useSiteFees } from "./Landing";
-import { Phone, BIZ_SHOTS } from "./AppFrames";
 
 /* mahiman.app/tradies, the lower half redone to BRAND.md (16 Dec, Grant: "bad fonts, bad layouts, and empty text on
    white space"). MOCK: two looks, picked with ?look=1 or ?look=2. Every price comes from the live settings. */
@@ -73,35 +72,79 @@ export function faqGroups(t: T, l: Leads | null): [string, [string, string][]][]
 const Head = ({ k, title, line }: { k?: string; title: string; line?: string }) => (
   <div className="tv-head">{k && <small>{k}</small>}<h2>{title}</h2>{line && <p>{line}</p>}</div>
 );
-const Q = ({ q, a }: { q: string; a: string }) => <details className="tv-q"><summary><span>{q}</span>{Icon.down("var(--emerald)")}</summary><p>{a}</p></details>;
 
-/* ---------- Look 1: designed cards on a soft canvas (console style) ---------- */
+/* The key facts of each way to pay, as figures: [icon, figure, what it means]. Never rows of text (Grant, 16 Dec). */
+type Fact = [(c: string) => React.ReactNode, string, string];
+type Way = { name: string; price: string; per: string; note: string; facts: Fact[] };
+const bell = (c: string) => Icon.bell(c, 26), card = (c: string) => Icon.card(c), star = (c: string) => Icon.star(c);
+export function ways(t: T, l: Leads | null): [Way, Way] {
+  if (l?.on) {
+    const top = l.tiers.filter((x) => x.upto != null).slice(-1)[0];
+    const big = top ? whole(top.upto! + 1) : "$2,000";
+    return [
+      { name: "Pay per lead", price: "$0", per: "to join", note: "Pay only for the jobs you want, from your credit.", facts: [[bell, "Free", "job alerts"], [card, leadRange(l.tiers), "a lead"], [star, `Under ${big}`, "jobs you can get"]] },
+      { name: "Premium", price: money(t.pyear), per: "a year", note: "Every lead is free. Billed yearly, no contract.", facts: [[bell, "Free", "job alerts"], [card, "$0", "a lead"], [star, "Every job", `including ${big} and up`]] },
+    ];
+  }
+  return [
+    { name: "Pay per job", price: "$0", per: "to join", note: "Pay only when a customer selects you.", facts: [[bell, "Free", "job alerts"], [card, `${t.wpct}%`, `of the job, up to ${money(t.wmax)}`], [star, "$0", "for quotes not selected"]] },
+    { name: "Premium", price: money(t.pyear), per: "a year", note: "Keep every dollar. Billed yearly, no contract.", facts: [[bell, "Free", "job alerts"], [card, "0%", "of the job"], [star, "100%", "of every job is yours"]] },
+  ];
+}
+// The lead price steps, as bars that grow with the job: [price, for which jobs].
+const whole = (c: number) => "$" + Math.floor(c / 100).toLocaleString("en-AU");
+function ladder(l: Leads | null): [string, string][] {
+  if (!l?.on) return [];
+  const out: [string, string][] = []; let from = 0;
+  for (const x of l.tiers) {
+    if (x.upto == null) break;
+    out.push([money(x.cents), from === 0 ? `Jobs under ${whole(x.upto + 1)}` : `Jobs ${whole(from)} to ${whole(x.upto)}`]);
+    from = x.upto + 1;
+  }
+  out.push(["Premium", `Jobs ${whole(from)} and up`]);
+  return out;
+}
+const NEED_PICS = ["/hero/assembly.jpg", "/tradies/roofing.jpg", "/hero/electrical.jpg"];
+const mail = "mailto:hello@mahiman.app?subject=Mahi%20Man%20for%20tradies";
+
+function Trades1() {
+  return (
+    <section className="ld-wrap tv-sec">
+      <Head k="Trades" title="The trades we need" />
+      <div className="tv1-trades">
+        {TRADES.map(([label, f]) => <figure key={f}><img src={`/tradies/${f}.jpg`} alt={label} loading="lazy" /><figcaption>{label}</figcaption></figure>)}
+      </div>
+      <div className="tv-card tv1-more">
+        <b>We also want</b>
+        <ul>{MORE_TRADES.map((m) => <li key={m}>{Icon.tick("var(--emerald)", 20)}{m}</li>)}<li>{Icon.tick("var(--emerald)", 20)}And more</li></ul>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Option 1: two plan cards with big figures, photo cards, open answers ---------- */
 
 export function Look1({ t, l, Setup }: { t: T; l: Leads | null; Setup: () => React.ReactElement }) {
-  const [p1, p2] = plans(t, l);
+  const w = ways(t, l);
   const groups = faqGroups(t, l);
   const [tab, setTab] = useState(0);
   return (
     <div className="tv tv1">
-      <section className="ld-wrap tv-sec">
-        <Head k="Trades" title="The trades we need" />
-        <div className="tv1-trades">
-          {TRADES.map(([label, f]) => <figure key={f}><img src={`/tradies/${f}.jpg`} alt={label} loading="lazy" /><figcaption>{label}</figcaption></figure>)}
-        </div>
-        <div className="tv-card tv1-more">
-          <b>We also want</b>
-          <ul>{MORE_TRADES.map((m) => <li key={m}>{Icon.tick("var(--emerald)", 20)}{m}</li>)}<li>{Icon.tick("var(--emerald)", 20)}And more</li></ul>
-        </div>
-      </section>
+      <Trades1 />
 
       <section className="ld-wrap tv-sec">
         <Head k="Pricing" title="How you pay" line="Joining is free. Pick the way that suits how much work you want." />
         <div className="tv1-plans">
-          {[p1, p2].map((p, i) => (
+          {w.map((p, i) => (
             <div key={p.name} className={`tv-card tv1-plan${i ? " on" : ""}`}>
-              <span className="tv1-pn">{p.name}</span>
-              <div className="tv1-pp"><b>{p.price}</b><span>{p.per}</span></div>
-              <ul>{p.items.map(([k, v]) => <li key={k}><span>{k}</span><b>{v}</b></li>)}</ul>
+              <div className="tv1-ptop">
+                <span className="tv1-pn">{p.name}</span>
+                <div className="tv1-pp"><b>{p.price}</b><span>{p.per}</span></div>
+                <p>{p.note}</p>
+              </div>
+              <div className="tv1-facts">
+                {p.facts.map(([ic, fig, lab]) => <div key={lab}>{ic(i ? "var(--lime)" : "var(--emerald)")}<b>{fig}</b><small>{lab}</small></div>)}
+              </div>
               <Setup />
             </div>
           ))}
@@ -109,27 +152,27 @@ export function Look1({ t, l, Setup }: { t: T; l: Leads | null; Setup: () => Rea
       </section>
 
       <section className="ld-wrap tv-sec">
-        <div className="tv-card tv1-need">
-          <img src="/hero/electrical.jpg" alt="An electrician at work" loading="lazy" />
-          <div>
-            <Head k="Joining" title="What you need" line="We check each one by hand before you can quote." />
-            <ul>{NEED.map(([b, s, ic]) => <li key={b}>{ic("var(--emerald)")}<span><b>{b}</b><span>{s}</span></span></li>)}</ul>
-          </div>
+        <Head k="Joining" title="What you need" line="We check each one by hand before you can quote." />
+        <div className="tv1-need3">
+          {NEED.map(([b, s, ic], i) => (
+            <div key={b} className="tv-card">
+              <img src={NEED_PICS[i]} alt="" loading="lazy" />
+              <div>{ic("var(--emerald)")}<b>{b}</b><span>{s}</span></div>
+            </div>
+          ))}
         </div>
       </section>
 
       <section className="ld-wrap tv-sec">
         <Head k="Help" title="Common questions" />
-        <div className="tv1-faq">
-          <div className="tv-card tv1-faq-main">
-            <div className="tv-tabs">{groups.map(([g], i) => <button key={g} className={i === tab ? "on" : ""} onClick={() => setTab(i)}>{g}</button>)}</div>
-            {groups[tab][1].map(([q, a]) => <Q key={q} q={q} a={a} />)}
-          </div>
+        <div className="tv-tabs">{groups.map(([g], i) => <button key={g} className={i === tab ? "on" : ""} onClick={() => setTab(i)}>{g}</button>)}</div>
+        <div className="tv1-qa">
+          {groups[tab][1].map(([q, a]) => <div key={q} className="tv-card"><b>{q}</b><p>{a}</p></div>)}
           <div className="tv-card tv1-ask">
             <img src="/mascot.png" alt="" />
             <b>Still have a question?</b>
             <span>Email us and we'll answer.</span>
-            <a className="btn primary" href="mailto:hello@mahiman.app?subject=Mahi%20Man%20for%20tradies">{Icon.mail("#fff")} Email us</a>
+            <a className="btn primary" href={mail}>{Icon.mail("#fff")} Email us</a>
           </div>
         </div>
       </section>
@@ -137,60 +180,68 @@ export function Look1({ t, l, Setup }: { t: T; l: Leads | null; Setup: () => Rea
   );
 }
 
-/* ---------- Look 2: white page, one dark money band with the app, facts across ---------- */
+/* ---------- Option 2: a dark money band with the lead price steps, numbered photos, one answer at a time ---------- */
 
 export function Look2({ t, l, Setup }: { t: T; l: Leads | null; Setup: () => React.ReactElement }) {
-  const [p1, p2] = plans(t, l);
+  const w = ways(t, l);
+  const steps = ladder(l);
   const groups = faqGroups(t, l);
+  const all = groups.flatMap(([g, items]) => items.map(([q, a]) => ({ g, q, a })));
+  const [pick, setPick] = useState(Math.max(0, all.findIndex((x) => /lead cost|Mahi Man take/.test(x.q))));
+  const cur = all[pick];
   return (
     <div className="tv tv2">
-      <section className="ld-wrap tv-sec">
-        <Head k="Trades" title="The trades we need" />
-        <div className="tv2-trades">
-          {TRADES.map(([label, f]) => <figure key={f}><img src={`/tradies/${f}.jpg`} alt={label} loading="lazy" /><figcaption>{label}</figcaption></figure>)}
-        </div>
-        <div className="tv2-more"><small>We also want</small><span>{MORE_TRADES.join(", ")}, and more.</span></div>
-      </section>
+      <Trades1 />
 
       <section className="tv2-money">
-        <div className="ld-wrap tv2-money-in">
-          <div className="tv2-money-tx">
-            <Head k="Pricing" title="How you pay" line="Joining is free. Pick the way that suits how much work you want." />
-            <div className="tv2-plans">
-              {[p1, p2].map((p, i) => (
-                <div key={p.name} className={`tv2-plan${i ? " on" : ""}`}>
-                  <span className="tv2-pn">{p.name}</span>
-                  <div className="tv2-pp"><b>{p.price}</b><span>{p.per}</span></div>
-                  <ul>{p.items.map(([k, v]) => <li key={k}><span>{k}</span><b>{v}</b></li>)}</ul>
+        <div className="ld-wrap">
+          <Head k="Pricing" title="How you pay" line="Joining is free. Pick the way that suits how much work you want." />
+          <div className="tv2-ways">
+            <div className="tv2-way">
+              <span className="tv2-pn">{w[0].name}</span>
+              <div className="tv2-pp"><b>{w[0].price}</b><span>{w[0].per}</span></div>
+              <p>{w[0].note}</p>
+              {steps.length ? (
+                <div className="tv2-ladder">
+                  {steps.map(([fig, lab], i) => <div key={lab} className={`s${i}${i === steps.length - 1 ? " last" : ""}`}><i /><b>{fig}</b><small>{lab}</small></div>)}
                 </div>
-              ))}
+              ) : <div className="tv1-facts">{w[0].facts.map(([ic, fig, lab]) => <div key={lab}>{ic("var(--lime)")}<b>{fig}</b><small>{lab}</small></div>)}</div>}
             </div>
-            <Setup />
+            <div className="tv2-way on">
+              <span className="tv2-pn">{w[1].name}</span>
+              <div className="tv2-pp"><b>{w[1].price}</b><span>{w[1].per}</span></div>
+              <p>{w[1].note}</p>
+              <div className="tv1-facts">{w[1].facts.map(([ic, fig, lab]) => <div key={lab}>{ic("#101828")}<b>{fig}</b><small>{lab}</small></div>)}</div>
+            </div>
           </div>
-          <Phone shot={BIZ_SHOTS[1]} className="tv2-phone" />
+          <div className="tv2-cta"><Setup /></div>
         </div>
       </section>
 
       <section className="ld-wrap tv-sec">
-        <div className="tv2-need-wrap">
-          <img src="/hero/assembly.jpg" alt="A tradie at work" loading="lazy" />
-          <div>
-            <Head k="Joining" title="What you need" line="We check each one by hand before you can quote." />
-            <div className="tv2-need">
-              {NEED.map(([b, s, ic]) => <div key={b}>{ic("var(--emerald)")}<span><b>{b}</b><span>{s}</span></span></div>)}
-            </div>
-          </div>
+        <Head k="Joining" title="What you need" line="We check each one by hand before you can quote." />
+        <div className="tv2-need3">
+          {NEED.map(([b, s], i) => (
+            <figure key={b}>
+              <img src={NEED_PICS[i]} alt="" loading="lazy" />
+              <figcaption><span className="tv2-n">{i + 1}</span><b>{b}</b><small>{s}</small></figcaption>
+            </figure>
+          ))}
         </div>
       </section>
 
-      <section className="ld-wrap tv-sec tv2-faq">
-        <div className="tv2-faq-side">
-          <Head k="Help" title="Common questions" />
-          <img src="/tradies/plumbing.jpg" alt="A plumber at work" loading="lazy" />
-          <a className="btn stone" href="mailto:hello@mahiman.app?subject=Mahi%20Man%20for%20tradies">{Icon.mail("currentColor")} Email us a question</a>
-        </div>
-        <div className="tv2-faq-list">
-          {groups.map(([g, items]) => <div key={g}><small className="tv2-gk">{g}</small>{items.map(([q, a]) => <Q key={q} q={q} a={a} />)}</div>)}
+      <section className="ld-wrap tv-sec">
+        <Head k="Help" title="Common questions" />
+        <div className="tv2-ask">
+          <div className="tv-card tv2-ans">
+            <small>{cur.g}</small>
+            <h3>{cur.q}</h3>
+            <p>{cur.a}</p>
+            <a className="tv2-mail" href={mail}>{Icon.mail("var(--emerald)")} Still stuck? Email us</a>
+          </div>
+          <div className="tv2-qs">
+            {all.map((x, i) => <button key={x.q} className={i === pick ? "on" : ""} onClick={() => setPick(i)}>{x.q}</button>)}
+          </div>
         </div>
       </section>
     </div>
