@@ -71,7 +71,6 @@ export async function savePassword(pw: string) {
   if (/weak|pwned|leaked|known/i.test(error.message)) throw new Error("That password is too easy to guess. Choose another.");
   throw new Error(plain(error.message));
 }
-const SKIP_KEY = "mm-pw-skip";
 
 export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle, password = isBizApp }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker" | "business"; nameTitle?: string;
   /* Mahi Man for Business and the business console: email and password first, with an emailed code as the other way in.
@@ -105,14 +104,13 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     try { await f(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   };
   const finish = async () => { if (!askProfile || (await hasProfile(quick))) onDone(); else setStep("name"); };
-  // Signed in with a code: in the business apps, offer a password once (skippable), or require one after "Forgot password?".
+  // Signed in with a code or Apple: in the business apps everyone must have a password before they go on (Grant, 16 Dec),
+  // and after "Forgot password?" they must choose a new one. The store review account keeps its fixed code as its password.
   const afterCode = async () => {
-    if (password) {
+    if (password && !isReview(email)) {
       const { data } = await sb.auth.getUser();
       const has = !!data.user?.user_metadata?.has_password;
-      let skipped = false;
-      try { skipped = localStorage.getItem(SKIP_KEY) === data.user?.id; } catch { /* ignore */ }
-      if (resetting || (!has && !skipped)) { setPw(""); setPwErr(""); setStep("setpw"); return; }
+      if (resetting || !has) { setPw(""); setPwErr(""); setStep("setpw"); return; }
     }
     await finish();
   };
@@ -145,11 +143,8 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     setResetting(false);
     await finish();
   }); };
-  const skipPw = async () => {
-    const { data } = await sb.auth.getUser();
-    try { if (data.user) localStorage.setItem(SKIP_KEY, data.user.id); } catch { /* ignore */ }
-    await finish();
-  };
+  // Leaving the password step without a password signs them out: no way in to the business side without one.
+  const leavePw = () => { setStep("start"); setResetting(false); setPw(""); setPwErr(""); void sb.auth.signOut(); };
 
   const apple = () => { setDoing("check"); return run(async () => {
     const raw = crypto.randomUUID();
@@ -162,7 +157,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     if (error) throw error;
     // Apple only shares the name the first time; it fills first and last, and they confirm it below if anything's missing.
     if (r.response.givenName && r.response.familyName) await nameIfBlank(r.response.givenName, r.response.familyName);
-    await finish();
+    await afterCode();
   }); };
 
   const sendCode = (forgot = false) => { setDoing("send"); const again = step === "code"; return run(async () => {
@@ -190,7 +185,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     await afterCode();
   }); };
 
-  const back = step === "start" ? onBack : step === "name" ? onBack : step === "setpw" ? () => { if (resetting) { setStep("start"); setResetting(false); sb.auth.signOut(); } else void skipPw(); } : () => { setStep("start"); setErr(""); setNote(""); setEmailErr(""); setPwErr(""); };
+  const back = step === "start" ? onBack : step === "name" ? onBack : step === "setpw" ? leavePw : () => { setStep("start"); setErr(""); setNote(""); setEmailErr(""); setPwErr(""); };
 
   const heading = step === "code" ? "Enter the code" : step === "name" ? (nameTitle ?? "Your profile") : step === "forgot" ? "Reset your password" : step === "setpw" ? (resetting ? "Choose a new password" : "Set a password") : title;
   const stepNo = step === "start" ? 1 : step === "code" || step === "forgot" ? 2 : 3;
@@ -286,10 +281,9 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
         </>}
 
         {step === "setpw" && <>
-          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{resetting ? "You're signed in. Choose a new password for next time." : "Next time, sign in with your email and password. No code to wait for."}</p>
+          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{resetting ? "You're signed in. Choose a new password for next time." : "Choose a password. You'll use it with your email to sign in to the console and the Mahi Man for Business app."}</p>
           <PasswordField label={resetting ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setPwErr(""); }} err={pwErr} autoComplete="new-password" hint="At least 8 characters" onEnter={() => { if (!busy) savePw(); }} />
           <button className="btn primary block" style={{ marginTop: 20 }} disabled={busy} onClick={savePw}>{busy ? "Saving…" : "Save password"}</button>
-          {!resetting && <div className="pw-links one"><button className="link" disabled={busy} onClick={() => void skipPw()}>Not now</button></div>}
         </>}
 
         {step === "name" && <>
