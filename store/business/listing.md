@@ -23,17 +23,21 @@ text and screenshots may show them (Play has two extra shots: `03-get` and `07-c
 Mahi Man for Business
 
 **Subtitle** (30 max)
-Job leads for tradies
+Quote less. Win more.
 
 **Promotional text** (170 max)
-Jobs in your trade and area come straight to your phone. Get the lead, call the customer, and quote your way.
+Stop driving out to quote jobs that go nowhere. See the job and the customer's budget up front, and only chase the work worth your time.
 
 **Description** (4000 max)
 
-Win more jobs from your phone. Mahi Man for Business is for tradies and sole traders across Australia: plumbers, electricians, air conditioning, handymen and every other trade.
+Quote less. Win more.
 
-JOBS NEAR YOU
-When a customer near you posts a job in your trade, it comes straight to your phone. Each job shows its photos, the suburb and distance, when they need it, and the customer's price range: Lowest price, Good value or Best quality.
+Every tradie knows the cost of a wasted quote: the drive out, the hour on site, the price you write up, then nothing. Mahi Man for Business shows you the job and the customer's budget before you commit to anything, so you only chase the work worth your time.
+
+Built for tradies and sole traders across Australia: plumbers, electricians, air conditioning, handymen and every other trade.
+
+THE BUDGET UP FRONT
+When a customer near you posts a job in your trade, it comes straight to your phone with photos, the suburb and distance, when they need it, and their budget: Lowest price, Good value or Best quality. Not worth your time? Skip it.
 
 GET THE LEAD
 Want the job? Get the lead and you have the customer's name, phone number and street address straight away. Up to 5 tradies can get each job, so you're never one of dozens.
@@ -96,14 +100,18 @@ Account deletion: Profile → Delete account.
 Mahi Man for Business
 
 **Short description** (80 max)
-Job leads for tradies. Get the customer's details, call them, quote your way.
+Quote less. Win more. See the job and the budget before you pay for the lead.
 
 **Full description** (4000 max)
 
-Win more jobs from your phone. Mahi Man for Business is for tradies and sole traders across Australia: plumbers, electricians, air conditioning, handymen and every other trade.
+Quote less. Win more.
 
-JOBS NEAR YOU
-When a customer near you posts a job in your trade, it comes straight to your phone. Each job shows its photos, the suburb and distance, when they need it, and the customer's price range: Lowest price, Good value or Best quality.
+Every tradie knows the cost of a wasted quote: the drive out, the hour on site, the price you write up, then nothing. Mahi Man for Business shows you the job and the customer's budget before you pay a cent, so you only chase the work worth your time.
+
+Built for tradies and sole traders across Australia: plumbers, electricians, air conditioning, handymen and every other trade.
+
+THE BUDGET UP FRONT
+When a customer near you posts a job in your trade, it comes straight to your phone with photos, the suburb and distance, when they need it, and their budget: Lowest price, Good value or Best quality. Not worth your time? Skip it.
 
 GET THE LEAD
 Want the job? Get the lead and you have the customer's name, phone number and street address straight away. Up to 5 tradies can get each job, so you're never one of dozens.
