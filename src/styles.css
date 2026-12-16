@@ -6488,3 +6488,6 @@ button.tk-row { cursor: pointer; }
 }
 .tv1-facts b { font-size:22px; }
 .tv2-ans { margin-top:0; }
+.af-cta { margin-top:30px; }
+.af-fan.lime .af-cta .btn.lime { background:#101828; color:#fff; } .af-fan.lime .af-cta .btn.lime svg { fill:#fff; }
+.ld .af-fan h2, .ld.td .af-fan h2 { text-transform:none; font-size:clamp(30px,4vw,46px); line-height:1.08; font-weight:700; letter-spacing:-0.02em; }

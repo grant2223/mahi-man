@@ -8,7 +8,7 @@ import { usePlusRule } from "../lib/plusRule";
 import { CAT_PHOTO, UNS } from "../lib/catPhotos";
 import { Icon, Logo } from "./kit";
 import { LdLinks, SiteFooter } from "./Landing";
-import { MM_SHOTS, Phone } from "./AppFrames";
+import { AppsSection, MM_SHOTS } from "./AppFrames";
 
 /* mahiman.app/business: Mahi Man for Business. One yearly price, no booking fees, a few staff on one account
    and a statement every month. Get Business opens the Business screen (BusinessAccount.tsx), paid by bank transfer. */
@@ -93,16 +93,9 @@ export function BusinessPage() {
         </div>
       </section>
 
-      <section className="bz-product">
-        <div className="ld-wrap bz-product-in">
-          <div>
-            <h2>Run it from your desk or your phone</h2>
-            <p>See who's coming today, which jobs need you, what you've spent and how much you've saved on fees. Book your regular workers again in one click.</p>
-            <a className="btn stone" href="/console" onClick={nav("/console")}>Open the console {Icon.arrow("currentColor")}</a>
-          </div>
-          <div className="af-desk"><img src="/business/console.jpg" alt="The Mahi Man console: jobs that need you, who's coming today, spend by week" loading="lazy" /><Phone shot={MM_SHOTS[1]} className="af-desk-ph" /></div>
-        </div>
-      </section>
+      <AppsSection title="Get Help On Demand" line="Make your life easier. Post a job in the console or the Mahi Man app, select who comes, and pay them when it's done. Book your regular workers again in one click."
+        shots={MM_SHOTS} desk={["/business/console.jpg", "The Mahi Man console: jobs that need you, who's coming today, spend by week"]}
+        cta={<a className="btn lime" href="/console?k=book" onClick={nav("/console?k=book")}>Open the console {Icon.arrow("var(--ink)")}</a>} />
 
       <section className="ld-wrap bz-sec">
         <h2>Book often? Get Mahi Man for Business</h2>

@@ -8,7 +8,7 @@ export type Shot = [src: string, caption: string, alt: string];
 export const BIZ_SHOTS: Shot[] = [
   ["/apps/biz-01-leads.jpg", "Leads near you", "Leads near you in the Mahi Man for Business app"],
   ["/apps/biz-02-lead.jpg", "See the whole job", "A lead with photos, the price range and when it's needed"],
-  ["/apps/biz-04-customer.jpg", "Call the customer", "The customer's name, phone and address after getting the lead"],
+  ["/apps/biz-04-customer.jpg", "Call and quote", "The customer's name, phone and address after getting the lead"],
 ];
 // Mahi Man, for businesses booking help: post a job, select who comes, pay them when it's done.
 export const MM_SHOTS: Shot[] = [
@@ -25,7 +25,9 @@ export function Phone({ shot, className = "" }: { shot: Shot; className?: string
 const dark = () => new URLSearchParams(location.search).get("band") === "dark";
 
 // desk: a console screen shown behind the phones, so the desk and the phone are seen together (Grant, 16 Dec).
-export function AppsSection({ title, line, shots, lime, desk }: { title: string; line: string; shots: Shot[]; lime?: boolean; desk?: [src: string, alt: string] }) {
+// The same band on /business (Mahi Man, green, Get help) and /tradies (Mahi Man for Business, lime, Get work): siblings,
+// only the colour and the words change. cta: the one action under the steps.
+export function AppsSection({ title, line, shots, lime, desk, cta }: { title: string; line: string; shots: Shot[]; lime?: boolean; desk?: [src: string, alt: string]; cta?: React.ReactNode }) {
   return (
     <section className={`af-fan${lime && !dark() ? " lime" : ""}`}>
       <div className="ld-wrap af-fan-in">
@@ -33,6 +35,7 @@ export function AppsSection({ title, line, shots, lime, desk }: { title: string;
           <h2>{title}</h2>
           <p>{line}</p>
           <ol>{shots.map((s, i) => <li key={s[0]}><span>{i + 1}</span>{s[1]}</li>)}</ol>
+          {cta && <div className="af-cta">{cta}</div>}
         </div>
         <div className={`af-fan-ph${desk ? " desk" : ""}`}>
           {desk && <img className="af-fan-desk" src={desk[0]} alt={desk[1]} loading="lazy" />}
