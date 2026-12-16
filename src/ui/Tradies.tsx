@@ -5,6 +5,7 @@ import { go } from "../lib/router";
 import { Icon, Logo } from "./kit";
 import { LdLinks, SiteFooter, useSiteFees } from "./Landing";
 import { leadLine, leadRange, useLeads, type Leads } from "../lib/leads";
+import { AppsSection, BIZ_SHOTS } from "./AppFrames";
 
 /* mahiman.app/tradies: one job, get businesses and tradespeople to download Mahi Man and finish a business profile.
    Every price and number comes from the live settings. */
@@ -37,6 +38,7 @@ export function TradiesPage() {
         <LdLinks />
       </div></header>
       <Hero />
+      <AppsSection title="Quote from your phone" line="The Mahi Man for Business app shows every new lead in your trade and area. Get the lead, then call the customer." shots={BIZ_SHOTS} />
       {/* How it works, the trades we need, then the money. */}
       <div className="td-flow">
         <Steps />

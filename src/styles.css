@@ -6224,3 +6224,58 @@ button.tk-row { cursor: pointer; }
 .tb.tb.tb-work button.on .tb-i { background: #d2e34a; }
 .tb.tb.tb-work button.on .tb-i svg { color: #16201b; stroke: #16201b; }
 .tb-space { height: calc(var(--safe-bottom) + 70px); }
+
+/* The phone apps on the website (AppFrames.tsx): real app screens in a phone frame. MOCK 16 Dec: looks a, b and c. */
+.af-phone { margin:0; padding:9px; border-radius:46px; background:linear-gradient(160deg,#3a4049,#101418 55%,#22272e); box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 30px 60px -24px rgba(11,60,40,.55), 0 10px 24px -14px rgba(16,24,40,.45); }
+.af-phone img, .bz-product .af-phone img { display:block; width:100%; height:auto; border-radius:37px; box-shadow:none; background:#fff; }
+.af-line { margin:-8px 0 36px; max-width:560px; font-size:18px; line-height:1.5; color:#475467; }
+.af-row .af-line, .af-rise .af-line { margin-left:auto; margin-right:auto; }
+/* A: row */
+.af-row { padding:72px 0 80px; text-align:center; background:linear-gradient(180deg,#f1f8f4 0%,#fbfaf6 100%); border-top:1px solid rgba(11,107,79,.08); }
+.af-row-list { display:flex; justify-content:center; gap:40px; }
+.af-row-i { width:260px; display:flex; flex-direction:column; align-items:center; gap:18px; }
+.af-row-i .af-phone { width:100%; }
+.af-row-i b { font-size:17px; font-weight:650; color:#101828; }
+@media (max-width:760px) {
+  .af-row { padding:56px 0 60px; }
+  .af-row-list { justify-content:flex-start; overflow-x:auto; scroll-snap-type:x mandatory; gap:20px; margin:0 -20px; padding:0 20px 18px; scrollbar-width:none; }
+  .af-row-list::-webkit-scrollbar { display:none; }
+  .af-row-i { flex:0 0 68%; scroll-snap-align:center; }
+}
+/* B: fanned phones on a dark band (tradies); a phone in front of the console (business) */
+.af-fan { background:radial-gradient(120% 90% at 80% 20%,#14533d 0%,#0e2a21 60%); color:#fff; overflow:hidden; }
+.af-fan-in { display:grid; grid-template-columns:minmax(0,420px) minmax(0,1fr); gap:40px; align-items:center; padding-top:80px; padding-bottom:80px; }
+.af-fan h2 { color:#fff; margin-bottom:14px; }
+.af-fan-tx p { margin:0 0 28px; font-size:18px; line-height:1.5; color:#cfe0d8; }
+.af-fan-tx ol { list-style:none; margin:0; padding:0; display:grid; gap:14px; }
+.af-fan-tx li { display:flex; align-items:center; gap:14px; font-size:18px; font-weight:600; }
+.af-fan-tx li span { width:32px; height:32px; border-radius:50%; display:grid; place-items:center; background:var(--lime); color:#101828; font-size:15px; font-weight:700; }
+.af-fan-ph { position:relative; height:660px; }
+.af-fan-ph .af-phone { position:absolute; top:40px; width:240px; left:50%; }
+.af-fan-ph .f0 { transform:translateX(-118%) rotate(-7deg); top:70px; }
+.af-fan-ph .f1 { transform:translateX(-50%); top:0; z-index:2; width:256px; }
+.af-fan-ph .f2 { transform:translateX(18%) rotate(7deg); top:70px; }
+.af-desk { position:relative; padding:0 0 40px 70px; }
+.af-desk-ph { position:absolute; left:0; bottom:0; width:170px; }
+@media (max-width:860px) {
+  .af-fan-in { grid-template-columns:1fr; padding-top:56px; padding-bottom:24px; }
+  .af-fan-ph { height:480px; }
+  .af-fan-ph .af-phone { width:176px; } .af-fan-ph .f1 { width:188px; }
+  .af-desk { padding:0 0 28px 44px; } .af-desk-ph { width:118px; }
+}
+/* C: phones rising out of an emerald band */
+.af-rise { padding-top:72px; text-align:center; color:#fff; overflow:hidden; background:linear-gradient(165deg,#0f7a5a 0%,#0b6b4f 45%,#084c38 100%); }
+.af-rise h2 { color:#fff; }
+.af-rise .af-line { color:#d7ece3; }
+.af-rise-ph { display:flex; justify-content:center; align-items:flex-end; gap:36px; height:520px; }
+.af-rise-i { width:250px; display:flex; flex-direction:column; align-items:center; gap:14px; margin-bottom:-190px; }
+.af-rise-i.r1 { margin-bottom:-100px; }
+.af-rise-i b { font-size:16px; font-weight:650; }
+.af-rise-i .af-phone { width:100%; box-shadow:inset 0 1px 0 rgba(255,255,255,.25), 0 -10px 50px -10px rgba(0,0,0,.45); }
+@media (max-width:760px) {
+  .af-rise { padding-top:56px; }
+  .af-rise-ph { gap:12px; height:250px; margin-top:-12px; }
+  .af-rise-i { width:31%; margin-bottom:-110px; gap:10px; } .af-rise-i.r1 { margin-bottom:-50px; }
+  .af-rise-i b { font-size:13px; }
+  .af-rise-i .af-phone { padding:5px; border-radius:26px; } .af-rise-i .af-phone img { border-radius:21px; }
+}
