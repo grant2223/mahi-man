@@ -35,4 +35,4 @@ Every photo is from Unsplash (Unsplash Licence) or Pexels (Pexels Licence). Both
 | public/site/biz-salons.jpg | Business hero slide | https://unsplash.com/photos/WXmHwPcFamo |
 | public/site/biz-offices.jpg | Business hero slide | https://unsplash.com/photos/9cItQ3I3uHU |
 | public/site/biz-lead-gyms.jpg | Business: Who it's for | https://unsplash.com/photos/prbmux92JTU |
-| public/site/biz-more-shops.jpg | Business: And more (cropped from the shelves photo) | https://unsplash.com/photos/fz8jz2ZtgLw |
+| public/site/biz-more-shops.jpg | Business: And more | https://unsplash.com/photos/fz8jz2ZtgLw |
