@@ -1,6 +1,6 @@
 # Reply to App Review, Guideline 2.1 (Information Needed), 17 Dec 2026
 
-The screen recording is attached (made on an iPhone with build 3, the build now attached to this version).
+The screen recording is attached (made on an iPhone with build 5, the build now attached to this version).
 
 1. Screen recording
 Attached. It starts at launch and shows sign-up and sign-in, setting up a business, the Leads list, opening a lead,
@@ -16,8 +16,8 @@ their trade, area and price. The audience is adults running a trade business, wh
 insurance and, where the law requires it, a trade licence. We check these by hand before they can get leads.
 
 3. How to use it
-Sign in with the demo account in App Review Information (review@mahiman.app). Type the email, tap "Email me a code
-instead", then enter the code given in App Review Information (no email is sent for this address). The account is
+Sign in with the demo account in App Review Information: on the Sign in tab, type review@mahiman.app and the
+password given there. The account is
 already set up as a plumber in Cairns, with credit on it and three open sample jobs.
 - Leads: the jobs near you. Tap one to see the photos, details and budget. The flag at the top right reports the job
   or blocks the customer.

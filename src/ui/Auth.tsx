@@ -126,14 +126,14 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     const e = emailOk();
     if (!e) return;
     if (!pw) { setPwErr("Add your password"); return; }
-    if (Date.now() < lockedUntil) { setPwErr("Too many tries. Email yourself a code, or wait 5 minutes and try again."); return; }
+    if (Date.now() < lockedUntil) { setPwErr("Too many tries. Choose Forgot password?, or wait 5 minutes and try again."); return; }
     const { error } = await sb.auth.signInWithPassword({ email: e, password: pw });
     if (error && isOffline(`${error.name} ${error.message}`)) throw new Error(OFFLINE);
     if (error) {
       const n = tries + 1;
       setTries(n);
-      if (n >= 5 || /rate|too many/i.test(error.message)) { setLockedUntil(Date.now() + 5 * 60000); setPwErr("Too many tries. Email yourself a code, or wait 5 minutes and try again."); }
-      else setPwErr("That email and password don't match. Try again, or email yourself a code.");
+      if (n >= 5 || /rate|too many/i.test(error.message)) { setLockedUntil(Date.now() + 5 * 60000); setPwErr("Too many tries. Choose Forgot password?, or wait 5 minutes and try again."); }
+      else setPwErr("That email and password don't match. Try again, or choose Forgot password?");
       return;
     }
     await finish();
@@ -222,16 +222,16 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
               {need.map((n) => <div key={n} className="row" style={{ gap: 10, alignItems: "flex-start" }}><span style={{ flexShrink: 0, display: "flex", paddingTop: 1 }}>{Icon.tick("var(--emerald)", 20)}</span><span className="t15">{n}</span></div>)}
             </div>
           )}
-          {appleReady() && <>
-            <button className="btn apple block" disabled={busy} onClick={apple}><img className="apple-logo" src="/apple-logo.png" alt="" /> Continue with Apple</button>
-            <div className="or-line"><span>or</span></div>
-          </>}
           {password && <div className="wk-tabs au-tabs" role="tablist">
             {([["in", "Sign in"], ["up", "Sign up"]] as const).map(([m, label]) => (
               <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? "on" : ""} disabled={busy}
                 onClick={() => { setMode(m); setErr(""); setPwErr(""); setEmailErr(""); }}>{label}</button>
             ))}
           </div>}
+          {appleReady() && <>
+            <button className="btn apple block" disabled={busy} onClick={apple}><img className="apple-logo" src="/apple-logo.png" alt="" /> Continue with Apple</button>
+            <div className="or-line"><span>or</span></div>
+          </>}
           {password && mode === "up" ? <>
             <label className={emailErr || err ? "field bad" : "field"}><span className="k">Email</span>
               <input type="email" aria-invalid={!!(emailErr || err)} value={email} onChange={(e) => { setEmail(e.target.value); setEmailErr(""); setErr(""); }} autoComplete="username" inputMode="email" autoCapitalize="none"
@@ -251,9 +251,8 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
             <button className="btn primary block" style={{ marginTop: 20 }} disabled={busy} onClick={signInPw}>
               {busy && doing === "check" ? "Signing in…" : "Sign in"}
             </button>
-            <div className="pw-links">
+            <div className="pw-links one">
               <button className="link" disabled={busy} onClick={() => { setErr(""); setPwErr(""); setEmailErr(""); setStep("forgot"); }}>Forgot password?</button>
-              <button className="link" disabled={busy} onClick={() => sendCode()}>{busy && doing === "send" ? "Sending…" : "Email me a code instead"}</button>
             </div>
           </> : <>
           <label className={err ? "field bad" : "field"}><span className="k">Email</span>
