@@ -2314,3 +2314,8 @@ html.biz body::after { background: #101828 !important; }
 .bz .screen > div:not(.screen-head):is(*, .x.x) { background: transparent !important; }
 .bz .screen-body > *:is(*, .x.x) { max-width: 760px; margin-left: auto; margin-right: auto; }
 .bz .screen-body:is(*, .x.x) { background: transparent !important; padding: 0 24px 40px; }
+/* Licences step: take one off the list; the note that they can be added later. Where you work: section headings. */
+.ts-rm:is(*, .x.x) { flex: none; display: grid; place-items: center; width: 40px; height: 40px; margin-left: 4px; border: 0; background: none; cursor: pointer; }
+.ts-later:is(*, .x.x) { margin: 4px 20px 0; font-size: 14px; line-height: 20px; color: #667085; }
+.ar-h:is(*, .x.x.x) { margin: 24px 20px 8px !important; font-size: 18px; line-height: 24px; letter-spacing: .04em; color: #101828; }
+.biz-welcome + nav .bw-go, .biz-app:has(> .biz-welcome + *) .bw-go { padding-bottom: calc(var(--safe-bottom, 0px) + 96px); }

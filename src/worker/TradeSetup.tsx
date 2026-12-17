@@ -6,6 +6,8 @@ import { Icon, Loading, Screen, SearchPicker, StepHero, useToast } from "../ui/k
 import { VerifiedTick } from "../customer/Offers";
 import { SuburbPicker } from "../ui/Profile";
 import { YEARS, splitAddress } from "../lib/format";
+import { useAreas } from "../lib/area";
+import { areaSuburbs } from "../lib/suburbs";
 import { AddCredential, latestCreds, lc, useCatalog, useMine } from "./Skills";
 
 /* The business profile: sole trader or company, business details, services, licences and certificates, done.
@@ -42,6 +44,8 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
   const [pick, setPick] = useState<"gst" | "dial" | "doc" | "town" | "year" | null>(null);
   const [have, setHave] = useState<number[] | null>(null);
   const [add, setAdd] = useState<number | null>(null);
+  // Licences taken off the list on the Licences step: they can add them later, before they quote on jobs that need them.
+  const [dropped, setDropped] = useState<number[]>([]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   // Types of work under each service (metal roofs, tile roofs, gutters...). They tick what they do; only those jobs reach them.
@@ -87,7 +91,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     if (resumed.current || !bizLoaded || trades == null) return;
     resumed.current = true; setReady(true);
     if (step !== 1 || !b.kind) return;
-    const complete = abnOk(b.abn ?? "") && !!(b.name ?? "").trim() && trades.length > 0 && insOk;
+    const complete = abnOk(b.abn ?? "") && !!(b.name ?? "").trim() && trades.length > 0;
     if (!complete) { setStep(!abnOk(b.abn ?? "") || !(b.name ?? "").trim() ? 2 : !trades.length ? 3 : 4); return; }
     const want = SECTIONS[new URLSearchParams(location.search).get("edit") ?? ""];
     if (want) open(want); else setStep(0);
@@ -175,7 +179,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     const addr = splitAddress(b.address ?? "");
     const setAddr = (street: string, town: string) => set({ address: town ? `${street.trim()}, ${town}` : street });
     const why = !abnOk(b.abn ?? "") ? "Add your ABN"
-      : company && (b.acn ?? "").replace(/\D/g, "").length !== 9 ? "Add your ACN"
+      : company && ![0, 9].includes((b.acn ?? "").replace(/\D/g, "").length) ? "Check your ACN, or leave it blank"
       : b.gst == null ? "Select whether you're registered for GST"
       : (b.name ?? "").trim().length < 2 ? "Add your business name"
       : addr.street.trim().length < 3 ? "Add your street address"
@@ -203,7 +207,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
             <h2 className="sh">Registration</h2>
             <label className="field"><span className="k">ABN</span><input inputMode="numeric" value={b.abn ?? ""} placeholder="11 digits" onChange={(e) => set({ abn: spaced(e.target.value.slice(0, 14), [2, 5, 8]).slice(0, 14) })} /></label>
             {abnDigits.length === 11 && !abnOk(abnDigits) && <span className="ts-bad">That ABN isn't right. Check the numbers.</span>}
-            {company && <label className="field"><span className="k">ACN</span><input inputMode="numeric" value={b.acn ?? ""} placeholder="9 digits" onChange={(e) => set({ acn: spaced(e.target.value, [3, 6]).slice(0, 11) })} /></label>}
+            {company && <label className="field"><span className="k">ACN <span className="ts-opt">optional</span></span><input inputMode="numeric" value={b.acn ?? ""} placeholder="9 digits" onChange={(e) => set({ acn: spaced(e.target.value, [3, 6]).slice(0, 11) })} /></label>}
             <button className="field sel" onClick={() => setPick("gst")}><span className="k">Registered for GST</span><span className={b.gst == null ? "v ph" : "v"}>{b.gst == null ? "Select" : b.gst ? "Yes" : "No"}</span></button>
           </div>
           <div className="sec">
@@ -304,7 +308,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     // Insurance, any licence their services need, and the other trade licences and tickets.
     const needed = new Set(tradeSkills.filter((k) => (trades ?? []).includes(k.id) && k.credential_type_id).map((k) => k.credential_type_id as number));
     // The licences their services need are always on the list: it was set before services were picked, so a plumber was never asked for a plumbing licence.
-    const list = [...new Set([...(have ?? []), ...needed])];
+    const list = [...new Set([...(have ?? []), ...needed])].filter((id) => !dropped.includes(id) || latest.has(id));
     const tradeIds = new Set(tradeSkills.map((k) => k.credential_type_id).filter(Boolean) as number[]);
     const types = (cat?.creds ?? []).filter((c) => c.name === INSURANCE || needed.has(c.id) || tradeIds.has(c.id) || ["QBCC licence", "White Card", "First aid certificate"].includes(c.name));
     const allOk = list.every((id) => latest.has(id) && latest.get(id).status !== "rejected");
@@ -324,16 +328,18 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
                 {c?.status === "verified" ? <span className="ts-up">{Icon.tick("var(--emerald)", 20)}Verified</span>
                   : c?.status === "pending" ? <span className="ts-up">{Icon.tick("var(--emerald)", 20)}Uploaded</span>
                   : <button className="btn primary small" onClick={() => setAdd(id)}>{Icon.camera("#fff")} {c ? "Send again" : "Upload proof"}</button>}
+                {!c && <button className="ts-rm" onClick={() => setDropped([...dropped, id])} aria-label={`Remove ${t?.name ?? "licence"}`}>{Icon.x("var(--muted)")}</button>}
               </div>
             );
           })}
           {/* What they must have comes first; anything extra they hold goes underneath. */}
           <button className="field sel" onClick={() => setPick("doc")}><span className="v">Add another licence or ticket</span></button>
         </div>
-        {bar(editing ? "Done" : "Next", insOk && allOk, () => (editing ? toSummary(true) : setStep(5)), !insOk ? "Upload your public liability insurance" : `Upload your ${(missingName ?? "licence").toLowerCase()}`)}
+        {!allOk && <p className="ts-later">You can add these later. You need them before you quote on jobs that need them.</p>}
+        {bar(editing ? "Done" : "Next", true, () => (editing ? toSummary(true) : setStep(5)))}
         {pick === "doc" && <SearchPicker title="What do you have?" multi placeholder="Search" value={list}
           options={types.map((t) => ({ id: t.id, label: t.name }))}
-          onClose={() => setPick(null)} onChange={(v) => setHave([...new Set([...(insurance ? [insurance.id] : []), ...v.map(Number)])])} />}
+          onClose={() => setPick(null)} onChange={(v) => { setDropped(dropped.filter((d) => !v.map(Number).includes(d))); setHave([...new Set(v.map(Number))]); }} />}
         {add != null && cat && <AddCredential types={cat.creds} initial={add} onBack={() => setAdd(null)} onSaved={() => { setAdd(null); load(); toast("Sent for checking"); }} />}
       </div>
     );
@@ -391,8 +397,8 @@ export function TradieAsk({ onYes, onNo }: { onYes: () => void; onNo: () => void
   );
 }
 
-// Where a business works: their radius from their base, and suburbs or whole postcodes added on top.
-// Type a suburb or a postcode; a postcode adds every suburb in it.
+// Where a business works: whole regions (Cairns, the Tablelands...), and single suburbs or postcodes on top.
+// Nobody knows postcodes, so regions come first: one tap adds every suburb in it. Typing finds a region, a suburb or a postcode.
 export function AreasStep({ areas, onBack, onSaved, title = "Where you work" }: {
   areas: { radius_km: number; base: { name: string; postcode: string | null } | null; extra: Area[] } | null;
   onBack: () => void; onSaved: (extra: Area[]) => void; title?: string;
@@ -402,7 +408,22 @@ export function AreasStep({ areas, onBack, onSaved, title = "Where you work" }: 
   const [hits, setHits] = useState<(Area & { state: string; km: number | null })[]>([]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const regions = (useAreas() ?? []).filter((r) => r.active && r.country === "AU");
+  // The suburbs in each region, loaded when it's tapped or already part of what they cover.
+  const [inRegion, setInRegion] = useState<Record<number, Area[]>>({});
+  const [loading, setLoading] = useState<number | null>(null);
   useEffect(() => { setExtra(areas?.extra ?? []); }, [areas]);
+  // Which regions their saved suburbs belong to, so a whole region shows as one region, not 200 suburbs.
+  useEffect(() => {
+    const ids = (areas?.extra ?? []).map((a) => a.id);
+    if (!ids.length) return;
+    sb.from("suburbs").select("area_id").in("id", ids).then(async ({ data }) => {
+      const rs = [...new Set((data ?? []).map((r: { area_id: number }) => r.area_id))];
+      const got: Record<number, Area[]> = {};
+      for (const r of rs) got[r] = await areaSuburbs<Area>(r, "id,name,postcode").catch(() => []);
+      setInRegion((m) => ({ ...m, ...got }));
+    });
+  }, [areas]);
   useEffect(() => {
     const t = q.trim();
     if (t.length < 2) { setHits([]); return; }
@@ -410,20 +431,39 @@ export function AreasStep({ areas, onBack, onSaved, title = "Where you work" }: 
     return () => clearTimeout(h);
   }, [q]);
   const has = (id: number) => extra.some((a) => a.id === id);
-  const add = (list: Area[]) => { setErr(""); setExtra([...extra, ...list.filter((a) => !has(a.id))]); setQ(""); };
+  const add = (list: Area[]) => { setErr(""); setExtra((e) => [...e, ...list.filter((a) => !e.some((x) => x.id === a.id))]); setQ(""); };
+  const whole = (r: number) => !!inRegion[r]?.length && inRegion[r].every((a) => has(a.id));
+  const tapRegion = async (r: number) => {
+    setErr("");
+    const subs = inRegion[r] ?? await (async () => { setLoading(r); const x = await areaSuburbs<Area>(r, "id,name,postcode").catch(() => [] as Area[]); setLoading(null); setInRegion((m) => ({ ...m, [r]: x })); return x; })();
+    if (!subs.length) { setErr("We couldn't load that region. Try again."); return; }
+    if (whole(r)) { const ids = new Set(subs.map((a) => a.id)); setExtra((e) => e.filter((a) => !ids.has(a.id))); } else add(subs);
+  };
   const pc = /^\d{4}$/.test(q.trim()) ? hits.filter((h) => h.postcode === q.trim()) : [];
-  const byPostcode = extra.reduce<Record<string, Area[]>>((m, a) => { const k = a.postcode ?? "Other"; (m[k] = m[k] ?? []).push(a); return m; }, {});
+  const t = q.trim().toLowerCase();
+  const regionHits = t ? regions.filter((r) => r.name.toLowerCase().includes(t)) : [];
+  const wholeRegions = regions.filter((r) => whole(r.id));
+  const inWhole = new Set(wholeRegions.flatMap((r) => inRegion[r.id].map((a) => a.id)));
+  const loose = extra.filter((a) => !inWhole.has(a.id));
+  const byPostcode = loose.reduce<Record<string, Area[]>>((m, a) => { const k = a.postcode ?? "Other"; (m[k] = m[k] ?? []).push(a); return m; }, {});
   const save = async () => {
     setBusy(true); setErr("");
     try { await rpc("save_extra_areas", { p_suburbs: extra.map((a) => a.id) }); onSaved(extra); }
     catch (e) { setErr(errText(e)); }
     setBusy(false);
   };
+  const regionRow = (r: (typeof regions)[number]) => (
+    <button key={r.id} className="opt" onClick={() => tapRegion(r.id)} disabled={loading === r.id}>
+      <span className="stack" style={{ gap: 2 }}><b>{r.name} region</b><span className="small muted light">{loading === r.id ? "Adding…" : `${r.state}, every suburb`}</span></span>
+      {whole(r.id) ? Icon.tick("var(--emerald)") : Icon.plus("var(--emerald)")}
+    </button>
+  );
   return (
     <div className="screen" style={{ background: "var(--card)" }}>
-      <StepHero title={title} sub={areas?.base ? `You cover everything within ${areas.radius_km} km of ${areas.base.name}, plus any areas you add.` : "Add the suburbs or postcodes you cover."} onBack={onBack} />
-      <div className="ts-search"><label className="search">{Icon.search("var(--muted)")}<input autoCapitalize="none" autoCorrect="off" spellCheck={false} value={q} inputMode="search" onChange={(e) => setQ(e.target.value)} placeholder="Suburb or postcode" /></label></div>
+      <StepHero title={title} sub={areas?.base ? `You cover everything within ${areas.radius_km} km of ${areas.base.name}. Add whole regions or single suburbs.` : "Add the regions you work in. You can add single suburbs too."} onBack={onBack} />
+      <div className="ts-search"><label className="search">{Icon.search("var(--muted)")}<input autoCapitalize="none" autoCorrect="off" spellCheck={false} value={q} inputMode="search" onChange={(e) => setQ(e.target.value)} placeholder="Region, town or suburb" /></label></div>
       <div className="screen-body" style={{ background: "var(--card)" }}>
+        {regionHits.map(regionRow)}
         {pc.length > 0 && (
           <button className="opt" onClick={() => add(pc)}>
             <span className="stack" style={{ gap: 2 }}><b>Every suburb in {q.trim()}</b><span className="small muted light">{pc.map((h) => h.name).join(", ")}</span></span>
@@ -436,18 +476,22 @@ export function AreasStep({ areas, onBack, onSaved, title = "Where you work" }: 
             {has(h.id) ? Icon.tick("var(--emerald)") : Icon.plus("var(--emerald)")}
           </button>
         ))}
-        {!q.trim() && (extra.length ? Object.entries(byPostcode).map(([code, list]) => (
-          <div key={code} className="ar-pc">
-            <b>{code}</b>
-            <div>{list.map((a) => <button key={a.id} onClick={() => setExtra(extra.filter((x) => x.id !== a.id))}>{a.name}{Icon.x("currentColor")}</button>)}</div>
-          </div>
-        )) : <p className="ar-none">No extra areas yet. Type a suburb or a postcode above.</p>)}
+        {!t && (extra.length > 0 && <>
+          <h2 className="sh ar-h">You cover</h2>
+          {wholeRegions.length > 0 && <div className="ar-pc"><b>Regions</b><div>{wholeRegions.map((r) => <button key={r.id} onClick={() => tapRegion(r.id)}>{r.name} region{Icon.x("currentColor")}</button>)}</div></div>}
+          {Object.entries(byPostcode).map(([code, list]) => (
+            <div key={code} className="ar-pc">
+              <b>{code}</b>
+              <div>{list.map((a) => <button key={a.id} onClick={() => setExtra(extra.filter((x) => x.id !== a.id))}>{a.name}{Icon.x("currentColor")}</button>)}</div>
+            </div>
+          ))}
+        </>)}
+        {!t && <><h2 className="sh ar-h">Regions</h2>{regions.filter((r) => !whole(r.id)).map(regionRow)}</>}
       </div>
       <div className="bottombar">
-        <span className="small muted">{err ? <span className="err">{err}</span> : extra.length ? `${extra.length} extra suburb${extra.length === 1 ? "" : "s"}` : ""}</span>
+        <span className="small muted">{err ? <span className="err">{err}</span> : extra.length ? `${extra.length} suburb${extra.length === 1 ? "" : "s"}` : ""}</span>
         <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"} {!busy && Icon.arrow("#fff")}</button>
       </div>
     </div>
   );
 }
-

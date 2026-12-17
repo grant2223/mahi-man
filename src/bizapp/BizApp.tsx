@@ -86,7 +86,10 @@ export function BizApp({ path }: { path: string }) {
   if (choosePlan) return <div className="app biz-app"><TradeJoin trade={trade} onBack={() => setChoosePlan(false)} onJoined={() => { setChoosePlan(false); reload(); go("/leads", true); }} /></div>;
   // Dev server only: ?welcome shows the not-set-up page to someone who is set up, for checking the design.
   const preview = import.meta.env.DEV && new URLSearchParams(location.search).has("welcome");
-  if (!set || preview) return <div className="app biz-app"><Welcome onStart={() => setSetup(true)} name={profile.first_name ?? ""} /></div>;
+  // Not set up yet: they're in their account straight after Create account. The menu works (Profile has Delete account
+  // and the business setup), and every other tab opens on Complete your business setup, which they can do now or later.
+  if (!set && path === "/profile") return <ProfileTab trade={trade} onChanged={reload} />;
+  if (!set || preview) return <div className="app biz-app"><Welcome onStart={() => setSetup(true)} name={profile.first_name ?? ""} /><TabBar on={path === "/quotes" ? "quotes" : path.startsWith("/messages") ? "messages" : path === "/billing" || path === "/credit" ? "billing" : "leads"} /></div>;
 
   if (path === "/messages" || path.startsWith("/messages/")) return <MessagesPage jobId={path.split("/")[2]} thread={path.split("/")[3]} />;
   if (path === "/quotes" && leadMode) return <CustomersRoute my={my} />;
@@ -117,7 +120,7 @@ function Welcome({ name, onStart }: { name: string; onStart: () => void }) {
   const steps: [ReactNode, string, string][] = [
     [P.iWork, "Your business", "How you trade, ABN and contact details"],
     [P.iProof, "Your trades", "What you do, with your licences and insurance"],
-    [PIN, "Where you work", "Your suburbs and how far you travel"],
+    [PIN, "Where you work", "The regions you work in"],
   ];
   return (
     <div className="biz-welcome">
@@ -126,7 +129,7 @@ function Welcome({ name, onStart }: { name: string; onStart: () => void }) {
         <img className="mark" src="/mascot.png" alt="" />
         <small>Mahi Man Biz</small>
         <h1>{name ? `Welcome, ${name}` : "Welcome"}</h1>
-        <p>Three steps and the leads start coming in.</p>
+        <p>Complete your business setup to start getting leads. Do it now, or any time from here or the console.</p>
       </section>
       <Band tone="lime">
         <ol className="bw-steps">
@@ -136,7 +139,7 @@ function Welcome({ name, onStart }: { name: string; onStart: () => void }) {
         </ol>
         <p className="bw-note">{ln(P.iUser, 18)}Anything you've already given Mahi Man is filled in.</p>
       </Band>
-      <div className="bw-go"><button className="btn primary block" onClick={onStart}>Set up your business profile</button></div>
+      <div className="bw-go"><button className="btn primary block" onClick={onStart}>Complete your business setup</button></div>
     </div>
   );
 }
