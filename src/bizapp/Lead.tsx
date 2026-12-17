@@ -4,7 +4,7 @@ import { useSession } from "../lib/session";
 import { mediaUrls, rpc } from "../lib/supabase";
 import { Empty, Icon } from "../ui/kit";
 import { ln } from "../ui/ProfileV5";
-import type { LeadContact } from "../worker/Trade";
+import { WRENCH, initials, type LeadContact } from "../worker/Trade";
 import { Band, BizHero } from "./parts";
 
 /* Leads (Grant, 16 Dec): a tradie pays for a lead and gets the customer's name, phone and address straight away. They
@@ -50,7 +50,6 @@ export function useMyLeads(on: boolean) {
 const PHONE = <path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" />;
 const TEXT = <><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" /></>;
 const MAP = <><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>;
-const MAIL = <><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3 7 9 6 9-6" /></>;
 const CHAT = <><path d="M4 5h16v11H9l-5 4z" /></>;
 
 const dayWord = (iso: string) => {
@@ -67,12 +66,10 @@ const money = (c: number) => "$" + Math.round(c / 100).toLocaleString("en-AU");
 
 // The Customers tab: everyone whose lead they've got, newest first.
 export function CustomersTab({ leads, pics, onOpen }: { leads: LeadJob[] | null; pics: Record<string, string>; onOpen: (j: LeadJob) => void }) {
-  const fresh = (leads ?? []).filter((j) => Date.now() - new Date(j.got_at).getTime() < 7 * 864e5).length;
   return <>
-    <BizHero label="Customers" photo="/work/tiling.jpg" figure={`${leads?.length ?? 0} ${leads?.length === 1 ? "customer" : "customers"}`}
-      line={leads?.length ? `${fresh} new this week. Call them to arrange a visit` : "Get a lead and their details show here"} />
+    <BizHero label="Customers" />
     {leads && leads.length ? (
-      <Band tone="em" title="Your leads" grow>
+      <Band tone="em" grow>
         <div className="tq">
           {leads.map((j) => (
             <button key={j.id} className="job-row tq-row cu-row" onClick={() => onOpen(j)}>
@@ -87,7 +84,7 @@ export function CustomersTab({ leads, pics, onOpen }: { leads: LeadJob[] | null;
           ))}
         </div>
       </Band>
-    ) : leads ? <Empty title="No customers yet" line="When you get a lead, their name, phone and address show here."><button className="btn primary" onClick={() => go("/leads", true)}>See leads</button></Empty> : null}
+    ) : leads ? <Empty title="No customers yet" line="Leads you get show here."><button className="btn primary" onClick={() => go("/leads", true)}>See leads</button></Empty> : null}
   </>;
 }
 
@@ -105,47 +102,50 @@ export function CustomerPage({ job, contact: given, pic, onBack }: { job: LeadJo
   }, [job.id, given]);
   const tel = c?.phone?.replace(/\s/g, "");
   const where = [c?.address, [c?.suburb ?? job.suburb, c?.postcode ?? job.postcode].filter(Boolean).join(" ")].filter(Boolean).join(", ");
-  const acts: [string, React.ReactNode, string | undefined][] = [
+  const first = (c?.first ?? job.customer.split(" ")[0]);
+  const msg = me && !job.id.startsWith("demo-") ? `/messages/${job.id}/${me}` : "/messages";
+  // One row of ways to reach them; Email only when they gave one.
+  const acts: [string, React.ReactNode, string | undefined, (() => void)?][] = [
     ["Call", PHONE, tel ? `tel:${tel}` : undefined],
     ["Text", TEXT, tel ? `sms:${tel}` : undefined],
     ["Directions", MAP, where ? `https://maps.apple.com/?daddr=${encodeURIComponent(where)}` : undefined],
-    ["Email", MAIL, c?.email ? `mailto:${c.email}` : undefined],
+    ["Message", CHAT, "#", () => go(msg)],
   ];
+  const paid = c ? (c.cents ? money(c.cents) : "free") : null;
+  const name = c?.name ?? job.customer;
+  // Laid out like the lead itself (hipages style): who, the job, one lime Call button, then a section per fact.
   return (
-    <div className="screen cu" role="dialog" aria-label={c?.name ?? job.customer}>
-      <div className="screen-body" style={{ background: "var(--card)" }}>
-        <div className="cu-top">
-          <button className="back" onClick={onBack} aria-label="Back">{Icon.back("var(--ink)")}</button>
-          <span className="cu-face">{(c?.name ?? job.customer).trim().charAt(0).toUpperCase()}</span>
-          <h1>{c?.name ?? job.customer}</h1>
-          <span className="cu-sub">{job.title}{job.suburb ? `, ${job.suburb}` : ""}</span>
-          <div className="cu-acts">
-            {acts.filter(([l, , h]) => h || l !== "Email").map(([label, icon, href]) => (
-              <a key={label} className={href ? "" : "off"} href={href} target={label === "Directions" ? "_blank" : undefined} rel="noreferrer">{ln(icon, 26)}<span>{label}</span></a>
-            ))}
-          </div>
+    <div className="screen cu cu3" role="dialog" aria-label={name}>
+      <div className="screen-body" style={{ background: "#fff" }}>
+        <div className={`cu2-pic${pic ? "" : " none"}`} style={pic ? { backgroundImage: `url("${pic}")` } : undefined}>
+          <button className="back fq-back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button>
         </div>
-        <section className="cu-sec">
-          <h2>Contact</h2>
-          <dl className="cu-dl">
-            <div><dt>Phone</dt><dd>{c?.phone ?? "–"}</dd></div>
-            <div><dt>Address</dt><dd>{where || "–"}</dd></div>
-            {c?.email && <div><dt>Email</dt><dd>{c.email}</dd></div>}
-          </dl>
-          <p className="cu-tip">{ln(PHONE, 20)}Call {(c?.first ?? job.customer.split(" ")[0])} to arrange a visit, then send your quote your way.</p>
-        </section>
-        <section className="cu-sec">
-          <h2>The job</h2>
-          {pic && <span className="cu-pic" style={{ backgroundImage: `url("${pic}")` }} />}
-          <dl className="cu-dl">
-            {job.types.length > 0 && <div><dt>Job</dt><dd>{job.types.join(", ")}</dd></div>}
-            {job.band && <div><dt>Customer's range</dt><dd>{money(job.band[0])} to {money(job.band[1])}</dd></div>}
-            <div><dt>When</dt><dd>{whenText(job.asap, job.start_at)}</dd></div>
-          </dl>
-          {job.details && <p className="cu-d">{job.details}</p>}
-          <button className="cu-msg" onClick={() => go(me && !job.id.startsWith("demo-") ? `/messages/${job.id}/${me}` : "/messages")}>{ln(CHAT, 22)}<span>Message in Mahi Man</span>{Icon.chevron("var(--faint)")}</button>
-          <small className="cu-paid">Lead {c ? (c.cents ? `${money(c.cents)}, ` : "free on Premium, ") : ""}got {gotWord(job.got_at)}</small>
-        </section>
+        <div className="hp">
+          <div className="hp-who">
+            <span className="hp-av">{initials(name)}</span>
+            <span className="hp-wn"><b>{name}</b><small>Lead got {gotWord(job.got_at)}{paid ? `, ${paid}` : ""}</small></span>
+          </div>
+          <h1 className="hp-t">{job.title}</h1>
+          {job.suburb && <p className="hp-ic">{Icon.pin("#101828")}<span>{job.suburb}</span></p>}
+          {job.types.length > 0 && <p className="hp-ic">{WRENCH}<span>{job.types.join(", ")}</span></p>}
+          <div className="cu3-go">
+            <a className={`btn primary hp-go block${tel ? "" : " off"}`} href={tel ? `tel:${tel}` : undefined}>{ln(PHONE, 20)}Call {first}</a>
+            <div className="cu3-more">
+              {acts.slice(1).map(([label, icon, href, on]) => (
+                <a key={label} className={`btn stone small${href ? "" : " off"}`} href={href} target={label === "Directions" ? "_blank" : undefined} rel="noreferrer"
+                  onClick={on ? (e) => { e.preventDefault(); on(); } : undefined}>{ln(icon, 18)}{label}</a>
+              ))}
+            </div>
+          </div>
+          <section className="hp-s"><h3>Contact details</h3>
+            <p className="hp-ok">{ln(PHONE, 18)}{c?.phone ?? "–"}</p>
+            <p className="hp-ok">{Icon.pin("#101828")}{where || "–"}</p>
+            {c?.email && <p className="hp-ok">{ln(TEXT, 18)}{c.email}</p>}
+          </section>
+          <section className="hp-s"><h3>Start by</h3><p>{whenText(job.asap, job.start_at)}</p></section>
+          {job.band && <section className="hp-s"><h3>Customer's budget</h3><p>{money(job.band[0])} to {money(job.band[1])}</p></section>}
+          {job.details && <section className="hp-s"><h3>Job description</h3><p>{job.details}</p></section>}
+        </div>
       </div>
     </div>
   );

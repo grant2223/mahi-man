@@ -2319,3 +2319,77 @@ html.biz body::after { background: #101828 !important; }
 .ts-later:is(*, .x.x) { margin: 4px 20px 0; font-size: 14px; line-height: 20px; color: #667085; }
 .ar-h:is(*, .x.x.x) { margin: 24px 20px 8px !important; font-size: 18px; line-height: 24px; letter-spacing: .04em; color: #101828; }
 .biz-welcome + nav .bw-go, .biz-app:has(> .biz-welcome + *) .bw-go { padding-bottom: calc(var(--safe-bottom, 0px) + 96px); }
+
+/* CUSTOMER PAGE v2 (17 Dec, mock for Grant): the job's photo on top, the name as the page title, one row of ways to reach
+   them, one Contact card, and the job as label-over-value facts. Brand type (BRAND.md 6): title 32/40 800, line 16/24,
+   section 18/24 caps, labels 12/16 caps 600 grey, values 16/24 600 ink. */
+.cu2-pic:is(*, .x.x) { position: relative; height: 240px; background: #eef2f0 center/cover; }
+.cu2-pic.none:is(*, .x.x) { height: auto; padding: calc(var(--safe-top, 0px) + 64px) 0 0; display: flex; justify-content: center; background: none; }
+.cu2-pic.none .fq-back:is(*, .x.x) { background: #101828; }
+.cu2-pic .fq-back:is(*, .x.x) { position: absolute; }
+.cu2-head:is(*, .x.x) { padding: 20px 20px 0; }
+.cu2-head h1:is(*, .x.x) { margin: 0; font-size: 32px; line-height: 40px; font-weight: 800; letter-spacing: -0.02em; color: #101828; }
+.cu2-head p:is(*, .x.x) { margin: 4px 0 0; font-size: 16px; line-height: 24px; color: #667085; }
+.cu2-acts:is(*, .x.x) { display: grid; grid-template-columns: repeat(4, 1fr); margin: 24px 0 0; }
+.cu2-acts a:is(*, .x.x) { display: flex; flex-direction: column; align-items: center; gap: 8px; text-decoration: none; color: #101828; font-size: 14px; line-height: 20px; font-weight: 600; }
+.cu2-acts a.off:is(*, .x.x) { opacity: .35; pointer-events: none; }
+.cu2-card:is(*, .x.x) { margin: 28px 16px 0; padding: 20px; border-radius: 20px; background: linear-gradient(180deg, #f1faf4, #fff 70%);
+  box-shadow: inset 0 1px 0 #fff, 0 10px 28px -16px rgba(11, 107, 79, .35), 0 0 0 1px rgba(11, 107, 79, .08); }
+.cu2 h2.sh:is(*, .x.x.x) { margin: 0 0 16px !important; font-size: 18px; line-height: 24px; letter-spacing: .04em; color: #101828; }
+.cu2-fact:is(*, .x.x) { display: flex; flex-direction: column; gap: 4px; margin: 0 0 16px; }
+.cu2-fact small:is(*, .x.x) { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #667085; }
+.cu2-fact b:is(*, .x.x) { font-size: 16px; line-height: 24px; font-weight: 600; color: #101828; }
+.cu2-card .cu2-fact b:is(*, .x.x) { font-size: 18px; line-height: 26px; }
+.cu2-tip:is(*, .x.x) { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: #667085; }
+.cu2-job:is(*, .x.x) { padding: 32px 20px 48px; }
+.cu2-grid:is(*, .x.x) { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; }
+.cu2-d:is(*, .x.x) { margin: 8px 0 0; font-size: 16px; line-height: 24px; color: #2a2d32; }
+/* LEAD PAGE type (17 Dec, mock for Grant): title 32/40, facts as small grey caps over dark values, the same as the customer page. */
+.tj .fq-t:is(*, .x.x.x) { font-size: 32px; line-height: 40px; letter-spacing: -0.02em; }
+.tj .fq-facts small:is(*, .x.x.x) { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #667085; }
+.tj .fq-facts b:is(*, .x.x.x.x) { font-size: 18px; line-height: 26px; font-weight: 700; color: #101828; }
+.tj .fq-facts > span:is(*, .x.x.x) { gap: 4px; }
+.tj .fq-qh:is(*, .x.x.x) { font-size: 18px; line-height: 24px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #101828; }
+
+/* LEAD v3, hipages style (17 Dec, mock for Grant). Who posted it, the job title, icon facts, then sections: a dark 16px
+   heading with the answer under it in grey, a thin line between. Mahi Man Biz is lime (Get work): tags, avatar, button. */
+.hp:is(*, .x.x) { padding: 20px 20px 140px; }
+.hp-who:is(*, .x.x.x) { display: flex; align-items: center; gap: 12px; padding: 0; margin: 0; }
+.hp-av:is(*, .x.x) { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: #d2e34a; color: #101828; font-size: 15px; font-weight: 800; }
+.hp-wn:is(*, .x.x) { display: flex; flex-direction: column; }
+.hp-wn b:is(*, .x.x) { font-size: 16px; line-height: 24px; font-weight: 700; color: #101828; }
+.hp-wn small:is(*, .x.x) { font-size: 14px; line-height: 20px; color: #667085; }
+.hp-tags:is(*, .x.x) { display: flex; gap: 8px; margin: 14px 0 0; }
+.hp-tags:empty { display: none; }
+.hp-new:is(*, .x.x), .hp-lv:is(*, .x.x) { padding: 2px 8px; border-radius: 6px; font-size: 13px; line-height: 20px; font-weight: 700; }
+.hp-new:is(*, .x.x) { background: #d2e34a; color: #101828; }
+.hp-lv:is(*, .x.x) { background: #f2f4f7; color: #344054; }
+.hp-t:is(*, .x.x) { margin: 12px 0 12px; font-size: 28px; line-height: 36px; font-weight: 800; letter-spacing: -0.02em; color: #101828; }
+.hp-ic:is(*, .x.x) { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; font-size: 16px; line-height: 24px; font-weight: 600; color: #101828; }
+.hp-ic svg:is(*, .x.x) { flex: none; width: 18px; height: 18px; }
+.hp-s:is(*, .x.x) { margin: 16px 0 0; padding: 16px 0 0; border-top: 1px solid #eaecf0; }
+.hp-s h3:is(*, .x.x) { margin: 0 0 4px; font-size: 16px; line-height: 24px; font-weight: 700; color: #101828; }
+.hp-s p:is(*, .x.x) { margin: 0; font-size: 16px; line-height: 24px; color: #475467; }
+.hp-ok:is(*, .x.x) { display: flex; align-items: flex-start; gap: 10px; margin: 6px 0 0 !important; }
+.hp-ok svg:is(*, .x.x) { flex: none; width: 18px; height: 18px; margin-top: 3px; }
+.hp-price p:is(*, .x.x) { display: flex; flex-direction: column; gap: 2px; }
+.hp-price b:is(*, .x.x) { font-size: 28px; line-height: 36px; font-weight: 800; color: #101828; }
+.hp-price span:is(*, .x.x) { font-size: 14px; line-height: 20px; color: #667085; }
+.btn.primary.hp-go:is(*, .x.x.x) { background: #d2e34a !important; color: #101828 !important; box-shadow: 0 10px 24px -12px rgba(122, 138, 20, .6); }
+/* Customer page v3: the lime Call button, then Text, Directions and Message as small buttons in one row. */
+.cu3-go:is(*, .x.x) { margin: 20px 0 4px; }
+.cu3-go .btn.hp-go:is(*, .x.x.x) { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; text-decoration: none; font-size: 16px; font-weight: 700; }
+.cu3-go .btn.hp-go svg:is(*, .x.x) { stroke: #101828; }
+.cu3-more:is(*, .x.x) { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.cu3-more .btn:is(*, .x.x.x) { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; padding: 0 8px; text-decoration: none; font-size: 14px; font-weight: 600; color: #101828; }
+.cu3-go .off:is(*, .x.x) { opacity: .4; pointer-events: none; }
+.cu3 .hp-ok svg:is(*, .x.x) { stroke: #101828; }
+.cu3 .hp:is(*, .x.x) { padding-bottom: 48px; }
+.cu3-more:is(*, .x.x.x) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cu3-more .btn:is(*, .x.x.x.x) { flex-direction: column; gap: 4px; min-height: 64px; padding: 8px 4px; font-size: 14px; line-height: 20px; border-radius: 16px; }
+/* A page title with no card under it (Leads, Customers, 17 Dec): the list starts right under the title. */
+.bh2.bh2-solo:is(*, .x.x) { padding-bottom: 4px !important; margin-bottom: 0 !important; }
+.bh2.bh2-solo + .band:is(*, .x.x), .bh2.bh2-solo ~ .tf-list:is(*, .x.x) { padding-top: 8px !important; margin-top: 0 !important; }
+/* Mahi Man Biz is lime (Get work): the lead confirm screen's price is dark, its icons ink, its button lime. */
+.lc.lc-biz .lc-amt:is(*, .x.x) { color: #101828; }
+.lc.lc-biz .lc-pts svg:is(*, .x.x) { stroke: #101828; color: #101828; }

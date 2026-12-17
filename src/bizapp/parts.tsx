@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 // The top of every tab, after hipages for Business and Thumbtack Pro (15 Dec): a white page, the page's name big and
 // dark, then one dark summary card with the figure that matters, a work photo in its corner and the one action.
 // Words never sit on a photo or on a colour wash, so they read in sunlight on site.
-export function BizHero({ label, figure, line, photo, action }: { label: string; figure: string; line?: string; photo: string; action?: ReactNode }) {
+export function BizHero({ label, figure, line, photo, action }: { label: string; figure?: string; line?: string; photo?: string; action?: ReactNode }) {
+  // With no figure it is just the page title, like hipages: no card explaining the page.
+  if (!figure) return <section className="bh2 bh2-solo"><h1>{label}</h1></section>;
   return (
     <section className="bh2">
       <h1>{label}</h1>

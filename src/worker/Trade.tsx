@@ -309,11 +309,11 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
             </div>
             <div className="fa-body">
               <b>{o.job_name}</b>
-              <span className="fa-meta">{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}, {when(o)}</span>
+              <span className="fa-meta">{o.suburb}{o.distance_km != null && o.distance_km >= 1 ? `, ${o.distance_km} km away` : ""}, {when(o)}</span>
               <div className="fa-foot">
                 {locked
                   ? <><span className="fa-lock">{Icon.lock("var(--muted)")}<span>Best quality job</span><span className="fa-need">For Premium tradies who meet the targets</span></span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); go("/work/top"); }}>See your level</button></>
-                  : leads ? <><span className="fa-lead">{o.premium_only ? "Premium only" : o.lead_cents ? <>Lead <b>{cents2(o.lead_cents)}</b></> : premium(trade) ? "Free lead" : ""}</span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>See lead</button></>
+                  : leads ? <><span className="fa-lead">{o.premium_only ? "Premium only" : o.lead_cents ? <>Lead <b>{cents2(o.lead_cents)}</b></> : premium(trade) ? "Free lead" : ""}</span><button className="btn primary small hp-go" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>See lead</button></>
                   : <><span /><button className="btn primary small" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>Send quote</button></>}
               </div>
             </div>
@@ -436,11 +436,12 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
           <button className="back fq-back fq-flag" onClick={(e) => { e.stopPropagation(); setReport(true); }} aria-label="Report this job">{Icon.flag("#fff")}</button>
           {pics.length > 1 && <span className="fq-n">{idx + 1} of {pics.length} photos</span>}
         </div>
+        {onGot ? <LeadBody o={o} err={err} /> : (<>
         <div className="fq-body">
           {/* The job type is left out when it only repeats the title, as in "Leaking tap" twice. */}
           {o.priority && <span className={`fa-lv fq-lv lv-${o.priority}`}>{LEVEL_NAME[o.priority]}</span>}
           <h1 className="fq-t">{o.job_name}</h1>
-          <span className="fa-meta">{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}, {when(o)}</span>
+          <span className="fa-meta">{o.suburb}{o.distance_km != null && o.distance_km >= 1 ? `, ${o.distance_km} km away` : ""}, {when(o)}</span>
           {(showTypes || o.band) && (
             <div className="fq-facts">
               {showTypes ? <span><small>Job</small><b>{o.types?.join(", ")}</b></span> : null}
@@ -479,30 +480,31 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
           {/QBCC|insurance/i.test(err) && <button className="btn stone small" style={{ marginTop: 10, alignSelf: "flex-start" }} onClick={onCreds}>Add your {/QBCC/.test(err) ? "QBCC licence" : "insurance"}</button>}
         </div>
         )}
+        </>)}
       </div>
       <div className="bottombar">
-        <button className="btn primary" style={{ width: "100%" }} disabled={busy || (!change && !!o.premium_only && !onPremium)} onClick={() => send()}>{!change && o.premium_only && !onPremium ? "For Premium members" : onGot ? (busy ? "Getting the lead…" : o.premium_only && onPremium ? "Get Premium for this lead" : o.lead_cents ? `Get this lead, ${cents2(o.lead_cents)}` : "Get this lead") : busy ? (change ? "Saving…" : "Sending…") : change ? "Save quote" : o.premium_only && onPremium ? "Get Premium to quote" : "Send quote"} {Icon.arrow("#fff")}</button>
+        <button className={`btn primary${onGot ? " hp-go" : ""}`} style={{ width: "100%" }} disabled={busy || (!change && !!o.premium_only && !onPremium)} onClick={() => send()}>{!change && o.premium_only && !onPremium ? "For Premium members" : onGot ? (busy ? "Getting the lead…" : o.premium_only && onPremium ? "Get Premium for this lead" : o.lead_cents ? `Get this lead, ${cents2(o.lead_cents)}` : "Get this lead") : busy ? (change ? "Saving…" : "Sending…") : change ? "Save quote" : o.premium_only && onPremium ? "Get Premium to quote" : "Send quote"} {Icon.arrow(onGot ? "#101828" : "#fff")}</button>
       </div>
       {confirmLead && (
-        <div className="screen lc" role="dialog" aria-label="Get this lead">
+        <div className={`screen lc${onGot ? " lc-biz" : ""}`} role="dialog" aria-label="Get this lead">
           {/* What they're getting: the job itself, with the lead price big on the brand colour. */}
           <div className="lc-top" style={pics[0] ? { backgroundImage: `url("${pics[0]}")` } : undefined}>
             <small>The lead</small>
             <b>{o.job_name}</b>
-            <span>{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}{!onGot && Number(price) ? `. Your quote: $${Number(price).toLocaleString("en-AU")}` : ""}</span>
+            <span>{o.suburb}{o.distance_km != null && o.distance_km >= 1 ? `, ${o.distance_km} km away` : ""}{!onGot && Number(price) ? `. Your quote: $${Number(price).toLocaleString("en-AU")}` : ""}</span>
           </div>
           <div className="lc-body">
             <b className="lc-amt">{cents2(lead ?? 0)}</b>
             <h2>{onGot ? "Get this lead?" : "Get this lead and send your quote?"}</h2>
             <ul className="lc-pts">
-              <li>{Icon.card("#0b6b4f")}<span>Paid from your credit</span></li>
-              {onGot ? <li>{Icon.face("#0b6b4f")}<span>Their name, phone and address now</span></li> : <li>{Icon.clock("#0b6b4f")}<span>Your quote goes to the customer now</span></li>}
-              <li>{Icon.lock("#0b6b4f")}<span>Leads can't be refunded</span></li>
+              <li>{Icon.card(onGot ? "#101828" : "#0b6b4f")}<span>Paid from your credit</span></li>
+              {onGot ? <li>{Icon.face("#101828")}<span>Their name, phone and address now</span></li> : <li>{Icon.clock("#0b6b4f")}<span>Your quote goes to the customer now</span></li>}
+              <li>{Icon.lock(onGot ? "#101828" : "#0b6b4f")}<span>Leads can't be refunded</span></li>
             </ul>
           </div>
           <div className="lc-btns">
             <button className="btn stone" onClick={() => setConfirmLead(false)}>{Icon.back("var(--ink)")}Back</button>
-            <button className="btn primary" onClick={() => send(true)}>{Icon.tick("#fff")}Get the lead</button>
+            <button className={`btn primary${onGot ? " hp-go" : ""}`} onClick={() => send(true)}>{Icon.tick(onGot ? "#101828" : "#fff")}Get the lead</button>
           </div>
         </div>
       )}
@@ -647,3 +649,42 @@ export function QuoteClosed({ o, words, onClose }: { o: MyOffer; words: string; 
   );
 }
 
+
+/* A lead in Mahi Man Biz, laid out like hipages: who posted it, the job, then one section per fact with a dark heading
+   and the answer under it, a thin line between. What they get and the price come last, above the lime button. */
+export const WRENCH = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#101828" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" /></svg>;
+export const initials = (n: string) => n.trim().split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+const posted = (at?: string | null) => {
+  if (!at) return "";
+  const d = new Date(at); const days = Math.floor((new Date().setHours(0, 0, 0, 0) - new Date(at).setHours(0, 0, 0, 0)) / 864e5);
+  const t = d.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s/g, " ").toLowerCase();
+  return `Posted ${days <= 0 ? "today" : days === 1 ? "yesterday" : d.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}, ${t}`;
+};
+function LeadBody({ o, err }: { o: Offer; err: string }) {
+  const at = (o as Offer & { searching_at?: string }).searching_at;
+  const fresh = at ? Date.now() - new Date(at).getTime() < 48 * 36e5 : false;
+  const band = o.band ? `${money(Math.round(o.band[0] / 500) * 500)} to ${money(Math.round(o.band[1] / 500) * 500)}` : null;
+  return (
+    <div className="hp">
+      <div className="hp-who">
+        <span className="hp-av">{initials(o.customer_name ?? "?")}</span>
+        <span className="hp-wn"><b>{o.customer_name}</b><small>{posted(at)}</small></span>
+      </div>
+      <div className="hp-tags">{fresh && <span className="hp-new">New</span>}{o.priority && <span className="hp-lv">{LEVEL_NAME[o.priority]}</span>}</div>
+      <h1 className="hp-t">{o.job_name}</h1>
+      <p className="hp-ic">{Icon.pin("#101828")}<span>{o.suburb}{o.distance_km != null && o.distance_km >= 1 ? `, ${o.distance_km} km away` : ""}</span></p>
+      {!!o.types?.length && <p className="hp-ic">{WRENCH}<span>{o.types.join(", ")}</span></p>}
+      <section className="hp-s"><h3>Start by</h3><p>{when(o)}</p></section>
+      {band && <section className="hp-s"><h3>Customer's budget</h3><p>{band}</p></section>}
+      {o.details && <section className="hp-s"><h3>Job description</h3><p>{o.details}</p></section>}
+      <section className="hp-s"><h3>Contact details</h3>
+        {o.customer_verified && <p className="hp-ok">{Icon.tick("#101828", 18)}ID verified</p>}
+        <p className="hp-ok">{Icon.lock("#101828")}Phone and address</p>
+      </section>
+      <section className="hp-s hp-price"><h3>Lead price</h3>
+        <p><b>{o.premium_only ? "Premium only" : o.lead_cents ? cents2(o.lead_cents) : "Already yours"}</b></p>
+      </section>
+      {err && <p className="err" style={{ margin: "10px 0 0" }}>{err}</p>}
+    </div>
+  );
+}

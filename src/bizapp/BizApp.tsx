@@ -160,9 +160,7 @@ function LeadsTab({ trade, work, onChanged, leadMode, onGot }: { trade: TradeSta
   const blocked = feesBlocked(trade);
   return (
     <div className="app biz-app">
-      <TradeFeed tab leads={leadMode} hero={<BizHero label="Leads" photo="/hero/electrical.jpg"
-        figure={`${work.jobs.filter((j) => !j.locked).length} near you`}
-        line={work.jobs.length ? (leadMode ? "Get a lead to call the customer" : "Send a quote to win the job") : "We'll alert you when a job comes in"} />} trade={trade} jobs={work.jobs} covers={work.covers} onBack={() => {}} ready={{ onChanged, onAbn: () => go("/profile?p=details"), onCreds: () => go("/profile?p=licences") }} onOpen={(o) => (blocked ? setFees(true) : setOpen(o))} onPay={() => setFees(true)} />
+      <TradeFeed tab leads={leadMode} hero={<BizHero label="Leads" />} trade={trade} jobs={work.jobs} covers={work.covers} onBack={() => {}} ready={{ onChanged, onAbn: () => go("/profile?p=details"), onCreds: () => go("/profile?p=licences") }} onOpen={(o) => (blocked ? setFees(true) : setOpen(o))} onPay={() => setFees(true)} />
       {open && <TradeJob o={open} trade={trade} onBack={() => setOpen(null)} onSent={() => { setOpen(null); onChanged(); work.poll(); go("/quotes", true); }}
         onGone={() => { setOpen(null); work.poll(); }} onCreds={() => go("/profile?p=licences")} onOwing={() => { setOpen(null); setFees(true); }}
         onTopUp={(need) => setTopUp(need)} onPremium={sellsBusiness ? () => setPrem(true) : undefined}
