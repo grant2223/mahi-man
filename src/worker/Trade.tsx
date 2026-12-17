@@ -9,6 +9,7 @@ import { BankPay, claimArgs } from "../ui/Payments";
 import { Credentials } from "./Skills";
 import type { Offer, MyOffer } from "./Work";
 import { ChatScreen } from "../ui/Chat";
+import { ReportScreen } from "../ui/Report";
 import { useSession } from "../lib/session";
 import { leadLine, leadRange, useLeads, type LeadTier } from "../lib/leads";
 
@@ -350,6 +351,8 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
   /** Mahi Man for Business with leads on: no quote form; paying for the lead gives the customer's details. */
   onGot?: (c: LeadContact) => void; getLead?: (job: string) => Promise<LeadContact> }) {
   const toast = useToast();
+  // Report the job or block the customer (Apple guideline 1.2: customer posts and photos need both).
+  const [report, setReport] = useState(false);
   const leadsNow = !!useLeads()?.on;
   const [pics, setPics] = useState<string[]>([]);
   const [idx, setIdx] = useState(0);
@@ -426,9 +429,11 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
   }
   return (
     <div className="screen tj" role="dialog" aria-label={o.job_name} style={{ background: "var(--card)" }}>
+      {report && <ReportScreen name={o.customer_name} userId={o.customer_id} jobId={o.id} onBack={() => setReport(false)} onDone={() => { setReport(false); onGone(); }} />}
       <div className="screen-body" style={{ background: "var(--card)" }}>
         <div className="fq-pic" style={pics[idx] ? { backgroundImage: `url("${pics[idx]}")` } : undefined} onClick={() => pics.length > 1 && setIdx((idx + 1) % pics.length)}>
           <button className="back fq-back" onClick={(e) => { e.stopPropagation(); onBack(); }} aria-label="Back">{Icon.back("#fff")}</button>
+          <button className="back fq-back fq-flag" onClick={(e) => { e.stopPropagation(); setReport(true); }} aria-label="Report this job">{Icon.flag("#fff")}</button>
           {pics.length > 1 && <span className="fq-n">{idx + 1} of {pics.length} photos</span>}
         </div>
         <div className="fq-body">
