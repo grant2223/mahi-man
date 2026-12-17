@@ -1,3 +1,4 @@
+import { web } from "../lib/webAsset";
 /* The phone apps on the website: real app screens (cut from the store screenshots) in a phone frame.
    Look B, picked by Grant 16 Dec: a band with the words on the left and three phones fanned on the right.
    Mahi Man for Business carries its lime (its app icon and the console's Get work mode); Mahi Man stays green. */
@@ -6,15 +7,15 @@ export type Shot = [src: string, caption: string, alt: string];
 
 // Mahi Man for Business, for tradies: see the lead, see the whole job, call the customer.
 export const BIZ_SHOTS: Shot[] = [
-  ["/apps/biz-01-leads.jpg", "Leads near you", "Leads near you in the Mahi Man Biz app"],
-  ["/apps/biz-02-lead.jpg", "See the whole job", "A lead with photos, the price range and when it's needed"],
-  ["/apps/biz-04-customer.jpg", "Call and quote", "The customer's name, phone and address after getting the lead"],
+  [web("/apps/biz-01-leads.jpg"), "Leads near you", "Leads near you in the Mahi Man Biz app"],
+  [web("/apps/biz-02-lead.jpg"), "See the whole job", "A lead with photos, the price range and when it's needed"],
+  [web("/apps/biz-04-customer.jpg"), "Call and quote", "The customer's name, phone and address after getting the lead"],
 ];
 // Mahi Man, for businesses booking help: post a job, select who comes, pay them when it's done.
 export const MM_SHOTS: Shot[] = [
-  ["/apps/mm-01-home.jpg", "Post a job", "The Mahi Man home screen with Post a job now"],
-  ["/apps/mm-05-select.jpg", "Select who comes", "People who can come, with their photos and ratings"],
-  ["/apps/mm-06-done.jpg", "Pay them when it's done", "A finished job showing what to pay"],
+  [web("/apps/mm-01-home.jpg"), "Post a job", "The Mahi Man home screen with Post a job now"],
+  [web("/apps/mm-05-select.jpg"), "Select who comes", "People who can come, with their photos and ratings"],
+  [web("/apps/mm-06-done.jpg"), "Pay them when it's done", "A finished job showing what to pay"],
 ];
 
 export function Phone({ shot, className = "" }: { shot: Shot; className?: string }) {

@@ -1,3 +1,4 @@
+import { web } from "../lib/webAsset";
 import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { sb } from "../lib/supabase";
@@ -25,15 +26,15 @@ const SetUp = ({ label = "Set up your business" }: { label?: string }) => onPhon
 
 // What businesses book most, one at a time in the hero: [what, photo].
 const USES: [string, string][] = [
-  ["Cafés and restaurants", "/site/biz-venues.jpg"], ["Gyms and studios", "/site/biz-gyms.jpg"], ["Holiday rental turnovers", "/site/biz-turnover.jpg"],
-  ["Bars and venues", "/site/biz-bars.jpg"], ["Salons", "/site/biz-salons.jpg"], ["Offices", "/site/biz-offices.jpg"],
+  ["Cafés and restaurants", web("/site/biz-venues.jpg")], ["Gyms and studios", web("/site/biz-gyms.jpg")], ["Holiday rental turnovers", web("/site/biz-turnover.jpg")],
+  ["Bars and venues", web("/site/biz-bars.jpg")], ["Salons", web("/site/biz-salons.jpg")], ["Offices", web("/site/biz-offices.jpg")],
 ];
 
 // The businesses that need help again and again: [who, what they book, photo].
 const LEAD: [string, string, string][] = [
-  ["Cafés, pubs and venues", "Kitchen hands, glassies, set-up and pack-down, cleaning after close", "/site/biz-lead-cafe.jpg"],
-  ["Holiday rentals and property managers", "Turnover cleans, linen runs, mowing, vacate cleans", "/site/biz-lead-rentals.jpg"],
-  ["Gyms and studios", "Cleaning between classes, set-up and pack-down, front desk cover", "/site/biz-lead-gyms.jpg"],
+  ["Cafés, pubs and venues", "Kitchen hands, glassies, set-up and pack-down, cleaning after close", web("/site/biz-lead-cafe.jpg")],
+  ["Holiday rentals and property managers", "Turnover cleans, linen runs, mowing, vacate cleans", web("/site/biz-lead-rentals.jpg")],
+  ["Gyms and studios", "Cleaning between classes, set-up and pack-down, front desk cover", web("/site/biz-lead-gyms.jpg")],
 ];
 // And more: [who, photo].
 const MORE: [string, string][] = [
@@ -83,9 +84,9 @@ export function BusinessPage() {
         slides={USES} cta={<SetUp />} />
 
       <Steps tone="green" title="Help in three steps" items={[
-        ["/site/biz-step-post.jpg", "Post a job", "Say what you need, where and when."],
-        ["/site/biz-step-select.jpg", "Select who comes", "See their profile, reviews and ID check, then choose."],
-        ["/site/biz-step-pay.jpg", "Pay them when it's done", "Pay them direct, by bank transfer or cash."],
+        [web("/site/biz-step-post.jpg"), "Post a job", "Say what you need, where and when."],
+        [web("/site/biz-step-select.jpg"), "Select who comes", "See their profile, reviews and ID check, then choose."],
+        [web("/site/biz-step-pay.jpg"), "Pay them when it's done", "Pay them direct, by bank transfer or cash."],
       ]} />
 
       <AppsSection title="Get Help On Demand" line="Make your life easier. Run it from the console on your computer or the Mahi Man app on your phone."
@@ -102,7 +103,7 @@ export function BusinessPage() {
         </div>
         <div className="sp-more">
           <small>And more</small>
-          <div>{MORE.map(([w, id]) => <figure key={w}><img src={`/site/biz-more-${id}.jpg`} alt="" loading="lazy" /><figcaption>{w}</figcaption></figure>)}</div>
+          <div>{MORE.map(([w, id]) => <figure key={w}><img src={web(`/site/biz-more-${id}.jpg`)} alt="" loading="lazy" /><figcaption>{w}</figcaption></figure>)}</div>
         </div>
       </section>
 

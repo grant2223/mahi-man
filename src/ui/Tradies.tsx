@@ -1,3 +1,4 @@
+import { web } from "../lib/webAsset";
 import { Capacitor } from "@capacitor/core";
 import { go } from "../lib/router";
 import { Icon, Logo } from "./kit";
@@ -35,22 +36,22 @@ export function TradiesPage() {
       </div></header>
 
       <Hero h1="See the job and the budget before you pay" line="Job alerts for your trade and area. Every job shows the work, the photos and the customer's price range, free. Pay only for the leads you want."
-        slides={TRADES.map(([label, f]) => [label, `/site/trade-${f}.jpg`])} cta={<SetupBtn />} />
+        slides={TRADES.map(([label, f]) => [label, web(`/site/trade-${f}.jpg`)])} cta={<SetupBtn />} />
 
       <Steps tone="lime" title="Work in three steps" items={[
-        ["/site/tradie-step-alert.jpg", "Get a job alert", "A new job in your trade and area, the moment it's posted."],
-        ["/site/tradie-step-see.jpg", "See the job and the budget", "Photos, the customer's price range and when they need it."],
-        ["/site/tradie-step-quote.jpg", "Get the lead and quote", "Their name, phone and address. Call them and quote your way."],
+        [web("/site/tradie-step-alert.jpg"), "Get a job alert", "A new job in your trade and area, the moment it's posted."],
+        [web("/site/tradie-step-see.jpg"), "See the job and the budget", "Photos, the customer's price range and when they need it."],
+        [web("/site/tradie-step-quote.jpg"), "Get the lead and quote", "Their name, phone and address. Call them and quote your way."],
       ]} />
 
       <AppsSection title="Get work on your desk and your phone" line="See every new job in your trade and area, in the console on your computer or the Mahi Man Biz app."
         shots={BIZ_SHOTS} lime points={["Leads in your trade and area", "See the job and the budget first", "Call and quote your way"]}
-        desk={["/apps/biz-console-home.jpg", "The Mahi Man Biz console: set up and taking leads, with 3 new leads"]} cta={<SetupBtn dark />} />
+        desk={[web("/apps/biz-console-home.jpg"), "The Mahi Man Biz console: set up and taking leads, with 3 new leads"]} cta={<SetupBtn dark />} />
 
       <section className="ld-wrap sp-sec">
         <SHead k="Trades" title="The trades we need" tone="lime" />
         <div className="sp-trades">
-          {TRADES.map(([label, f]) => <figure key={f}><img src={`/site/trade-${f}.jpg`} alt={label} loading="lazy" /><figcaption>{label}</figcaption></figure>)}
+          {TRADES.map(([label, f]) => <figure key={f}><img src={web(`/site/trade-${f}.jpg`)} alt={label} loading="lazy" /><figcaption>{label}</figcaption></figure>)}
         </div>
         <div className="sp-also"><small>We also want</small><ul>{MORE_TRADES.map((m) => <li key={m}>{Icon.tick("var(--emerald)", 20)}{m}</li>)}<li>{Icon.tick("var(--emerald)", 20)}And more</li></ul></div>
       </section>

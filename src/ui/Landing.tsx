@@ -1,3 +1,4 @@
+import { web } from "../lib/webAsset";
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { rpc, sb, type Category } from "../lib/supabase";
@@ -185,7 +186,7 @@ export function Landing() {
       <section className="ld-why" id="why">
         <div className="ld-wrap ld-why-in">
           <div className="ld-why-phone" aria-hidden="true">
-            {["post", "find", "choose", "done"].map((f) => <img key={f} src={`/how/${f}.jpg`} alt="" />)}
+            {["post", "find", "choose", "done"].map((f) => <img key={f} src={web(`/how/${f}.jpg`)} alt="" />)}
           </div>
           <div className="ld-why-text">
             <h2><img src="/mahi-head.png" alt="" />Why Mahi Man</h2>
@@ -540,13 +541,13 @@ export function GetAppPage() {
 // How it works: the real app screens for each step, customers and workers on their own tab.
 const HOW = {
   help: { tab: "Get help", line: "Post a job, select your help and get the job done.", cta: ["Post a job", "/post"], steps: [
-    ["Post a job", "Add a photo, say what needs doing and set your price.", "/how/post.jpg"],
-    ["Select help", "People who are free say they're available. Check their past work, reviews and ID check, then select one.", "/how/choose.jpg"],
-    ["Job done", "Check the after photos and pay when you're happy.", "/how/done.jpg"]] },
+    ["Post a job", "Add a photo, say what needs doing and set your price.", web("/how/post.jpg")],
+    ["Select help", "People who are free say they're available. Check their past work, reviews and ID check, then select one.", web("/how/choose.jpg")],
+    ["Job done", "Check the after photos and pay when you're happy.", web("/how/done.jpg")]] },
   work: { tab: "Do work", line: "See the work, accept a job and get paid.", cta: ["See jobs near you", "/find"], steps: [
-    ["See the work", "Switch on when you're available and see the jobs near you.", "/how/find.jpg"],
-    ["Accept the job", "Say you're available for the jobs you want. The customer selects who does the job.", "/how/keen.jpg"],
-    ["Get paid", "Do the job, add the after photos, and get paid in cash or by bank transfer.", "/how/paid.jpg"]] },
+    ["See the work", "Switch on when you're available and see the jobs near you.", web("/how/find.jpg")],
+    ["Accept the job", "Say you're available for the jobs you want. The customer selects who does the job.", web("/how/keen.jpg")],
+    ["Get paid", "Do the job, add the after photos, and get paid in cash or by bank transfer.", web("/how/paid.jpg")]] },
 } as const;
 type Side = keyof typeof HOW;
 
