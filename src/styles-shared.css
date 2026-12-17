@@ -2284,3 +2284,7 @@ html.biz body::after { background: #101828 !important; }
 .crv-who em i { margin-right: 3px; font-style: normal; color: #f5b400; }
 .crv-said q { display: block; margin-top: 12px; font-size: 16px; line-height: 1.55; color: #344054; quotes: "\201C" "\201D"; }
 .crv-facts { grid-template-columns: repeat(2, 1fr) !important; }
+
+/* Business sign-in: Sign in and Sign up as word tabs above the form (the app's tab style, no padding of its own). */
+.wk-tabs.au-tabs { padding: 0; margin: 0 0 22px; border-bottom: 1px solid var(--line); }
+.wk-tabs.au-tabs button { margin-bottom: -1px; }

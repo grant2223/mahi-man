@@ -77,6 +77,8 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
      Mahi Man customers and workers keep the emailed code only. */
   password?: boolean }) {
   const [step, setStep] = useState<"start" | "code" | "name" | "forgot" | "setpw">("start");
+  // Business sign-in has two ways in, side by side: Sign in (email and password) and Sign up (email, code, then a password).
+  const [mode, setMode] = useState<"in" | "up">("in");
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pwErr, setPwErr] = useState("");
@@ -168,7 +170,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     if (isReview(e)) { setCode(""); setStep("code"); window.setTimeout(() => codeRef.current?.focus(), 200); return; }
     const reset = forgot || (step === "code" && resetting);
     const { error } = await sb.auth.signInWithOtp({ email: e, options: { shouldCreateUser: !reset } });
-    if (error && reset && /signups? not allowed|not found|user/i.test(error.message)) throw new Error("We couldn't find an account with that email. Check it, or choose Email me a code instead to make one.");
+    if (error && reset && /signups? not allowed|not found|user/i.test(error.message)) throw new Error("We couldn't find an account with that email. Check it, or choose Sign up to make one.");
     if (error) throw new Error(/rate|seconds/i.test(error.message) ? "Wait a minute, then send the code again." : /validate email|invalid format|email address/i.test(error.message) ? "That email address doesn't look right. Please check it." : error.message);
     setCode(""); setStep("code");
     if (again) setNote("We sent a new code. Use the newest email.");
@@ -187,7 +189,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
 
   const back = step === "start" ? onBack : step === "name" ? onBack : step === "setpw" ? leavePw : () => { setStep("start"); setErr(""); setNote(""); setEmailErr(""); setPwErr(""); };
 
-  const heading = step === "code" ? "Enter the code" : step === "name" ? (nameTitle ?? "Your profile") : step === "forgot" ? "Reset your password" : step === "setpw" ? (resetting ? "Choose a new password" : "Set a password") : title;
+  const heading = step === "start" && password ? (mode === "up" ? "Sign up" : "Sign in") : step === "code" ? "Enter the code" : step === "name" ? (nameTitle ?? "Your profile") : step === "forgot" ? "Reset your password" : step === "setpw" ? (resetting ? "Choose a new password" : "Set a password") : title;
   const stepNo = step === "start" ? 1 : step === "code" || step === "forgot" ? 2 : 3;
   // The short sign-up looks like the posting steps that follow it: white, progress bars, the question as the title.
   const frame = quick ? (children: React.ReactNode) => (
@@ -224,7 +226,22 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
             <button className="btn apple block" disabled={busy} onClick={apple}><img className="apple-logo" src="/apple-logo.png" alt="" /> Continue with Apple</button>
             <div className="or-line"><span>or</span></div>
           </>}
-          {password ? <>
+          {password && <div className="wk-tabs au-tabs" role="tablist">
+            {([["in", "Sign in"], ["up", "Sign up"]] as const).map(([m, label]) => (
+              <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? "on" : ""} disabled={busy}
+                onClick={() => { setMode(m); setErr(""); setPwErr(""); setEmailErr(""); }}>{label}</button>
+            ))}
+          </div>}
+          {password && mode === "up" ? <>
+            <label className={emailErr || err ? "field bad" : "field"}><span className="k">Email</span>
+              <input type="email" aria-invalid={!!(emailErr || err)} value={email} onChange={(e) => { setEmail(e.target.value); setEmailErr(""); setErr(""); }} autoComplete="username" inputMode="email" autoCapitalize="none"
+                placeholder="For example, sam@business.com.au" onKeyDown={(e) => { if (e.key === "Enter" && !busy) sendCode(); }} /></label>
+            {(emailErr || err) && <p className="err">{emailErr || err}</p>}
+            <p className="t15 muted" style={{ margin: "10px 0 0", lineHeight: 1.45 }}>We'll email you a 6-digit code. Then you choose a password.</p>
+            <button className="btn primary block" style={{ marginTop: 20 }} disabled={busy} onClick={() => sendCode()}>
+              {busy && doing === "send" ? "Sending…" : "Sign up"}
+            </button>
+          </> : password ? <>
             <label className={emailErr ? "field bad" : "field"}><span className="k">Email</span>
               <input type="email" aria-invalid={!!emailErr} value={email} onChange={(e) => { setEmail(e.target.value); setEmailErr(""); setErr(""); }} autoComplete="username" inputMode="email" autoCapitalize="none"
                 placeholder="For example, sam@business.com.au" /></label>
@@ -247,7 +264,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
             {busy && doing === "send" ? "Sending…" : "Email me a code"}
           </button>
           </>}
-          <p className="t14 muted" style={{ margin: "14px 0 0", lineHeight: 1.5 }}>{password ? "New here? Choose Email me a code instead and we'll make your account." : "New here? This creates your account."} By continuing, you agree to the{" "}
+          <p className="t14 muted" style={{ margin: "14px 0 0", lineHeight: 1.5 }}>{password ? "" : "New here? This creates your account. "}By continuing, you agree to the{" "}
             <a className="au-legal" href="/terms" onClick={(e) => { e.preventDefault(); go("/terms"); }}>Terms</a> and{" "}
             <a className="au-legal" href="/privacy" onClick={(e) => { e.preventDefault(); go("/privacy"); }}>Privacy policy</a>.</p>
         </>}
