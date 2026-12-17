@@ -83,6 +83,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
   const [mode, setMode] = useState<"in" | "up">(start);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
   const [pwErr, setPwErr] = useState("");
   const [emailErr, setEmailErr] = useState("");
   const [tries, setTries] = useState(0);
@@ -141,7 +142,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     await finish();
   }); };
   const savePw = () => { setDoing("check"); return run(async () => {
-    const bad = pwProblem(pw);
+    const bad = pwProblem(pw) || (pw2 !== pw ? "The two passwords don't match" : "");
     if (bad) { setPwErr(bad); return; }
     try { await savePassword(pw); } catch (e) { setPwErr((e as Error).message); return; }
     setResetting(false);
@@ -296,7 +297,8 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
 
         {step === "setpw" && <>
           <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{resetting ? "You're signed in. Choose a new password for next time." : "Choose a password. You'll use it with your email to sign in to the console and the Mahi Man Biz app."}</p>
-          <PasswordField label={resetting ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setPwErr(""); }} err={pwErr} autoComplete="new-password" hint="At least 8 characters" onEnter={() => { if (!busy) savePw(); }} />
+          <PasswordField label={resetting ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setPwErr(""); }} autoComplete="new-password" hint="At least 8 characters" />
+          <PasswordField label="Confirm password" value={pw2} onChange={(v) => { setPw2(v); setPwErr(""); }} err={pwErr} autoComplete="new-password" onEnter={() => { if (!busy) savePw(); }} />
           <button className="btn primary block" style={{ marginTop: 20 }} disabled={busy} onClick={savePw}>{busy ? "Saving…" : "Save password"}</button>
         </>}
 
@@ -315,15 +317,16 @@ export function PasswordSettings({ email, onSaved }: { email: string; onSaved?: 
   const [has, setHas] = useState<boolean | null>(null);
   const [open, setOpen] = useState(false);
   const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   useEffect(() => { sb.auth.getUser().then(({ data }) => setHas(!!data.user?.user_metadata?.has_password)); }, []);
   if (has === null) return null;
   const save = async () => {
-    const bad = pwProblem(pw);
+    const bad = pwProblem(pw) || (pw2 !== pw ? "The two passwords don't match" : "");
     if (bad) return setErr(bad);
     setBusy(true);
-    try { await savePassword(pw); setHas(true); setOpen(false); setPw(""); onSaved?.(has ? "Password changed" : "Password saved"); }
+    try { await savePassword(pw); setHas(true); setOpen(false); setPw(""); setPw2(""); onSaved?.(has ? "Password changed" : "Password saved"); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   return (
@@ -331,10 +334,11 @@ export function PasswordSettings({ email, onSaved }: { email: string; onSaved?: 
       <h2 className="cx-h2 sh">Password</h2>
       <p className="ba-why">{has ? `You sign in with ${email} and your password. You can still ask for an emailed code any time.` : "Add a password to sign in without waiting for an emailed code."}</p>
       {open ? <>
-        <PasswordField label={has ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setErr(""); }} err={err} autoComplete="new-password" hint="At least 8 characters" onEnter={() => { if (!busy) void save(); }} />
+        <PasswordField label={has ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setErr(""); }} autoComplete="new-password" hint="At least 8 characters" />
+        <PasswordField label="Confirm password" value={pw2} onChange={(v) => { setPw2(v); setErr(""); }} err={err} autoComplete="new-password" onEnter={() => { if (!busy) void save(); }} />
         <div className="row" style={{ gap: 10, marginTop: 16 }}>
           <button className="btn primary" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save password"}</button>
-          <button className="btn stone" disabled={busy} onClick={() => { setOpen(false); setPw(""); setErr(""); }}>Cancel</button>
+          <button className="btn stone" disabled={busy} onClick={() => { setOpen(false); setPw(""); setPw2(""); setErr(""); }}>Cancel</button>
         </div>
       </> : <button className="btn stone" onClick={() => setOpen(true)}>{has ? "Change password" : "Set a password"}</button>}
     </section>
@@ -346,15 +350,16 @@ export function PasswordPage({ onBack }: { onBack: () => void }) {
   const [has, setHas] = useState<boolean | null>(null);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
   useEffect(() => { sb.auth.getUser().then(({ data }) => { setHas(!!data.user?.user_metadata?.has_password); setEmail(data.user?.email ?? ""); }); }, []);
   const save = async () => {
-    const bad = pwProblem(pw);
+    const bad = pwProblem(pw) || (pw2 !== pw ? "The two passwords don't match" : "");
     if (bad) return setErr(bad);
     setBusy(true);
-    try { await savePassword(pw); setDone(has ? "Password changed." : "Password saved."); setHas(true); setPw(""); }
+    try { await savePassword(pw); setDone(has ? "Password changed." : "Password saved."); setHas(true); setPw(""); setPw2(""); }
     catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
   };
   return (
@@ -363,8 +368,9 @@ export function PasswordPage({ onBack }: { onBack: () => void }) {
         {has === null ? null : <>
           <p className="pw-lead">{has ? `You sign in with ${email} and your password. You can still ask for an emailed code any time.` : `Add a password to sign in with ${email} without waiting for an emailed code.`}</p>
           {done ? <p className="pw-done" role="status">{done}</p> : null}
-          <PasswordField label={has ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setErr(""); setDone(""); }} err={err} autoComplete="new-password" hint="At least 8 characters" onEnter={() => { if (!busy) void save(); }} />
-          <button className="btn primary block" disabled={busy || !pw} onClick={save}>{busy ? "Saving…" : has ? "Change password" : "Save password"}</button>
+          <PasswordField label={has ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setErr(""); setDone(""); }} autoComplete="new-password" hint="At least 8 characters" />
+          <PasswordField label="Confirm password" value={pw2} onChange={(v) => { setPw2(v); setErr(""); setDone(""); }} err={err} autoComplete="new-password" onEnter={() => { if (!busy) void save(); }} />
+          <button className="btn primary block" disabled={busy || !pw || !pw2} onClick={save}>{busy ? "Saving…" : has ? "Change password" : "Save password"}</button>
         </>}
       </div>
     </Screen>
