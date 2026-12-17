@@ -16,6 +16,7 @@ import { money, money2, photoForReading, priceAbout, priceWords, shrinkImage, UN
 import { draftMedia, type DraftItem } from "../lib/draftMedia";
 import { CatIcon, Icon, Screen, SearchPicker, StepHero, useToast } from "../ui/kit";
 import { AuthScreen } from "../ui/Auth";
+import { QuickProfileForm } from "../ui/Profile";
 import { VoiceScreen, voiceSupported } from "../ui/Voice";
 import { JobCamera } from "../ui/JobCamera";
 import { PayScreen } from "./Pay";
@@ -103,6 +104,8 @@ export function Book() {
   const [past, setPast] = useState<PastWorker[]>([]);
   const [payJob, setPayJob] = useState<string | null>(null);
   const [auth, setAuth] = useState(false);
+  // No mobile on the account yet: tradies who get the lead have to be able to call, so it is asked before the job posts.
+  const [needPhone, setNeedPhone] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [discard, setDiscard] = useState(false);
@@ -431,6 +434,10 @@ export function Book() {
     if (!suburb || d.address.trim().length < 3) return go("/book/where");
     if (!d.asap && !/T\d/.test(d.startAt)) return go("/book/when");
     if (!session) { setAuth(true); return; }
+    if (isTrade) {
+      const { data: pc } = await sb.from("profile_contact").select("phone").eq("id", session.user.id).maybeSingle();
+      if (!pc?.phone) { setNeedPhone(true); return; }
+    }
     // No selfie or ID before posting: both are asked on the Your job is posted screen, and the ID within the hours set in Admin.
     if (bookingFee > 0 && !profile?.card_last4 && !cardAdded.current) { setCardScreen(true); return; }
     // Customers can book a few jobs before verifying their ID (Admin, Settings); after that, verify first and the job posts straight after.
@@ -503,6 +510,13 @@ export function Book() {
     )}
     {upsell && <UpsellScreen kind="plus" s={upsell} onSelect={() => { setUpsell(null); go("/plus"); }} onLater={() => { setUpsell(null); book(); }} />}
     {cardScreen && <AddCardScreen onBack={() => setCardScreen(false)} onSaved={() => { cardAdded.current = true; setCardScreen(false); window.setTimeout(book, 300); }} />}
+    {needPhone && (
+      <Screen title="Your mobile" onBack={() => setNeedPhone(false)}>
+        <div className="screen-body" style={{ padding: "20px 16px" }}>
+          <QuickProfileForm button="Post my job" onSaved={() => { setNeedPhone(false); window.setTimeout(book, 300); }} />
+        </div>
+      </Screen>
+    )}
     {auth && (
       <AuthScreen title="Almost there" reason="Sign in, and your job will post straight away. Your photos are saved."
         onBack={() => setAuth(false)} onDone={() => { setAuth(false); window.setTimeout(book, 300); }} />

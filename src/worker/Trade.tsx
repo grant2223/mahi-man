@@ -443,7 +443,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
   }
   return (
     <div className="screen tj" role="dialog" aria-label={o.job_name} style={{ background: "var(--card)" }}>
-      {report && <ReportScreen name={o.customer_name} userId={o.customer_id} jobId={o.id} onBack={() => setReport(false)} onDone={() => { setReport(false); onGone(); }} />}
+      {report && <ReportScreen job name={o.customer_name} userId={o.customer_id} jobId={o.id} onBack={() => setReport(false)} onDone={() => { setReport(false); onGone(); }} />}
       <div className="screen-body" style={{ background: "var(--card)" }}>
         <div className="fq-pic" style={pics[idx] ? { backgroundImage: `url("${pics[idx]}")` } : undefined} onClick={() => pics.length > 1 && setIdx((idx + 1) % pics.length)}>
           <button className="back fq-back" onClick={(e) => { e.stopPropagation(); onBack(); }} aria-label="Back">{Icon.back("#fff")}</button>

@@ -66,8 +66,7 @@ export function MessagesPage({ jobId, thread }: { jobId?: string; thread?: strin
   return (
     <div className={isBizApp ? "app biz-app" : "app"} style={isBizApp ? undefined : { background: "var(--card)" }}>
       {isBizApp
-        ? <BizHero label="Messages" photo="/work/painting.jpg" figure={threads ? `${shown?.length ?? 0} customer${shown?.length === 1 ? "" : "s"}` : "Messages"}
-            line={threads && threads.some((t) => Number(t.unread) > 0) ? `${threads.reduce((a, t) => a + Number(t.unread), 0)} new` : "Everyone you've quoted, in one place"} />
+        ? <BizHero label="Messages" />
         : <header className="tab-head"><h1>Messages</h1></header>}
       {!threads && <Loading failed={failed} onRetry={load} />}
       {shown && shown.length > 0 && <div className={isBizApp ? "band band-em grow" : undefined}><div className="threads seg seg-pad msg-seg">
@@ -86,7 +85,8 @@ export function MessagesPage({ jobId, thread }: { jobId?: string; thread?: strin
         ))}
       </div></div>}
       {shown && shown.length === 0 && (
-        <Empty title="No messages yet" line="Once a job is booked, you can chat here.">
+        <Empty title="No messages yet" line={isBizApp ? "Message a customer from their page in Customers." : "Once a job is booked, you can chat here."}>
+          {isBizApp && <button className="btn primary mm-empty-go" onClick={() => go("/quotes")}>See customers</button>}
           {!isBizApp && (profile?.is_worker
             ? <button className="btn primary mm-empty-go" onClick={() => go("/work")}>Find work</button>
             : <button className="btn primary mm-empty-go" onClick={() => go("/help")}>Post a job</button>)}

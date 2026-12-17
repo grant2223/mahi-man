@@ -19,7 +19,7 @@ import { TopApply } from "../worker/TopTradie";
 import { Band, BizHero } from "./parts";
 import { CreditPage, dollars, useTradeCredit } from "./Credit";
 import { sellsBusiness } from "../ui/BusinessAccount";
-import { CustomerPage, CustomersTab, useLeadMode, useMyLeads, type LeadJob } from "./Lead";
+import { CustomerPage, CustomersTab, GotLead, useLeadMode, useMyLeads, type LeadJob } from "./Lead";
 import type { LeadContact } from "../worker/Trade";
 
 // An invoice, drawn like the Profile icons.
@@ -171,7 +171,7 @@ function LeadsTab({ trade, work, onChanged, leadMode, onGot }: { trade: TradeSta
         onGone={() => { setOpen(null); work.poll(); }} onCreds={() => go("/profile?p=licences")} onOwing={() => { setOpen(null); setFees(true); }}
         onTopUp={(need) => setTopUp(need)} onPremium={sellsBusiness ? () => setPrem(true) : undefined}
         onGot={leadMode ? (c) => gotLead(open, c) : undefined} getLead={demoGet} />}
-      {got && <CustomerPage job={got.job} contact={got.c} pic={got.pic} onBack={() => { setGot(null); go("/quotes", true); }} />}
+      {got && <GotLead c={got.c} title={got.job.title} onSee={() => { setGot(null); go(`/quotes?c=${got.job.id}`, true); }} onLeads={() => setGot(null)} />}
       {topUp != null && <CreditPage need={topUp} onBack={() => setTopUp(null)} />}
       {prem && sellsBusiness && <TradeJoin trade={trade} joining={false} onBack={() => setPrem(false)} onJoined={() => { setPrem(false); onChanged(); }} />}
       {fees && <PayFees trade={trade} onBack={() => setFees(false)} onChanged={() => { setFees(false); onChanged(); }} />}
@@ -182,10 +182,17 @@ function LeadsTab({ trade, work, onChanged, leadMode, onGot }: { trade: TradeSta
 
 function CustomersRoute({ my }: { my: ReturnType<typeof useMyLeads> }) {
   const [open, setOpen] = useState<LeadJob | null>(null);
+  // Arrived from You got the lead: open that customer as soon as the list has them.
+  const want = useRef(new URLSearchParams(location.search).get("c"));
+  useEffect(() => {
+    if (!want.current || !my.leads) return;
+    const j = my.leads.find((x) => x.id === want.current);
+    if (j) { want.current = null; setOpen(j); history.replaceState(history.state, "", "/quotes"); }
+  }, [my.leads]);
   return (
     <div className="app biz-app">
       <CustomersTab leads={my.leads} pics={my.pics} onOpen={setOpen} />
-      {open && <CustomerPage job={open} pic={my.pics[open.photos[0]]} onBack={() => setOpen(null)} />}
+      {open && <CustomerPage job={open} pic={my.pics[open.photos[0]]} onBack={() => setOpen(null)} tab="quotes" />}
       <TabBar on="quotes" />
     </div>
   );

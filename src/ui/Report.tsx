@@ -12,10 +12,19 @@ const REASONS = [
   "Didn't turn up",
   "Something else",
 ];
+// Reporting a job (a lead in Mahi Man Biz): what can be wrong with the job itself.
+const JOB_REASONS = [
+  "Fake or spam job",
+  "Wrong or misleading details",
+  "Offensive words or photos",
+  "Asked to pay or talk outside Mahi Man",
+  "Not a real job or already done",
+  "Something else",
+];
 
 // Report a person, job or message, and optionally block them (Apple guideline 1.2).
-export function ReportScreen({ name, userId, jobId, messageId, onBack, onDone }: {
-  name: string; userId?: string | null; jobId?: string | null; messageId?: string | null; onBack: () => void; onDone: () => void;
+export function ReportScreen({ name, userId, jobId, messageId, onBack, onDone, job }: {
+  job?: boolean; name: string; userId?: string | null; jobId?: string | null; messageId?: string | null; onBack: () => void; onDone: () => void;
 }) {
   const toast = useToast();
   const [reason, setReason] = useState("");
@@ -37,10 +46,10 @@ export function ReportScreen({ name, userId, jobId, messageId, onBack, onDone }:
   }
 
   return (
-    <Screen tone="ink" title={`Report ${name}`} onBack={onBack}>
+    <Screen tone="ink" title={job ? "Report this job" : `Report ${name}`} onBack={onBack}>
       <div className="screen-body" style={{ padding: 16 }}>
         <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>
-          The Mahi Man team reviews every report within 24 hours. {name} isn't told who reported them.
+          The Mahi Man team reviews every report within 24 hours. {name} isn't told who reported {job ? "the job" : "them"}.
         </p>
         <div className="stack">
           <button className="field" onClick={() => setPick(true)}>
@@ -52,10 +61,10 @@ export function ReportScreen({ name, userId, jobId, messageId, onBack, onDone }:
           <label className="field" style={{ cursor: "text" }}><span className="k">What happened? (optional)</span>
             <textarea value={details} onChange={(e) => setDetails(e.target.value)} style={{ minHeight: 110 }} /></label>
           {userId && (
-            <button className={block ? "choice on" : "choice"} style={{ borderRadius: 4, borderBottom: 0, background: block ? "var(--emerald-tint)" : "var(--ground)" }} onClick={() => setBlock(!block)}>
-              <span className="t"><b>Also block {name}</b><span>You won't see each other's jobs or messages again.</span></span>
-              {block && Icon.tick("var(--emerald)", 24)}
-            </button>
+            <label className="rp-block">
+              <span><b>Also block {name}</b><span>You won't see each other's jobs or messages again.</span></span>
+              <button className={`ax-sw${block ? " on" : ""}`} role="switch" aria-checked={block} aria-label={`Also block ${name}`} onClick={() => setBlock(!block)}><i /></button>
+            </label>
           )}
         </div>
         {err && <p className="err">{err}</p>}
@@ -63,7 +72,7 @@ export function ReportScreen({ name, userId, jobId, messageId, onBack, onDone }:
           <button className="btn danger" disabled={busy} onClick={send}>{busy ? "Sending…" : "Send report"}</button>
         </div>
       </div>
-      {pick && <SearchPicker title="Reason" value={reason ? [reason] : []} options={REASONS.map((r) => ({ id: r, label: r }))}
+      {pick && <SearchPicker title="Reason" value={reason ? [reason] : []} options={(job ? JOB_REASONS : REASONS).map((r) => ({ id: r, label: r }))}
         onChange={(v) => setReason(String(v[0]))} onClose={() => setPick(false)} />}
     </Screen>
   );
