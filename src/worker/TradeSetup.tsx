@@ -86,7 +86,6 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
   const [ready, setReady] = useState(false);
   const latest = mine ? latestCreds(mine.creds) : new Map();
   const insurance = cat?.creds.find((c) => c.name === INSURANCE);
-  const insOk = !!insurance && latest.has(insurance.id) && latest.get(insurance.id).status !== "rejected";
   useEffect(() => {
     if (resumed.current || !bizLoaded || trades == null) return;
     resumed.current = true; setReady(true);
@@ -312,8 +311,6 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     const tradeIds = new Set(tradeSkills.map((k) => k.credential_type_id).filter(Boolean) as number[]);
     const types = (cat?.creds ?? []).filter((c) => c.name === INSURANCE || needed.has(c.id) || tradeIds.has(c.id) || ["QBCC licence", "White Card", "First aid certificate"].includes(c.name));
     const allOk = list.every((id) => latest.has(id) && latest.get(id).status !== "rejected");
-    const missing = list.find((id) => !(latest.has(id) && latest.get(id).status !== "rejected"));
-    const missingName = cat?.creds.find((c) => c.id === missing)?.name;
     return (
       <div className="screen" style={{ background: "var(--card)" }}>
         <StepHero title="Licences and certificates" why="Licensed jobs only go to tradies with the right licence. We check your licence, and customers see that it's verified." onBack={back} />
