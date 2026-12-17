@@ -4,7 +4,7 @@ import { useSession } from "../lib/session";
 import { mediaUrls, rpc } from "../lib/supabase";
 import { Empty, Icon } from "../ui/kit";
 import { ln } from "../ui/ProfileV5";
-import { WRENCH, initials, type LeadContact } from "../worker/Trade";
+import { LeadFacts, WRENCH, initials, type LeadContact } from "../worker/Trade";
 import { Band, BizHero } from "./parts";
 
 /* Leads (Grant, 16 Dec): a tradie pays for a lead and gets the customer's name, phone and address straight away. They
@@ -120,14 +120,16 @@ export function CustomerPage({ job, contact: given, pic, onBack }: { job: LeadJo
         <div className={`cu2-pic${pic ? "" : " none"}`} style={pic ? { backgroundImage: `url("${pic}")` } : undefined}>
           <button className="back fq-back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button>
         </div>
-        <div className="hp">
+        <div className="hp hp2">
           <div className="hp-who">
             <span className="hp-av">{initials(name)}</span>
             <span className="hp-wn"><b>{name}</b><small>Lead got {gotWord(job.got_at)}{paid ? `, ${paid}` : ""}</small></span>
           </div>
           <h1 className="hp-t">{job.title}</h1>
-          {job.suburb && <p className="hp-ic">{Icon.pin("#101828")}<span>{job.suburb}</span></p>}
-          {job.types.length > 0 && <p className="hp-ic">{WRENCH}<span>{job.types.join(", ")}</span></p>}
+          <div className="hp-meta">
+            {job.suburb && <span>{Icon.pin("#101828")}{job.suburb}</span>}
+            {job.types.length > 0 && <span>{WRENCH}{job.types.join(", ")}</span>}
+          </div>
           <div className="cu3-go">
             <a className={`btn primary hp-go block${tel ? "" : " off"}`} href={tel ? `tel:${tel}` : undefined}>{ln(PHONE, 20)}Call {first}</a>
             <div className="cu3-more">
@@ -142,9 +144,8 @@ export function CustomerPage({ job, contact: given, pic, onBack }: { job: LeadJo
             <p className="hp-ok">{Icon.pin("#101828")}{where || "–"}</p>
             {c?.email && <p className="hp-ok">{ln(TEXT, 18)}{c.email}</p>}
           </section>
-          <section className="hp-s"><h3>Start by</h3><p>{whenText(job.asap, job.start_at)}</p></section>
-          {job.band && <section className="hp-s"><h3>Customer's budget</h3><p>{money(job.band[0])} to {money(job.band[1])}</p></section>}
-          {job.details && <section className="hp-s"><h3>Job description</h3><p>{job.details}</p></section>}
+          <div style={{ marginTop: 24 }}><LeadFacts when={whenText(job.asap, job.start_at)} band={job.band ? `${money(job.band[0])} to ${money(job.band[1])}` : null} /></div>
+          {job.details && <section className="hp-sec"><h3>About the job</h3><p>{job.details}</p></section>}
         </div>
       </div>
     </div>

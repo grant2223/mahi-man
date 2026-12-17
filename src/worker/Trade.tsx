@@ -10,6 +10,7 @@ import { Credentials } from "./Skills";
 import type { Offer, MyOffer } from "./Work";
 import { ChatScreen } from "../ui/Chat";
 import { ReportScreen } from "../ui/Report";
+import { VerifiedTick } from "../customer/Offers";
 import { useSession } from "../lib/session";
 import { leadLine, leadRange, useLeads, type LeadTier } from "../lib/leads";
 
@@ -303,10 +304,17 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
           // What the customer picked: Save money, Good value or Top quality. Top quality is only for Premium tradies who hit the numbers.
           const locked = !!o.locked;
           return (
-          <div key={o.id} className="fa" role="button" tabIndex={0} onClick={() => !locked && onOpen(o)}>
+          <div key={o.id} className={`fa${leads ? " fa-biz" : ""}`} role="button" tabIndex={0} onClick={() => !locked && onOpen(o)}>
             <div className="fa-pic" style={o.cover_path && covers[o.cover_path] ? { backgroundImage: `url("${covers[o.cover_path]}")` } : undefined}>
               {o.priority && <span className={`fa-lv lv-${o.priority}`}>{LEVEL_NAME[o.priority]}</span>}
             </div>
+            {leads && !locked ? (
+            <div className="fa-body">
+              <div className="fa-top"><b>{o.job_name}</b><span className="fa-price">{o.premium_only ? "Premium" : o.lead_cents ? cents2(o.lead_cents) : premium(trade) ? "Free" : ""}</span></div>
+              <div className="fa-ic"><span>{Icon.pin("#475467")}{o.suburb}{o.distance_km != null && o.distance_km >= 1 ? `, ${o.distance_km} km` : ""}</span><span>{Icon.clock("#475467", 18)}{when(o)}</span></div>
+              {!!o.types?.length && <div className="fa-ic"><span>{WRENCH}{o.types.join(", ")}</span>{!!o.photo_count && <span>{Icon.camera("#475467")}{o.photo_count} {o.photo_count === 1 ? "photo" : "photos"}{o.video_path ? " and video" : ""}</span>}</div>}
+            </div>
+            ) : (
             <div className="fa-body">
               <b>{o.job_name}</b>
               <span className="fa-meta">{o.suburb}{o.distance_km != null && o.distance_km >= 1 ? `, ${o.distance_km} km away` : ""}, {when(o)}</span>
@@ -317,6 +325,7 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
                   : <><span /><button className="btn primary small" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>Send quote</button></>}
               </div>
             </div>
+            )}
           </div>
           );
         })}
@@ -356,6 +365,9 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
   const leadsNow = !!useLeads()?.on;
   const [pics, setPics] = useState<string[]>([]);
   const [idx, setIdx] = useState(0);
+  // Everything the customer added, photos first then videos, for the business lead page and its full-screen viewer.
+  const [media, setMedia] = useState<{ kind: string; url: string }[]>([]);
+  const [view, setView] = useState<number | null>(null);
   const [price, setPrice] = useState(change ? String(Math.round(change.price_cents / 100)) : "");
   const [at, setAt] = useState<string | null>(change?.can_come_at ?? null);
   // A note is optional: the quote covers the job as the customer posted it.
@@ -378,11 +390,13 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
   useEffect(() => { window.scrollTo(0, 0); }, []);
   useEffect(() => {
     // Dev-only sample leads (Mahi Man for Business mocks) carry a plain site photo instead of uploads.
-    if (import.meta.env.DEV && o.id.startsWith("demo-")) { if (o.cover_path) setPics([o.cover_path]); return; }
-    sb.from("job_media").select("path,kind,sort").eq("job_id", o.id).eq("kind", "photo").order("sort").then(async ({ data }) => {
-      const rows = (data ?? []) as { path: string }[];
+    if (import.meta.env.DEV && o.id.startsWith("demo-")) { if (o.cover_path) { setPics([o.cover_path]); setMedia([o.cover_path, "/hero/plumbing.jpg", "/work/tiling.jpg"].map((url) => ({ kind: "photo", url }))); } return; }
+    sb.from("job_media").select("path,kind,sort").eq("job_id", o.id).in("kind", ["photo", "video"]).order("sort").then(async ({ data }) => {
+      const rows = (data ?? []) as { path: string; kind: string }[];
       const urls = await mediaUrls(rows.map((r) => r.path));
-      setPics(rows.map((r) => urls[r.path]).filter(Boolean));
+      setPics(rows.filter((r) => r.kind === "photo").map((r) => urls[r.path]).filter(Boolean));
+      const all = rows.filter((r) => urls[r.path]).map((r) => ({ kind: r.kind, url: urls[r.path] }));
+      setMedia(all.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "photo" ? -1 : 1)));
     });
   }, [o.id]);
   // A missing price or time is said where it can be seen: on small phones the message sat below the fold.
@@ -436,7 +450,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
           <button className="back fq-back fq-flag" onClick={(e) => { e.stopPropagation(); setReport(true); }} aria-label="Report this job">{Icon.flag("#fff")}</button>
           {pics.length > 1 && <span className="fq-n">{idx + 1} of {pics.length} photos</span>}
         </div>
-        {onGot ? <LeadBody o={o} err={err} /> : (<>
+        {onGot ? <LeadBody o={o} err={err} media={media} onView={setView} /> : (<>
         <div className="fq-body">
           {/* The job type is left out when it only repeats the title, as in "Leaking tap" twice. */}
           {o.priority && <span className={`fa-lv fq-lv lv-${o.priority}`}>{LEVEL_NAME[o.priority]}</span>}
@@ -482,9 +496,23 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
         )}
         </>)}
       </div>
-      <div className="bottombar">
+      {onGot ? (
+        <div className="bottombar hp-bar">
+          <span className="hp-bar-p"><b>{o.premium_only ? "Premium" : o.lead_cents ? cents2(o.lead_cents) : "Free"}</b><small>{o.premium_only ? "Leads over $2,000" : "Lead price"}</small></span>
+          <button className="btn primary hp-go" disabled={busy || (!!o.premium_only && !onPremium)} onClick={() => send()}>{busy ? "Getting it…" : o.premium_only ? (onPremium ? "Get Premium" : "Premium only") : "Get this lead"}</button>
+        </div>
+      ) : (
+        <div className="bottombar">
         <button className={`btn primary${onGot ? " hp-go" : ""}`} style={{ width: "100%" }} disabled={busy || (!change && !!o.premium_only && !onPremium)} onClick={() => send()}>{!change && o.premium_only && !onPremium ? "For Premium members" : onGot ? (busy ? "Getting the lead…" : o.premium_only && onPremium ? "Get Premium for this lead" : o.lead_cents ? `Get this lead, ${cents2(o.lead_cents)}` : "Get this lead") : busy ? (change ? "Saving…" : "Sending…") : change ? "Save quote" : o.premium_only && onPremium ? "Get Premium to quote" : "Send quote"} {Icon.arrow(onGot ? "#101828" : "#fff")}</button>
       </div>
+      )}
+      {view != null && media[view] && (
+        <div className="of3-view" role="dialog" aria-label="Photos and videos">
+          <button className="of3-icon" onClick={() => setView(null)} aria-label="Close">{Icon.x("#fff")}</button>
+          {media[view].kind === "video" ? <video src={media[view].url} controls autoPlay playsInline /> : <img src={media[view].url} alt="" />}
+          {media.length > 1 && <div className="of3-dots">{media.map((m, k) => <button key={k} className={k === view ? "on" : ""} onClick={() => setView(k)} aria-label={`${m.kind === "video" ? "Video" : "Photo"} ${k + 1}`} />)}</div>}
+        </div>
+      )}
       {confirmLead && (
         <div className={`screen lc${onGot ? " lc-biz" : ""}`} role="dialog" aria-label="Get this lead">
           {/* What they're getting: the job itself, with the lead price big on the brand colour. */}
@@ -660,31 +688,54 @@ const posted = (at?: string | null) => {
   const t = d.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s/g, " ").toLowerCase();
   return `Posted ${days <= 0 ? "today" : days === 1 ? "yesterday" : d.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}, ${t}`;
 };
-function LeadBody({ o, err }: { o: Offer; err: string }) {
+function LeadBody({ o, err, media, onView }: { o: Offer; err: string; media: { kind: string; url: string }[]; onView: (k: number) => void }) {
   const at = (o as Offer & { searching_at?: string }).searching_at;
   const fresh = at ? Date.now() - new Date(at).getTime() < 48 * 36e5 : false;
   const band = o.band ? `${money(Math.round(o.band[0] / 500) * 500)} to ${money(Math.round(o.band[1] / 500) * 500)}` : null;
   return (
-    <div className="hp">
-      <div className="hp-who">
-        <span className="hp-av">{initials(o.customer_name ?? "?")}</span>
-        <span className="hp-wn"><b>{o.customer_name}</b><small>{posted(at)}</small></span>
-      </div>
+    <div className="hp hp2">
       <div className="hp-tags">{fresh && <span className="hp-new">New</span>}{o.priority && <span className="hp-lv">{LEVEL_NAME[o.priority]}</span>}</div>
       <h1 className="hp-t">{o.job_name}</h1>
-      <p className="hp-ic">{Icon.pin("#101828")}<span>{o.suburb}{o.distance_km != null && o.distance_km >= 1 ? `, ${o.distance_km} km away` : ""}</span></p>
-      {!!o.types?.length && <p className="hp-ic">{WRENCH}<span>{o.types.join(", ")}</span></p>}
-      <section className="hp-s"><h3>Start by</h3><p>{when(o)}</p></section>
-      {band && <section className="hp-s"><h3>Customer's budget</h3><p>{band}</p></section>}
-      {o.details && <section className="hp-s"><h3>Job description</h3><p>{o.details}</p></section>}
-      <section className="hp-s"><h3>Contact details</h3>
-        {o.customer_verified && <p className="hp-ok">{Icon.tick("#101828", 18)}ID verified</p>}
-        <p className="hp-ok">{Icon.lock("#101828")}Phone and address</p>
-      </section>
-      <section className="hp-s hp-price"><h3>Lead price</h3>
-        <p><b>{o.premium_only ? "Premium only" : o.lead_cents ? cents2(o.lead_cents) : "Already yours"}</b></p>
-      </section>
+      <div className="hp-meta">
+        <span>{Icon.pin("#101828")}{o.suburb}{o.distance_km != null && o.distance_km >= 1 ? `, ${o.distance_km} km` : ""}</span>
+        {!!o.types?.length && <span>{WRENCH}{o.types.join(", ")}</span>}
+      </div>
+      <LeadFacts when={when(o)} band={band} />
+      {media.length > 0 && <MediaStrip media={media} onView={onView} />}
+      {o.details && <section className="hp-sec"><h3>About the job</h3><p>{o.details}</p></section>}
+      <div className="hp-who hp-who2">
+        <span className="hp-av">{initials(o.customer_name ?? "?")}</span>
+        <span className="hp-wn"><b>{o.customer_name}{o.customer_verified && <i className="hp-vf"><VerifiedTick s={20} />ID verified</i>}</b><small>{posted(at)}</small></span>
+      </div>
+      <p className="hp-lock">{Icon.lock("#667085")}Phone and address come with the lead</p>
       {err && <p className="err" style={{ margin: "10px 0 0" }}>{err}</p>}
     </div>
+  );
+}
+
+// Start by and the budget side by side on one dark card: the two things a tradie weighs first.
+export function LeadFacts({ when, band }: { when: string; band: string | null }) {
+  // "Sat, 19 Dec, 4 pm": the day on one line, the time under it, so it never breaks mid-date.
+  const m = when.match(/^(.*), (\d{1,2}(?::\d{2})? ?[ap]m)$/i);
+  return (
+    <div className="hp-facts">
+      <div><small>Start by</small><b>{m ? <>{m[1]}<span className="hp-tm">{m[2]}</span></> : when}</b></div>
+      {band && <div><small>Budget</small><b>{band}</b></div>}
+    </div>
+  );
+}
+
+// The customer's own photos and videos, tap to see them full screen.
+export function MediaStrip({ media, onView }: { media: { kind: string; url: string }[]; onView: (k: number) => void }) {
+  return (
+    <section className="hp-sec"><h3>Photos and videos</h3>
+      <div className="hp-media">
+        {media.map((m, k) => (
+          <button key={k} onClick={() => onView(k)} aria-label={m.kind === "video" ? "Play video" : `Photo ${k + 1}`}>
+            {m.kind === "video" ? <><video src={m.url} muted playsInline preload="metadata" /><i className="hp-play" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M7 4l13 8-13 8z" /></svg></i></> : <img src={m.url} alt="" />}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

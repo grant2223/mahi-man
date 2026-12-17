@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { go } from "../lib/router";
 import { useSession } from "../lib/session";
 import { mediaUrls, rpc, avatarUrl } from "../lib/supabase";
@@ -39,6 +39,7 @@ function useTradeWork(on: boolean) {
   const [mine, setMine] = useState<MyOffer[]>([]);
   const [covers, setCovers] = useState<Record<string, string>>({});
   const [loaded, setLoaded] = useState(false);
+  const known = useRef(new Map<string, number>());
   const poll = useCallback(async () => {
     // Sample leads for the dev server only (?demo=1); store builds never load this file.
     if (import.meta.env.DEV) {
@@ -50,7 +51,10 @@ function useTradeWork(on: boolean) {
       setJobs([...list.filter((o) => o.trade), ...(lk ?? []).map((o) => ({ ...o, trade: true, locked: true }))]);
       setMine((my ?? []).filter((m) => m.trade));
       const need = [...list.map((o) => o.cover_path), ...(my ?? []).map((m) => m.cover_path), ...(lk ?? []).map((o) => o.cover_path)].filter((p): p is string => !!p);
-      if (need.length) { const urls = await mediaUrls(need); setCovers((c) => ({ ...c, ...urls })); }
+      // Only photos not seen yet: new links for the same photos every 8 seconds made every picture reload and flash.
+      // A photo link lasts an hour, so it is fetched again after 50 minutes.
+      const fresh = [...new Set(need)].filter((p) => Date.now() - (known.current.get(p) ?? 0) > 50 * 6e4);
+      if (fresh.length) { fresh.forEach((p) => known.current.set(p, Date.now())); const urls = await mediaUrls(fresh); setCovers((c) => ({ ...c, ...urls })); }
     } catch { /* keep the last list */ } finally { setLoaded(true); }
   }, []);
   useEffect(() => {

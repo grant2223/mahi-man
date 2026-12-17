@@ -2393,3 +2393,69 @@ html.biz body::after { background: #101828 !important; }
 /* Mahi Man Biz is lime (Get work): the lead confirm screen's price is dark, its icons ink, its button lime. */
 .lc.lc-biz .lc-amt:is(*, .x.x) { color: #101828; }
 .lc.lc-biz .lc-pts svg:is(*, .x.x) { stroke: #101828; color: #101828; }
+
+/* LEAD v4 (17 Dec, mock). Each lead in the list is its own card: photo flush on top, title with the price beside it,
+   where and when side by side with icons, a soft brand shadow and space between cards so leads never blend together. */
+.tf .fa.fa-biz:is(*, .x.x.x) { margin: 0 16px 20px; background: #fff; border-radius: 20px; overflow: hidden;
+  box-shadow: 0 0 0 1px rgba(16, 24, 40, .06), 0 12px 28px -14px rgba(16, 24, 40, .28); }
+.tf .fa.fa-biz .fa-pic:is(*, .x.x.x) { height: 168px; border-radius: 0; }
+.tf .fa.fa-biz .fa-body:is(*, .x.x.x) { padding: 14px 16px 16px; gap: 8px; }
+.fa-biz .fa-top:is(*, .x.x) { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.fa-biz .fa-top b:is(*, .x.x) { font-size: 18px; line-height: 26px; font-weight: 800; color: #101828; letter-spacing: -0.01em; }
+.fa-biz .fa-price:is(*, .x.x) { flex: none; padding: 2px 10px; border-radius: 8px; background: #d2e34a; color: #101828; font-size: 16px; line-height: 24px; font-weight: 800; }
+.fa-biz .fa-price:empty { display: none; }
+.fa-biz .fa-ic:is(*, .x.x) { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 14px; line-height: 20px; color: #475467; }
+.fa-biz .fa-ic span:is(*, .x.x) { display: inline-flex; align-items: center; gap: 6px; }
+.fa-biz .fa-ic svg:is(*, .x.x) { width: 18px; height: 18px; flex: none; }
+.fa-biz .fa-ic svg path:is(*, .x.x) { stroke: #475467; }
+/* The level tag on a photo: dark with white words, readable on any photo (white on a white kitchen vanished). */
+.fa-biz .fa-lv:is(*, .x.x.x.x) { background: rgba(16, 24, 40, .82) !important; color: #fff !important; font-size: 13px; line-height: 18px; font-weight: 700; padding: 5px 10px; border-radius: 8px; }
+.tf .bh2.bh2-solo:is(*, .x.x.x) { margin-bottom: 4px !important; }
+
+/* Lead page v4: where and what side by side, then one dark card with Start by and Budget side by side. */
+.hp2 .hp-tags:is(*, .x.x) { margin-top: 0; }
+.hp2 .hp-lv:is(*, .x.x.x) { background: #101828; color: #fff; }
+.hp-meta:is(*, .x.x) { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0 0 18px; font-size: 16px; line-height: 24px; font-weight: 600; color: #101828; }
+.hp-meta span:is(*, .x.x) { display: inline-flex; align-items: center; gap: 8px; }
+.hp-meta svg:is(*, .x.x) { width: 18px; height: 18px; flex: none; }
+.hp-facts:is(*, .x.x) { display: grid; grid-template-columns: 1fr 1fr; border-radius: 20px; padding: 18px 0; color: #fff;
+  background: radial-gradient(120% 140% at 0% 0%, #2a3547 0%, #101828 60%); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 14px 30px -16px rgba(16,24,40,.55); }
+.hp-facts > div:is(*, .x.x) { display: flex; flex-direction: column; gap: 4px; padding: 0 18px; min-width: 0; }
+.hp-facts > div + div:is(*, .x.x) { border-left: 1px solid rgba(255,255,255,.14); }
+.hp-facts small:is(*, .x.x) { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #d2e34a; }
+.hp-facts b:is(*, .x.x) { font-size: 18px; line-height: 24px; font-weight: 800; color: #fff; }
+.hp-facts > div:only-child:is(*, .x.x) { grid-column: 1 / -1; }
+.hp-sec:is(*, .x.x) { margin: 24px 0 0; }
+.hp-sec h3:is(*, .x.x) { margin: 0 0 8px; font-size: 18px; line-height: 24px; font-weight: 800; color: #101828; }
+.hp-sec p:is(*, .x.x) { margin: 0; font-size: 16px; line-height: 24px; color: #475467; }
+.hp-media:is(*, .x.x) { display: flex; gap: 10px; overflow-x: auto; margin: 0 -20px; padding: 0 20px 4px; scrollbar-width: none; }
+.hp-media button:is(*, .x.x) { position: relative; flex: none; width: 112px; height: 112px; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #f2f4f7; }
+.hp-media img:is(*, .x.x), .hp-media video:is(*, .x.x) { width: 100%; height: 100%; object-fit: cover; display: block; }
+.hp-play:is(*, .x.x) { position: absolute; inset: 0; margin: auto; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(16,24,40,.6); }
+.hp-who2:is(*, .x.x) { margin-top: 24px; padding-top: 20px; border-top: 1px solid #eaecf0; }
+.hp-vf:is(*, .x.x) { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font-style: normal; font-size: 13px; font-weight: 600; color: #475467; }
+.hp-lock:is(*, .x.x) { display: flex; align-items: center; gap: 8px; margin: 14px 0 0; font-size: 14px; line-height: 20px; color: #667085; }
+.hp-lock svg:is(*, .x.x) { width: 16px; height: 16px; flex: none; }
+.hp2:is(*, .x.x.x) { padding-bottom: 120px; }
+/* The bar: the lead price on the left, the lime button on the right. */
+.bottombar.hp-bar:is(*, .x.x) { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.hp-bar-p:is(*, .x.x) { display: flex; flex-direction: column; }
+.hp-bar-p b:is(*, .x.x) { font-size: 24px; line-height: 30px; font-weight: 800; color: #101828; }
+.hp-bar-p small:is(*, .x.x) { font-size: 13px; line-height: 18px; color: #667085; }
+.hp-bar .btn.hp-go:is(*, .x.x.x) { flex: 1; max-width: 220px; }
+.hp2 .hp-who.hp-who2:is(*, .x.x.x.x) { margin-top: 24px; padding-top: 20px; }
+.hp-facts b:is(*, .x.x.x) { text-wrap: balance; }
+.hp-facts .hp-tm:is(*, .x.x) { display: block; }
+
+/* Lead type v5 (17 Dec, Grant): titles clearly bigger than what is under them; information regular weight, not thick.
+   On the dark card the heading is a 16/24 bold lime title and the value 18/26 regular white. Job text 15/22 so it holds more. */
+.hp-facts small:is(*, .x.x.x) { font-size: 16px; line-height: 24px; font-weight: 700; letter-spacing: 0; text-transform: none; color: #d2e34a; }
+.hp-facts b:is(*, .x.x.x) { font-size: 18px; line-height: 26px; font-weight: 400; color: rgba(255, 255, 255, .92); }
+.hp-sec h3:is(*, .x.x.x) { font-size: 20px; line-height: 28px; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 10px; }
+.hp-sec p:is(*, .x.x.x) { font-size: 15px; line-height: 22px; color: #475467; }
+.hp-meta:is(*, .x.x.x) { font-weight: 500; }
+.hp-vf:is(*, .x.x.x) { gap: 6px; font-size: 14px; font-weight: 600; color: #0b6b4f; }
+.hp-vf svg:is(*, .x.x) { width: 20px; height: 20px; }
+.hp-wn b:is(*, .x.x.x) { display: inline-flex; align-items: center; flex-wrap: wrap; }
+.fa-biz .fa-top b:is(*, .x.x.x) { font-size: 18px; line-height: 26px; font-weight: 800; }
+.fa-biz .fa-ic:is(*, .x.x.x) { font-weight: 400; }
