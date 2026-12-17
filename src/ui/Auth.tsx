@@ -281,7 +281,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
         </>}
 
         {step === "setpw" && <>
-          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{resetting ? "You're signed in. Choose a new password for next time." : "Choose a password. You'll use it with your email to sign in to the console and the Mahi Man for Business app."}</p>
+          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{resetting ? "You're signed in. Choose a new password for next time." : "Choose a password. You'll use it with your email to sign in to the console and the Mahi Man Biz app."}</p>
           <PasswordField label={resetting ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setPwErr(""); }} err={pwErr} autoComplete="new-password" hint="At least 8 characters" onEnter={() => { if (!busy) savePw(); }} />
           <button className="btn primary block" style={{ marginTop: 20 }} disabled={busy} onClick={savePw}>{busy ? "Saving…" : "Save password"}</button>
         </>}

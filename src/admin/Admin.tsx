@@ -1600,8 +1600,8 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "testflight_url", label: "TestFlight public link", hint: "App Store Connect, TestFlight, your external group, Public Link.", t: "text", ph: "https://testflight.apple.com/join/…" },
     { k: "app_store_url", label: "App Store link", hint: "Once Mahi Man is in the App Store. The website then shows Get the app instead of Join the launch.", t: "text", ph: "https://apps.apple.com/…" },
     { k: "play_store_url", label: "Google Play link", t: "text", ph: "https://play.google.com/…" },
-    { k: "biz_app_store_url", label: "Mahi Man for Business, App Store link", hint: "Mahi Man sends tradies and businesses here. Empty until it's in the App Store; until then they go to the business website.", t: "text", ph: "https://apps.apple.com/…" },
-    { k: "biz_play_store_url", label: "Mahi Man for Business, Google Play link", t: "text", ph: "https://play.google.com/…" },
+    { k: "biz_app_store_url", label: "Mahi Man Biz, App Store link", hint: "Mahi Man sends tradies and businesses here. Empty until it's in the App Store; until then they go to the business website.", t: "text", ph: "https://apps.apple.com/…" },
+    { k: "biz_play_store_url", label: "Mahi Man Biz, Google Play link", t: "text", ph: "https://play.google.com/…" },
   ] },
   { title: "Customers", text: "Checks a customer needs before they can book.", fields: [
     { k: "verify_within_hours", label: "Time to verify ID after signing up", hint: "Customers can post jobs until then without a verified ID. After it, they verify first. Workers always verify before taking work.", t: "num", unit: "hours" },

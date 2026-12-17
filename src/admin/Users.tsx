@@ -121,7 +121,7 @@ export interface UserRow { id: string; email: string; full_name: string; photo_p
   apps?: AppUse[] }
 // Which app or apps a person has on their phone (from push_tokens.app), and when each last checked in.
 export interface AppUse { app: "mahiman" | "business"; platforms: string | null; last_seen: string | null }
-export const APP_NAME: Record<AppUse["app"], string> = { mahiman: "Mahi Man", business: "Mahi Man for Business" };
+export const APP_NAME: Record<AppUse["app"], string> = { mahiman: "Mahi Man", business: "Mahi Man Biz" };
 export const appsText = (a?: AppUse[]) => (a?.length ? a.map((x) => APP_NAME[x.app]).join(", ") : "");
 
 // ---------- Page ----------
@@ -420,7 +420,7 @@ function Everyone({ detail }: { detail: (row: UserRow, back: () => void, reload:
     role: [["", "Everyone"], ["Customer", "Customers"], ["Worker", "Workers"], ["Both", "Customers who also work"]],
     online: [["", "Any"], ["online", "Online now"], ["offline", "Not online"]],
     phone: [["", "Any"], ["ios", "iPhone"], ["android", "Android"]],
-    app: [["", "Any"], ["mahiman", "Mahi Man only"], ["business", "Mahi Man for Business only"], ["both", "Both apps"], ["none", "No app with alerts on"]],
+    app: [["", "Any"], ["mahiman", "Mahi Man only"], ["business", "Mahi Man Biz only"], ["both", "Both apps"], ["none", "No app with alerts on"]],
     suburb: [["", "Any"], ...[...new Set((rows ?? []).map((r) => r.suburb).filter(Boolean) as string[])].sort().map((s) => [s, s] as [string, string])],
     age: [["", "Any"], ...["18–24", "25–34", "35–44", "45–54", "55–64", "65+"].map((a) => [a, a] as [string, string])],
   };

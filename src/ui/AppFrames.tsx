@@ -6,7 +6,7 @@ export type Shot = [src: string, caption: string, alt: string];
 
 // Mahi Man for Business, for tradies: see the lead, see the whole job, call the customer.
 export const BIZ_SHOTS: Shot[] = [
-  ["/apps/biz-01-leads.jpg", "Leads near you", "Leads near you in the Mahi Man for Business app"],
+  ["/apps/biz-01-leads.jpg", "Leads near you", "Leads near you in the Mahi Man Biz app"],
   ["/apps/biz-02-lead.jpg", "See the whole job", "A lead with photos, the price range and when it's needed"],
   ["/apps/biz-04-customer.jpg", "Call and quote", "The customer's name, phone and address after getting the lead"],
 ];

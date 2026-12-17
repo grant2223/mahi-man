@@ -629,7 +629,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
         {o.can_reply === false && o.cant_reason && <span className="of-cant">{o.cant_reason}</span>}
         <div className="of-btns">
           <button className="btn of-pass" onClick={onPass}>Pass</button>
-          {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => (isBizApp ? go("/work/trade") : void openBizApp())}>{full ? "Full" : o.can_reply === false ? "Closed" : isBizApp ? "Quote on this job" : "Open Mahi Man for Business"}</button> :
+          {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => (isBizApp ? go("/work/trade") : void openBizApp())}>{full ? "Full" : o.can_reply === false ? "Closed" : isBizApp ? "Quote on this job" : "Open Mahi Man Biz"}</button> :
           needPlus && !full && o.can_reply !== false
             ? <button className="btn of-gold" onClick={() => go("/plus")}><span>Join Plus to accept</span><small>{money(rule.year)} a year</small></button>
             : <button className="btn primary" disabled={busy || full || o.can_reply === false} onClick={offer}>{busy ? "Sending…" : full ? "Full" : o.can_reply === false ? "Closed" : <>{Icon.tick("#fff", 20)}I'm available</>}</button>}

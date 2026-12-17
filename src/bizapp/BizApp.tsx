@@ -102,7 +102,7 @@ function Front({ onStart }: { onStart: () => void }) {
       <div className="bf-ph" />
       <div className="bf-tx">
         <img className="mark" src="/mascot.png" alt="" />
-        <small>Mahi Man for Business</small>
+        <small>Mahi Man Biz</small>
         <h1>Win more jobs from your phone.</h1>
         <p>Jobs near you, with the customer's name, phone and address to call and quote.</p>
         <button className="btn primary block" onClick={onStart}>Sign in or sign up</button>
@@ -122,7 +122,7 @@ function Welcome({ name, onStart }: { name: string; onStart: () => void }) {
       <section className="bw-top">
         <span className="bw-ph" aria-hidden="true" />
         <img className="mark" src="/mascot.png" alt="" />
-        <small>Mahi Man for Business</small>
+        <small>Mahi Man Biz</small>
         <h1>{name ? `Welcome, ${name}` : "Welcome"}</h1>
         <p>Three steps and the leads start coming in.</p>
       </section>

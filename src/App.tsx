@@ -114,7 +114,7 @@ function Routes() {
   if (path === "/business/account" || (path === "/business" && !sellsBusiness)) {
     if (!ready) return null;
     // Signed out: sign up or sign in first, then straight back here.
-    if (!session) return <AuthScreen title="Mahi Man for Business" reason="Sign up or sign in first, then set up your business." quick="customer" password onDone={() => {}} onBack={() => go(sellsBusiness ? "/business" : "/", true)} />;
+    if (!session) return <AuthScreen title="Mahi Man Biz" reason="Sign up or sign in first, then set up your business." quick="customer" password onDone={() => {}} onBack={() => go(sellsBusiness ? "/business" : "/", true)} />;
     return <BusinessAccountPage />;
   }
   if (path === "/business") return <BusinessPage />;

@@ -217,7 +217,7 @@ export function GetBizApp() {
   return (
     <button className="p5-biz p5-bizapp" onClick={openBizApp}>
       <span className="ph" style={{ backgroundImage: "url(/hero/plumbing.jpg)" }} aria-hidden="true" />
-      <span className="t"><small>Run a business?</small><b>Get Mahi Man for Business</b><i>Leads, quotes and billing in its own app</i></span>
+      <span className="t"><small>Run a business?</small><b>Get Mahi Man Biz</b><i>Leads, quotes and billing in its own app</i></span>
       {ln(<path d="m9 6 6 6-6 6" />, 20, "currentColor")}
     </button>
   );

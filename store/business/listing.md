@@ -20,7 +20,7 @@ text and screenshots may show them (Play has two extra shots: `03-get` and `07-c
 ## App Store
 
 **Name** (30 max)
-Mahi Man for Business
+Mahi Man Biz
 
 **Subtitle** (30 max)
 Quote less. Win more.
@@ -32,7 +32,7 @@ Stop driving out to quote jobs that go nowhere. See the job and the customer's b
 
 Quote less. Win more.
 
-Every tradie knows the cost of a wasted quote: the drive out, the hour on site, the price you write up, then nothing. Mahi Man for Business shows you the job and the customer's budget before you commit to anything, so you only chase the work worth your time.
+Every tradie knows the cost of a wasted quote: the drive out, the hour on site, the price you write up, then nothing. Mahi Man Biz shows you the job and the customer's budget before you commit to anything, so you only chase the work worth your time.
 
 Built for tradies and sole traders across Australia: plumbers, electricians, air conditioning, handymen and every other trade.
 
@@ -81,7 +81,7 @@ user content, identifiers for push notifications). None used for tracking.
 
 ### App Review notes (paste into App Review Information → Notes)
 
-Mahi Man for Business is the tradie side of Mahi Man (same company, same accounts). Tradies see jobs posted by
+Mahi Man Biz is the tradie side of Mahi Man (same company, same accounts). Tradies see jobs posted by
 customers nearby and get the customer's contact details to arrange a visit and quote. All work is done in person at
 the customer's home. Tradies pay for leads from a credit balance topped up by bank transfer outside the app
 (the same way as on the website), so nothing is sold as an in-app purchase.
@@ -97,7 +97,7 @@ Account deletion: Profile → Delete account.
 ## Google Play
 
 **App name** (30 max)
-Mahi Man for Business
+Mahi Man Biz
 
 **Short description** (80 max)
 Quote less. Win more. See the job and the budget before you pay for the lead.
@@ -106,7 +106,7 @@ Quote less. Win more. See the job and the budget before you pay for the lead.
 
 Quote less. Win more.
 
-Every tradie knows the cost of a wasted quote: the drive out, the hour on site, the price you write up, then nothing. Mahi Man for Business shows you the job and the customer's budget before you pay a cent, so you only chase the work worth your time.
+Every tradie knows the cost of a wasted quote: the drive out, the hour on site, the price you write up, then nothing. Mahi Man Biz shows you the job and the customer's budget before you pay a cent, so you only chase the work worth your time.
 
 Built for tradies and sole traders across Australia: plumbers, electricians, air conditioning, handymen and every other trade.
 

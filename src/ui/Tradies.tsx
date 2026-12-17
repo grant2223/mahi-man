@@ -43,9 +43,9 @@ export function TradiesPage() {
         ["/site/tradie-step-quote.jpg", "Get the lead and quote", "Their name, phone and address. Call them and quote your way."],
       ]} />
 
-      <AppsSection title="Get work on your desk and your phone" line="See every new job in your trade and area, in the console on your computer or the Mahi Man for Business app."
+      <AppsSection title="Get work on your desk and your phone" line="See every new job in your trade and area, in the console on your computer or the Mahi Man Biz app."
         shots={BIZ_SHOTS} lime points={["Leads in your trade and area", "See the job and the budget first", "Call and quote your way"]}
-        desk={["/apps/biz-console-home.jpg", "The Mahi Man for Business console: set up and taking leads, with 3 new leads"]} cta={<SetupBtn dark />} />
+        desk={["/apps/biz-console-home.jpg", "The Mahi Man Biz console: set up and taking leads, with 3 new leads"]} cta={<SetupBtn dark />} />
 
       <section className="ld-wrap sp-sec">
         <SHead k="Trades" title="The trades we need" tone="lime" />
