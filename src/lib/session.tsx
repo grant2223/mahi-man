@@ -12,7 +12,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const load = useCallback(async (s: Session | null) => {
     if (!s) { setProfile(null); return; }
-    const { data } = await sb.from("profiles").select("*").eq("id", s.user.id).single();
+    const { data, error } = await sb.from("profiles").select("*").eq("id", s.user.id).single();
+    // No profile row: if the account itself is gone (deleted), sign out so the app opens on its front screen
+    // instead of waiting on a profile that will never come (it used to end on "No internet connection").
+    if (!data && error?.code === "PGRST116") {
+      const { data: u, error: ue } = await sb.auth.getUser();
+      const offline = !!ue && /fetch|network|load failed|offline/i.test(ue.message);
+      if (!offline && (ue || !u?.user)) { await sb.auth.signOut({ scope: "local" }); return; }
+    }
     setProfile(data as Profile | null);
   }, []);
 

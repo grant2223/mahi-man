@@ -180,6 +180,9 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     const save = async () => {
       setBusy(true); setErr("");
       try {
+        // A new Mahi Man Biz account has no worker record yet, so saving said "Finish your sign-up first". Make it here,
+        // the same as the console does; it's safe to repeat.
+        await rpc("become_worker");
         await rpc("trade_save_business", { p: { kind: b.kind, abn: b.abn, acn: b.acn, gst: b.gst, name: b.name, address: b.address, dial: dc[2], phone: b.phone, email: b.email, website: b.website, established: b.established } });
         if (editing) toSummary(true); else setStep(3);
       } catch (e) { setErr(errText(e)); }
