@@ -180,9 +180,10 @@ export function CustomerPage({ job, contact: given, pic, onBack, tab }: { job: L
 }
 
 // Straight after Get the lead: what it cost, what credit is left, then on to the customer's details.
-export function GotLead({ c, title, onSee, onLeads }: { c: LeadContact; title: string; onSee: () => void; onLeads: () => void }) {
+export function GotLead({ c, title, prem, onSee, onLeads }: { c: LeadContact; title: string; prem?: boolean; onSee: () => void; onLeads: () => void }) {
   const [left, setLeft] = useState<number | null>(null);
-  useEffect(() => { rpc<{ balance: number }>("my_trade_credit").then((x) => setLeft(x.balance)).catch(() => {}); }, []);
+  // Dev sample leads charge nothing, so the figure is what a real charge would leave.
+  useEffect(() => { rpc<{ balance: number }>("my_trade_credit").then((x) => setLeft(x.balance - (c.job?.startsWith("demo-") ? c.cents : 0))).catch(() => {}); }, [c]);
   const first = c.first ?? c.name.split(" ")[0];
   return (
     <div className="screen gl" role="dialog" aria-label="You got the lead">
@@ -192,7 +193,7 @@ export function GotLead({ c, title, onSee, onLeads }: { c: LeadContact; title: s
         <p className="gl-job">{c.name}, {title}</p>
         <div className="gl-sum">
           <div><small>Paid</small><b>{c.cents ? money(c.cents) : "Free"}</b></div>
-          <div><small>Credit left</small><b>{left == null ? "–" : money(left)}</b></div>
+          {prem && !c.cents ? <div><small>Your plan</small><b>Premium</b></div> : <div><small>Credit left</small><b>{left == null ? "–" : money(left)}</b></div>}
         </div>
         <div className="gl-foot">
           <button className="btn primary hp-go block" onClick={onSee}>See {first}'s details</button>

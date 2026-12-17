@@ -31,7 +31,7 @@ export const DEMO_JOBS: Offer[] = [
     customer_name: "Sam", customer_rating: 5, customer_jobs: 7, priority: "better", band: [25000, 45000], types: ["Blocked drain"], lead_cents: 2000, quotes_in: 2, closes_at: inH(9) },
   { ...base, id: "demo-3", job_name: "Replace a gas hot water system", suburb: "Earlville", distance_km: 6, start_at: inH(96), cover_path: "/work/gas.jpg",
     details: "Old 135 L gas unit is leaking from the base. Want a like-for-like replacement.", included: ["Remove the old unit", "Supply and fit a new gas unit"],
-    customer_name: "Priya", customer_rating: null, customer_jobs: 1, priority: "best", locked: true, band: [200000, 280000], types: ["Hot water, gas"], lead_cents: 10000, quotes_in: 0, closes_at: inH(40) },
+    customer_name: "Priya", customer_rating: null, customer_jobs: 1, priority: "best", premium_only: true, band: [200000, 280000], types: ["Hot water, gas"], lead_cents: 0, quotes_in: 0, closes_at: inH(40) },
 ];
 
 export const DEMO_QUOTES: MyOffer[] = [

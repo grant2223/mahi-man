@@ -405,7 +405,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
   const showTypes = !!o.types?.length && o.types.join(", ").toLowerCase() !== (o.job_name ?? "").trim().toLowerCase();
   async function take(sure = false) {
     if (o.premium_only && onPremium) { onPremium(); return; }
-    if (o.lead_cents && !sure) { setConfirmLead(true); return; }
+    if ((o.lead_cents || premium(trade)) && !sure) { setConfirmLead(true); return; }
     setConfirmLead(false); setErr(""); setBusy(true);
     try { onGot!(await (getLead ?? ((j: string) => rpc<LeadContact>("get_lead", { p_job: j })))(o.id)); }
     catch (e) {
@@ -498,7 +498,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
       </div>
       {onGot ? (
         <div className="bottombar hp-bar">
-          <span className="hp-bar-p"><b>{o.premium_only ? "Premium" : o.lead_cents ? cents2(o.lead_cents) : "Free"}</b><small>{o.premium_only ? "Leads over $2,000" : "Lead price"}</small></span>
+          <span className="hp-bar-p"><b>{o.premium_only ? "Premium" : o.lead_cents ? cents2(o.lead_cents) : "Free"}</b><small>{o.premium_only ? "Leads over $2,000" : !o.lead_cents && premium(trade) ? "With Premium" : "Lead price"}</small></span>
           <button className="btn primary hp-go" disabled={busy || (!!o.premium_only && !onPremium)} onClick={() => send()}>{busy ? "Getting it…" : o.premium_only ? (onPremium ? "Get Premium" : "Premium only") : "Get this lead"}</button>
         </div>
       ) : (
@@ -522,12 +522,12 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
             <span>{o.suburb}{o.distance_km != null && o.distance_km >= 1 ? `, ${o.distance_km} km away` : ""}{!onGot && Number(price) ? `. Your quote: $${Number(price).toLocaleString("en-AU")}` : ""}</span>
           </div>
           <div className="lc-body">
-            <b className="lc-amt">{cents2(lead ?? 0)}</b>
+            <b className="lc-amt">{onGot && !lead && premium(trade) ? "Free" : cents2(lead ?? 0)}</b>
             <h2>{onGot ? "Get this lead?" : "Get this lead and send your quote?"}</h2>
             <ul className="lc-pts">
-              <li>{Icon.card(onGot ? "#101828" : "#0b6b4f")}<span>Paid from your credit</span></li>
+              <li>{Icon.card(onGot ? "#101828" : "#0b6b4f")}<span>{onGot && !lead && premium(trade) ? "Free with Premium" : "Paid from your credit"}</span></li>
               {onGot ? <li>{Icon.face("#101828")}<span>Their name, phone and address now</span></li> : <li>{Icon.clock("#0b6b4f")}<span>Your quote goes to the customer now</span></li>}
-              <li>{Icon.lock(onGot ? "#101828" : "#0b6b4f")}<span>Leads can't be refunded</span></li>
+              {!(onGot && !lead && premium(trade)) && <li>{Icon.lock(onGot ? "#101828" : "#0b6b4f")}<span>Leads can't be refunded</span></li>}
             </ul>
           </div>
           <div className="lc-btns">
