@@ -20,7 +20,7 @@ export const profileComplete = (p: Profile | null) => {
 
 type Form = { name: NameParts; day: string; month: string; year: string; gender: string; nationality: string; suburb: number | null; heard: string;
   country: string; number: string; whatsapp: boolean };
-type Sub = { id: number; name: string; area: string; state: string; lat: number; lng: number; km: number | null };
+export type Sub = { id: number; name: string; area: string; state: string; lat: number; lng: number; km: number | null };
 const pad = (s: string) => (s.length === 1 ? `0${s}` : s);
 
 /* Date of birth: type it as DD / MM / YYYY (the slashes go in as they type), or tap the calendar to pick it.
@@ -460,7 +460,7 @@ const near = (lat: number, lng: number) => rpc<Sub[]>("suburb_find", { p_q: null
 /* Your suburb, based on where they are: the phone's location, or their area if location is off.
    The list and search only show suburbs within 80 km. A search with nothing nearby shows the rest under "Further away". */
 const NEAR_KM = 80;
-function SuburbPicker({ value, onClose, onPick }: { value: number | null; onClose: () => void; onPick: (s: Sub) => void }) {
+export function SuburbPicker({ value, onClose, onPick, title = "Your suburb", why = "We use your suburb to show you jobs and help near you. Nobody sees your street." }: { value: number | null; onClose: () => void; onPick: (s: Sub) => void; title?: string; why?: string }) {
   const { area } = useArea();
   const phone = useHere();
   const [q, setQ] = useState("");
@@ -495,7 +495,7 @@ function SuburbPicker({ value, onClose, onPick }: { value: number | null; onClos
   };
   const many = far || (list ? new Set(list.map((s) => s.area)).size > 1 : false);
   return (
-    <Screen title="Your suburb" onBack={onClose} why="We use your suburb to show you jobs and help near you. Nobody sees your street.">
+    <Screen title={title} onBack={onClose} why={why}>
       <div style={{ background: "var(--card)" }}>
         <label className="search">{Icon.search("var(--muted)")}<input autoCapitalize="none" autoCorrect="off" spellCheck={false} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search suburbs" /></label>
       </div>

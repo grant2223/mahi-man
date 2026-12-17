@@ -109,3 +109,11 @@ export function validAbn(abn: string): boolean {
 
 // A worker's name as shown to others: first name and initial, no full stop or comma ("Grant G").
 export const cardName = (n: string) => n.replace(/[.,\s]+$/, "").replace(/\.(?=\s|$)/g, "");
+
+// Years a business could have started, newest first, for the Year started list.
+export const YEARS = Array.from({ length: new Date().getFullYear() - 1949 }, (_, i) => new Date().getFullYear() - i);
+// "12 Smith Street, Manunda QLD" back into its street and its town (older addresses typed on one line keep it all as the street).
+export function splitAddress(a: string): { street: string; town: string } {
+  const m = a.match(/^(.*?),\s*([^,]+\s(?:QLD|NSW|VIC|SA|WA|TAS|NT|ACT))$/i);
+  return m ? { street: m[1], town: m[2] } : { street: a, town: "" };
+}

@@ -1,11 +1,11 @@
 import { CAT_PHOTO, UNS, tradePhoto } from "../lib/catPhotos";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, avatarUrl, mediaUrls, rpc, sb, errText, confirmWrite } from "../lib/supabase";
-import { shrinkImage, validAbn } from "../lib/format";
+import { YEARS, shrinkImage, splitAddress, validAbn } from "../lib/format";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { AuthScreen, PasswordSettings } from "../ui/Auth";
-import { PhoneField, QuickProfileForm, nameProblem, saveName } from "../ui/Profile";
+import { PhoneField, QuickProfileForm, SuburbPicker, nameProblem, saveName } from "../ui/Profile";
 import { DIAL_CODES, badMobile, flag } from "../lib/people";
 import { signOut } from "../lib/push";
 import { Icon, Loading, SearchPicker, sure, useToast } from "../ui/kit";
@@ -637,13 +637,18 @@ function Profile({ biz, onSaved, onStatus }: { biz: Biz | null; onSaved: (b: Biz
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [pickBiz, setPickBiz] = useState<"town" | "year" | null>(null);
+  // The address is one line, "street, town STATE": the street is typed, the town is picked, the same as the phone app.
+  const addr = splitAddress(b.address);
+  const setAddr = (street: string, town: string) => set({ address: town ? `${street.trim()}, ${town}` : street });
   const cat = useCatalog();
   const { mine, load } = useMine();
   const [add, setAdd] = useState(false);
   useEffect(() => { rpc<{ acn: string | null; gst: boolean | null }>("trade_business").then((x) => x && setB((o) => ({ ...o, acn: x.acn ?? "", gst: !!x.gst }))).catch(() => {}); }, []);
   const set = (x: Partial<typeof b>) => { setErr(""); setB({ ...b, ...x }); };
   const save = async () => {
-    const miss = !b.kind ? "Select sole trader or company" : !b.name.trim() ? "Add your business name" : !validAbn(b.abn) ? "That ABN isn't valid. Check the 11 digits." : "";
+    const miss = !b.kind ? "Select sole trader or company" : !b.name.trim() ? "Add your business name" : !validAbn(b.abn) ? "That ABN isn't valid. Check the 11 digits."
+      : addr.street.trim().length < 3 ? "Add your street address" : !addr.town ? "Select your town or suburb" : "";
     if (miss) { setErr(miss); return; }
     setBusy(true); setErr("");
     try {
@@ -677,9 +682,14 @@ function Profile({ biz, onSaved, onStatus }: { biz: Biz | null; onSaved: (b: Biz
             </div>
           </div>
           <label className="bz-f"><span>Email</span><input value={b.email} type="email" inputMode="email" onChange={(e) => set({ email: e.target.value })} /></label>
-          <label className="bz-f"><span>Address</span><input value={b.address} onChange={(e) => set({ address: e.target.value })} /></label>
+          <label className="bz-f"><span>Street address</span><input value={addr.street} placeholder="For example, 12 Smith Street" onChange={(e) => setAddr(e.target.value.replace(/,/g, ""), addr.town)} /></label>
+          <div className="bz-f"><span>Town or suburb</span><button type="button" className={`bz-pick${addr.town ? "" : " ph"}`} onClick={() => setPickBiz("town")}>{addr.town || "Select"}{Icon.down("var(--emerald)")}</button></div>
           <label className="bz-f"><span>Website</span><input value={b.website} onChange={(e) => set({ website: e.target.value })} placeholder="Optional" /></label>
-          <label className="bz-f"><span>Year started</span><input value={b.established} inputMode="numeric" onChange={(e) => set({ established: e.target.value.replace(/\D/g, "").slice(0, 4) })} placeholder="Optional" /></label>
+          <div className="bz-f"><span>Year started</span><button type="button" className={`bz-pick${b.established ? "" : " ph"}`} onClick={() => setPickBiz("year")}>{b.established || "Optional"}{Icon.down("var(--emerald)")}</button></div>
+          {pickBiz === "year" && <SearchPicker title="Year started" placeholder="Search years" value={b.established ? [Number(b.established)] : []}
+            options={YEARS.map((y) => ({ id: y, label: String(y) }))} onClose={() => setPickBiz(null)} onChange={(v) => set({ established: v.length ? String(v[0]) : "" })} />}
+          {pickBiz === "town" && <SuburbPicker title="Town or suburb" why="Where your business is. Customers see it on your business page." value={null}
+            onClose={() => setPickBiz(null)} onPick={(t) => { setAddr(addr.street, `${t.name} ${t.state}`); setPickBiz(null); }} />}
         </section>
         <section className="bz-card">
           <h2 className="sh">Licences and insurance</h2>

@@ -2290,3 +2290,27 @@ html.biz body::after { background: #101828 !important; }
 .au-swap .link { padding: 6px 2px; border: 0; background: none; color: var(--emerald); font: inherit; font-weight: 700; cursor: pointer; }
 /* Front screen: Sign in under Create account, a quiet white outline on the dark photo. */
 .biz-front .btn.bf-in:is(*, .x.x) { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.6); box-shadow: none; }
+
+/* SIGN-UP STEP TYPE (17 Dec, Grant): the step header and its forms on the brand scale (BRAND.md 6 and 7a).
+   Page title 32/40 800, line under it 16/24, section heading 18/24 800 UPPERCASE +.04em ink, "optional" muted. */
+.step-hero h1:is(*, .x.x.x) { font-size: 32px; line-height: 40px; letter-spacing: -0.02em; margin: 18px 0 6px; }
+.step-hero p:is(*, .x.x.x) { font-size: 16px; line-height: 24px; }
+.step-body h2.sh:is(*, .x.x.x) { font-size: 18px; line-height: 24px; letter-spacing: .04em; color: #101828; }
+.ts-opt:is(*, .x.x.x) { color: #667085; font-weight: 400; }
+.step-body ~ .bottombar .btn:is(*, .x.x.x) { line-height: 24px; }
+/* Console pickers (Town or suburb, Year started): the same white field as the console inputs, value on the left, one chevron. */
+.bz-f > .bz-pick:is(*, .x.x.x) { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 48px; padding: 0 14px;
+  background: #fff; border: 0; border-radius: 14px; box-shadow: inset 0 0 0 1px #d0d5dd; font: inherit; font-size: 16px; font-weight: 400; line-height: 24px; color: #101828; text-align: left; cursor: pointer; }
+.bz-f > .bz-pick.ph:is(*, .x.x.x) { color: #98a2b3; }
+.bz-f > .bz-pick:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #0b6b4f; }
+/* Console business form text on the brand scale (BRAND.md 6): section heading 18/24 ink, choice buttons 16/24. */
+.bz-card:has(.bz-f) h2.sh:is(*, .x.x.x) { font-size: 18px; line-height: 24px; letter-spacing: .04em; color: #101828; }
+.bz-card .bz-seg button:is(*, .x.x.x) { font-size: 16px !important; line-height: 24px; }
+/* Get work console (.bz): full-screen pickers and screens fill the window, the same as the Get help console (.bzc). */
+.bz .screen:is(*, .x.x) { max-width: none; z-index: 80; background: #fff; }
+.bz .screen-head.brand:is(*, .x.x) { padding: 18px max(24px, calc(50% - 380px)) 20px; }
+.bz .screen > div:not(.screen-head):not(.screen-body), .bz .screen-body { width: 100%; }
+.bz .screen label.search:is(*, .x.x) { max-width: 760px; margin: 20px auto 8px; display: flex; }
+.bz .screen > div:not(.screen-head):is(*, .x.x) { background: transparent !important; }
+.bz .screen-body > *:is(*, .x.x) { max-width: 760px; margin-left: auto; margin-right: auto; }
+.bz .screen-body:is(*, .x.x) { background: transparent !important; padding: 0 24px 40px; }

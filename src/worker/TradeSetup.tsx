@@ -4,6 +4,8 @@ import { useSession } from "../lib/session";
 import { DIAL_CODES, flag } from "../lib/people";
 import { Icon, Loading, Screen, SearchPicker, StepHero, useToast } from "../ui/kit";
 import { VerifiedTick } from "../customer/Offers";
+import { SuburbPicker } from "../ui/Profile";
+import { YEARS, splitAddress } from "../lib/format";
 import { AddCredential, latestCreds, lc, useCatalog, useMine } from "./Skills";
 
 /* The business profile: sole trader or company, business details, services, licences and certificates, done.
@@ -37,7 +39,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
   const [b, setB] = useState<Business>({ kind: null, abn: "", acn: "", gst: null, name: "", address: "", dial: "AU", phone: "", email: "", website: "", established: "" });
   const [trades, setTrades] = useState<number[] | null>(null);
   const [q, setQ] = useState("");
-  const [pick, setPick] = useState<"gst" | "dial" | "doc" | null>(null);
+  const [pick, setPick] = useState<"gst" | "dial" | "doc" | "town" | "year" | null>(null);
   const [have, setHave] = useState<number[] | null>(null);
   const [add, setAdd] = useState<number | null>(null);
   const [err, setErr] = useState("");
@@ -169,11 +171,15 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
 
   if (step === 2) {
     const company = b.kind === "company";
+    // The address is saved as one line, "street, town STATE": the street is typed, the town is picked from the list.
+    const addr = splitAddress(b.address ?? "");
+    const setAddr = (street: string, town: string) => set({ address: town ? `${street.trim()}, ${town}` : street });
     const why = !abnOk(b.abn ?? "") ? "Add your ABN"
       : company && (b.acn ?? "").replace(/\D/g, "").length !== 9 ? "Add your ACN"
       : b.gst == null ? "Select whether you're registered for GST"
       : (b.name ?? "").trim().length < 2 ? "Add your business name"
-      : (b.address ?? "").trim().length < 8 ? "Add your business address"
+      : addr.street.trim().length < 3 ? "Add your street address"
+      : !addr.town ? "Select your town or suburb"
       : (b.phone ?? "").replace(/\D/g, "").length < 8 ? "Add your business phone number"
       : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((b.email ?? "").trim()) ? "Check your business email" : "";
     const ok = !why;
@@ -203,8 +209,9 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
           <div className="sec">
             <h2 className="sh">Business</h2>
             <label className="field"><span className="k">{company ? "Trading name" : "Business or trading name"}</span><input value={b.name ?? ""} placeholder="The name customers see" onChange={(e) => set({ name: e.target.value })} /></label>
-            <label className="field"><span className="k">Year started <span className="ts-opt">optional</span></span><input inputMode="numeric" value={b.established ?? ""} placeholder="Year" onChange={(e) => set({ established: e.target.value.replace(/\D/g, "").slice(0, 4) })} /></label>
-            <label className="field"><span className="k">Business address</span><input autoComplete="street-address" value={b.address ?? ""} placeholder="Street, suburb, state, postcode" onChange={(e) => set({ address: e.target.value })} /></label>
+            <button className="field sel" onClick={() => setPick("year")}><span className="k">Year started <span className="ts-opt">optional</span></span><span className={b.established ? "v" : "v ph"}>{b.established || "Select"}</span></button>
+            <label className="field"><span className="k">Street address</span><input autoComplete="address-line1" value={addr.street} placeholder="For example, 12 Smith Street" onChange={(e) => setAddr(e.target.value.replace(/,/g, ""), addr.town)} /></label>
+            <button className="field sel" onClick={() => setPick("town")}><span className="k">Town or suburb</span><span className={addr.town ? "v" : "v ph"}>{addr.town || "Select"}</span></button>
             <div className="ts-phone">
               <button className="field sel" onClick={() => setPick("dial")}><span className="k">Code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
               <label className="field"><span className="k">Business phone</span><input inputMode="tel" autoComplete="tel-national" value={b.phone ?? ""} placeholder="Mobile or landline" onChange={(e) => set({ phone: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
@@ -216,6 +223,10 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
         {bar(editing ? "Save" : "Next", ok, save, why)}
         {pick === "gst" && <SearchPicker title="Registered for GST" value={b.gst == null ? [] : [b.gst ? 1 : 0]} options={[{ id: 1, label: "Yes" }, { id: 0, label: "No" }]}
           onClose={() => setPick(null)} onChange={(v) => set({ gst: v[0] === 1 })} />}
+        {pick === "year" && <SearchPicker title="Year started" placeholder="Search years" value={b.established ? [Number(b.established)] : []}
+          options={YEARS.map((y) => ({ id: y, label: String(y) }))} onClose={() => setPick(null)} onChange={(v) => set({ established: v.length ? String(v[0]) : "" })} />}
+        {pick === "town" && <SuburbPicker title="Town or suburb" why="Where your business is. Customers see it on your business page." value={null}
+          onClose={() => setPick(null)} onPick={(t) => { setAddr(addr.street, `${t.name} ${t.state}`); setPick(null); }} />}
         {pick === "dial" && <SearchPicker title="Country code" placeholder="Search countries" value={[b.dial ?? "AU"]}
           options={DIAL_CODES.map(([c, n, d]) => ({ id: c, label: `${flag(c)}  ${n}`, right: `+${d}` }))} onClose={() => setPick(null)} onChange={(v) => set({ dial: String(v[0]) })} />}
       </div>
@@ -439,3 +450,4 @@ export function AreasStep({ areas, onBack, onSaved, title = "Where you work" }: 
     </div>
   );
 }
+
