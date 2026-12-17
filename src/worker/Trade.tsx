@@ -313,7 +313,7 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
               <div className="fa-foot">
                 {locked
                   ? <><span className="fa-lock">{Icon.lock("var(--muted)")}<span>Best quality job</span><span className="fa-need">For Premium tradies who meet the targets</span></span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); go("/work/top"); }}>See your level</button></>
-                  : leads ? <><span className="fa-lead">{o.premium_only ? "Premium only" : o.lead_cents ? <>Lead <b>{cents2(o.lead_cents)}</b></> : "Free on Premium"}</span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>See lead</button></>
+                  : leads ? <><span className="fa-lead">{o.premium_only ? "Premium only" : o.lead_cents ? <>Lead <b>{cents2(o.lead_cents)}</b></> : premium(trade) ? "Free lead" : ""}</span><button className="btn primary small" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>See lead</button></>
                   : <><span /><button className="btn primary small" onClick={(e) => { e.stopPropagation(); onOpen(o); }}>Send quote</button></>}
               </div>
             </div>
@@ -459,7 +459,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
               <li>{Icon.pin("#0b6b4f")}<span>The street address for a visit</span></li>
               <li>{Icon.msg("#0b6b4f")}<span>Call or text to arrange a visit, then quote your way</span></li>
             </ul>
-            <span className="fq-price"><small>Lead</small><b>{o.premium_only ? "Premium only" : o.lead_cents ? cents2(o.lead_cents) : "Free on Premium"}</b>{!!o.lead_cents && !o.premium_only && <em>From your credit</em>}</span>
+            <span className="fq-price"><small>Lead</small><b>{o.premium_only ? "Premium only" : o.lead_cents ? cents2(o.lead_cents) : premium(trade) ? "Free" : "Already yours"}</b>{!!o.lead_cents && !o.premium_only && <em>From your credit</em>}</span>
             {err && <p className="err" style={{ margin: "10px 0 0" }}>{err}</p>}
           </div>
         ) : (
