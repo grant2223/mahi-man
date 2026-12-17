@@ -1,6 +1,6 @@
 # Reply to App Review, Guideline 2.1 (Information Needed), 17 Dec 2026
 
-The screen recording is attached (made on an iPhone with build 11, the build now attached to this version).
+The screen recording is attached (made on an iPhone with build 12, the build now attached to this version).
 
 1. Screen recording
 Attached. It starts at launch and shows sign-up and sign-in, setting up a business, the Leads list, opening a lead,
