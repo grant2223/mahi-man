@@ -72,13 +72,15 @@ export async function savePassword(pw: string) {
   throw new Error(plain(error.message));
 }
 
-export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle, password = isBizApp }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker" | "business"; nameTitle?: string;
+export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle, password = isBizApp, start = "in" }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker" | "business"; nameTitle?: string;
   /* Mahi Man for Business and the business console: email and password first, with an emailed code as the other way in.
      Mahi Man customers and workers keep the emailed code only. */
-  password?: boolean }) {
+  password?: boolean;
+  /** Business sign-in: open on Sign in or on Create account. Each is its own screen, with one link to swap. */
+  start?: "in" | "up" }) {
   const [step, setStep] = useState<"start" | "code" | "name" | "forgot" | "setpw">("start");
   // Business sign-in has two ways in, side by side: Sign in (email and password) and Sign up (email, code, then a password).
-  const [mode, setMode] = useState<"in" | "up">("in");
+  const [mode, setMode] = useState<"in" | "up">(start);
   const [email, setEmail] = useState("");
   const [pw, setPw] = useState("");
   const [pwErr, setPwErr] = useState("");
@@ -170,7 +172,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     if (isReview(e)) { setCode(""); setStep("code"); window.setTimeout(() => codeRef.current?.focus(), 200); return; }
     const reset = forgot || (step === "code" && resetting);
     const { error } = await sb.auth.signInWithOtp({ email: e, options: { shouldCreateUser: !reset } });
-    if (error && reset && /signups? not allowed|not found|user/i.test(error.message)) throw new Error("We couldn't find an account with that email. Check it, or choose Sign up to make one.");
+    if (error && reset && /signups? not allowed|not found|user/i.test(error.message)) throw new Error("We couldn't find an account with that email. Check it, or choose Create an account.");
     if (error) throw new Error(/rate|seconds/i.test(error.message) ? "Wait a minute, then send the code again." : /validate email|invalid format|email address/i.test(error.message) ? "That email address doesn't look right. Please check it." : error.message);
     setCode(""); setStep("code");
     if (again) setNote("We sent a new code. Use the newest email.");
@@ -189,7 +191,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
 
   const back = step === "start" ? onBack : step === "name" ? onBack : step === "setpw" ? leavePw : () => { setStep("start"); setErr(""); setNote(""); setEmailErr(""); setPwErr(""); };
 
-  const heading = step === "start" && password ? (mode === "up" ? "Sign up" : "Sign in") : step === "code" ? "Enter the code" : step === "name" ? (nameTitle ?? "Your profile") : step === "forgot" ? "Reset your password" : step === "setpw" ? (resetting ? "Choose a new password" : "Set a password") : title;
+  const heading = step === "start" && password ? (mode === "up" ? "Create account" : "Sign in") : step === "code" ? "Enter the code" : step === "name" ? (nameTitle ?? "Your profile") : step === "forgot" ? "Reset your password" : step === "setpw" ? (resetting ? "Choose a new password" : "Set a password") : title;
   const stepNo = step === "start" ? 1 : step === "code" || step === "forgot" ? 2 : 3;
   // The short sign-up looks like the posting steps that follow it: white, progress bars, the question as the title.
   const frame = quick ? (children: React.ReactNode) => (
@@ -222,12 +224,6 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
               {need.map((n) => <div key={n} className="row" style={{ gap: 10, alignItems: "flex-start" }}><span style={{ flexShrink: 0, display: "flex", paddingTop: 1 }}>{Icon.tick("var(--emerald)", 20)}</span><span className="t15">{n}</span></div>)}
             </div>
           )}
-          {password && <div className="wk-tabs au-tabs" role="tablist">
-            {([["in", "Sign in"], ["up", "Sign up"]] as const).map(([m, label]) => (
-              <button key={m} role="tab" aria-selected={mode === m} className={mode === m ? "on" : ""} disabled={busy}
-                onClick={() => { setMode(m); setErr(""); setPwErr(""); setEmailErr(""); }}>{label}</button>
-            ))}
-          </div>}
           {appleReady() && <>
             <button className="btn apple block" disabled={busy} onClick={apple}><img className="apple-logo" src="/apple-logo.png" alt="" /> Continue with Apple</button>
             <div className="or-line"><span>or</span></div>
@@ -239,7 +235,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
             {(emailErr || err) && <p className="err">{emailErr || err}</p>}
             <p className="t15 muted" style={{ margin: "10px 0 0", lineHeight: 1.45 }}>We'll email you a 6-digit code. Then you choose a password.</p>
             <button className="btn primary block" style={{ marginTop: 20 }} disabled={busy} onClick={() => sendCode()}>
-              {busy && doing === "send" ? "Sending…" : "Sign up"}
+              {busy && doing === "send" ? "Sending…" : "Create account"}
             </button>
           </> : password ? <>
             <label className={emailErr ? "field bad" : "field"}><span className="k">Email</span>
@@ -263,6 +259,8 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
             {busy && doing === "send" ? "Sending…" : "Email me a code"}
           </button>
           </>}
+          {password && <p className="au-swap">{mode === "up" ? "Already have an account?" : "New to Mahi Man?"}{" "}
+            <button className="link" disabled={busy} onClick={() => { setMode(mode === "up" ? "in" : "up"); setErr(""); setPwErr(""); setEmailErr(""); }}>{mode === "up" ? "Sign in" : "Create an account"}</button></p>}
           <p className="t14 muted" style={{ margin: "14px 0 0", lineHeight: 1.5 }}>{password ? "" : "New here? This creates your account. "}By continuing, you agree to the{" "}
             <a className="au-legal" href="/terms" onClick={(e) => { e.preventDefault(); go("/terms"); }}>Terms</a> and{" "}
             <a className="au-legal" href="/privacy" onClick={(e) => { e.preventDefault(); go("/privacy"); }}>Privacy policy</a>.</p>

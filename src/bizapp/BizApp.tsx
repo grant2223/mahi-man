@@ -67,7 +67,8 @@ export function BizApp({ path }: { path: string }) {
   const { trade, reload } = useTrade(session?.user.id);
   const [setup, setSetup] = useState(false);
   const [choosePlan, setChoosePlan] = useState(false);
-  const [signIn, setSignIn] = useState(false);
+  // Signed out: the front screen, or its Create account or Sign in screen.
+  const [signIn, setSignIn] = useState<null | "in" | "up">(null);
   const set = !!trade && joined(trade);
   const work = useTradeWork(!!session && set);
   const leadMode = !!useLeadMode();
@@ -76,8 +77,8 @@ export function BizApp({ path }: { path: string }) {
 
   if (!ready) return null;
   if (!session) return signIn
-    ? <div className="app biz-app"><AuthScreen title="Sign in or sign up" reason="Already use Mahi Man? Use the same email and everything carries over." quick="customer" onDone={() => go("/leads", true)} onBack={() => setSignIn(false)} /></div>
-    : <div className="app biz-app"><Front onStart={() => setSignIn(true)} /></div>;
+    ? <div className="app biz-app"><AuthScreen key={signIn} start={signIn} title="Sign in" reason="Already use Mahi Man? Use the same email and everything carries over." quick="customer" onDone={() => go("/leads", true)} onBack={() => setSignIn(null)} /></div>
+    : <div className="app biz-app"><Front onStart={setSignIn} /></div>;
   if (!profile || !trade) return <div className="app biz-app"><Loading /></div>;
 
   // Not set up yet (a casual worker, a customer, or someone new): one clear way in, never a dead end.
@@ -96,7 +97,7 @@ export function BizApp({ path }: { path: string }) {
 }
 
 // The front door, signed out: what the app is for, and one way in.
-function Front({ onStart }: { onStart: () => void }) {
+function Front({ onStart }: { onStart: (m: "in" | "up") => void }) {
   return (
     <div className="biz-front">
       <div className="bf-ph" />
@@ -105,7 +106,8 @@ function Front({ onStart }: { onStart: () => void }) {
         <small>Mahi Man Biz</small>
         <h1>Win more jobs from your phone.</h1>
         <p>Jobs near you, with the customer's name, phone and address to call and quote.</p>
-        <button className="btn primary block" onClick={onStart}>Sign in or sign up</button>
+        <button className="btn primary block" onClick={() => onStart("up")}>Create account</button>
+        <button className="btn bf-in block" onClick={() => onStart("in")}>Sign in</button>
       </div>
     </div>
   );

@@ -2285,6 +2285,8 @@ html.biz body::after { background: #101828 !important; }
 .crv-said q { display: block; margin-top: 12px; font-size: 16px; line-height: 1.55; color: #344054; quotes: "\201C" "\201D"; }
 .crv-facts { grid-template-columns: repeat(2, 1fr) !important; }
 
-/* Business sign-in: Sign in and Sign up as word tabs above the form (the app's tab style, no padding of its own). */
-.wk-tabs.au-tabs { padding: 0; gap: 0; margin: 4px 0 24px; border-bottom: 1px solid var(--line); }
-.wk-tabs.au-tabs button { flex: 1; justify-content: center; margin-bottom: -1px; padding-bottom: 12px; font-size: 18px; }
+/* Business sign-in: one link under the form swaps between Sign in and Create account. */
+.au-swap { margin: 22px 0 0; text-align: center; font-size: 16px; color: var(--muted); }
+.au-swap .link { padding: 6px 2px; border: 0; background: none; color: var(--emerald); font: inherit; font-weight: 700; cursor: pointer; }
+/* Front screen: Sign in under Create account, a quiet white outline on the dark photo. */
+.biz-front .btn.bf-in:is(*, .x.x) { background: transparent; color: #fff; border: 1.5px solid rgba(255,255,255,.6); box-shadow: none; }
