@@ -4,6 +4,8 @@ import { PhotoLink } from "../ui/PhotoView";
 import { useCallback, useEffect, useState } from "react";
 import { isDirectPay, mediaUrls, payWay, rpc, sb, type Job, type JobType, type PersonCard, myId, errText, plain } from "../lib/supabase";
 import { useSession } from "../lib/session";
+import { GotJob } from "./GotJob";
+import { avatarUrl } from "../lib/supabase";
 import { elapsed, firstName, money, rateLine, shrinkImage } from "../lib/format";
 import { Icon, Loading, Perf, Screen, SearchPicker, Tile, sure, useNow, useToast } from "../ui/kit";
 import { ChatScreen } from "../ui/Chat";
@@ -17,8 +19,11 @@ import { AbnStep } from "./Signup";
 interface Extra { id: string; amount_cents: number; reason: string; status: string }
 
 export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: () => void; onLeave: () => void }) {
-  const { session } = useSession();
+  const { session, profile } = useSession();
   const toast = useToast();
+  // You got the job: shown once per job, the first time the worker opens it after the customer chose them.
+  const [cheered, setCheered] = useState(() => { try { return !!localStorage.getItem(`mm-got-${job.id}`); } catch { return true; } });
+  const cheer = () => { try { localStorage.setItem(`mm-got-${job.id}`, "1"); } catch { /* private mode */ } setCheered(true); };
   const [brief, setBrief] = useState<{ kind: string; url: string }[]>([]);
   const now = useNow(15000);
   const [j, setJ] = useState(job);
@@ -205,6 +210,14 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   const heroBig = j.status === "in_progress" ? elapsed(j.started_at!, now) : j.status === "accepted" && j.eta_at ? hm(j.eta_at) : money(earn);
   // Just chosen, not left yet: celebrate the job, not the money.
   const gotIt = j.status === "accepted" && !onWay && !j.arrived_at;
+
+  if (gotIt && !cheered) {
+    const plusOn = !!profile?.plus_until && new Date(profile.plus_until).getTime() > now;
+    const when = j.asap && j.eta_at ? `Today, by ${hm(j.eta_at)}` : new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+    return <GotJob name={biz || cust?.full_name || cName} photo={avatarUrl(cust?.photo_path)} suburb={suburb} when={when} earn={earn}
+      address={j.address ? `${j.address}, ${suburb} ${place}` : null} plus={plusOn}
+      onMessage={() => { cheer(); setScreen("chat"); }} onSee={cheer} onJobs={() => { cheer(); onLeave(); }} />;
+  }
 
   return (
     <>

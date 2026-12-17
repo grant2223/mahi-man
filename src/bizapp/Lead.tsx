@@ -49,10 +49,10 @@ export function useMyLeads(on: boolean) {
   return { leads, pics, reload: load };
 }
 
-const PHONE = <path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" />;
-const TEXT = <><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" /></>;
-const MAP = <><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>;
-const MAIL = <><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M4 7l8 6 8-6" /></>;
+export const PHONE = <path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" />;
+export const TEXT = <><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" /></>;
+export const MAP = <><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>;
+export const MAIL = <><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M4 7l8 6 8-6" /></>;
 const CHAT = <><path d="M4 5h16v11H9l-5 4z" /></>;
 
 const dayWord = (iso: string) => {
@@ -203,11 +203,11 @@ export function phoneParts(raw: string): { text: string; flag: string | null } {
 // who they are and how to reach them, each line a tap (call, email, directions). No job title, no price talk on Premium.
 const CONF = ["#101828", "#ffffff", "#0d8a5f", "#eef7a8", "#7c8f12"];
 const GOLD = ["#fde68a", "#f5c518", "#d9a520", "#ffffff", "#b8860b"];
-function Cannons({ gold }: { gold?: boolean }) {
+export function Cannons({ gold, pal }: { gold?: boolean; pal?: string[] }) {
   const [bits] = useState(() => Array.from({ length: 64 }, (_, i) => {
     const left = i % 2 === 0, a = (left ? -62 : -118) + (Math.random() * 34 - 17), v = 380 + Math.random() * 260;
     const rad = (a * Math.PI) / 180;
-    return { left, x: Math.cos(rad) * v, y: Math.sin(rad) * v, r: Math.random() * 900 - 450, c: (gold ? GOLD : CONF)[i % 5], w: 6 + Math.random() * 7, h: Math.random() > 0.5 ? 14 : 7, dl: 0.35 + Math.random() * 0.25 };
+    return { left, x: Math.cos(rad) * v, y: Math.sin(rad) * v, r: Math.random() * 900 - 450, c: (pal ?? (gold ? GOLD : CONF))[i % 5], w: 6 + Math.random() * 7, h: Math.random() > 0.5 ? 14 : 7, dl: 0.35 + Math.random() * 0.25 };
   }));
   return <div className="gc" aria-hidden="true">{bits.map((b, i) => <i key={i} className={b.left ? "l" : "r"} style={{ background: b.c, width: b.w, height: b.h, animationDelay: `${b.dl}s`,
     ["--x" as string]: `${b.x}px`, ["--y" as string]: `${b.y}px`, ["--r" as string]: `${b.r}deg` }} />)}</div>;

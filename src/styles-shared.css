@@ -2584,3 +2584,25 @@ html.biz body::after { background: #101828 !important; }
 @keyframes gl3-ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.1); } }
 .gl3-pm .gl3-h:is(*, .x.x.x.x.x) { margin-top: 20px; }
 
+
+/* You got the job, Mahi Man app (17 Dec): the same celebration in emerald with lime. */
+.gl3.gl3-mm:is(*, .x.x.x) { color: #fff; background: radial-gradient(90% 55% at 50% 20%, #1a9a6c 0%, #0b6b4f 50%, #063f2f 100%); }
+.gl3-mm .gl3-rays:is(*, .x.x) { background: repeating-conic-gradient(from 0deg, rgba(210,227,74,.22) 0deg 7deg, transparent 7deg 20deg); }
+.gl3-mm .gl3-mahi:is(*, .x.x) { filter: drop-shadow(0 20px 24px rgba(0,0,0,.4)); }
+.gl3-mm .gl3-h span:is(*, .x.x) { color: #d2e34a; }
+.gl3-mm .gl3-ava:is(*, .x.x) { color: #0b4a37; background: #d2e34a; box-shadow: 0 0 0 4px rgba(210,227,74,.3), 0 10px 22px -8px rgba(0,0,0,.5); }
+.gl3-pic:is(*, .x.x) { object-fit: cover; }
+.gl3-mm .gl3-ph:is(*, .x.x) { font-size: 18px; letter-spacing: 0; }
+.gl3-mm .gl3-pl:is(*, .x.x) { color: rgba(255,255,255,.75); }
+.gl3-earn:is(*, .x.x) { margin-top: 6px; font-size: 16px; color: rgba(255,255,255,.85); opacity: 0; animation: gl3-up .45s 1.14s ease forwards; }
+.gl3-earn b:is(*, .x.x) { font-size: 22px; font-weight: 800; color: #d2e34a; margin-left: 4px; }
+.gl3-mm .gl3-acts:is(*, .x.x) { justify-content: center; gap: 48px; }
+.gl3-mm .gl3-act:is(*, .x.x) { flex: none; }
+.gl3-mm .gl3-act svg:is(*, .x.x) { stroke: #d2e34a; }
+.gl3.gl3-mm .gl3-call:is(*, .x.x.x.x) { background: #d2e34a; color: #1f2a07; }
+.gl3.gl3-mm .gl3-call::after:is(*, .x.x.x) { background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); }
+/* Plus on Mahi Man: gold on the same emerald. */
+.gl3.gl3-mm.gl3-pm .gl3-h span:is(*, .x.x.x) { background: linear-gradient(90deg, #fde68a, #f5c518 50%, #d9a520); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gl3-mm.gl3-pm .gl3-ava:is(*, .x.x.x) { color: #1c1400; background: linear-gradient(135deg, #fde68a, #f5c518 50%, #d9a520); }
+.gl3-mm.gl3-pm .gl3-earn b:is(*, .x.x.x), .gl3-mm.gl3-pm .gl3-act svg:is(*, .x.x.x) { color: #f5c518; stroke: #f5c518; }
+.gl3.gl3-mm.gl3-pm .gl3-call.gold:is(*, .x.x.x.x) { background: linear-gradient(135deg, #fde68a 0%, #f5c518 45%, #d9a520 100%); color: #1c1400; }

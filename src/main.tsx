@@ -32,6 +32,23 @@ if (Capacitor.getPlatform() === "ios") {
   });
 }
 
+// Dev server only: /dev/workerjob opens the real worker job page on a sample accepted job (read only, nothing saved).
+if (import.meta.env.DEV && location.pathname === "/dev/workerjob") {
+  Promise.all([import("./worker/WorkerJob"), import("./lib/session"), import("./ui/kit")]).then(([{ WorkerJob }, { SessionProvider }, { ToastProvider }]) => {
+    const job = { id: "00000000-0000-0000-0000-0000000000d1", status: "accepted", job_type_id: 8, suburb_id: 21, customer_id: "00000000-0000-0000-0000-0000000000c1",
+      title: "Mow the lawn", address: "27 Pease Street", price_cents: 12000, extra_cents: 0, asap: false, eta_at: null, on_way_at: null, arrived_at: null,
+      start_at: new Date(Date.now() + 2 * 3600000).toISOString(), done_items: [] };
+    createRoot(document.getElementById("root")!).render(<SessionProvider><ToastProvider><div className="app wk-job"><WorkerJob job={job as never} onChanged={() => {}} onLeave={() => location.reload()} /></div></ToastProvider></SessionProvider>);
+  });
+} else
+// Dev server only: /dev/job?plus=1 shows the Mahi Man app's You got the job on its own.
+if (import.meta.env.DEV && location.pathname === "/dev/job") {
+  import("./worker/GotJob").then(({ GotJob }) => {
+    const plus = new URLSearchParams(location.search).has("plus");
+    const Demo = () => { const [k, setK] = useState(0); return <div onDoubleClick={() => setK(k + 1)}><GotJob key={k} name="Nina Hart" suburb="Manunda" km={2} when="Sat 19 Dec, 10 am" earn={12000} address="27 Pease Street, Manunda 4870" plus={plus} onMessage={() => {}} onSee={() => setK(k + 1)} onJobs={() => setK(k + 1)} /></div>; };
+    createRoot(document.getElementById("root")!).render(<Demo />);
+  });
+} else
 // Dev server only: /dev/got?prem=1 shows You got the lead on its own (no sign-in), to record the animation. Tap to replay.
 if (import.meta.env.DEV && location.pathname === "/dev/got") {
   import("./bizapp/Lead").then(({ GotLead }) => {
