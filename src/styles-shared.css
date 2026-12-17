@@ -2460,20 +2460,6 @@ html.biz body::after { background: #101828 !important; }
 .fa-biz .fa-top b:is(*, .x.x.x) { font-size: 18px; line-height: 26px; font-weight: 800; }
 .fa-biz .fa-ic:is(*, .x.x.x) { font-weight: 400; }
 
-/* Got the lead (17 Dec): lime confirmation with what it cost and the credit left, then the customer's details. */
-.screen.gl:is(*, .x.x) { background: radial-gradient(120% 70% at 85% 0%, #e4f07a 0%, #d2e34a 50%, #c3d43c 100%); }
-.gl-body:is(*, .x.x) { display: flex; flex-direction: column; padding: calc(var(--safe-top, 0px) + 72px) 24px calc(var(--safe-bottom, 0px) + 24px); color: #101828; }
-.gl-tick:is(*, .x.x) { width: 80px; height: 80px; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 12px 32px rgba(16,24,40,.14); }
-.gl-body h1:is(*, .x.x) { font-size: 32px; line-height: 40px; font-weight: 800; margin: 28px 0 6px; }
-.gl-job:is(*, .x.x) { font-size: 17px; line-height: 24px; margin: 0; color: #344054; }
-.gl-sum:is(*, .x.x) { display: grid; grid-template-columns: 1fr 1fr; margin-top: 32px; padding: 20px; border-radius: 20px; background: radial-gradient(120% 140% at 100% 0%, #24324a 0%, #101828 60%); box-shadow: 0 14px 34px rgba(16,24,40,.22); }
-.gl-sum > div:is(*, .x.x) { display: flex; flex-direction: column; gap: 4px; padding: 0 4px; }
-.gl-sum > div + div:is(*, .x.x) { border-left: 1px solid rgba(255,255,255,.16); padding-left: 20px; }
-.gl-sum small:is(*, .x.x) { font-size: 15px; line-height: 22px; font-weight: 700; color: #d2e34a; }
-.gl-sum b:is(*, .x.x) { font-size: 26px; line-height: 34px; font-weight: 500; color: #fff; }
-.gl-foot:is(*, .x.x) { margin-top: auto; display: flex; flex-direction: column; gap: 12px; padding-top: 32px; }
-.gl .btn.primary.hp-go:is(*, .x.x.x.x.x) { background: #101828 !important; color: #fff !important; box-shadow: 0 10px 24px rgba(16,24,40,.22); }
-.gl .btn.stone:is(*, .x.x.x) { background: rgba(255,255,255,.55); color: #101828; }
 /* The customer's top photo: taller, and tapping it opens every photo full screen. */
 .cu2-pic:is(*, .x.x.x) { height: 300px; }
 .cu2-open:is(*, .x.x) { position: absolute; inset: 0; border: 0; background: none; padding: 0; cursor: zoom-in; }
@@ -2483,3 +2469,118 @@ html.biz body::after { background: #101828 !important; }
 .rp-block:is(*, .x.x) { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 0; }
 .rp-block b:is(*, .x.x) { display: block; font-size: 17px; line-height: 24px; font-weight: 700; color: #101828; }
 .rp-block span > span:is(*, .x.x) { display: block; font-size: 15px; line-height: 22px; color: #667085; }
+
+/* Premium member vs standard (17 Dec, mock). Premium is told by what it saves: struck lead price, "Premium member" mark, savings. */
+.pm-star:is(*, .x.x) { flex: none; width: 16px; height: 16px; }
+.pm-tag:is(*, .x.x.x.x) { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 6px 12px 6px 10px; border-radius: 999px; background: #101828; color: #d2e34a;
+  font-size: 13px; line-height: 18px; font-weight: 700; letter-spacing: .02em; text-transform: none; opacity: 1; }
+.fa-price.fa-pm:is(*, .x.x) { display: inline-flex; align-items: baseline; gap: 6px; background: #101828; color: #d2e34a; }
+.fa-pm s:is(*, .x.x), .pm-bar s:is(*, .x.x), .pm-amt s:is(*, .x.x) { color: #98a2b3; font-weight: 600; text-decoration-thickness: 2px; }
+.fa-pm s:is(*, .x.x) { font-size: 13px; color: rgba(255,255,255,.55); }
+.pm-bar b:is(*, .x.x) { display: inline-flex; align-items: baseline; gap: 8px; }
+.pm-bar s:is(*, .x.x) { font-size: 17px; }
+.pm-bar small:is(*, .x.x) { display: inline-flex; align-items: center; gap: 5px; color: #101828; font-weight: 700; }
+.lc-pm .lc-top small.pm-tag:is(*, .x.x.x.x) { color: #d2e34a; margin-bottom: 6px; }
+.pm-amt:is(*, .x.x) { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px; }
+.pm-amt s:is(*, .x.x) { font-size: 34px; line-height: 40px; order: 0; }
+.pm-amt .lc-amt:is(*, .x.x) { order: 1; }
+.pm-amt span:is(*, .x.x) { order: 2; flex-basis: 100%; font-size: 17px; line-height: 24px; font-weight: 700; color: #4d5a00; }
+
+/* You got the lead v11 (17 Dec). */
+.gl3:is(*, .x.x) { position: fixed; inset: 0; overflow: hidden; color: #101828; background: radial-gradient(80% 50% at 50% 22%, #f2f9b4 0%, #d2e34a 55%, #b9ca2f 100%); }
+.gl3-rays:is(*, .x.x) { position: absolute; left: 50%; top: 20%; width: 1400px; height: 1400px; margin: -700px 0 0 -700px; pointer-events: none; opacity: 0;
+  background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.38) 0deg 7deg, transparent 7deg 20deg);
+  -webkit-mask-image: radial-gradient(circle, #000 0%, transparent 46%); mask-image: radial-gradient(circle, #000 0%, transparent 46%);
+  animation: gl3-in .8s .15s ease forwards, gl3-spin 28s linear infinite; }
+.gl3-body:is(*, .x.x) { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100%; padding: calc(var(--safe-top, 0px) + 20px) 24px calc(var(--safe-bottom, 0px) + 14px); background: none; }
+.gl3-hero:is(*, .x.x) { display: flex; justify-content: center; align-items: flex-end; min-height: 190px; }
+.gl3-mahi:is(*, .x.x) { width: 196px; height: auto; transform-origin: 60% 100%; filter: drop-shadow(0 20px 22px rgba(70,80,0,.35));
+  animation: gl3-slide .9s cubic-bezier(.2,1.25,.35,1) both, gl3-bob 3s 1.4s ease-in-out infinite; }
+.gl3-h:is(*, .x.x) { margin: 14px 0 18px; font-size: 32px; line-height: 38px; font-weight: 800; letter-spacing: -.02em; text-align: center; display: flex; justify-content: center; flex-wrap: wrap; gap: 0 .28em; }
+.gl3-h span:is(*, .x.x) { display: inline-block; opacity: 0; transform: translateY(-34px) scale(1.25); animation: gl3-drop .55s cubic-bezier(.3,1.6,.5,1) forwards; }
+.gl3-who:is(*, .x.x) { display: flex; align-items: center; gap: 14px; opacity: 0; animation: gl3-up .5s .85s cubic-bezier(.2,.8,.2,1) forwards; }
+.gl3-ava:is(*, .x.x) { flex: none; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 800; color: #d2e34a; background: #101828; box-shadow: 0 0 0 4px rgba(255,255,255,.7), 0 10px 22px -8px rgba(16,24,40,.45); }
+.gl3-nm:is(*, .x.x) { display: flex; flex-direction: column; min-width: 0; }
+.gl3-nm small:is(*, .x.x), .gl3-t small:is(*, .x.x) { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #4d5a00; }
+.gl3-nm b:is(*, .x.x) { font-size: 26px; line-height: 32px; font-weight: 800; }
+.gl3-rows:is(*, .x.x) { display: flex; flex-direction: column; margin-top: 10px; }
+.gl3-row:is(*, .x.x) { display: flex; align-items: center; gap: 16px; padding: 12px 2px; text-decoration: none; color: inherit; border-bottom: 1px solid rgba(16,24,40,.12);
+  opacity: 0; transform: translateX(40px); animation: gl3-row .5s cubic-bezier(.2,.9,.3,1) forwards; }
+.gl3-row:last-child:is(*, .x.x) { border-bottom: 0; }
+.gl3-ic:is(*, .x.x) { flex: none; width: 24px; display: flex; }
+.gl3-ic svg:is(*, .x.x) { stroke: #101828; }
+.gl3-t:is(*, .x.x) { display: flex; flex-direction: column; min-width: 0; }
+.gl3-t b:is(*, .x.x) { font-size: 17px; line-height: 24px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl3-foot:is(*, .x.x) { margin-top: auto; padding-top: 16px; display: flex; flex-direction: column; gap: 10px; opacity: 0; animation: gl3-up .5s 1.45s ease forwards; }
+.gl3 .gl3-call:is(*, .x.x.x) { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 10px; height: 56px; text-decoration: none; background: #101828; color: #fff; border: 0; }
+.gl3 .gl3-call svg:is(*, .x.x) { stroke: currentColor; }
+.gl3 .gl3-call::after:is(*, .x.x) { content: ""; position: absolute; inset: 0 auto 0 -40%; width: 30%; transform: skewX(-20deg); background: linear-gradient(90deg, transparent, rgba(255,255,255,.28), transparent); animation: pq-btn 3.2s 2.2s ease-in-out infinite; }
+.gl3 .gl3-call span:is(*, .x.x) { position: relative; z-index: 1; }
+.gl3 .btn.stone:is(*, .x.x.x) { background: rgba(255,255,255,.6); color: #101828; }
+.gl3-link:is(*, .x.x) { background: none; border: 0; padding: 6px; font: inherit; font-size: 16px; font-weight: 700; color: inherit; }
+.gl3-paid:is(*, .x.x) { display: flex; justify-content: center; gap: 10px; font-size: 14px; line-height: 20px; color: #475467; }
+.gl3-paid button:is(*, .x.x) { background: none; border: 0; padding: 0; font: inherit; font-weight: 700; color: #101828; text-decoration: underline; text-underline-offset: 3px; }
+.gc:is(*, .x.x) { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.gc i:is(*, .x.x) { position: absolute; bottom: -10px; border-radius: 2px; opacity: 0; animation: gc-fire 2.4s cubic-bezier(.12,.75,.3,1) forwards; }
+.gc i.l:is(*, .x.x) { left: -6px; } .gc i.r:is(*, .x.x) { right: -6px; }
+
+/* Premium: the Premium member card on Premium green, gold everything. */
+.gl3.gl3-pm:is(*, .x.x.x) { color: #fff; background: radial-gradient(90% 55% at 50% 20%, #13865f 0%, #063a2a 50%, #021a12 100%); }
+.gl3-pm .gl3-rays:is(*, .x.x) { background: repeating-conic-gradient(from 0deg, rgba(245,197,24,.22) 0deg 7deg, transparent 7deg 20deg); }
+.gl3-pm .gl3-hero:is(*, .x.x) { min-height: 0; perspective: 1000px; }
+.gl3-pm .gl3-h span:is(*, .x.x) { background: linear-gradient(90deg, #fde68a, #f5c518 50%, #d9a520); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.gl3-pm .gl3-ava:is(*, .x.x) { color: #1c1400; background: linear-gradient(135deg, #fde68a, #f5c518 50%, #d9a520); box-shadow: 0 0 0 4px rgba(245,197,24,.25), 0 10px 22px -8px rgba(0,0,0,.6); }
+.gl3-pm .gl3-nm small:is(*, .x.x), .gl3-pm .gl3-t small:is(*, .x.x) { color: #f5c518; }
+.gl3-pm .gl3-row:is(*, .x.x) { border-color: rgba(255,255,255,.14); }
+.gl3-pm .gl3-ic svg:is(*, .x.x) { stroke: #f5c518; }
+.gl3 .gl3-call.gold:is(*, .x.x.x.x) { background: linear-gradient(135deg, #fde68a 0%, #f5c518 45%, #d9a520 100%); color: #1c1400; }
+.gl3 .gl3-call.gold::after:is(*, .x.x.x) { background: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent); }
+.gl3-pm .btn.stone:is(*, .x.x.x.x) { background: rgba(255,255,255,.1); color: #fff; }
+
+@keyframes gl3-in { to { opacity: 1; } }
+@keyframes gl3-spin { to { transform: rotate(360deg); } }
+@keyframes gl3-slide { 0% { opacity: 0; transform: translateX(260px) rotate(18deg); } 55% { opacity: 1; } 75% { transform: translateX(-14px) rotate(-6deg); } 100% { opacity: 1; transform: none; } }
+@keyframes gl3-bob { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-8px) rotate(-2deg); } }
+@keyframes gl3-drop { to { opacity: 1; transform: none; } }
+@keyframes gl3-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes gl3-row { to { opacity: 1; transform: none; } }
+@keyframes gc-fire { 0% { opacity: 1; transform: translate(0,0) rotate(0); } 45% { opacity: 1; transform: translate(calc(var(--x) * .85), var(--y)) rotate(calc(var(--r) * .5)); } 100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 520px)) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) { .gl3 *:is(*, .x.x) { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; } }
+.gl3-body:is(*, .x.x.x) { justify-content: flex-start; overflow-y: auto; padding-top: calc(var(--safe-top, 0px) + 14px); }
+.gl3-pm .gl3-hero:is(*, .x.x.x) { padding: 0 6%; }
+.gl3-hero .rid-wrap:is(*, .x.x) { width: 100%; }
+.gl3-h:is(*, .x.x.x) { margin: 12px 0 12px; font-size: 28px; line-height: 34px; }
+.gl3-row:is(*, .x.x.x) { padding: 9px 2px; }
+.gl3-foot:is(*, .x.x.x) { padding-top: 12px; gap: 8px; }
+.gl3-mahi:is(*, .x.x.x) { width: 170px; }
+.gl3-hero:is(*, .x.x.x) { min-height: 0; }
+
+/* v12 (17 Dec): no rows. The lead as one centred block, four bare actions, the Mahi Man mark on Premium. */
+.gl3-hero:is(*, .x.x.x.x) { justify-content: center; }
+.gl3-h:is(*, .x.x.x.x) { margin: 10px 0 18px; }
+.gl3-lead:is(*, .x.x) { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; }
+.gl3-lead .gl3-ava:is(*, .x.x.x) { width: 68px; height: 68px; font-size: 24px; margin-bottom: 10px; opacity: 0; transform: scale(.3); animation: gl3-pop .6s .85s cubic-bezier(.3,1.7,.5,1) forwards; }
+.gl3-name:is(*, .x.x) { font-size: 26px; line-height: 32px; font-weight: 800; opacity: 0; animation: gl3-up .45s .95s ease forwards; }
+.gl3-ph:is(*, .x.x) { display: inline-flex; align-items: center; gap: 8px; font-size: 20px; line-height: 28px; font-weight: 700; letter-spacing: .02em; font-variant-numeric: tabular-nums; opacity: 0; animation: gl3-up .45s 1.02s ease forwards; }
+.gl3-ph i:is(*, .x.x) { font-style: normal; }
+.gl3-pl:is(*, .x.x) { font-size: 16px; line-height: 22px; color: #4d5a00; opacity: 0; animation: gl3-up .45s 1.08s ease forwards; }
+.gl3-acts:is(*, .x.x) { display: flex; justify-content: space-around; margin: 22px -6px 0; }
+.gl3-act:is(*, .x.x) { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 6px 0; text-decoration: none; color: inherit; font-size: 14px; font-weight: 700;
+  opacity: 0; transform: translateY(14px) scale(.8); animation: gl3-pop .5s cubic-bezier(.3,1.6,.5,1) forwards; }
+.gl3-act svg:is(*, .x.x) { stroke: #101828; }
+.gl3-act.off:is(*, .x.x) { pointer-events: none; }
+.gl3-act.off:is(*, .x.x) svg, .gl3-act.off:is(*, .x.x) span { opacity: .35; }
+.gl3-pm .gl3-pl:is(*, .x.x) { color: rgba(255,255,255,.7); }
+.gl3-pm .gl3-act svg:is(*, .x.x) { stroke: #f5c518; }
+.gl3-mark:is(*, .x.x) { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 10px; }
+.gl3-mark .logo-mark:is(*, .x.x) { position: relative; z-index: 1; width: 112px; height: 112px; border-radius: 50%; filter: drop-shadow(0 0 26px rgba(245,197,24,.55)); animation: gl3-coin 1.1s cubic-bezier(.2,1.2,.35,1) both, gl3-glow 3s 1.2s ease-in-out infinite; }
+.gl3-ring:is(*, .x.x) { position: absolute; left: 50%; top: 66px; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(245,197,24,.8); opacity: 0; animation: gl3-ring 2.4s .6s ease-out infinite; }
+.gl3-ring.r2:is(*, .x.x) { animation-delay: 1.4s; }
+.gl3-lock:is(*, .x.x) { margin-top: 10px; font-size: 26px; line-height: 30px; font-weight: 800; color: #fff; opacity: 0; animation: gl3-up .5s .45s ease forwards; }
+.gl3-tier:is(*, .x.x) { margin-top: 2px; font-size: 13px; font-weight: 800; letter-spacing: .32em; padding-left: .32em; background: linear-gradient(90deg, #fde68a, #f5c518 50%, #d9a520); -webkit-background-clip: text; background-clip: text; color: transparent; opacity: 0; animation: gl3-up .5s .55s ease forwards; }
+@keyframes gl3-pop { to { opacity: 1; transform: none; } }
+@keyframes gl3-coin { 0% { opacity: 0; transform: perspective(600px) rotateY(-540deg) scale(.3); } 70% { opacity: 1; } 100% { opacity: 1; transform: none; } }
+@keyframes gl3-glow { 0%, 100% { filter: drop-shadow(0 0 18px rgba(245,197,24,.4)); } 50% { filter: drop-shadow(0 0 34px rgba(245,197,24,.8)); } }
+@keyframes gl3-ring { 0% { opacity: .9; transform: scale(1); } 100% { opacity: 0; transform: scale(2.1); } }
+.gl3-pm .gl3-h:is(*, .x.x.x.x.x) { margin-top: 20px; }
+

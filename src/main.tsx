@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
 import "@fontsource-variable/montserrat";
 import "./styles.css";
@@ -32,6 +32,15 @@ if (Capacitor.getPlatform() === "ios") {
   });
 }
 
+// Dev server only: /dev/got?prem=1 shows You got the lead on its own (no sign-in), to record the animation. Tap to replay.
+if (import.meta.env.DEV && location.pathname === "/dev/got") {
+  import("./bizapp/Lead").then(({ GotLead }) => {
+    const prem = new URLSearchParams(location.search).has("prem");
+    const c = { job: "demo-1", name: "Nina Hart", first: "Nina", phone: "0491 570 158", email: "nina.hart@example.com", address: "27 Pease Street", suburb: "Manunda", postcode: "4870", got_at: new Date().toISOString(), cents: prem ? 0 : 2000 };
+    const Demo = () => { const [k, setK] = useState(0); return <div onDoubleClick={() => setK(k + 1)}><GotLead key={k} c={c as never} title="Fix a leaking kitchen tap" prem={prem} was={2000} biz="App Review Plumbing" km={2} until="2027-12-17" onSee={() => setK(k + 1)} onLeads={() => setK(k + 1)} onPremium={() => {}} /></div>; };
+    createRoot(document.getElementById("root")!).render(<Demo />);
+  });
+} else
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <App />

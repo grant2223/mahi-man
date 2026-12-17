@@ -310,7 +310,7 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
             </div>
             {leads && !locked ? (
             <div className="fa-body">
-              <div className="fa-top"><b>{o.job_name}</b><span className="fa-price">{o.premium_only ? "Premium" : o.lead_cents ? cents2(o.lead_cents) : premium(trade) ? "Free" : ""}</span></div>
+              <div className="fa-top"><b>{o.job_name}</b>{!o.premium_only && !o.lead_cents && premium(trade) ? <span className="fa-price fa-pm">{!!o.full_cents && <s>{cents2(o.full_cents)}</s>}Free</span> : <span className="fa-price">{o.premium_only ? "Premium" : o.lead_cents ? cents2(o.lead_cents) : ""}</span>}</div>
               <div className="fa-ic"><span>{Icon.pin("#475467")}{o.suburb}{o.distance_km != null && o.distance_km >= 1 ? `, ${o.distance_km} km` : ""}</span><span>{Icon.clock("#475467", 18)}{when(o)}</span></div>
               {!!o.types?.length && <div className="fa-ic"><span>{WRENCH}{o.types.join(", ")}</span>{!!o.photo_count && <span>{Icon.camera("#475467")}{o.photo_count} {o.photo_count === 1 ? "photo" : "photos"}{o.video_path ? " and video" : ""}</span>}</div>}
             </div>
@@ -498,7 +498,9 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
       </div>
       {onGot ? (
         <div className="bottombar hp-bar">
-          <span className="hp-bar-p"><b>{o.premium_only ? "Premium" : o.lead_cents ? cents2(o.lead_cents) : "Free"}</b><small>{o.premium_only ? "Leads over $2,000" : !o.lead_cents && premium(trade) ? "With Premium" : "Lead price"}</small></span>
+          {!o.premium_only && !o.lead_cents && premium(trade)
+            ? <span className="hp-bar-p pm-bar"><b>{!!o.full_cents && <s>{cents2(o.full_cents)}</s>}Free</b><small><svg className="pm-star" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" /></svg>Premium member</small></span>
+            : <span className="hp-bar-p"><b>{o.premium_only ? "Premium" : o.lead_cents ? cents2(o.lead_cents) : "Free"}</b><small>{o.premium_only ? "Leads over $2,000" : "Lead price"}</small></span>}
           <button className="btn primary hp-go" disabled={busy || (!!o.premium_only && !onPremium)} onClick={() => send()}>{busy ? "Getting it…" : o.premium_only ? (onPremium ? "Get Premium" : "Premium only") : "Get this lead"}</button>
         </div>
       ) : (
@@ -514,25 +516,27 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
         </div>
       )}
       {confirmLead && (
-        <div className={`screen lc${onGot ? " lc-biz" : ""}`} role="dialog" aria-label="Get this lead">
+        <div className={`screen lc${onGot ? " lc-biz" : ""}${onGot && !lead && premium(trade) ? " lc-pm" : ""}`} role="dialog" aria-label="Get this lead">
           {/* What they're getting: the job itself, with the lead price big on the brand colour. */}
           <div className="lc-top" style={pics[0] ? { backgroundImage: `url("${pics[0]}")` } : undefined}>
-            <small>The lead</small>
+            {onGot && !lead && premium(trade) ? <small className="pm-tag"><svg className="pm-star" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" /></svg>Premium member</small> : <small>The lead</small>}
             <b>{o.job_name}</b>
             <span>{o.suburb}{o.distance_km != null && o.distance_km >= 1 ? `, ${o.distance_km} km away` : ""}{!onGot && Number(price) ? `. Your quote: $${Number(price).toLocaleString("en-AU")}` : ""}</span>
           </div>
           <div className="lc-body">
-            <b className="lc-amt">{onGot && !lead && premium(trade) ? "Free" : cents2(lead ?? 0)}</b>
+            {onGot && !lead && premium(trade)
+              ? <div className="pm-amt">{!!o.full_cents && <s>{cents2(o.full_cents)}</s>}<b className="lc-amt">Free</b>{!!o.full_cents && <span>You save {cents2(o.full_cents)}</span>}</div>
+              : <b className="lc-amt">{cents2(lead ?? 0)}</b>}
             <h2>{onGot ? "Get this lead?" : "Get this lead and send your quote?"}</h2>
             <ul className="lc-pts">
-              <li>{Icon.card(onGot ? "#101828" : "#0b6b4f")}<span>{onGot && !lead && premium(trade) ? "Free with Premium" : "Paid from your credit"}</span></li>
+              <li>{Icon.card(onGot ? "#101828" : "#0b6b4f")}<span>{onGot && !lead && premium(trade) ? "Free with Premium, no credit used" : "Paid from your credit"}</span></li>
               {onGot ? <li>{Icon.face("#101828")}<span>Their name, phone and address now</span></li> : <li>{Icon.clock("#0b6b4f")}<span>Your quote goes to the customer now</span></li>}
               {!(onGot && !lead && premium(trade)) && <li>{Icon.lock(onGot ? "#101828" : "#0b6b4f")}<span>Leads can't be refunded</span></li>}
             </ul>
           </div>
           <div className="lc-btns">
             <button className="btn stone" onClick={() => setConfirmLead(false)}>{Icon.back("var(--ink)")}Back</button>
-            <button className={`btn primary${onGot ? " hp-go" : ""}`} onClick={() => send(true)}>{Icon.tick(onGot ? "#101828" : "#fff")}Get the lead</button>
+            <button className={`btn primary${onGot ? " hp-go" : ""}`} onClick={() => send(true)}>{Icon.tick(onGot ? "#101828" : "#fff")}{onGot ? "Accept lead" : "Get the lead"}</button>
           </div>
         </div>
       )}

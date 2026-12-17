@@ -154,16 +154,17 @@ function LeadsTab({ trade: real, work: w, onChanged, leadMode, onGot }: { trade:
   // Dev server only: ?prem shows the leads as a Premium member sees them (free, no credit), for checking the screens.
   const asPrem = import.meta.env.DEV && new URLSearchParams(location.search).has("prem");
   const tr: TradeStatus = asPrem ? { ...real, plan: { plan: "premium", status: "active", billing: "year", renews_at: null, ...(real.plan ?? {}), premium: true } } : real;
-  const work = asPrem ? { ...w, jobs: w.jobs.map((j) => ({ ...j, lead_cents: 0, premium_only: false })) } : w;
+  const work = asPrem ? { ...w, jobs: w.jobs.map((j) => ({ ...j, full_cents: j.lead_cents || 5000, lead_cents: 0, premium_only: false })) } : w;
   const trade = tr;
   const [open, setOpen] = useState<Offer | null>(null);
   // A lead just got: straight to the customer's details.
-  const [got, setGot] = useState<{ job: LeadJob; c: LeadContact; pic?: string } | null>(null);
+  const [got, setGot] = useState<{ job: LeadJob; c: LeadContact; pic?: string; was?: number; km?: number | null } | null>(null);
   const demoGet = import.meta.env.DEV && open?.id.startsWith("demo-") ? async (id: string) => (await import("./demo")).demoGetLead(id) : undefined;
   const gotLead = (o: Offer, c0: LeadContact) => {
     const c = asPrem ? { ...c0, cents: 0 } : c0;
+    const was = o.full_cents ?? 0;
     setOpen(null); work.poll(); onGot();
-    setGot({ c, pic: o.cover_path ? work.covers[o.cover_path] : undefined, job: { id: o.id, title: o.job_name, details: o.details ?? null, customer: c.name, suburb: o.suburb ?? null, postcode: c.postcode,
+    setGot({ c, was, km: o.distance_km ?? null, pic: o.cover_path ? work.covers[o.cover_path] : undefined, job: { id: o.id, title: o.job_name, details: o.details ?? null, customer: c.name, suburb: o.suburb ?? null, postcode: c.postcode,
       got_at: c.got_at, cents: c.cents, status: "searching", asap: !!o.asap, start_at: o.start_at ?? null, band: o.band ?? null, types: o.types ?? [], photos: o.cover_path ? [o.cover_path] : [], won: false } });
   };
   const [fees, setFees] = useState(false);
@@ -177,7 +178,7 @@ function LeadsTab({ trade: real, work: w, onChanged, leadMode, onGot }: { trade:
         onGone={() => { setOpen(null); work.poll(); }} onCreds={() => go("/profile?p=licences")} onOwing={() => { setOpen(null); setFees(true); }}
         onTopUp={(need) => setTopUp(need)} onPremium={sellsBusiness ? () => setPrem(true) : undefined}
         onGot={leadMode ? (c) => gotLead(open, c) : undefined} getLead={demoGet} />}
-      {got && <GotLead c={got.c} title={got.job.title} prem={!!tr.plan?.premium} onSee={() => { setGot(null); go(`/quotes?c=${got.job.id}`, true); }} onLeads={() => setGot(null)} />}
+      {got && <GotLead c={got.c} title={got.job.title} prem={!!tr.plan?.premium} was={got.was} biz={tr.business_name} km={got.km} until={tr.plan?.renews_at ?? null} onPremium={sellsBusiness ? () => { setGot(null); setPrem(true); } : undefined} onSee={() => { setGot(null); go(`/quotes?c=${got.job.id}`, true); }} onLeads={() => setGot(null)} />}
       {topUp != null && <CreditPage need={topUp} onBack={() => setTopUp(null)} />}
       {prem && sellsBusiness && <TradeJoin trade={trade} joining={false} onBack={() => setPrem(false)} onJoined={() => { setPrem(false); onChanged(); }} />}
       {fees && <PayFees trade={trade} onBack={() => setFees(false)} onChanged={() => { setFees(false); onChanged(); }} />}

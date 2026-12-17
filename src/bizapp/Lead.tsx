@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Capacitor } from "@capacitor/core";
 import { go } from "../lib/router";
 import { useSession } from "../lib/session";
 import { mediaUrls, rpc, sb } from "../lib/supabase";
-import { Empty, Icon } from "../ui/kit";
+import { Empty, Icon, Logo } from "../ui/kit";
 import { ln } from "../ui/ProfileV5";
 import { LeadFacts, MediaStrip, WRENCH, initials, type LeadContact } from "../worker/Trade";
 import { TabBar, type Tab } from "../ui/TabBar";
@@ -51,6 +52,7 @@ export function useMyLeads(on: boolean) {
 const PHONE = <path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2z" />;
 const TEXT = <><path d="M4 5h16v11H9l-5 4z" /><path d="M8 9h8M8 12h5" /></>;
 const MAP = <><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>;
+const MAIL = <><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M4 7l8 6 8-6" /></>;
 const CHAT = <><path d="M4 5h16v11H9l-5 4z" /></>;
 
 const dayWord = (iso: string) => {
@@ -125,7 +127,7 @@ export function CustomerPage({ job, contact: given, pic, onBack, tab }: { job: L
   const acts: [string, React.ReactNode, string | undefined, (() => void)?][] = [
     ["Call", PHONE, tel ? `tel:${tel}` : undefined],
     ["Text", TEXT, tel ? `sms:${tel}` : undefined],
-    ["Directions", MAP, where ? `https://maps.apple.com/?daddr=${encodeURIComponent(where)}` : undefined],
+    ["Directions", MAP, where ? (Capacitor.getPlatform() === "android" ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(where)}` : `https://maps.apple.com/?daddr=${encodeURIComponent(where)}`) : undefined],
     ["Message", CHAT, "#", () => go(msg)],
   ];
   const paid = c ? (c.cents ? money(c.cents) : "free") : null;
@@ -180,24 +182,90 @@ export function CustomerPage({ job, contact: given, pic, onBack, tab }: { job: L
 }
 
 // Straight after Get the lead: what it cost, what credit is left, then on to the customer's details.
-export function GotLead({ c, title, prem, onSee, onLeads }: { c: LeadContact; title: string; prem?: boolean; onSee: () => void; onLeads: () => void }) {
+// Any mobile, any country: Australian numbers the way Australians write them, every other country in full with its flag,
+// so a New Zealand or overseas number is never mangled into an Australian one.
+const DIAL: [string, string, (n: string) => string][] = [
+  ["+61", "AU", (n) => /^4\d{8}$/.test(n) ? `0${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}` : n.length === 9 ? `(0${n[0]}) ${n.slice(1, 5)} ${n.slice(5)}` : `0${n}`],
+  ["+64", "NZ", (n) => `+64 ${n.slice(0, 2)} ${n.slice(2, 5)} ${n.slice(5)}`],
+  ["+44", "GB", (n) => `+44 ${n.slice(0, 4)} ${n.slice(4)}`],
+  ["+1", "US", (n) => `+1 ${n.slice(0, 3)} ${n.slice(3, 6)} ${n.slice(6)}`],
+];
+const flagOf = (cc: string) => String.fromCodePoint(...[...cc].map((ch) => 127397 + ch.charCodeAt(0)));
+export function phoneParts(raw: string): { text: string; flag: string | null } {
+  let d = raw.replace(/[^\d+]/g, "");
+  if (/^04\d{8}$/.test(d)) d = "+61" + d.slice(1);
+  for (const [code, cc, fmt] of DIAL) if (d.startsWith(code)) return { text: fmt(d.slice(code.length)).trim(), flag: cc === "AU" ? null : flagOf(cc) };
+  return { text: d.startsWith("+") ? d.replace(/^(\+\d{2,3})(\d+)$/, (_, c, r) => `${c} ${r.replace(/(\d{3})(?=\d)/g, "$1 ")}`) : d, flag: null };
+}
+
+// You got the lead (17 Dec, v11). Standard: Mahi Man slides in on a turning sunburst while confetti fires from both corners.
+// Premium: their Premium member card (the approved member card) rises and settles in gold light. Then the lead itself:
+// who they are and how to reach them, each line a tap (call, email, directions). No job title, no price talk on Premium.
+const CONF = ["#101828", "#ffffff", "#0d8a5f", "#eef7a8", "#7c8f12"];
+const GOLD = ["#fde68a", "#f5c518", "#d9a520", "#ffffff", "#b8860b"];
+function Cannons({ gold }: { gold?: boolean }) {
+  const [bits] = useState(() => Array.from({ length: 64 }, (_, i) => {
+    const left = i % 2 === 0, a = (left ? -62 : -118) + (Math.random() * 34 - 17), v = 380 + Math.random() * 260;
+    const rad = (a * Math.PI) / 180;
+    return { left, x: Math.cos(rad) * v, y: Math.sin(rad) * v, r: Math.random() * 900 - 450, c: (gold ? GOLD : CONF)[i % 5], w: 6 + Math.random() * 7, h: Math.random() > 0.5 ? 14 : 7, dl: 0.35 + Math.random() * 0.25 };
+  }));
+  return <div className="gc" aria-hidden="true">{bits.map((b, i) => <i key={i} className={b.left ? "l" : "r"} style={{ background: b.c, width: b.w, height: b.h, animationDelay: `${b.dl}s`,
+    ["--x" as string]: `${b.x}px`, ["--y" as string]: `${b.y}px`, ["--r" as string]: `${b.r}deg` }} />)}</div>;
+}
+
+export function GotLead({ c, prem, km, onSee, onLeads, onPremium }: { c: LeadContact; title?: string; prem?: boolean; was?: number; km?: number | null; until?: string | null; biz?: string | null; onSee: () => void; onLeads: () => void; onPremium?: () => void }) {
   const [left, setLeft] = useState<number | null>(null);
   // Dev sample leads charge nothing, so the figure is what a real charge would leave.
   useEffect(() => { rpc<{ balance: number }>("my_trade_credit").then((x) => setLeft(x.balance - (c.job?.startsWith("demo-") ? c.cents : 0))).catch(() => {}); }, [c]);
-  const first = c.first ?? c.name.split(" ")[0];
+  const pm = !!prem && !c.cents;
+  const ph = c.phone ? phoneParts(c.phone) : null;
+  const tel = c.phone?.replace(/[^\d+]/g, "");
+  const where = [c.address, c.suburb].filter(Boolean).join(", ");
+  const q = encodeURIComponent(where + (c.postcode ? ` ${c.postcode}` : ""));
+  // Android opens Google Maps, iPhone opens Apple Maps.
+  const dir = where ? (Capacitor.getPlatform() === "android" ? `https://www.google.com/maps/dir/?api=1&destination=${q}` : `https://maps.apple.com/?daddr=${q}`) : undefined;
+  const place = [c.suburb, km != null && km >= 1 ? `${km} km away` : null].filter(Boolean).join(", ");
+  const acts: [ReactNode, string, string | undefined][] = [
+    [ln(PHONE, 26), "Call", tel ? `tel:${tel}` : undefined],
+    [ln(TEXT, 26), "Text", tel ? `sms:${tel}` : undefined],
+    [ln(MAIL, 26), "Email", c.email ? `mailto:${c.email}` : undefined],
+    [ln(MAP, 26), "Directions", dir],
+  ];
   return (
-    <div className="screen gl" role="dialog" aria-label="You got the lead">
-      <div className="screen-body gl-body">
-        <span className="gl-tick" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#101828" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg></span>
-        <h1>You got the lead</h1>
-        <p className="gl-job">{c.name}, {title}</p>
-        <div className="gl-sum">
-          <div><small>Paid</small><b>{c.cents ? money(c.cents) : "Free"}</b></div>
-          {prem && !c.cents ? <div><small>Your plan</small><b>Premium</b></div> : <div><small>Credit left</small><b>{left == null ? "–" : money(left)}</b></div>}
+    <div className={`screen gl3${pm ? " gl3-pm" : ""}`} role="dialog" aria-label="You got the lead">
+      <span className="gl3-rays" aria-hidden="true" />
+      <Cannons gold={pm} />
+      <div className="screen-body gl3-body">
+        <div className="gl3-hero">
+          {pm ? (
+            // Premium: the Mahi Man mark itself, in gold light, with the word Premium under the lockup.
+            <div className="gl3-mark">
+              <span className="gl3-ring" aria-hidden="true" /><span className="gl3-ring r2" aria-hidden="true" />
+              <Logo w={112} />
+              <span className="gl3-lock">Mahi Man</span>
+              <span className="gl3-tier">PREMIUM</span>
+            </div>
+          ) : <img className="gl3-mahi" src="/mascot.png" alt="" />}
         </div>
-        <div className="gl-foot">
-          <button className="btn primary hp-go block" onClick={onSee}>See {first}'s details</button>
-          <button className="btn stone block" onClick={onLeads}>Back to leads</button>
+        <h1 className="gl3-h">{"You got the lead".split(" ").map((w, i) => <span key={i} style={{ animationDelay: `${0.55 + i * 0.09}s` }}>{w}</span>)}</h1>
+        <div className="gl3-lead">
+          <span className="gl3-ava">{initials(c.name)}</span>
+          <b className="gl3-name">{c.name}</b>
+          {ph && <span className="gl3-ph">{ph.flag && <i aria-hidden="true">{ph.flag}</i>}{ph.text}</span>}
+          {place && <span className="gl3-pl">{place}</span>}
+        </div>
+        <div className="gl3-acts">
+          {acts.map(([ic, label, href], i) => (
+            <a key={label} className={`gl3-act${href ? "" : " off"}`} href={href} style={{ animationDelay: `${1.1 + i * 0.08}s` }} target={href?.startsWith("http") ? "_blank" : undefined} rel="noreferrer">
+              {ic}<span>{label}</span>
+            </a>
+          ))}
+        </div>
+        <div className="gl3-foot">
+          <button className={`btn block gl3-call${pm ? " gold" : ""}`} onClick={onSee}><span>Open the lead</span></button>
+          <button className="gl3-link" onClick={onLeads}>Back to leads</button>
+          {!pm && <span className="gl3-paid">{`${money(c.cents)} paid${left != null && left >= 0 ? `, ${money(left)} credit left` : ""}`}
+            {onPremium && <button onClick={onPremium}>Go Premium</button>}</span>}
         </div>
       </div>
     </div>

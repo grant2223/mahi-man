@@ -3,10 +3,9 @@ import { Capacitor } from "@capacitor/core";
 import { brandUrl, rpc, errText, avatarUrl } from "../lib/supabase";
 import { go } from "../lib/router";
 import { useArea } from "../lib/area";
-import { nationalityFlag } from "../lib/people";
-import { VerifiedTick } from "../customer/Offers";
-import { Empty, Icon, Loading, Logo, useToast } from "./kit";
+import { Empty, Icon, Loading, useToast } from "./kit";
 import { useSession } from "../lib/session";
+import { MemberCard } from "./MemberCard";
 import { inviteText, shareLink, SITE } from "../lib/share";
 import { TabBar } from "./TabBar";
 import { ActionBar } from "./Completion";
@@ -169,8 +168,6 @@ function PlusPass({ onClose }: { onClose: () => void }) {
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
   const live = !!profile?.plus_until && new Date(profile.plus_until) > now;
   const pic = avatarUrl(profile?.photo_path);
-  const d = (v: string) => new Date(v).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
-  const dd = (v: string) => new Date(v).toLocaleDateString("en-AU", { day: "2-digit", month: "short", year: "numeric" }).toUpperCase();
   const no = (profile?.id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase().replace(/(.{4})/, "$1 ");
   const time = now.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", second: "2-digit" });
   const day = now.toLocaleDateString("en-AU", { day: "numeric", month: "short" });
@@ -186,30 +183,8 @@ function PlusPass({ onClose }: { onClose: () => void }) {
       <p className="pp-sub">{live ? "Show this at the counter." : "Your Plus has ended."}</p>
       {/* Plus member card (16 Dec, Grant chose option D): ID-1 size, emerald, fine tone-on-tone herringbone weave, gold foil
           the brand lockup exactly as everywhere else (head mark and Mahi Man in Montserrat 800), gold hairlines, photo with a gold edge. */}
-      <div className="rid-wrap">
-        <div className={`lux lux-d${live ? "" : " off"}`} aria-label={`Plus member card. ${name}.${me?.id_status === "verified" ? " ID verified." : ""}${nat ? ` ${nat}.` : ""} Member number ${no}.${issued ? ` Issued ${d(issued)}.` : ""} Valid until ${profile?.plus_until ? d(profile.plus_until) : ""}.${live ? "" : " Not active."}`}>
-          <svg className="lux-weave" aria-hidden="true">
-            <defs><pattern id="mm-weave" width="12" height="12" patternUnits="userSpaceOnUse">
-              <path d="M0 6L6 0M0 12L6 6M6 0L12 6M6 6L12 12" />
-            </pattern></defs>
-            <rect width="100%" height="100%" fill="url(#mm-weave)" />
-          </svg>
-          <span className="lux-sheen" aria-hidden="true" />
-          <header className="lux-head"><span className="lux-brand"><Logo w={24} />Mahi Man</span><span className="lux-tr"><span className="lux-sub">PLUS MEMBER</span><span className="lux-no">{no}</span></span></header>
-          <div className="lux-body">
-            {pic ? <img className="lux-photo" src={pic} alt={`Photo of ${name}`} /> : <span className="lux-photo ini">{name.charAt(0)}</span>}
-            <div className="lux-data">
-              <small>Name</small><b className={`lux-name${name.length > 22 ? " xl" : name.length > 16 ? " lg" : ""}`}>{name.toUpperCase()}{me?.id_status === "verified" && <span className="lux-v"><VerifiedTick s={16} on="dark" /></span>}</b>
-              <div className="lux-grid">
-                {nat && <span className="lux-nat"><small>Nationality</small><b>{nationalityFlag(nat) && <i className="lux-flag" aria-hidden="true">{nationalityFlag(nat)}</i>}{nat.toUpperCase()}</b></span>}
-                <span><small>Issued</small><b>{issued ? dd(issued) : ""}</b></span>
-                <span><small>Valid until</small><b>{profile?.plus_until ? dd(profile.plus_until) : ""}</b></span>
-              </div>
-            </div>
-          </div>
-          <footer className="lux-foot"><span>MEMBER SINCE {profile?.created_at ? new Date(profile.created_at).getFullYear() : ""}</span><span>PLUS</span></footer>
-        </div>
-      </div>
+      <MemberCard kind="PLUS" name={name} photo={pic} no={no} issued={issued} until={profile?.plus_until} live={live}
+        since={profile?.created_at ? new Date(profile.created_at).getFullYear() : null} nat={nat} verified={me?.id_status === "verified"} />
       <span className={`rid-live${live ? "" : " off"}`}>{live ? <><i aria-hidden="true" />Live, {day}, {time}</> : "Not active"}</span>
       {live ? (
         <>
