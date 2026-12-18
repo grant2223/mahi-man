@@ -9,7 +9,7 @@ import { Hero, Questions, SHead, Steps } from "./SiteParts";
 import { MORE_TRADES, NEED, NEED_PICS, TRADES, faqGroups, ladder, mail, ways } from "./TradiesLooks";
 
 /* mahiman.app/tradies (redesign, 16 Dec). The pain: not enough work, and paying for leads that go nowhere.
-   The answer: see the job and the budget before you pay. Pay per lead is the way to start; Premium gets the big jobs.
+   The answer: pick the jobs worth your time (title approved 18 Dec). Pay per lead is the way to start; Premium gets the big jobs.
    Same structure as /business, in Mahi Man for Business lime. Every price and number comes from the live settings. */
 
 // On a computer, set up the business in the console (Get work); on a phone, get the app.
@@ -35,16 +35,16 @@ export function TradiesPage() {
         <LdLinks />
       </div></header>
 
-      <Hero h1="See the job and the budget before you pay" line="Job alerts for your trade and area. Every job shows the work, the photos and the customer's price range, free. Pay only for the leads you want."
+      <Hero h1="Pick the jobs worth your time" line="Free to join."
         slides={TRADES.map(([label, f]) => [label, web(`/site/trade-${f}.jpg`)])} cta={<SetupBtn />} />
 
-      <Steps tone="lime" title="Work in three steps" items={[
+      <Steps tone="lime" title="Your next job in three steps" items={[
         [web("/site/tradie-step-alert.jpg"), "Get a job alert", "A new job in your trade and area, the moment it's posted."],
         [web("/site/tradie-step-see.jpg"), "See the job and the budget", "Photos, the customer's price range and when they need it."],
         [web("/site/tradie-step-quote.jpg"), "Get the lead and quote", "Their name, phone and address. Call them and quote your way."],
       ]} />
 
-      <AppsSection title="Get work on your desk and your phone" line="See every new job in your trade and area, in the console on your computer or the Mahi Man Biz app."
+      <AppsSection title="Never miss a good job" line="On your computer or the Mahi Man Biz app."
         shots={BIZ_SHOTS} lime points={["Leads in your trade and area", "See the job and the budget first", "Call and quote your way"]}
         desk={[web("/apps/biz-console-home.jpg"), "The Mahi Man Biz console: set up and taking leads, with 3 new leads"]} cta={<SetupBtn dark />} />
 
@@ -99,7 +99,7 @@ export function TradiesPage() {
       <section className="sp-final lime">
         <div className="ld-wrap sp-final-in">
           <img src="/mascot.png" alt="Mahi Man" />
-          <div><h2>Get your first job alert</h2><p>Joining is free. See the job and the budget before you pay.</p><SetupBtn dark /></div>
+          <div><h2>Pick your next job</h2><p>Free to join.</p><SetupBtn dark /></div>
         </div>
       </section>
       <SiteFooter />
