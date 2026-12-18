@@ -78,7 +78,7 @@ function CardForm({ onSaved }: { onSaved: (kept: boolean) => void }) {
         <span className="stack" style={{ gap: 2 }}><span className="t17">Save this card for next time</span><span className="small light muted">You can remove it at any time in Profile, under Money.</span></span>
       </button>
       <p className="small light muted" style={{ lineHeight: 1.5, margin: "0 0 16px" }}>
-        By adding this card you allow Mahi Man to charge the booking fees and purchases you agree to. Cards are handled by Stripe. Mahi Man never sees your full card number.
+        By adding this card you allow Mahi Man to charge the purchases you agree to. Cards are handled by Stripe. Mahi Man never sees your full card number.
       </p>
       {err && <p className="err">{err}</p>}
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
@@ -110,12 +110,12 @@ export function PaymentMethods({ onBack }: { onBack: () => void }) {
           {p?.card_last4 ? (
             <div className="row cd-row">
               <CardMark brand={p.card_brand} />
-              <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}><b>{cardLabel(p)}</b><span className="small muted light">{p.card_exp ? `Expires ${p.card_exp}. ` : ""}It pays your booking fees.</span></span>
+              <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}><b>{cardLabel(p)}</b><span className="small muted light">{p.card_exp ? `Expires ${p.card_exp}. ` : ""}It pays for your Mahi Man purchases.</span></span>
               <button className="btn stone small" disabled={busy} onClick={() => setAsk(true)}>Remove</button>
             </div>
           ) : cardsOn === false
-            ? <p className="t16 light" style={{ margin: "0 0 10px", lineHeight: 1.45 }}>Card payments start soon. For now, booking fees are invoiced and you pay them by bank transfer.</p>
-            : <p className="t16 light" style={{ margin: "0 0 10px" }}>No card saved. Add one to pay your booking fees.</p>}
+            ? <p className="t16 light" style={{ margin: "0 0 10px", lineHeight: 1.45 }}>Card payments start soon. For now, you pay by bank transfer.</p>
+            : <p className="t16 light" style={{ margin: "0 0 10px" }}>No card saved. Add one to pay for your Mahi Man purchases.</p>}
           {(cardsOn || p?.card_last4) && <button className={`btn ${p?.card_last4 ? "stone" : "primary"} cd-add`} onClick={() => setAdd(true)}>{Icon.plus(p?.card_last4 ? "var(--ink)" : "#fff")} {p?.card_last4 ? "Use a different card" : "Add a card"}</button>}
           {cardsOn !== false && <p className="t15 light muted" style={{ margin: "12px 0 10px", lineHeight: 1.45 }}>Stripe stores your card. Mahi Man never sees your full card number.</p>}
         </div>

@@ -873,8 +873,8 @@ export function Book() {
               {isTrade ? (<>
                 <div className="qk-row cp2-line">{Icon.card("var(--emerald)")}<span>Price</span><b>Businesses send you quotes<small className="cp2-sub">Select a quote and pay the business directly.</small></b></div>
                 <div className="cp2-fee">
-                  {/* Tradie jobs carry no booking fee for anyone. */}
-                  <span>Tradie jobs have <b>no booking fee</b>.</span>
+                  {/* Tradie jobs are free for customers. */}
+                  <span>Tradie jobs are <b>free for you</b>.</span>
                   <button className="ck-i" onClick={() => go("/pricing")} aria-label="How the fee works">{Icon.help("currentColor", 20)}</button>
                 </div>
               </>) : (<>

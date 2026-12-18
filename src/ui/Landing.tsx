@@ -97,7 +97,7 @@ const faqAll = (fee: Fee, pr: PlusRule): [string, ([string, React.ReactNode] | f
     ["Who can quote?", "A business can quote once its business profile is complete and we've checked its ABN and insurance. Licensed work, like electrical, plumbing, air conditioning or locksmith work, also needs the right licence. In Queensland, any quote over $3,300 for building work needs a QBCC licence."],
     ["What's Best quality?", "Best quality is one of three levels you can pick for a tradie job: Lowest price, Good value or Best quality. Best quality jobs go only to Premium tradies with the best record on Mahi Man. Plus members can ask for it."],
     ["How do I get a quote?", "To get a quote, post the job with photos. Every business available nearby is alerted at once. Each one can send a fixed quote that says what it includes and when they can come. You can select one, or say no to all of them."],
-    ["What does it cost me?", "A tradie job has no booking fee. You pay the business their quote directly when the job is done."],
+    ["What does it cost me?", "Tradie jobs are free for you. You pay the business their quote directly when the job is done."],
     ["I'm a business. How does it work?", <>{workerLine(fee)}{" "}
       <a className="arrow-link" href="/tradies" onClick={(e) => { e.preventDefault(); go("/tradies"); }}>See the business page {Icon.arrow("var(--emerald)")}</a></>],
     ["What if the customer goes quiet?", `Your quote stays open for ${fee.tquiet} hours. Sending a quote is free, and there's no contract.`],
