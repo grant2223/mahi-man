@@ -2606,3 +2606,39 @@ html.biz body::after { background: #101828 !important; }
 .gl3-mm.gl3-pm .gl3-ava:is(*, .x.x.x) { color: #1c1400; background: linear-gradient(135deg, #fde68a, #f5c518 50%, #d9a520); }
 .gl3-mm.gl3-pm .gl3-earn b:is(*, .x.x.x), .gl3-mm.gl3-pm .gl3-act svg:is(*, .x.x.x) { color: #f5c518; stroke: #f5c518; }
 .gl3.gl3-mm.gl3-pm .gl3-call.gold:is(*, .x.x.x.x) { background: linear-gradient(135deg, #fde68a 0%, #f5c518 45%, #d9a520 100%); color: #1c1400; }
+
+/* Admin on a phone (24 Dec): the menu is one clean sideways row, each label on one line beside its icon (a desktop rule
+   was letting labels wrap and run over each other), and Users comes first. */
+@media (max-width: 860px) {
+  .adm-side .adm-link > span:not(.adm-count) { white-space: nowrap !important; flex: none !important; overflow: visible !important; }
+  .adm-side nav .adm-group { display: contents; }
+  .adm-side nav .adm-link[data-k="people"] { order: -2; }
+  .adm-side nav .adm-link[data-k="overview"] { order: -1; }
+}
+/* Users list on a phone: photo, name, one grey line, when they last opened the app. A thin line between people. */
+.mu-plist { display: none; list-style: none; margin: 0; padding: 0; }
+@media (max-width: 860px) {
+  .mu-ptable { display: none !important; }
+  .mu-plist { display: block; border-top: 1px solid #e6e9ed; }
+  .mu-plist li { border-bottom: 1px solid #e6e9ed; }
+  .mu-plist li.mu-none { padding: 16px 0; }
+  .mu-plist button { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 12px 0; border: 0; background: none; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+  .mu-pp { position: relative; width: 48px; height: 48px; border-radius: 50%; }
+  .mu-pp img, .mu-pp .none { width: 48px; height: 48px; border-radius: 50%; object-fit: cover; display: flex; align-items: center; justify-content: center; }
+  .mu-pp .none { background: #e9edf0; color: #667085; font-weight: 700; font-size: 18px; }
+  .mu-pp.on::after { content: ""; position: absolute; right: 0; bottom: 1px; width: 12px; height: 12px; border-radius: 50%; background: #16a34a; border: 2px solid #fff; }
+  .mu-pm { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .mu-pm b { font-size: 16px; font-weight: 700; color: #101828; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mu-pm b.no { color: #98a2b3; font-weight: 600; }
+  .mu-pm small { font-size: 13.5px; color: #667085; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mu-pw { font-size: 13px; color: #667085; white-space: nowrap; }
+}
+/* Users filters on a phone: each one says what it filters (Role, Online, Phone…) above its value, three to a row. */
+@media (max-width: 860px) {
+  .mu-filters { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .mu-filters .mu-search { grid-column: 1 / -1; }
+  .mu-filters .mu-drop { min-width: 0; padding: 7px 28px 7px 12px; }
+  .mu-filters .mu-drop::after { right: 12px; }
+  .mu-filters .mu-drop .k { display: block; font-size: 11.5px; }
+  .mu-filters .mu-drop .v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}

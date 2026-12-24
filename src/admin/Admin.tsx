@@ -45,7 +45,8 @@ const STATUS_BADGE: Record<string, string> = {
 
 export function Admin() {
   const { session, profile, ready } = useSession();
-  const [tab, setTab] = useState<Tab>("overview");
+  // On a phone the admin opens on Users, the people themselves (Grant, 24 Dec). On a computer it opens on Overview.
+  const [tab, setTab] = useState<Tab>(() => (window.matchMedia("(max-width: 860px)").matches ? "people" : "overview"));
   const [jobsDay, setJobsDay] = useState<string | null>(null);
   const [role, setRole] = useState<StaffRole | null>(null);
   useEffect(() => { if (profile?.is_admin) rpc<{ role: StaffRole } | null>("staff_me").then((r) => setRole(r?.role ?? null)).catch(() => {}); }, [profile?.is_admin]);
@@ -126,7 +127,7 @@ export function Admin() {
             <div key={g.label || "top"} className="adm-group">
               {g.label && <span className="adm-label">{g.label}</span>}
               {g.items.map(([k, l, n]) => (
-                <button key={k} className={show === k ? "adm-link on" : "adm-link"} onClick={() => { setJobsDay(null); setTab(k); }}>
+                <button key={k} data-k={k} className={show === k ? "adm-link on" : "adm-link"} onClick={() => { setJobsDay(null); setTab(k); }}>
                   <i className="adm-ic" aria-hidden="true">{(TAB_ICON[k] ?? Icon.doc)("currentColor")}</i><span>{l}</span>{!!n && <span className="adm-count">{n}</span>}
                 </button>
               ))}

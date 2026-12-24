@@ -128,7 +128,8 @@ export const appsText = (a?: AppUse[]) => (a?.length ? a.map((x) => APP_NAME[x.a
 type Tab = "summary" | "usage" | "who" | "all";
 export function UsersPage({ detail }: { detail: (row: UserRow, back: () => void, reload: () => void) => ReactNode }) {
   const toast = useToast();
-  const [tab, setTab] = useState<Tab>("summary");
+  // The people themselves come first (Grant, 24 Dec): the page opens on the list, the figures are a tap away.
+  const [tab, setTab] = useState<Tab>("all");
   const [period, setPeriod] = useState<PeriodId>("month");
   const [custom, setCustom] = useState<Range | undefined>();
   const [cmpId, setCmpId] = useState<CompareId>("prev");
@@ -152,7 +153,7 @@ export function UsersPage({ detail }: { detail: (row: UserRow, back: () => void,
         </div>}
       </div>
       <div className="mu-tabs">
-        {([["summary", "Summary"], ["usage", "Usage"], ["who", "Who they are", "Who"], ["all", "Everyone"]] as [Tab, string, string?][]).map(([k, l, sm]) =>
+        {([["all", "Everyone"], ["summary", "Summary"], ["usage", "Usage"], ["who", "Who they are", "Who"]] as [Tab, string, string?][]).map(([k, l, sm]) =>
           <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{sm ? <><span className="lg">{l}</span><span className="sm">{sm}</span></> : l}</button>)}
       </div>
       {tab === "summary" && <Summary rep={rep} pLabel={pLabel} cmpOn={!!cmp} cmpLabel={COMPARES.find(([k]) => k === cmpId)![1].toLowerCase()} />}
@@ -444,7 +445,22 @@ function Everyone({ detail }: { detail: (row: UserRow, back: () => void, reload:
           <button key={k} className="mu-drop" onClick={() => setPick(k)}><span className="k">{l}</span><span className="v">{label(k)}</span></button>
         ))}
       </div>
-      <div className="table-wrap">
+      {/* On a phone: one line per person, their photo, name and what they are, so the list can be read at a glance. */}
+      <ul className="mu-plist">
+        {shown.map((r) => (
+          <li key={r.id}><button onClick={() => setOpen(r.id)}>
+            <span className={r.online ? "mu-pp on" : "mu-pp"}>{r.photo_path ? <img src={avatarUrl(r.photo_path)!} alt="" /> : <span className="none">{(r.full_name || r.email).slice(0, 1).toUpperCase()}</span>}</span>
+            <span className="mu-pm">
+              <b className={r.full_name ? "" : "no"}>{r.full_name || "No name yet"}</b>
+              <small>{[role(r), r.suspended ? "Paused" : "", r.photo_path ? "" : "No photo", r.suburb ?? "", PHONE[r.platform ?? ""] ?? ""].filter(Boolean).join(", ")}</small>
+            </span>
+            <span className="mu-pw">{ago(r.last_open)}</span>
+          </button></li>
+        ))}
+        {rows && !shown.length && <li className="mu-none">No one matches.</li>}
+        {!rows && <li className="mu-none">Loading…</li>}
+      </ul>
+      <div className="table-wrap mu-ptable">
         <table className="rows">
           <thead><tr><th>User</th><th>Role</th><th>Phone</th><th>App</th><th>Suburb</th><th>Age</th><th>Heard from</th><th>Last open</th><th>Jobs</th></tr></thead>
           <tbody>

@@ -19,7 +19,7 @@ import { isBizApp } from "./lib/app";
 import { BizApp } from "./bizapp/BizApp";
 import { Console, SetupPreview, OverviewPreview, SignupPreview } from "./business/Console";
 import { BusinessAccountPage, sellsBusiness } from "./ui/BusinessAccount";
-import { AuthScreen } from "./ui/Auth";
+import { AuthScreen, signingIn } from "./ui/Auth";
 import { VerifyPage } from "./ui/Verify";
 import { PayoutsDone, Privacy, Support, Terms } from "./ui/Legal";
 import { AddCodePage, ClaimPage, GiftPage, GiveHelpPage } from "./ui/Gifts";
@@ -30,7 +30,7 @@ import { BusinessPage } from "./ui/Business";
 import { HowYouPay, InvoicePage, PaymentsPage, PlusPage } from "./ui/Payments";
 import { lastSide } from "./ui/SideSwitch";
 import { GetAppPage, Landing, WebShell } from "./ui/Landing";
-import { ProfileScreen } from "./ui/Profile";
+import { FinishProfile } from "./ui/Profile";
 const nameOf = (p: unknown) => String((p as { first_name?: string } | null)?.first_name ?? "").trim();
 import { useEffect, useState } from "react";
 import { sb } from "./lib/supabase";
@@ -74,8 +74,9 @@ function GetRedirect() {
 function Routes() {
   const path = usePath().split("?")[0];
   const { session, ready, profile } = useSession();
-  const [unfinished, setUnfinished] = useState<boolean | null>(null);
-  useEffect(() => { if (unfinished === null && ready && (!session || profile)) setUnfinished(!!session && !nameOf(profile)); }, [ready, session, profile, unfinished]);
+  // Is a sign-in screen open? It asks for the profile itself, so the "Your profile" screen below waits until it closes.
+  const [authOpen, setAuthOpen] = useState(signingIn());
+  useEffect(() => { const f = (e: Event) => setAuthOpen((e as CustomEvent<number>).detail > 0); window.addEventListener("mm-auth", f); return () => window.removeEventListener("mm-auth", f); }, []);
   // Mahi Man for Business (its own app, docs/two-apps.md): its five tabs and its own front door. Job pages, help and
   // everything else shared still open from the routes below.
   if (isBizApp && (path === "/" || /^\/(leads|quotes|profile|billing|credit)$/.test(path) || path === "/messages" || path.startsWith("/messages/"))) return <BizApp path={path === "/" ? "/leads" : path} />;
@@ -138,10 +139,11 @@ function Routes() {
   }
   // Mahi Man is an app. The website is the landing page only; any app screen opened in a browser points to the app.
   if (!Capacitor.isNativePlatform() && !devApp) return path === "/" ? <Landing /> : <GetAppPage />;
-  // Signed in but sign-up was never finished (the app closed on the profile form): bring the form back until they have a name.
-  // Only when the app opens like that, never in the middle of signing in, where the sign-in screen asks for it itself.
-  if (unfinished && session && profile && !nameOf(profile) && !path.startsWith("/reset"))
-    return <div className="app"><ProfileScreen mode="finish" onDone={() => go("/", true)} onBack={() => { sb.auth.signOut().finally(() => go("/", true)); }} /></div>;
+  // Signed in without a name or a photo (they left sign-up early, or the account is from before the photo was asked):
+  // the short profile comes first, every time, until both are there (Grant, 24 Dec). Never in the middle of signing in,
+  // where the sign-in screen asks for it itself.
+  if (session && profile && (!nameOf(profile) || !profile.photo_path) && !authOpen && !path.startsWith("/reset"))
+    return <div className="app"><FinishProfile worker={!!profile.is_worker} /></div>;
   if (path === "/settings") {
     if (ready && !session) { go("/", true); return null; }
     return <Settings />;

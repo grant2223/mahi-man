@@ -37,6 +37,8 @@ async function hasProfile(quick?: "customer" | "worker" | "business") {
   const { data: u } = await sb.auth.getUser();
   if (!u.user) return false;
   const { data: p } = await sb.from("profiles").select("*").eq("id", u.user.id).single();
+  // No one goes on without a name and a photo of them (Grant, 24 Dec).
+  if (!(p as Profile | null)?.photo_path) return false;
   if (!quick) return profileComplete(p as Profile | null);
   const x = p as (Profile & { home_suburb_id?: number | null }) | null;
   const { data: c } = await sb.from("profile_contact").select("phone").eq("id", u.user.id).maybeSingle();
@@ -72,6 +74,11 @@ export async function savePassword(pw: string) {
   throw new Error(plain(error.message));
 }
 
+// How many sign-in screens are open right now, for the app's "Your profile" screen (App.tsx).
+let openAuth = 0;
+const authOpen = (d: number) => { openAuth += d; window.dispatchEvent(new CustomEvent("mm-auth", { detail: openAuth })); };
+export const signingIn = () => openAuth > 0;
+
 export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle, password = isBizApp, start = "in" }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker" | "business"; nameTitle?: string;
   /* Mahi Man for Business and the business console: email and password first, with an emailed code as the other way in.
      Mahi Man customers and workers keep the emailed code only. */
@@ -97,6 +104,8 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
   // What the busy line says: checking a code, or sending one.
   const [doing, setDoing] = useState<"check" | "send">("check");
   const codeRef = useRef<HTMLInputElement>(null);
+  // While this screen is open it asks for the profile itself, so the app's own "Your profile" screen stays out of the way.
+  useEffect(() => { authOpen(1); return () => authOpen(-1); }, []);
   // "Wait a minute" goes away once the minute is up, so it doesn't look like it's still blocked.
   useEffect(() => {
     if (!/^Wait a minute/.test(err)) return;
@@ -108,7 +117,13 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     setErr(""); setNote(""); setBusy(true);
     try { await f(); } catch (e) { setErr(errText(e)); } finally { setBusy(false); }
   };
-  const finish = async () => { if (!askProfile || (await hasProfile(quick))) onDone(); else setStep("name"); };
+  // Missing only the photo (the rest of the profile is done): the short form, with their name and mobile already in.
+  const [photoOnly, setPhotoOnly] = useState(false);
+  const finish = async () => {
+    if (!askProfile || (await hasProfile(quick))) return onDone();
+    if (!quick) { const { data: u } = await sb.auth.getUser(); const { data: p } = await sb.from("profiles").select("*").eq("id", u.user?.id ?? "").maybeSingle(); setPhotoOnly(profileComplete(p as Profile | null)); }
+    setStep("name");
+  };
   // Signed in with a code or Apple: in the business apps everyone must have a password before they go on (Grant, 16 Dec),
   // and after "Forgot password?" they must choose a new one. The store review account keeps its fixed code as its password.
   const afterCode = async () => {
@@ -304,7 +319,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
 
         {step === "name" && <>
           <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{quick === "worker" ? "This tells customers who is coming." : quick === "business" ? "This tells workers who they're working for." : quick ? "Add three details, then carry on with your job." : "This tells people who they're dealing with."}</p>
-          {quick ? <QuickProfileForm worker={quick === "worker"} button={quick === "worker" ? "Done" : quick === "business" ? "Continue" : "Continue to your job"} onSaved={onDone} /> : <ProfileForm button="Continue" onSaved={onDone} />}
+          {quick ? <QuickProfileForm worker={quick === "worker"} button={quick === "worker" ? "Done" : quick === "business" ? "Continue" : "Continue to your job"} onSaved={onDone} /> : photoOnly ? <QuickProfileForm button="Continue" onSaved={onDone} /> : <ProfileForm button="Continue" onSaved={onDone} />}
         </>}
 
     </>

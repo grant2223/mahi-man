@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { rpc, sb, type Profile, errText } from "../lib/supabase";
+import { rpc, sb, type Profile, errText, avatarUrl, confirmWrite } from "../lib/supabase";
+import { shrinkImage } from "../lib/format";
 import { useSession } from "../lib/session";
 import { useArea, useHere } from "../lib/area";
 import { currentPosition } from "../lib/trip";
@@ -153,10 +154,27 @@ export function ProfileForm({ button, onSaved }: { button: string; onSaved: () =
   );
 }
 
-/* Sign-up, the short version: first and last name and mobile. Workers also give where they're based.
+/* Sign-up, the short version: a photo of them, first and last name and mobile. Workers also give where they're based.
+   Nobody gets in without a name and a photo (Grant, 24 Dec), so every account is a real person.
    Date of birth and nationality come from the ID check; gender and how they heard about us are asked later and never block. */
 export function QuickProfileForm({ worker = false, button, onSaved }: { worker?: boolean; button: string; onSaved: () => void }) {
-  const { session, reload } = useSession();
+  const { session, profile, reload } = useSession();
+  const [photo, setPhoto] = useState<string | null>(profile?.photo_path ?? null);
+  const [upping, setUpping] = useState(false);
+  useEffect(() => { if (profile?.photo_path) setPhoto((p) => p ?? profile.photo_path); }, [profile?.photo_path]);
+  const pickPhoto = async (f: File | undefined) => {
+    if (!f || !session) return;
+    setErr(""); setUpping(true);
+    try {
+      const blob = await shrinkImage(f, 800);
+      const path = `${session.user.id}/face-${Date.now()}.jpg`;
+      const up = await sb.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+      await confirmWrite(sb.from("profiles").update({ photo_path: path }).eq("id", session.user.id).select("id"));
+      setPhoto(path);
+    } catch (e) { setErr(errText(e, "We couldn't save your photo. Try again.")); }
+    setUpping(false);
+  };
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
   const [country, setCountry] = useState("AU");
@@ -169,9 +187,18 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
   const [err, setErr] = useState("");
   useEffect(() => {
     if (!session) return;
-    sb.from("profiles").select("first_name,last_name").eq("id", session.user.id).maybeSingle().then(({ data }) => {
+    sb.from("profiles").select("first_name,last_name,home_suburb_id").eq("id", session.user.id).maybeSingle().then(({ data }) => {
       if (data?.first_name) setFirst(String(data.first_name));
       if (data?.last_name) setLast(String(data.last_name));
+      if (data?.home_suburb_id) sb.from("suburbs").select("id,name").eq("id", data.home_suburb_id).maybeSingle().then(({ data: x }) => {
+        if (x) setSub((s0) => s0 ?? ({ id: Number(x.id), name: String(x.name), state: "", area: "", lat: 0, lng: 0, km: null }));
+      });
+    });
+    // Already gave a mobile (an older account only missing its photo): it's filled in, not asked again.
+    sb.from("profile_contact").select("country,dial,phone").eq("id", session.user.id).maybeSingle().then(({ data: c }) => {
+      if (!c?.phone) return;
+      if (c.country) setCountry(String(c.country));
+      setNumber(String(c.phone).replace(`+${c.dial}`, ""));
     });
   }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const here = async () => {
@@ -183,6 +210,7 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
   };
   const save = async () => {
     setErr("");
+    if (!photo) return setErr("Add a photo of you");
     if (!first.trim()) return setErr("Add your first name");
     if (!last.trim()) return setErr("Add your last name");
     const dial = DIAL_CODES.find(([c]) => c === country)?.[2] ?? "";
@@ -202,6 +230,11 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
   const dc = DIAL_CODES.find(([c]) => c === country) ?? DIAL_CODES[0];
   return (
     <>
+      <label className={photo ? "qp-photo has" : "qp-photo"}>
+        <span className="qp-ring">{photo ? <img src={avatarUrl(photo)!} alt="Your photo" /> : <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z" /><circle cx="12" cy="13.5" r="3.8" /></svg>}</span>
+        <span className="qp-pt">{upping ? "Saving your photo…" : photo ? "Change photo" : "Add a photo of you"}</span>
+        <input type="file" accept="image/*" disabled={upping} onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+      </label>
       <h3 className="qp-h sh">Your name</h3>
       <div className="qp-names">
         <label className="field big"><input placeholder="First name" value={first} onChange={(e) => { setFirst(e.target.value); setErr(""); }} autoComplete="given-name" autoCapitalize="words" /></label>
@@ -214,11 +247,11 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
         <h3 className="pf-h sh">Where you're based</h3>
         <button className="btn primary block" disabled={locating} onClick={here}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button>
         {locNote && <p className="qp-off">{locNote}</p>}
-        <button className="field big sel qp-gap" onClick={() => setPick("suburb")}><span className={sub ? "v" : "v ph"}>{sub ? `${sub.name}, ${sub.state}` : "Suburb"}</span></button>
+        <button className="field big sel qp-gap" onClick={() => setPick("suburb")}><span className={sub ? "v" : "v ph"}>{sub ? (sub.state ? `${sub.name}, ${sub.state}` : sub.name) : "Suburb"}</span></button>
         <p className="qp-why">{Icon.info("var(--emerald)")}<span>We use this to show you jobs near you. You can change it at any time on your Profile, under Account.</span></p>
       </>}
       {err && <p className="err">{err}</p>}
-      <button className="btn primary block" style={{ marginTop: 18 }} disabled={busy} onClick={save}>{busy ? "Saving…" : button}</button>
+      <button className="btn primary block" style={{ marginTop: 18 }} disabled={busy || upping} onClick={save}>{busy ? "Saving…" : button}</button>
       {pick === "suburb" && <SuburbPicker value={sub?.id ?? null} onClose={() => setPick(null)} onPick={(s) => { setSub(s); setPick(null); setErr(""); }} />}
       {pick === "dial" && <SearchPicker title="Country code" placeholder="Search countries" value={[country]}
         options={DIAL_CODES.map(([c, n, d]) => ({ id: c, label: `${flag(c)}  ${n}`, right: `+${d}` }))} onClose={() => setPick(null)} onChange={(v) => setCountry(String(v[0]))} />}
@@ -437,6 +470,27 @@ export function SuburbEdit({ value, onBack, onDone }: { value: number | null; on
       onDone();
     } catch (e) { toast(errText(e), "err"); } finally { saving.current = false; }
   }} />;
+}
+
+// Signed in without a name or a photo: the short profile, full screen, before anything else in the app.
+// Back signs out, since there's no way in without them.
+export function FinishProfile({ worker }: { worker: boolean }) {
+  return (
+    <div className="screen wk-auth" role="dialog" aria-label="Your profile">
+      <div className="wk-head">
+        <div className="wk-auth-top">
+          <button className="wk-auth-back" onClick={() => { void sb.auth.signOut(); }} aria-label="Back">{Icon.back("var(--ink)")}</button>
+          <span />
+          <span />
+        </div>
+        <h1>Your profile</h1>
+      </div>
+      <div className="screen-body" style={{ padding: "14px 20px 24px" }}>
+        <p className="t17 light" style={{ margin: "0 0 18px", lineHeight: 1.4 }}>{worker ? "Add your photo and name so customers know who is coming." : "Add your photo and name so workers know who they're helping."}</p>
+        <QuickProfileForm worker={worker} button="Done" onSaved={() => {}} />
+      </div>
+    </div>
+  );
 }
 
 // Its own full screen: finishing a profile from before these details were asked, or editing it from Your account.
