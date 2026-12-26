@@ -32,6 +32,9 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   const [suburb, setSuburb] = useState("");
   const [place, setPlace] = useState("Australia"); // state and country, for Directions: the job may not be in Queensland
   const [cust, setCust] = useState<PersonCard | null>(null);
+  // A job for more than one person: the others booked on it, so the worker knows who they're working with.
+  const [mates, setMates] = useState<{ worker_id: string; full_name: string; photo_path: string | null; phone?: string | null }[]>([]);
+  useEffect(() => { if ((job.team_size ?? 1) > 1 || job.team_id) rpc<typeof mates>("job_team", { p_job: job.id }).then((r) => setMates(r ?? [])).catch(() => setMates([])); }, [job.id, job.team_size, job.team_id]);
   const [photos, setPhotos] = useState<{ before: number; after: number }>({ before: 0, after: 0 });
   const [done, setDone] = useState<string[]>(job.done_items ?? []);
   useEffect(() => { setDone(job.done_items ?? []); }, [job.id]);
@@ -237,9 +240,10 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           </span>
         </div>
         {gotIt ? (<>
-          <span className="label">{cName} chose you</span>
-          <span className="wj-got">You've got the job!</span>
-          <span className="sub">{j.asap && j.eta_at ? `Be there by ${hm(j.eta_at)}` : `See you ${new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}`}. You earn {money(earn)}. {isDirectPay(j) ? `You're paid ${payWay(j)}.` : `You're paid to your bank once ${cName} confirms.`}</span>
+          {/* The celebration already said "You got the job": here just when to be there and what it pays. */}
+          <span className="label">{j.asap && j.eta_at ? "Be there by" : "See you"}</span>
+          <span className="big lime" style={{ marginTop: 4, fontSize: 48, letterSpacing: -1.2 }}>{j.asap && j.eta_at ? hm(j.eta_at) : new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" })}</span>
+          <span className="sub">You earn {money(earn)}.</span>
         </>) : (<>
         <span className="label">{heroLabel}</span>
         <div className="row" style={{ alignItems: "baseline", gap: 10, marginTop: 4 }}>
@@ -361,6 +365,19 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           <button className="btn stone" style={{ background: "var(--ground)", fontSize: 15, height: 46 }} onClick={() => setScreen("chat")}>{Icon.msg()} Message{unreadMsgs > 0 && <b className="msg-n">{unreadMsgs}</b>}</button>
           <a className="btn stone" style={{ background: "var(--ground)", fontSize: 15, height: 46 }} href={maps} target="_blank" rel="noreferrer">{Icon.pin()} Directions</a>
         </div>
+        {mates.length > 0 && ["accepted", "in_progress"].includes(j.status) && (
+          <div className="tm-team" style={{ padding: "4px 20px 20px" }}>
+            <h2 className="sh">Working with</h2>
+            <div className="tm-faces">
+              {mates.map((m) => (
+                <span key={m.worker_id} className="tm-face">
+                  <i style={avatarUrl(m.photo_path) ? { backgroundImage: `url(${avatarUrl(m.photo_path)})` } : undefined}>{!m.photo_path && m.full_name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</i>
+                  <b>{m.full_name.split(" ")[0]}</b>
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
         <div className="wj-line" />
         {j.details && <div className="stack" style={{ padding: "0 20px 14px", gap: 4 }}><h3 className="sh" style={{ margin: 0 }}>What they want done</h3><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.details}</span></div>}
         {(j.included?.length ?? 0) > 0 && (
@@ -389,7 +406,8 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           : <PhotoLink key={b.url} url={b.url}><img src={b.url} alt="Customer photo" /></PhotoLink>)}</div>}
         {j.notes && <div className="stack" style={{ padding: "0 20px 16px", gap: 4 }}><h3 className="sh" style={{ margin: 0 }}>How to get in</h3><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.notes}</span></div>}
         <Perf />
-        <div className="wj-line" />
+        {/* One line, never two: only when something sits between this and the line above. */}
+        {(j.details || (j.included?.length ?? 0) > 0 || brief.length > 0 || j.notes) && <div className="wj-line" />}
         <h3 className="sh wj-steps-h">{dl.on ? "The trip" : "Your steps"}</h3>
         {dl.on ? <>
           <Stops pickup={dlPickup} drop={dlDrop} pickedUpAt={j.picked_up_at} deliveredAt={j.delivered_at} stage={j.status === "accepted" ? "pickup" : j.status === "in_progress" ? "drop" : "done"} me={cName} pickupEnd={dl.pickupEnd} dropEnd={dl.dropEnd} call />

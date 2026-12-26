@@ -490,6 +490,8 @@ export function Book() {
           p_drop_name: d.dropOther ? d.dropName?.trim() ?? null : null, p_drop_phone: d.dropOther ? au(d.dropPhone) : null })
           .catch(() => toast("Your job is posted, but the drop-off didn't save. Message your worker the drop-off address."));
       }
+      // More than one person: saved on the listing; the customer picks each person from the replies.
+      if (!isTrade && (d.people ?? 1) > 1) await rpc("set_team_size", { p_job: id, p_people: d.people }).catch((e) => toast(`Your job is posted for 1 person. ${errText(e)}`, "err"));
       // A repeat: set up now the job is posted. If it fails the job still stands; they can set it from Home.
       if (!isTrade && d.repeatWeeks) await rpc("repeat_set", { p_job: id, p_weeks: d.repeatWeeks }).catch(() => toast("Your job is posted, but the repeat didn't save. You can set the repeat from Home."));
       const finish = async () => {
@@ -933,7 +935,8 @@ export function Book() {
                   <button className="ck-i" onClick={() => go("/pricing")} aria-label="How the fee works">{Icon.help("currentColor", 20)}</button>
                 </div>
               </>) : (<>
-                <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/w-price"); }}>{Icon.card("var(--emerald)")}<span>Price</span><b>{priceWords({ price_cents: jobCents, price_unit: unit, unit_price_cents: d.priceCents })}{unit !== "fixed" && <small className="cp2-sub">{priceAbout({ price_cents: jobCents, price_unit: unit, unit_price_cents: d.priceCents, unit_qty: qty })}</small>}</b>{Icon.chevron("var(--muted)")}</button>
+                {(d.people ?? 1) > 1 && <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/w-people"); }}>{Icon.person("var(--emerald)", 22)}<span>People</span><b>{d.people} people</b>{Icon.chevron("var(--muted)")}</button>}
+                <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/w-price"); }}>{Icon.card("var(--emerald)")}<span>Price</span><b>{priceWords({ price_cents: jobCents, price_unit: unit, unit_price_cents: d.priceCents })}{(d.people ?? 1) > 1 ? " each" : ""}{unit !== "fixed" ? <small className="cp2-sub">{priceAbout({ price_cents: jobCents * (d.people ?? 1), price_unit: unit, unit_price_cents: d.priceCents, unit_qty: qty })}</small> : (d.people ?? 1) > 1 && <small className="cp2-sub">{money(jobCents * d.people!)} in all</small>}</b>{Icon.chevron("var(--muted)")}</button>
                 <button className="qk-row" onClick={() => setPickMethod(true)}>{Icon.doc("var(--emerald)", 22)}<span>Pay by</span><b>{PAY_METHODS.find((m) => m.id === d.payMethod)?.short ?? ""}</b>{Icon.chevron("var(--muted)")}</button>
                 {(() => {
                   const first = chosen[0];

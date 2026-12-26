@@ -3,7 +3,7 @@ import { PhotoLink } from "../ui/PhotoView";
 import { Sym } from "../ui/Sym";
 import { AfterJobOffer } from "../ui/LocalOffers";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
-import { api, isDirectPay, payWay, rpc, sb, type Job, type JobType, type PersonCard, errText } from "../lib/supabase";
+import { api, avatarUrl, isDirectPay, payWay, rpc, sb, type Job, type JobType, type PersonCard, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { useRules } from "../lib/rules";
 import { go } from "../lib/router";
@@ -41,6 +41,8 @@ export function Track({ id }: { id: string }) {
   const now = useNow(1000);
   const [job, setJob] = useState<Job | null>(null);
   const [jt, setJt] = useState<JobType | null>(null);
+  // A job for more than one person: everyone booked on it so far (each on a job of their own).
+  const [mates, setMates] = useState<{ worker_id: string; full_name: string; photo_path: string | null; job_id: string }[]>([]);
   const [suburb, setSuburb] = useState("");
   const [region, setRegion] = useState("Australia");
   const [nearPt, setNearPt] = useState<{ lat: number; lng: number } | null>(null);
@@ -98,6 +100,7 @@ export function Track({ id }: { id: string }) {
     if (!data) return;
     const j = data as Job;
     setJob(j);
+    if ((j.team_size ?? 1) > 1 || j.team_id) rpc<typeof mates>("job_team", { p_job: j.id }).then((r) => setMates(r ?? [])).catch(() => {});
     if (!jt) {
       const { data: t } = await sb.from("job_types").select("*").eq("id", j.job_type_id).single();
       setJt(t as JobType);
@@ -174,7 +177,8 @@ export function Track({ id }: { id: string }) {
       <>
         <OffersView best={job.priority === "best"} jobId={id} title={jobName} price={priceWords(job)} priceCents={job.price_cents} feeDue={job.fee_status === "due" ? job.fee_cents : 0} feeInvoice={job.fee_status === "invoice" ? job.fee_cents : 0} asap={job.asap} startAt={job.start_at}
           searchingAt={job.searching_at ?? job.created_at} onBoosted={load} onChosen={load} onCancel={() => setScreen("cancel")} onEdit={() => setScreen("edit")} onTime={() => setScreen("time")}
-          trade={!!job.trade} cap={job.quote_cap ?? 5} closesAt={job.closes_at ?? null} decideBy={job.decide_by ?? null} widenedAt={job.widened_at ?? null} />
+          trade={!!job.trade} cap={job.quote_cap ?? 5} closesAt={job.closes_at ?? null} decideBy={job.decide_by ?? null} widenedAt={job.widened_at ?? null}
+          team={(job.team_size ?? 1) > 1 && !job.team_id ? { size: job.team_size!, booked: mates } : undefined} />
         {screen === "cancel" && <CancelScreen job={job} title={jobName} onBack={() => setScreen(null)} onDone={() => { setScreen(null); load(); }} />}
         {screen === "edit" && <EditJob job={job} onBack={() => setScreen(null)} onSaved={() => { setScreen(null); load(); }} />}
         {screen === "time" && <ChangeTime jobId={id} startAt={job.start_at} asap={job.asap} onClose={() => setScreen(null)} onSaved={() => { setScreen(null); load(); }} />}
@@ -433,6 +437,19 @@ export function Track({ id }: { id: string }) {
             <h2 className="sh">Your job</h2>
             <span className="t17 w5">{jobName}</span>
             <span className="t15 light muted" style={{ paddingBottom: 10 }}>{[job.address, suburb].filter(Boolean).join(", ")}</span>
+          </div>
+        )}
+        {worker && mates.filter((m) => m.worker_id !== job.worker_id).length > 0 && (
+          <div className="seg seg-pad tm-team">
+            <h2 className="sh">The rest of your team</h2>
+            <div className="tm-faces">
+              {mates.filter((m) => m.worker_id !== job.worker_id).map((m) => (
+                <button key={m.worker_id} className="tm-face" onClick={() => go(`/job/${m.job_id}`)}>
+                  <i style={avatarUrl(m.photo_path) ? { backgroundImage: `url(${avatarUrl(m.photo_path)})` } : undefined}>{!m.photo_path && initials(m.full_name)}</i>
+                  <b>{firstName(m.full_name)}</b>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 

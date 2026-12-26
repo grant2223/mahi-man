@@ -3427,7 +3427,8 @@ button.wk-box span { font-size: 19px; justify-content: space-between; }
 .qx-st svg { flex: none; width: 16px; height: 16px; margin-left: 8px; }
 .qx-bar { padding: 4px 20px 12px; color: var(--ink); }
 .av-st { margin-top: 12px; color: #fff; }
-.qx-rec { display: inline-flex; align-self: flex-start; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 6px; background: var(--emerald); color: #fff; font-size: 14px; font-weight: 600; }
+/* A label, never a button: no fill, no shape. Emerald tick and word, like a status (BRAND.md 7). */
+.qx-rec { display: inline-flex; align-self: flex-start; align-items: center; gap: 4px; padding: 0; background: none; color: var(--emerald); font-size: 14px; font-weight: 600; }
 .cr > .qx-rec { margin: 12px 16px 0; }
 .qx-rec svg { width: 16px; height: 16px; }
 .tw-badge { display: inline-flex; align-self: flex-start; align-items: center; gap: 5px; margin: 2px 0; font-size: 14px; font-weight: 600; color: #8a6a00; }
@@ -6504,3 +6505,14 @@ button.tk-row { cursor: pointer; }
 .px-count small { margin-top: 6px; font-size: 18px; color: #667085; }
 .px-alt { display: block; margin: 40px auto 0; padding: 10px 14px; border: 0; background: none; font: inherit; font-size: 16px; font-weight: 600; color: var(--emerald); cursor: pointer; }
 .wk-body p.px-note { text-align: center; margin-top: 32px; }
+/* A job for more than one person: the team so far, faces in a row (26 Dec). */
+.tm-faces { display: flex; gap: 22px; margin-top: 12px; overflow-x: auto; padding-bottom: 4px; }
+.tm-face { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 72px; }
+.tm-face i { width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; background: #1f2a24 center/cover no-repeat; color: #fff; font-style: normal; font-weight: 700; font-size: 20px; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--emerald); }
+.tm-face.open i { background: none; box-shadow: none; border: 2px dashed var(--emerald); width: 60px; height: 60px; margin: 2px; color: var(--emerald); font-size: 24px; font-weight: 800; }
+.tm-face b { margin-top: 6px; font-size: 15px; font-weight: 700; color: var(--ink); }
+.tm-face.open b { font-weight: 600; color: var(--emerald); }
+.tm-face small { font-size: 13px; color: var(--emerald); font-weight: 600; }
+.tm-faces { padding: 6px 4px 4px; margin-left: -4px; }
+.seg.tm-team, .seg.tm-team + .seg { border-top: 0; border-bottom: 0; box-shadow: none; }
+button.tm-face { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; }

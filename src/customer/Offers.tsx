@@ -67,9 +67,12 @@ const clock = (d: Date) => d.toLocaleTimeString("en-AU", { hour: "numeric", minu
 // The customer's job while it's open: people who say they're available, and Yes or Ignore on each.
 const RAISE = 1000;
 
-export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt, searchingAt, feeDue = 0, feeInvoice = 0, onChosen, onCancel, onEdit, onTime, onBoosted, trade, best = false, cap = 5, closesAt = null, decideBy = null, widenedAt = null }: {
+// A job for more than one person: how many, and who's booked so far. The customer picks each person from the same list.
+export interface TeamPicks { size: number; booked: { worker_id: string; full_name: string; photo_path: string | null }[] }
+
+export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt, searchingAt, feeDue = 0, feeInvoice = 0, onChosen, onCancel, onEdit, onTime, onBoosted, trade, best = false, cap = 5, closesAt = null, decideBy = null, widenedAt = null, team }: {
   jobId: string; title: string; price: string; priceCents?: number; asap: boolean; startAt: string; searchingAt: string; feeDue?: number; feeInvoice?: number; onChosen: () => void; onCancel: () => void; onEdit: () => void; onTime: () => void; onBoosted: () => void;
-  trade?: boolean; cap?: number; closesAt?: string | null; decideBy?: string | null; widenedAt?: string | null; best?: boolean;
+  trade?: boolean; cap?: number; closesAt?: string | null; decideBy?: string | null; widenedAt?: string | null; best?: boolean; team?: TeamPicks;
 }) {
   const { profile: me, reload } = useSession();
   const [verifying, setVerifying] = useState(false);
@@ -153,20 +156,25 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
   async function choose(o: Offer) {
     setBusy(o.worker_id);
     try {
+      // A job for more than one person: each pick is booked on a job of its own (the listing itself is filled last).
+      const slot = team ? await rpc<string>("team_slot", { p_job: jobId, p_worker: o.worker_id }) : jobId;
       if (feeDue > 0) {
         // The booking fee is charged to the saved card now; the worker is only booked once it goes through.
-        let r = await api<{ booked?: boolean; action?: string; client_secret?: string; publishable_key?: string }>("choose_worker", { job_id: jobId, worker_id: o.worker_id });
+        let r = await api<{ booked?: boolean; action?: string; client_secret?: string; publishable_key?: string }>("choose_worker", { job_id: slot, worker_id: o.worker_id });
         if (r.action === "authenticate" && r.client_secret && r.publishable_key) {
           const stripe = await stripeFor(r.publishable_key);
           const res = await stripe?.handleNextAction({ clientSecret: r.client_secret });
           if (!res || res.error) throw new Error(res?.error?.message ?? "Your bank didn't approve the payment. Try another card.");
-          r = await api("choose_worker", { job_id: jobId, worker_id: o.worker_id });
+          r = await api("choose_worker", { job_id: slot, worker_id: o.worker_id });
         }
         if (!r.booked) throw new Error("The booking didn't go through. Please try again.");
       } else {
-        await rpc("choose_offer", { p_job: jobId, p_worker: o.worker_id });
+        await rpc("choose_offer", { p_job: slot, p_worker: o.worker_id });
       }
-      toast(`${o.business_name ?? o.full_name.split(" ")[0]} is booked`); onChosen();
+      const left = team ? team.size - team.booked.length - 1 : 0;
+      toast(left > 0 ? `${o.business_name ?? o.full_name.split(" ")[0]} is booked. Pick ${left} more.` : `${o.business_name ?? o.full_name.split(" ")[0]} is booked`);
+      if (left > 0) setOffers((x) => (x ?? []).filter((y) => y.worker_id !== o.worker_id));
+      onChosen();
     } catch (e) {
       const msg = errText(e);
       if (/card|declined|bank/i.test(msg)) { setNeedCard(o); toast(msg, "err"); }
@@ -327,7 +335,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         {shown.length ? (
           <>
             {status && <div className="av-st">{status}</div>}
-            <div className="av-line"><b>{picked.length} available</b>
+            <div className="av-line"><b>{team ? `${team.booked.length} of ${team.size} picked` : `${picked.length} available`}</b>
               {!trade && shown.length > 1 && <button className="av-sort" onClick={() => setPickSort(true)}>{Icon.filter("#fff")}Filter{gender !== "any" && <i className="av-dot" />}</button>}</div>
           </>
         ) : (
@@ -349,6 +357,24 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       {feeInvoice > 0 && feeDue === 0 && shown.length > 0 && (
         <div className="row" style={{ gap: 10, padding: "14px 16px", alignItems: "center", background: "var(--card)" }}>
           <span className="t15 light" style={{ flex: 1 }}>Selecting someone adds your <b className="w5">{money2(feeInvoice)}</b> booking fee. We take it from your credit first, and the rest goes on your next invoice. You get it back if the job doesn't go ahead.</span>
+        </div>
+      )}
+      {team && (
+        <div className="seg seg-pad tm-team">
+          <h2 className="sh">Your team</h2>
+          <div className="tm-faces">
+            {Array.from({ length: team.size }, (_, k) => team.booked[k] ?? null).map((b, k) => b ? (
+              <span key={b.worker_id} className="tm-face">
+                <i style={avatarUrl(b.photo_path) ? { backgroundImage: `url(${avatarUrl(b.photo_path)})` } : undefined}>{!b.photo_path && b.full_name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</i>
+                <b>{b.full_name.split(" ")[0]}</b><small>Booked</small>
+              </span>
+            ) : (
+              <span key={`open-${k}`} className="tm-face open">
+                <i>{k + 1}</i>
+                <b>Still to pick</b>
+              </span>
+            ))}
+          </div>
         </div>
       )}
       <div className="offers seg seg-pad of-list">
