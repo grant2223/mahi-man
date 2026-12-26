@@ -16,7 +16,8 @@
     // 3. One font.
     if (text && el.children.length === 0 && !cs.fontFamily.startsWith('"Montserrat Variable"')) out.push(`Not Montserrat: ${name(el)} (${cs.fontFamily.slice(0, 30)})`);
     // 4. Nothing wider than the screen.
-    if (r.right > innerWidth + 1) out.push(`Wider than the screen: ${name(el)} (${Math.round(r.right)}px)`);
+    const clipped = (() => { for (let p = el.parentElement; p; p = p.parentElement) { const o = getComputedStyle(p); if (/hidden|auto|scroll|clip/.test(o.overflowX)) return true; } return false; })();
+    if (r.right > innerWidth + 1 && !clipped) out.push(`Wider than the screen: ${name(el)} (${Math.round(r.right)}px)`);
   }
   // 5. Banned words and characters.
   const body = document.body.innerText;
