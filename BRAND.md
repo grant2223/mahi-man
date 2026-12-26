@@ -120,6 +120,9 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
   section's line follows. No line + button + line sandwiches. Lines separate content; they never decorate.
 - **No empty gulfs**: content fits its width. A table or grid is only as wide as it needs to be; no columns floating in
   white space.
+- **A LABEL NEVER LOOKS LIKE A BUTTON (26 Dec, Grant: "why is the green recommended looking exactly the same as a button?").**
+  Only things you can tap get a filled shape. A label, tag or status (Recommended, Booked, Plus job, New) is coloured
+  words with at most a bare icon: no fill, no border, no rounded shape behind it. If it has a fill and you can't tap it, it fails.
 - **A label never looks like its value**: labels small, grey, capitals ("POSTED"); values dark and heavier ("10:43 pm, Thu 10 Dec").
 - Generous spacing. No crammed text. If a section needs a caption to be understood, redesign it.
 - Heroes: the green gradient (`--hero`), white title, at most one key action.
@@ -242,3 +245,7 @@ The phone's status bar strip takes the page's colour: lime with dark clock and b
 5. No icon has a box, chip or circle behind it (section 4, "NO BOX BEHIND AN ICON").
 6. Every text element is "Montserrat Variable" and every brand mark is the one lockup (section 6), measured, not eyeballed.
 7. Fix everything found, re-test, then build. Never build first and check after.
+
+**Before any screen is shown to Grant (mock or real):** run `scripts/brand-check.js` on the page (paste its contents into the
+browser's JavaScript tool at phone width). It must report no problems. Then write the checklist in
+`.claude/skills/mahi-man-brand-check/SKILL.md` into the reply, every line ✅. A screen that hasn't passed both is not shown.
