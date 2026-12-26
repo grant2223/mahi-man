@@ -6457,3 +6457,50 @@ button.tk-row { cursor: pointer; }
 .dl-copy { display: block; margin: 10px auto 0; padding: 6px 10px; background: none; border: 0; font: inherit; font-size: 14px; color: #667085; text-decoration: underline; cursor: pointer; }
 .wj-steps-h + .dl-stops { padding: 0 20px 18px; }
 .dl-link { min-height: 100vh; background: #fff; }
+/* What will you pay? (26 Dec): one question per block. Choice cards, a white price field, steppers, the total by Post. */
+.px-lab { display: block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #667085; }
+.px-gap { margin-top: 26px; }
+.px-pays { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.px-pays button { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 16px; border: 1px solid #dfe5ea; border-radius: 16px; background: #fff; font: inherit; text-align: left; cursor: pointer; }
+.px-pays button.on { border: 2px solid var(--emerald); padding: 0 15px; background: #f3faf7; box-shadow: 0 10px 24px -16px rgba(11,107,79,.55); }
+.px-pays b { font-size: 16px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.px-field { display: flex; align-items: center; gap: 6px; height: 72px; margin-top: 10px; padding: 0 18px; border: 1px solid #dfe5ea; border-radius: 16px; background: #fff; cursor: text; }
+.px-field:focus-within { border: 2px solid var(--emerald); padding: 0 17px; }
+.px-cur { font-size: 30px; font-weight: 700; color: var(--ink); }
+.px-field input { flex: 1; min-width: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 34px; font-weight: 800; letter-spacing: -.5px; color: var(--ink); outline: none; }
+.px-unit { font-size: 16px; color: #667085; }
+.px-range { margin-top: 14px; width: 100%; -webkit-appearance: none; appearance: none; height: 6px; border-radius: 6px; background: #e4e9ed; }
+.px-range::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: var(--emerald); box-shadow: 0 0 0 4px #fff, 0 2px 8px rgba(0,0,0,.2); }
+.px-range::-moz-range-thumb { width: 28px; height: 28px; border: 0; border-radius: 50%; background: var(--emerald); }
+.px-figs { display: flex; gap: 12px; margin-top: 26px; }
+.px-fig { flex: 1; min-width: 0; }
+.px-step { display: flex; align-items: center; justify-content: space-between; height: 56px; margin-top: 10px; padding: 0 6px; border: 1px solid #dfe5ea; border-radius: 16px; background: #fff; }
+.px-step button { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; }
+.px-step button:disabled { opacity: .3; }
+.px-step b { font-size: 22px; font-weight: 800; color: var(--ink); }
+.px-plus { margin-left: 8px; font-style: normal; letter-spacing: 0; text-transform: none; background: linear-gradient(135deg, #f5c518, #b8860b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.px-bar { display: flex; align-items: center; gap: 16px; }
+.px-bar .btn { flex: 1; width: auto; }
+.px-tot { display: flex; flex-direction: column; line-height: 1.1; }
+.px-tot small { font-size: 13px; color: #667085; }
+.px-tot b { font-size: 26px; font-weight: 800; letter-spacing: -.5px; color: var(--ink); }
+.px-field, .px-pays, .px-figs, .px-range { box-sizing: border-box; width: 100%; min-width: 0; }
+.px-field input { width: 0; }
+.px-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
+.px-grid button { position: relative; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 10px; min-height: 112px; padding: 16px; border: 1px solid #dfe5ea; border-radius: 18px; background: #fff; font: inherit; text-align: left; cursor: pointer; }
+.px-grid button.on { border: 2px solid var(--emerald); padding: 15px; background: #f3faf7; box-shadow: 0 10px 24px -16px rgba(11,107,79,.55); }
+.px-grid b { font-size: 17px; font-weight: 700; color: var(--ink); }
+.px-grid small { margin-top: -6px; font-size: 14px; color: #667085; }
+.px-men { display: flex; gap: 0; margin-bottom: auto; }
+.px-tag { position: absolute; top: 14px; right: 14px; font-style: normal; font-size: 13px; font-weight: 800; background: linear-gradient(135deg, #f5c518, #b8860b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wk-body p.px-note { margin: 18px 0 0; font-size: 16px !important; color: #8a6a12 !important; font-weight: 500 !important; }
+.px-note i { font-style: normal; font-weight: 800; margin-right: 6px; background: linear-gradient(135deg, #f5c518, #b8860b); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.wk-body p.px-said { margin: 16px 0 0; font-size: 17px !important; color: var(--ink) !important; font-weight: 500 !important; }
+.px-count { display: flex; align-items: center; justify-content: space-between; margin: 48px 4px 0; }
+.px-count > button { width: 56px; height: 56px; display: grid; place-items: center; border: 1.5px solid #cfd6dc; border-radius: 50%; background: #fff; cursor: pointer; }
+.px-count > button:disabled { opacity: .3; cursor: default; }
+.px-count span { display: flex; flex-direction: column; align-items: center; }
+.px-count b { font-size: 88px; font-weight: 800; letter-spacing: -3px; line-height: 1; color: var(--ink); }
+.px-count small { margin-top: 6px; font-size: 18px; color: #667085; }
+.px-alt { display: block; margin: 40px auto 0; padding: 10px 14px; border: 0; background: none; font: inherit; font-size: 16px; font-weight: 600; color: var(--emerald); cursor: pointer; }
+.wk-body p.px-note { text-align: center; margin-top: 32px; }

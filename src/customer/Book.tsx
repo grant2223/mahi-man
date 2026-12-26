@@ -12,7 +12,7 @@ import { api, avatarUrl, firstPhoto, mediaUrls, rpc, sb, workPhotoUrls, type Wor
 import { useSession } from "../lib/session";
 import { usePlusRule } from "../lib/plusRule";
 import { go, usePath } from "../lib/router";
-import { money, money2, photoForReading, priceAbout, priceWords, shrinkImage, UNIT_COUNT } from "../lib/format";
+import { money, money2, photoForReading, priceAbout, priceWords, shrinkImage } from "../lib/format";
 import { draftMedia, type DraftItem } from "../lib/draftMedia";
 import { CatIcon, Icon, Screen, SearchPicker, StepHero, useToast } from "../ui/kit";
 import { AuthScreen } from "../ui/Auth";
@@ -59,6 +59,8 @@ interface Draft {
   // Tradie jobs: the type of work under the trade (New metal roof, Gutters...). It sets the price guide and which tradies are told.
   workType?: number | null;
   typeSet?: boolean; // they picked a kind of job (or Something else) on this trade
+  // How many people (1 to 5). More than one comes with Plus or a business account; the price is for each person.
+  people?: number;
   // Pickup and delivery jobs: address and suburbId are the pickup; this is the drop-off, and who's at each end
   // when it isn't them (they get a live link). Mobile numbers are the digits after the +61.
   dropAddress?: string; dropSuburbId?: number | null;
@@ -245,7 +247,7 @@ export function Book() {
     return { ...t, price_lo_cents: p?.lo ?? null, price_mid_cents: p?.mid ?? null, price_hi_cents: p?.hi ?? null, price_note: p?.note ?? null };
   }) : [];
   const pickedType = tradeTypes.find((t) => t.id === d.workType) ?? null;
-  const steps = isTrade ? 5 : 4;
+  const steps = isTrade ? 5 : 6;
 
   // A new job starts on the one-tap start screen; a job posted again goes straight to Check and post.
   async function startNew(prefill?: Partial<Draft>, to = "/book/kind") {
@@ -563,7 +565,7 @@ export function Book() {
   }
 
   // Step 2: a photo, shown big. One tap adds one (camera or library, the phone asks). Adding the first moves on by itself.
-  if (path === "/book/photo" && !isTrade) { go("/book/w-price", true); return null; }
+  if (path === "/book/photo" && !isTrade) { go("/book/w-people", true); return null; }
   if (path === "/book/photo") {
     const urls = [...photos.map((m) => m.url), ...reusedPhotos.map((r) => reuseUrls[r.path]).filter(Boolean)];
     const nextStep = "/book/check";
@@ -620,7 +622,7 @@ export function Book() {
   // Step 4: what matters most. Tradie jobs: Save money, Good value or Top quality, each with its price range and who quotes.
   // Who gets the job is decided by the numbers (trade_open_to): Save money goes to tradies whose quotes usually sit low,
   // Top quality only to Premium tradies with 4.8 stars from 10+ reviews, 10+ jobs a year and fast replies, and only Plus customers post it.
-  if (path === "/book/tier" && !isTrade) { go("/book/w-price", true); return null; }
+  if (path === "/book/tier" && !isTrade) { go("/book/w-people", true); return null; }
   if (path === "/book/tier") {
     const r = isTrade ? (pickedType?.price_lo_cents && pickedType.price_mid_cents && pickedType.price_hi_cents ? [pickedType.price_lo_cents, pickedType.price_mid_cents, pickedType.price_hi_cents] : null) : jt?.range_lo_cents && jt.range_mid_cents && jt.range_hi_cents ? [jt.range_lo_cents, jt.range_mid_cents, jt.range_hi_cents] : null;
     const bands: [number, number][] | null = r ? [[r[0], r[1]], [r[1], Math.round((r[1] + r[2]) / 2)], [Math.round((r[1] + r[2]) / 2), r[2]]] : null;
@@ -633,7 +635,7 @@ export function Book() {
       if (v === "best" && bestLocked) { go("/plus"); return; }
       const k = LEVELS.findIndex((x) => x.id === v);
       setD({ ...d, priority: v, ...(!isTrade && bands && d.priceCents < bands[k][0] ? { priceCents: bands[k][0], priceSet: true } : {}) });
-      after(isTrade ? "/book/start" : "/book/w-price");
+      after(isTrade ? "/book/start" : "/book/w-people");
     };
     const jobName = d.title?.trim() || cat?.name || "Your job";
     const shot = (k: number) => levelShots[k] ?? null;
@@ -688,15 +690,39 @@ export function Book() {
 
   // Step 4: the price, Airbnb's price filter: what most people pay, the bars, the slider on them, then the boxes to type in.
   // Fixed, hourly, daily or per visit; for anything but fixed, about how many. Ranges are what Australians pay (cost guides in job_types).
+  // How many people, then how long, then the price: the order people think about a job (Airtasker asks how many people
+  // before the budget; Lugg picks the crew before the price). One question per screen, one tap moves on (GOV.UK "one thing per page").
+  if (path === "/book/w-people") {
+    if (isTrade) { go("/book/when-where", true); return null; }
+    const team = plusNow || !!payInfo?.business;
+    const n = d.people ?? 1;
+    const setN = (v: number) => setD({ ...d, people: Math.min(10, Math.max(1, v)) });
+    const next = () => { if (n > 1 && !team) { go("/plus"); return; } go("/book/w-time"); };
+    return (
+      <WalkShell n={4} of={steps} title="How many people do you need?" onBack={() => history.back()} onNext={next} next={n > 1 && !team ? "Get Plus" : "Next"}>
+        <BigCount value={n} unit={n === 1 ? "person" : "people"} onLess={() => setN(n - 1)} onMore={() => setN(n + 1)} min={1} max={10} />
+        {n > 1 && !team && <p className="px-note"><i>+</i>More than one person comes with Plus.</p>}
+      </WalkShell>
+    );
+  }
+
+  if (path === "/book/w-time") {
+    if (isTrade) { go("/book/when-where", true); return null; }
+    const rateStart = jt?.hour_lo_cents && jt?.hour_hi_cents ? Math.round((jt.hour_lo_cents + jt.hour_hi_cents) / 2 / 500) * 500 : 4500;
+    const jobStart = jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
+    const h = unit === "hour" ? qty : 2;
+    const setH = (v: number) => { setPriceText(null); setD({ ...d, priceUnit: "hour", unitQty: Math.min(12, Math.max(0.5, v)), priceCents: unit === "hour" ? d.priceCents : rateStart, priceSet: true }); };
+    const fixed = () => { setPriceText(null); setD({ ...d, priceUnit: "fixed", unitQty: 1, priceCents: unit === "fixed" ? d.priceCents : jobStart, priceSet: true }); go("/book/w-price"); };
+    return (
+      <WalkShell n={5} of={steps} title="How long will it take?" onBack={() => history.back()} onNext={() => { if (unit !== "hour") setH(h); go("/book/w-price"); }}>
+        <BigCount value={h} unit={h === 1 ? "hour" : "hours"} onLess={() => setH(h - 0.5)} onMore={() => setH(h + 0.5)} min={0.5} max={12} />
+        <button className="px-alt" onClick={fixed}>Not sure? Pay one price for the job</button>
+      </WalkShell>
+    );
+  }
+
   if (path === "/book/w-price") {
     if (isTrade) { go("/book/when-where", true); return null; }
-    const hourly = unit === "hour" || unit === "day";
-    const perDay = unit === "day" ? 7 : 1;
-    // A price guide only where Mahi Man has researched what this kind of job costs. No guess anywhere else.
-    const known = hourly ? !!(jt?.hour_lo_cents && jt?.hour_hi_cents) : !!(jt?.range_lo_cents && jt?.range_hi_cents);
-    const lo = hourly ? (jt?.hour_lo_cents ?? 4000) * perDay : jt?.range_lo_cents ?? Math.round((jt?.price_cents ?? 8000) * 0.7);
-    const hi = hourly ? (jt?.hour_hi_cents ?? 6000) * perDay : jt?.range_hi_cents ?? Math.round((jt?.price_cents ?? 8000) * 1.5);
-    const mid = hourly ? Math.round((lo + hi) / 2) : jt?.range_mid_cents ?? Math.round((lo + hi) / 2);
     const max = unit === "hour" ? 20000 : unit === "day" ? 150000 : 100000;
     const min = 2500;
     const clamp = (c: number) => Math.min(HI, Math.max(min, c));
@@ -711,55 +737,37 @@ export function Book() {
     // The scale runs far enough for big jobs but spreads out everyday prices: position is the square root of the share.
     const pct = (c: number) => Math.sqrt(Math.max(0, Math.min(1, (c - min) / (max - min)))) * 100;
     const fromPct = (p: number) => Math.round((min + (p / 100) ** 2 * (max - min)) / 500) * 500;
-    const per = unit === "fixed" ? "for the job" : unit === "hour" ? "an hour" : unit === "day" ? "a day" : "a visit";
-    const startAt = (u: string) => !(u === "fixed" ? jt?.range_lo_cents && jt?.range_hi_cents : jt?.hour_lo_cents && jt?.hour_hi_cents) ? 2500 : u === "hour" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 / 500) * 500
-      : u === "day" ? Math.round(((jt?.hour_lo_cents ?? 4000) + (jt?.hour_hi_cents ?? 6000)) / 2 * 7 / 500) * 500 : jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
     return (
-      <WalkShell n={4} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} busyLabel="Posting…" onNext={postPrice} next="Post my job">
+      <WalkShell n={6} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} busyLabel="Posting…" onNext={postPrice} next="Post my job"
+>
         {/* One question at a time: how they pay, how much, then the guide. Upwork asks hourly or fixed first; Airtasker shows one big budget. */}
-        <h2 className="wk-h first sh">Price</h2>
-        <div className="seg-s seg-full">
-          <button className={unit === "fixed" ? "on" : ""} onClick={() => { setPriceText(null); setD({ ...d, priceUnit: "fixed", unitQty: 1, priceCents: startAt("fixed"), priceSet: true }); }}>For the job</button>
-          <button className={unit === "hour" ? "on" : ""} onClick={() => { setPriceText(null); setD({ ...d, priceUnit: "hour", unitQty: 2, priceCents: startAt("hour"), priceSet: true }); }}>By the hour</button>
-        </div>
-        <div className="pr-amt">
-          <button className="pr-step" onClick={() => set(d.priceCents - 500)} aria-label="Five dollars less">{Icon.minus("var(--ink)", 26)}</button>
-          <div className="pr-mid">
-            <label className="pr-num">$<input inputMode="numeric" style={{ width: `${Math.max(1, shownPrice.length) * 0.72 + 0.1}em` }} value={shownPrice}
-              onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 5); setPriceText(v); setD({ ...d, priceCents: Number(v || 0) * 100, priceSet: true }); }}
-              onBlur={() => set(d.priceCents)} aria-label="Your price" /></label>
-            <span className="pr-per">{per}</span>
-          </div>
-          <button className="pr-step" onClick={() => set(d.priceCents + 500)} aria-label="Five dollars more">{Icon.plus("var(--ink)")}</button>
-        </div>
-        {unit !== "fixed" && (
-          <div className="pr-hours">
-            <span className="pr-hl">For about</span>
-            <div className="pr-hs">
-              <button className="pr-step sm" onClick={() => setD({ ...d, unitQty: Math.max(unit === "hour" ? 0.5 : 1, qty - (unit === "hour" ? 0.5 : 1)) })} aria-label="Fewer">{Icon.minus("var(--ink)", 26)}</button>
-              <b>{qty} {UNIT_COUNT[unit][qty === 1 ? 0 : 1]}</b>
-              <button className="pr-step sm" onClick={() => setD({ ...d, unitQty: Math.min(100, qty + (unit === "hour" ? 0.5 : 1)) })} aria-label="More">{Icon.plus("var(--ink)")}</button>
+        {/* By now they've said how many people and how long, so this asks one thing: the price. It reads as a sentence underneath. */}
+        {(() => {
+          const people = d.people ?? 1;
+          const hourly = unit !== "fixed";
+          const said = [people > 1 ? `${people} people` : "", hourly ? `${qty} hour${qty === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
+          return <>
+            <span className="px-lab">{people > 1 ? "Each person gets" : "Your worker gets"}</span>
+            <label className="px-field">
+              <span className="px-cur">$</span>
+              <input inputMode="numeric" value={shownPrice} aria-label="Your price"
+                onChange={(e) => { const v = e.target.value.replace(/[^0-9]/g, "").slice(0, 5); setPriceText(v); setD({ ...d, priceCents: Number(v || 0) * 100, priceSet: true }); }}
+                onBlur={() => set(d.priceCents)} />
+              <span className="px-unit">{hourly ? "an hour" : "for the job"}</span>
+            </label>
+            <input className="px-range" type="range" min={0} max={100} step={0.5} value={pct(d.priceCents)} aria-label="Price" onChange={(e) => set(fromPct(Number(e.target.value)))} />
+            {said && <p className="px-said">{money(jobCents * people)} in total for {said}.</p>}
+            <span className="px-lab px-gap">How will you pay them?</span>
+            <div className="px-pays" role="radiogroup">
+              {PAY_METHODS.map((m) => {
+                const on = (d.payMethod ?? "cash") === m.id;
+                return <button key={m.id} role="radio" aria-checked={on} className={on ? "on" : ""} onClick={() => setD({ ...d, payMethod: m.id })}>
+                  <Sym name={m.id === "cash" ? "payments" : "account_balance_wallet"} size={26} /><b>{m.id === "bank" ? "Bank" : m.short}</b></button>;
+              })}
             </div>
-            <span className="pr-total">About <b>{money(jobCents)}</b> in total</span>
-          </div>
-        )}
-        {plusGate && <button className="pr-need" onClick={() => go("/plus")}><i>+</i>Plus job</button>}
-        {known && <p className="pr-guide">Most people pay {money(lo)} to {money(hi)} {per}</p>}
-        {known && <div className="wk-hist" aria-hidden="true">
-          {Array.from({ length: 36 }, (_, k) => {
-            const at = ((k + 0.5) / 36) * 100;
-            const m = pct(mid), sd = Math.max(5, (at < m ? m - pct(lo) : pct(hi) - m) * 0.75);
-            const h = 6 + 94 * Math.exp(-(((at - m) / sd) ** 2));
-            return <i key={k} className={at <= pct(d.priceCents) ? "on" : ""} style={{ height: `${h}%` }} />;
-          })}
-        </div>}
-        <div className="wk-scale">
-          <input className="mm-range" type="range" min={0} max={100} step={0.5} value={pct(d.priceCents)} aria-label="Price"
-            onChange={(e) => set(fromPct(Number(e.target.value)))} />
-        </div>
-        <h2 className="wk-h sh">Paying your worker</h2>
-        <div className="seg-s seg-full">{PAY_METHODS.map((m) => <button key={m.id} className={(d.payMethod ?? "cash") === m.id ? "on" : ""} onClick={() => setD({ ...d, payMethod: m.id })}>{m.short}</button>)}</div>
-        {/* The booking fee, the same figure Check and post showed: only charged when they select someone. */}
+            {plusGate && <button className="pr-need" onClick={() => go("/plus")}><i>+</i>Plus job</button>}
+          </>;
+        })()}
         {(() => {
           const free = invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow || !(invoiceFee ? invoiceFee.cents > 0 : bookingFee > 0);
           // With the Plus rule on there's no booking fee: jobs under $100 are free and bigger ones come with Plus.
@@ -1403,7 +1411,7 @@ const nextLabel2 = () => "Done";
 const after = (def: string) => go(takeRet(def));
 
 // The posting steps (what, photo, price, then Check and post with the extras already filled in): a big question, one thing to do, Back and Next side by side. Tapping a choice moves on by itself.
-function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", busy = false, busyLabel, err, recap }: { n: number; of?: number; title: string; children: ReactNode; onBack: () => void; onNext?: () => void; next?: string; busy?: boolean; busyLabel?: string; err?: string; recap?: ReactNode }) {
+function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", busy = false, busyLabel, err, recap, total }: { n: number; of?: number; title: string; children: ReactNode; onBack: () => void; onNext?: () => void; next?: string; busy?: boolean; busyLabel?: string; err?: string; recap?: ReactNode; total?: ReactNode }) {
   // A message from Next sits at the end of the step, often under the Next bar: bring it into view.
   const errRef = useRef<HTMLParagraphElement>(null);
   useEffect(() => { if (err) errRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [err]);
@@ -1419,7 +1427,18 @@ function WalkShell({ n, of = 6, title, children, onBack, onNext, next = "Next", 
       </div>
       <div className="wk-body">{children}{err && <p ref={errRef} className="err" style={{ margin: "12px 0 0" }}>{err}</p>}</div>
       {/* One button, full width, at the bottom. Back lives top left (Airbnb, Uber, Airtasker). */}
-      {onNext && <div className="bottombar wk-bar1"><button className="btn primary block" disabled={busy} onClick={onNext}>{busy ? busyLabel ?? "One sec…" : next}</button></div>}
+      {onNext && <div className={total ? "bottombar wk-bar1 px-bar" : "bottombar wk-bar1"}>{total}<button className="btn primary block" disabled={busy} onClick={onNext}>{busy ? busyLabel ?? "One sec…" : next}</button></div>}
+    </div>
+  );
+}
+
+// One number, big in the middle, with round minus and plus either side (Airbnb guests, OpenTable party size, Uber seats).
+function BigCount({ value, unit, onLess, onMore, min, max }: { value: number; unit: string; onLess: () => void; onMore: () => void; min: number; max: number }) {
+  return (
+    <div className="px-count">
+      <button onClick={onLess} disabled={value <= min} aria-label={`Fewer ${unit}`}>{Icon.minus("var(--ink)", 26)}</button>
+      <span><b>{value}</b><small>{unit}</small></span>
+      <button onClick={onMore} disabled={value >= max} aria-label={`More ${unit}`}>{Icon.plus("var(--ink)")}</button>
     </div>
   );
 }
@@ -1548,7 +1567,7 @@ function WalkWhat({ d, setD, cats, skillList, suggest, of, trade, photoUrls, vid
     if (!photoUrls.length) return setErr(videoUrl ? "Add a photo too. People see the photo first, then the video." : `Add a photo or video so ${trade ? "tradies" : "workers"} can see the job.`);
     setErr(""); await fill(t.trim(), [], { size: size.trim() || undefined });
     // A tradie job posts from here: the trade, kind of job, when, where and price or quality are already set.
-    if (trade && onPost) onPost(); else go("/book/w-price");
+    if (trade && onPost) onPost(); else go("/book/w-people");
   };
   // A problem shows right under the thing it is about (BRAND.md 7a), and is brought into view.
   const errAt = !err ? null : /^Tell us/.test(err) ? "say" : /photo|video/i.test(err) ? "media" : null;
