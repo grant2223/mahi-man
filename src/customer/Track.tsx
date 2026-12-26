@@ -20,6 +20,7 @@ import { PayScreen } from "./Pay";
 import { OffersView } from "./Offers";
 import { ChangeTime, EditJob } from "./Book";
 import { LiveMap, useTrip } from "../ui/LiveMap";
+import { DL_STEPS, Stops, textLink, trackUrl, useDelivery } from "../ui/Delivery";
 import { AlertsAsk } from "../ui/AlertsAsk";
 import { alertsState, askedFor } from "../lib/push";
 import { FeePayScreen, useOwed, type OwedFee } from "./Fees";
@@ -70,7 +71,9 @@ export function Track({ id }: { id: string }) {
     if (!disputeOpen) return;
     rpc<unknown[]>("my_dispute", { p_job: id }).then((r) => setHasDispute(Array.isArray(r) && r.length > 0)).catch(() => setHasDispute(false));
   }, [id, disputeOpen, job?.status]);
-  const trip = useTrip(id, job?.status === "accepted");
+  const dlJob = !!job?.drop_address;
+  const trip = useTrip(id, job?.status === "accepted" || (dlJob && job?.status === "in_progress"));
+  const dl = useDelivery(job ?? { id, status: "" });
   const [route, setRoute] = useState<{ minutes: number; km: number } | null>(null);
   const [mapOn, setMapOn] = useState(false);
   // What cancelling would cost right now, and whether the worker is late or has changed their time.
@@ -143,6 +146,7 @@ export function Track({ id }: { id: string }) {
   const jobName = job.title || jt.name;
   const direct = isDirectPay(job);
   const wName = biz || (worker ? firstName(worker.full_name) : "Your worker");
+  const steps = dl.on ? DL_STEPS : STEPS;
   const stepIdx = { awaiting_payment: 0, searching: 0, accepted: trip ? 1 : 0, in_progress: 2, finished: 3, confirmed: 4, disputed: 3, cancelled: 0, refunded: 3 }[job.status];
   const pendingExtra = extras.find((e) => e.status === "pending");
   // What the job costs. On direct-pay jobs the booking fee was charged separately when the worker was chosen.
@@ -337,7 +341,7 @@ export function Track({ id }: { id: string }) {
       if (trip) {
         // Live: worker tapped "I'm on my way". ETA from the driving route when the map is on, otherwise their estimate.
         const m = route?.minutes ?? mins;
-        label = `${wName} is on the way`;
+        label = dl.on ? `${wName} is on the way to pick up` : `${wName} is on the way`;
         if (m > 0) { big = String(m); bigUnit = "min"; } else { big = "Any minute"; }
         const secs = Math.max(0, Math.round((now - new Date(trip.updated_at).getTime()) / 1000));
         sub = `${route ? `${route.km} km away. ` : ""}Updated ${secs < 20 ? "just now" : secs < 90 ? `${secs} sec ago` : `${Math.round(secs / 60)} min ago`}.`;
@@ -349,7 +353,14 @@ export function Track({ id }: { id: string }) {
       else { label = `${wName} is booked for`; big = new Date(job.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }); sub = `${new Date(job.start_at).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}. You'll see ${wName} on a map once they leave.`; }
       break;
     }
-    case "in_progress": label = `${wName} is working`; big = elapsed(job.started_at!, now); sub = Number(jt.max_hours) > 0 ? `Up to ${Number(jt.max_hours)} hour${Number(jt.max_hours) === 1 ? "" : "s"}` : ""; break;
+    case "in_progress": if (dl.on) {
+      const m = route?.minutes;
+      label = dl.dropEnd ? `${wName} is taking it to ${firstName(dl.dropEnd.name)}` : `${wName} is bringing it to you`;
+      if (trip && m != null && m > 0) { big = String(m); bigUnit = "min"; } else big = trip ? "Any minute" : "On the way";
+      sub = `${trip && route ? `${route.km} km away. ` : ""}Picked up at ${new Date(job.picked_up_at ?? job.started_at!).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase()}.`;
+      break;
+    }
+      label = `${wName} is working`; big = elapsed(job.started_at!, now); sub = Number(jt.max_hours) > 0 ? `Up to ${Number(jt.max_hours)} hour${Number(jt.max_hours) === 1 ? "" : "s"}` : ""; break;
     case "finished": label = "Job done"; big = money(total); sub = direct ? `Check the photos and pay ${wName} directly. Then confirm the job is done.` : "Check the photos, then confirm the job to release the payment."; break;
     case "confirmed": label = direct ? "Done" : "Paid and done"; big = money(total); sub = "Thanks for using Mahi Man"; break;
   }
@@ -375,18 +386,32 @@ export function Track({ id }: { id: string }) {
         {!["cancelled", "refunded", "awaiting_payment"].includes(job.status) && (
           <>
             <div className="progress" style={{ gridTemplateColumns: "repeat(5, minmax(0,1fr))" }}>
-              {STEPS.map((s, i) => <span key={s} className={i <= stepIdx ? "on" : ""} />)}
+              {steps.map((s, i) => <span key={s} className={i <= stepIdx ? "on" : ""} />)}
             </div>
             <div className="progress-labels" style={{ gridTemplateColumns: "repeat(5, minmax(0,1fr))" }}>
-              {STEPS.map((s, i) => <span key={s} className={i === stepIdx ? "on" : ""}>{s}</span>)}
+              {steps.map((s, i) => <span key={s} className={i === stepIdx ? "on" : ""}>{s}</span>)}
             </div>
           </>
         )}
       </section>
-      {trip && job.status === "accepted" && <LiveMap loc={trip} address={`${job.address}, ${suburb}, ${region}`} near={nearPt} initials={initials(worker?.full_name ?? wName)} onRoute={setRoute} onShown={setMapOn} />}
+      {trip && (job.status === "accepted" || (dl.on && job.status === "in_progress")) && <LiveMap key={job.status} loc={trip} address={dl.on && job.status === "in_progress" ? `${job.drop_address}, ${dl.dropSuburb}, ${region}` : `${job.address}, ${suburb}, ${region}`} near={nearPt} initials={initials(worker?.full_name ?? wName)} onRoute={setRoute} onShown={setMapOn} />}
 
       {/* The job, one section per block: who's doing it, any change to the time, the fee, extras, photos, then what's next. */}
-      <div className="ticket tk-segs" style={trip && mapOn && job.status === "accepted" ? { marginTop: 12 } : undefined}>
+      <div className="ticket tk-segs" style={trip && mapOn && (job.status === "accepted" || (dl.on && job.status === "in_progress")) ? { marginTop: 12 } : undefined}>
+        {dl.on && (
+          <div className="seg seg-pad">
+            <h2 className="sh">The trip</h2>
+            <Stops pickup={`${job.address}, ${suburb}`} drop={`${job.drop_address}, ${dl.dropSuburb}`} pickedUpAt={job.picked_up_at} deliveredAt={job.delivered_at}
+              stage={job.status === "in_progress" ? "drop" : ["finished", "confirmed"].includes(job.status) ? "done" : "pickup"} me="You" pickupEnd={dl.pickupEnd} dropEnd={dl.dropEnd} />
+            {["searching", "accepted", "in_progress"].includes(job.status) && [dl.pickupEnd, dl.dropEnd].filter((e) => e && !(e.stop === "pickup" && job.picked_up_at)).map((e) => (
+              <a key={e!.stop} className="btn stone block dl-share" href={textLink(e!, worker ? firstName(worker.full_name) : "", firstName(profile?.full_name ?? "") || "Someone")}>{Icon.share()} Text {firstName(e!.name)} the live map</a>
+            ))}
+            {["searching", "accepted", "in_progress"].includes(job.status) && [dl.pickupEnd, dl.dropEnd].some(Boolean) && <button className="dl-copy" onClick={async () => {
+              const e = (job.picked_up_at ? dl.dropEnd : dl.pickupEnd) ?? dl.dropEnd ?? dl.pickupEnd;
+              try { await navigator.clipboard.writeText(trackUrl(e!.link_key)); toast("Link copied"); } catch { toast(trackUrl(e!.link_key)); }
+            }}>Copy the link instead</button>}
+          </div>
+        )}
         {worker ? (
           <div className="seg seg-pad">
             <h2 className="sh">{biz ? "Your business" : "Your worker"}</h2>
@@ -526,7 +551,7 @@ export function Track({ id }: { id: string }) {
             <em className="tk-go">Change</em>
           </button>
         ))}
-        {job.status === "accepted" && code && (
+        {job.status === "accepted" && code && !dl.on && (
           <div className="tk-row">
             <Sym name="key" />
             <span className="t">

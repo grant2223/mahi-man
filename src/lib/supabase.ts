@@ -35,6 +35,8 @@ export interface Job {
   status: JobStatus;
   payment_intent_id: string | null;
   eta_at: string | null;
+  // Pickup and delivery jobs: address is the pickup, drop_address the drop-off (Delivery.tsx).
+  drop_address?: string | null; drop_suburb_id?: number | null; picked_up_at?: string | null; delivered_at?: string | null;
   on_way_at?: string | null; arrived_at?: string | null; eta_changed_at?: string | null; eta_reason?: string | null; eta_ok_at?: string | null;
   asked_at_time?: string | null; asked_at?: string | null;
   cancelled_by?: string | null; cancel_kind?: string | null; cancel_fee_cents?: number; cancel_reason?: string | null; cancelled_at?: string | null;

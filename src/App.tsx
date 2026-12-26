@@ -23,6 +23,7 @@ import { AuthScreen, signingIn } from "./ui/Auth";
 import { VerifyPage } from "./ui/Verify";
 import { PayoutsDone, Privacy, Support, Terms } from "./ui/Legal";
 import { AddCodePage, ClaimPage, GiftPage, GiveHelpPage } from "./ui/Gifts";
+import { TrackLinkPage } from "./ui/Delivery";
 import { HistoryPage, ReceiptPage } from "./ui/History";
 import { TradiesPage } from "./ui/Tradies";
 import { ServicesPage } from "./ui/Services";
@@ -99,6 +100,9 @@ function Routes() {
   if (path === "/payouts-done") return <PayoutsDone />;
   // Gift cards work on the website too: buy one, or open the link it came in.
   if (path === "/gift") return Capacitor.isNativePlatform() ? <GiveHelpPage /> : <WebShell><GiveHelpPage /></WebShell>;
+  // A live delivery map, texted to the person at the pickup or drop-off. No sign-in.
+  const tk = path.match(/^\/t\/([a-f0-9]{40,80})$/);
+  if (tk) return <TrackLinkPage code={tk[1]} />;
   const gc = path.match(/^\/g\/([A-Za-z0-9-]{6,20})$/);
   if (gc) return <ClaimPage code={gc[1]} />;
   const gm = path.match(/^\/gifts\/(\d+)$/);

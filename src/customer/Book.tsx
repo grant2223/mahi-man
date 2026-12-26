@@ -16,7 +16,9 @@ import { money, money2, photoForReading, priceAbout, priceWords, shrinkImage, UN
 import { draftMedia, type DraftItem } from "../lib/draftMedia";
 import { CatIcon, Icon, Screen, SearchPicker, StepHero, useToast } from "../ui/kit";
 import { AuthScreen } from "../ui/Auth";
-import { QuickProfileForm } from "../ui/Profile";
+import { PhoneField, QuickProfileForm } from "../ui/Profile";
+import { DELIVERY_CATS } from "../ui/Delivery";
+import { DIAL_CODES, badMobile } from "../lib/people";
 import { VoiceScreen, voiceSupported } from "../ui/Voice";
 import { JobCamera } from "../ui/JobCamera";
 import { PayScreen } from "./Pay";
@@ -57,6 +59,11 @@ interface Draft {
   // Tradie jobs: the type of work under the trade (New metal roof, Gutters...). It sets the price guide and which tradies are told.
   workType?: number | null;
   typeSet?: boolean; // they picked a kind of job (or Something else) on this trade
+  // Pickup and delivery jobs: address and suburbId are the pickup; this is the drop-off, and who's at each end
+  // when it isn't them (they get a live link). Mobile numbers are the digits after the +61.
+  dropAddress?: string; dropSuburbId?: number | null;
+  pickupOther?: boolean; pickupName?: string; pickupPhone?: string;
+  dropOther?: boolean; dropName?: string; dropPhone?: string;
 }
 export interface WorkType { id: number; skill_id: number; name: string; sort: number; price_lo_cents?: number | null; price_mid_cents?: number | null; price_hi_cents?: number | null; price_note?: string | null }
 const DRAFT_KEY = "mm-draft-3";
@@ -191,6 +198,9 @@ export function Book() {
   const jobSkills = skillList.filter((k) => typeIds.includes(k.category_id) && (d.skills ?? []).includes(k.id));
   const tradeSkill = jobSkills.find((k) => k.trade && k.licence) ?? jobSkills.find((k) => k.trade) ?? null;
   const isTrade = d.kind ? d.kind === "trade" : !!tradeSkill;
+  // Pickup and delivery: moving, deliveries, couriers, errands and vehicle transport ask for two ends and are tracked the whole way.
+  const isDelivery = !isTrade && !!cat && DELIVERY_CATS.includes(cat.icon);
+  const dropSuburb = suburbs.find((s) => s.id === d.dropSuburbId) ?? null;
   // The whole-job amount: the price itself if fixed, otherwise the rate times about how many hours, days or visits.
   const unit = d.priceUnit === "hour" || d.priceUnit === "day" || d.priceUnit === "visit" ? d.priceUnit : "fixed";
   const qty = unit === "fixed" ? 1 : d.unitQty ?? 1;
@@ -269,6 +279,7 @@ export function Book() {
   }, [path, session?.user.id, media]);
   const mediaIn = useRef<HTMLInputElement>(null);
   const [pickSuburb, setPickSuburb] = useState(false);
+  const [pickDropSuburb, setPickDropSuburb] = useState(false);
   // A tradie job posts from Tell the tradies about it, once the details they typed are in the draft.
   const [postNow, setPostNow] = useState(false);
   // Pick a day and time, right here: the next 6 days, then a start time from 6am to 8pm, at least an hour away.
@@ -432,6 +443,7 @@ export function Book() {
     if (!isTrade && (d.priceCents < LO || jobCents > HI)) { setErr(`Set a price from ${money(LO)} to ${money(HI)}.`); return; }
     if (plusGate) { setPlusAsk(true); return; }
     if (!suburb || d.address.trim().length < 3) return go("/book/where");
+    if (isDelivery && (!d.dropSuburbId || (d.dropAddress ?? "").trim().length < 3)) return go("/book/when-where");
     if (!d.asap && !/T\d/.test(d.startAt)) return go("/book/when");
     if (!session) { setAuth(true); return; }
     if (isTrade) {
@@ -468,6 +480,14 @@ export function Book() {
         p_priority: d.priority ?? "good", p_kind: d.kind ?? (isTrade ? "trade" : "help"), p_size: d.size?.trim() ?? null, p_access: d.access ?? null, p_women_only: !!d.womenOnly,
         p_skill_types: isTrade && d.workType ? [d.workType] : [],
       });
+      // Pickup and delivery: the drop-off and who's at each end. If it fails the job is still posted, so say so plainly.
+      if (isDelivery) {
+        const au = (n?: string) => (n ? `+61${n.replace(/\D/g, "").replace(/^0+/, "")}` : null);
+        await rpc("set_delivery", { p_job: id, p_drop_address: d.dropAddress?.trim() ?? "", p_drop_suburb: d.dropSuburbId ?? null,
+          p_pickup_name: d.pickupOther ? d.pickupName?.trim() ?? null : null, p_pickup_phone: d.pickupOther ? au(d.pickupPhone) : null,
+          p_drop_name: d.dropOther ? d.dropName?.trim() ?? null : null, p_drop_phone: d.dropOther ? au(d.dropPhone) : null })
+          .catch(() => toast("Your job is posted, but the drop-off didn't save. Message your worker the drop-off address."));
+      }
       // A repeat: set up now the job is posted. If it fails the job still stands; they can set it from Home.
       if (!isTrade && d.repeatWeeks) await rpc("repeat_set", { p_job: id, p_weeks: d.repeatWeeks }).catch(() => toast("Your job is posted, but the repeat didn't save. You can set the repeat from Home."));
       const finish = async () => {
@@ -757,12 +777,22 @@ export function Book() {
     const later = !d.asap;
     const whenLabel = new Date(d.startAt).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
     // Address and suburb problems show under their own field (BRAND.md 7a).
-    const whereAt = /street address/.test(err) ? "addr" : /suburb/.test(err) ? "sub" : null;
+    const whereAt = /drop-off|person at the/.test(err) ? "dl" : /street address/.test(err) ? "addr" : /suburb/.test(err) ? "sub" : null;
     // The line under the field can sit behind the Next bar: bring it into view.
     const fail = (m: string) => { setErr(m); window.setTimeout(() => document.querySelector(".wk-badmsg")?.scrollIntoView({ behavior: "smooth", block: "center" }), 60); };
     const next = () => {
       if (d.address.trim().length < 3) return fail("Add the street address, or use your current location.");
       if (!suburb) return fail("Select your suburb.");
+      if (isDelivery) {
+        if ((d.dropAddress ?? "").trim().length < 3) return fail("Add the drop-off street address.");
+        if (!d.dropSuburbId) return fail("Select the drop-off suburb.");
+        for (const [on, nm, ph, where] of [[d.pickupOther, d.pickupName, d.pickupPhone, "pickup"], [d.dropOther, d.dropName, d.dropPhone, "drop-off"]] as [boolean | undefined, string | undefined, string | undefined, string][]) {
+          if (!on) continue;
+          if (!nm?.trim()) return fail(`Add the name of the person at the ${where}.`);
+          const dg = (ph ?? "").replace(/\D/g, "").replace(/^0+/, "");
+          if (!dg || badMobile("AU", dg)) return fail(`Add the mobile of the person at the ${where}.`);
+        }
+      }
       if (later && !/T\d/.test(d.startAt)) return setErr("Pick a day and time, or select Now.");
       setErr("");
       after(isTrade ? "/book/trade" : "/book/start");
@@ -776,7 +806,7 @@ export function Book() {
         </div>
         {/* What's locked in reads as a value, not as another button. */}
         <div className="ww-val">{Icon.tick("var(--emerald)", 20)}<span><small>Starts</small><b>{later && /T\d/.test(d.startAt) ? whenLabel : "As soon as possible"}</b></span></div>
-        <h2 className="wk-h sh">Where</h2>
+        <h2 className="wk-h sh">{isDelivery ? "Pick up from" : "Where"}</h2>
         <div className="wk-where ww-map2"><div className="wk-map"><PlaceMap lat={(suburb as (Suburb & { lat?: number }) | null)?.lat ?? null} lng={(suburb as (Suburb & { lng?: number }) | null)?.lng ?? null} /></div>
           <button className="btn primary ww-loc2" onClick={useMyLocation} disabled={locating}>{Icon.pin("#fff")}{locating ? "Finding you…" : "Use my current location"}</button></div>
         {locOff && <p className="qp-off">Location is off for Mahi Man. Type the address below, or turn it on in your phone's Settings.</p>}
@@ -790,9 +820,26 @@ export function Book() {
         {addrSug.length > 0 && (
           <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw, x.line1)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
         )}
+        {isDelivery && <>
+          <Who other={!!d.pickupOther} name={d.pickupName ?? ""} phone={d.pickupPhone ?? ""} label="Pick up from"
+            onChange={(o, n, ph) => { setErr(""); setD({ ...d, pickupOther: o, pickupName: n, pickupPhone: ph }); }} />
+          <h2 className="wk-h sh">Drop off at</h2>
+          <div className="ww-addr">
+            <label className={/drop-off street/.test(err) ? "field big bad" : "field big"}><input value={d.dropAddress ?? ""} placeholder="Street address" autoComplete="off" onChange={(e) => { setErr(""); setD({ ...d, dropAddress: e.target.value }); }} /></label>
+            {/drop-off street/.test(err) && <p className="pf-badmsg wk-badmsg" role="alert">{err}</p>}
+            <button className={/drop-off suburb/.test(err) ? "field big sel bad" : "field big sel"} onClick={() => setPickDropSuburb(true)}><span className={dropSuburb ? "v" : "v ph"}>{dropSuburb?.name ?? "Suburb"}</span></button>
+            {/drop-off suburb/.test(err) && <p className="pf-badmsg wk-badmsg" role="alert">{err}</p>}
+          </div>
+          <Who other={!!d.dropOther} name={d.dropName ?? ""} phone={d.dropPhone ?? ""} label="Drop off at"
+            onChange={(o, n, ph) => { setErr(""); setD({ ...d, dropOther: o, dropName: n, dropPhone: ph }); }} />
+          {/person at the/.test(err) && <p className="pf-badmsg wk-badmsg" role="alert">{err}</p>}
+        </>}
+        {isDelivery && <p className="ww-private">{Icon.share("var(--emerald)")}<span>You'll see your worker on a map all the way, from the pickup to the drop-off. Anyone you add can follow on a live map you text them. No app needed.</span></p>}
         {/* Privacy, said where they type it: people looking at the job see only the suburb. */}
         <p className="ww-private">{Icon.lock("var(--emerald)")}<span>Workers looking at your job only see your suburb. Your street address and how to get in are shared only with the person you choose.</span></p>
 
+        {pickDropSuburb && <SearchPicker title="Drop-off suburb" value={d.dropSuburbId ? [d.dropSuburbId] : []} options={suburbs.map((x) => ({ id: x.id, label: x.name }))}
+          onClose={() => setPickDropSuburb(false)} onChange={(v) => { setPickDropSuburb(false); setD({ ...d, dropSuburbId: Number(v[0]) }); setErr(""); }} />}
         {pickSuburb && <SearchPicker title="Suburb" value={suburb ? [suburb.id] : []} options={suburbs.map((x) => ({ id: x.id, label: x.name }))}
           onClose={() => setPickSuburb(false)} onChange={(v) => { setPickSuburb(false); setD({ ...d, suburbId: Number(v[0]) }); setErr(""); }} />}
         {pickDay && <WhenPicker days={walkDays} times={walkTimes} value={!d.asap && /T\d/.test(d.startAt) ? d.startAt : ""}
@@ -867,7 +914,7 @@ export function Book() {
             <section className="cp2-rows seg seg-pad">
               <h2 className="sh">The details</h2>
               <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/when-where"); }}>{Icon.clock("var(--emerald)", 22)}<span>When</span><b>{when}</b>{Icon.chevron("var(--muted)")}</button>
-              <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/when-where"); }}>{Icon.pin("var(--emerald)")}<span>Where</span><b className={d.address?.trim() ? "" : "ph"}>{[d.address?.trim(), suburb?.name].filter(Boolean).join(", ") || "Add the address"}</b>{Icon.chevron("var(--muted)")}</button>
+              <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/when-where"); }}>{Icon.pin("var(--emerald)")}<span>{isDelivery ? "From and to" : "Where"}</span><b className={d.address?.trim() ? "" : "ph"}>{isDelivery && d.address?.trim() ? `${suburb?.name ?? d.address.trim()} to ${dropSuburb?.name ?? "the drop-off"}` : [d.address?.trim(), suburb?.name].filter(Boolean).join(", ") || "Add the address"}</b>{Icon.chevron("var(--muted)")}</button>
               {isTrade && <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/tier"); }}>{Icon.star("var(--emerald)")}<span>Priority</span><b>{(TRADE_LEVELS.find((x) => x.id === d.priority) ?? TRADE_LEVELS[0]).label}</b>{Icon.chevron("var(--muted)")}</button>}
               {womenAllowed && <WomenSwitch on={!!d.womenOnly} near={womenNear} onChange={(v) => setD({ ...d, womenOnly: v })} />}
               {isTrade ? (<>
@@ -2177,5 +2224,26 @@ export function EditJob({ job, onBack, onSaved }: { job: EditableJob; onBack: ()
         onChange={(v) => { setSuburbId(Number(v[0])); setPick(null); }} onClose={() => setPick(null)} />}
       {pick === "when" && <WhenPicker days={editDays()} times={editTimes} value={timeOk && !asap ? at : ""} onClose={() => setPick(null)} onSet={(v) => { setAt(v); setAsap(false); setPick(null); setErr(""); }} />}
     </Screen>
+  );
+}
+
+
+// Who's at this end of a pickup and delivery: the customer, or someone else with a name and mobile (they get a live link).
+function Who({ other, name, phone, label, onChange }: { other: boolean; name: string; phone: string; label: string; onChange: (other: boolean, name: string, phone: string) => void }) {
+  const au = DIAL_CODES.find(([c]) => c === "AU") ?? DIAL_CODES[0];
+  return (
+    <>
+      <p className="dl-q">Who's there?</p>
+      <div className="ww-seg" role="radiogroup" aria-label={`${label}, who's there`}>
+        <button role="radio" aria-checked={!other} className={other ? "" : "on"} onClick={() => onChange(false, name, phone)}>{Icon.person("currentColor")}Me</button>
+        <button role="radio" aria-checked={other} className={other ? "on" : ""} onClick={() => onChange(true, name, phone)}>{Icon.share("currentColor")}Someone else</button>
+      </div>
+      {other && (
+        <div className="dl-other">
+          <label className="field big"><input value={name} placeholder="Their name" autoCapitalize="words" onChange={(e) => onChange(true, e.target.value, phone)} /></label>
+          <PhoneField dc={au} number={phone} onPick={() => {}} onNumber={(n) => onChange(true, name, n)} />
+        </div>
+      )}
+    </>
   );
 }

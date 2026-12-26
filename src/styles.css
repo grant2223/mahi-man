@@ -6434,3 +6434,26 @@ button.tk-row { cursor: pointer; }
 .qp-ring img { width: 100%; height: 100%; object-fit: cover; }
 .qp-pt { font-size: 16px; font-weight: 600; color: var(--emerald); }
 .qp-photo.has .qp-pt { font-weight: 500; }
+
+/* Pickup and delivery jobs (26 Dec): who's there at each end, and the two stops joined by a line. */
+.dl-q { margin: 14px 0 8px; font-size: 15px; font-weight: 600; color: var(--ink); }
+.dl-other { display: grid; gap: 8px; margin-top: 10px; }
+.dl-foot { position: fixed; left: 0; right: 0; bottom: 0; padding: 12px 20px calc(var(--safe-bottom) + 12px); background: #fff; }
+.dl-stops { list-style: none; margin: 4px 0 0; padding: 0; }
+.dl-stops li { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 0 0 20px 30px; }
+.dl-stops li:last-child { padding-bottom: 0; }
+.dl-stops li::before { content: ""; position: absolute; left: 6px; top: 16px; bottom: -2px; width: 2px; background: #dfe7e3; }
+.dl-stops li:last-child::before { display: none; }
+.dl-stops li.done::before { background: var(--emerald); }
+.dl-dot { position: absolute; left: 0; top: 2px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #b8c7c0; background: #fff; }
+.dl-stops li.done .dl-dot { background: var(--emerald); border-color: var(--emerald); }
+.dl-stops li.now .dl-dot { border-color: var(--emerald); box-shadow: 0 0 0 5px rgba(11,107,79,.16); }
+.dl-k { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #667085; }
+.dl-stops b { font-size: 16px; font-weight: 600; color: var(--ink); }
+.dl-stops small { font-size: 14px; color: #667085; line-height: 1.4; }
+.dl-call { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 14px; font-weight: 600; color: var(--emerald); text-decoration: none; }
+.dl-share { margin-top: 16px; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.dl-share + .dl-share { margin-top: 8px; }
+.dl-copy { display: block; margin: 10px auto 0; padding: 6px 10px; background: none; border: 0; font: inherit; font-size: 14px; color: #667085; text-decoration: underline; cursor: pointer; }
+.wj-steps-h + .dl-stops { padding: 0 20px 18px; }
+.dl-link { min-height: 100vh; background: #fff; }

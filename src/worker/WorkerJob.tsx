@@ -15,6 +15,7 @@ import { useRules } from "../lib/rules";
 import { go } from "../lib/router";
 import { ActionBar, DisputeView, DoneHero, Note, PriceRows, ProblemScreen as JobProblem, ReviewView, showPayid } from "../ui/Completion";
 import { AbnStep } from "./Signup";
+import { Stops, useDelivery } from "../ui/Delivery";
 
 interface Extra { id: string; amount_cents: number; reason: string; status: string }
 
@@ -59,7 +60,11 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   const [onWay, setOnWay] = useState(tripJob() === job.id);
   const [askTrip, setAskTrip] = useState(false);
   const rules = useRules();
-  useEffect(() => { resumeTrip(j.id, j.status === "accepted").then(setOnWay); }, [j.id, j.status]);
+  // Pickup and delivery: the worker stays on the map from the pickup to the drop-off.
+  const dl = useDelivery(j);
+  const driving = j.status === "accepted" || (dl.on && j.status === "in_progress" && !j.delivered_at);
+  useEffect(() => { resumeTrip(j.id, driving).then(setOnWay); }, [j.id, driving]);
+  const [dlStep, setDlStep] = useState<null | "pickup" | "drop">(null);
   async function goNow() {
     try { await startTrip(j.id); setOnWay(true); try { localStorage.setItem("mm-trip-asked", "1"); } catch { /* */ } }
     catch (e) { toast(errText(e), "err"); }
@@ -205,9 +210,10 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
     );
   }
 
-  const heroLabel = j.status === "accepted" ? (j.arrived_at ? `You're at ${cName}'s` : onWay ? `On the way to ${cName}. Be there by` : "Be there by") : j.status === "in_progress" ? "Working for" : isDirectPay(j) ? "Get paid" : "Waiting for the customer";
+  const dlPickup = `${j.address}, ${suburb}`, dlDrop = `${j.drop_address ?? ""}, ${dl.dropSuburb}`;
+  const heroLabel = dl.on && j.status === "accepted" ? "Pick up from" : dl.on && j.status === "in_progress" ? "Deliver to" : j.status === "accepted" ? (j.arrived_at ? `You're at ${cName}'s` : onWay ? `On the way to ${cName}. Be there by` : "Be there by") : j.status === "in_progress" ? "Working for" : isDirectPay(j) ? "Get paid" : "Waiting for the customer";
   // On the way: the time they're expected matters, not the money.
-  const heroBig = j.status === "in_progress" ? elapsed(j.started_at!, now) : j.status === "accepted" && j.eta_at ? hm(j.eta_at) : money(earn);
+  const heroBig = dl.on && j.status === "accepted" ? (j.address.split(",")[0] || j.address) : dl.on && j.status === "in_progress" ? ((j.drop_address ?? "").split(",")[0]) : j.status === "in_progress" ? elapsed(j.started_at!, now) : j.status === "accepted" && j.eta_at ? hm(j.eta_at) : money(earn);
   // Just chosen, not left yet: celebrate the job, not the money.
   const gotIt = j.status === "accepted" && !onWay && !j.arrived_at;
 
@@ -241,26 +247,31 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           {j.status === "in_progress" && Number(jt.max_hours) > 0 && <span className="t15 light" style={{ color: "rgba(255,255,255,0.85)" }}>of up to {Number(jt.max_hours)} {Number(jt.max_hours) === 1 ? "hr" : "hrs"}</span>}
         </div>
         <span className="sub">
-          {j.status === "in_progress" ? (isDirectPay(j) ? <>{cName} pays you <span style={{ color: "var(--lime)", fontWeight: 500 }}>{money(earn)}</span> {payWay(j)} when the job is done.</> : <>You earn <span style={{ color: "var(--lime)", fontWeight: 500 }}>{money(earn)}</span> when {cName} confirms the job is done.</>)
+          {dl.on && j.status === "in_progress" ? `${dl.dropSuburb}. ${dl.dropEnd ? `${dl.dropEnd.name} is there` : `${cName} is there`} and can see you on the map. Take a photo of it at the door when you tap Delivered.`
+            : j.status === "in_progress" ? (isDirectPay(j) ? <>{cName} pays you <span style={{ color: "var(--lime)", fontWeight: 500 }}>{money(earn)}</span> {payWay(j)} when the job is done.</> : <>You earn <span style={{ color: "var(--lime)", fontWeight: 500 }}>{money(earn)}</span> when {cName} confirms the job is done.</>)
             : j.status === "finished" ? (isDirectPay(j) ? `${cName} pays you ${money(earn)} ${payWay(j)}. Collect it now.` : `${cName} has 48 hours to confirm. After that, you're paid automatically.`)
+              : dl.on ? `${suburb}. ${dl.pickupEnd ? `${dl.pickupEnd.name} is there` : `${cName} is there`}. Take a photo of it when you tap Picked up.`
               : "Ask for their 4-digit start code when you arrive"}
         </span>
-        {j.status === "accepted" && (onWay || j.arrived_at) && <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => setScreen("code")}>Enter start code {Icon.arrow("var(--ink)")}</button></div>}
+        {j.status === "accepted" && (onWay || j.arrived_at) && (dl.on
+          ? <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => setDlStep("pickup")}>Picked up {Icon.arrow("var(--ink)")}</button><a className="btn wj-code" href={dlMaps(dlPickup)} target="_blank" rel="noreferrer">Directions</a></div>
+          : <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => setScreen("code")}>Enter start code {Icon.arrow("var(--ink)")}</button></div>)}
+        {dl.on && j.status === "in_progress" && <div className="wj-go"><button className="btn" disabled={busy} style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => setDlStep("drop")}>Delivered {Icon.arrow("var(--ink)")}</button><a className="btn wj-code" href={dlMaps(dlDrop)} target="_blank" rel="noreferrer">Directions</a></div>}
         </>)}
         {j.status === "accepted" && !onWay && !j.arrived_at && canLeave && (
           <>
             <div className="wj-go">
               <button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => (tripAsked ? goNow() : setAskTrip(true))}>I'm on my way {Icon.arrow("var(--ink)")}</button>
-              <button className="btn wj-code" onClick={() => setScreen("code")}>Enter start code</button>
+              {!dl.on && <button className="btn wj-code" onClick={() => setScreen("code")}>Enter start code</button>}
             </div>
-            <span className="sub" style={{ marginTop: 10, fontSize: 13 }}>{cName} can see you on a map until you arrive.</span>
+            <span className="sub" style={{ marginTop: 10, fontSize: 13 }}>{dl.on ? `${cName} can see you on a map from now until it's delivered.` : `${cName} can see you on a map until you arrive.`}</span>
           </>
         )}
       </section>
-      {j.status === "accepted" && onWay && (
+      {(j.status === "accepted" || (dl.on && j.status === "in_progress")) && onWay && (
         <div className="row" style={{ gap: 12, padding: "18px 20px", background: "var(--card)", alignItems: "center", position: "relative", zIndex: 1 }}>
           <span style={{ width: 10, height: 10, borderRadius: 5, background: "var(--emerald)", flexShrink: 0 }} />
-          <span className="t15 light" style={{ flex: 1 }}>You're sharing your location with {cName}. Sharing stops when you enter the start code.</span>
+          <span className="t15 light" style={{ flex: 1 }}>{dl.on ? `You're sharing your location with ${cName}${dl.pickupEnd || dl.dropEnd ? " and the people at each end" : ""}. Sharing stops when you tap Delivered.` : `You're sharing your location with ${cName}. Sharing stops when you enter the start code.`}</span>
           <button className="btn stone small" onClick={async () => { if (!(await sure({ title: "Stop sharing your location?", body: `${cName} won't see you coming on the map.`, yes: "Yes, stop", no: "Keep sharing" }))) return; try { await stopTrip(j.id); setOnWay(false); } catch (e) { toast(errText(e), "err"); } }}>Stop</button>
         </div>
       )}
@@ -379,11 +390,15 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         {j.notes && <div className="stack" style={{ padding: "0 20px 16px", gap: 4 }}><h3 className="sh" style={{ margin: 0 }}>How to get in</h3><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.notes}</span></div>}
         <Perf />
         <div className="wj-line" />
-        <h3 className="sh wj-steps-h">Your steps</h3>
+        <h3 className="sh wj-steps-h">{dl.on ? "The trip" : "Your steps"}</h3>
+        {dl.on ? <>
+          <Stops pickup={dlPickup} drop={dlDrop} pickedUpAt={j.picked_up_at} deliveredAt={j.delivered_at} stage={j.status === "accepted" ? "pickup" : j.status === "in_progress" ? "drop" : "done"} me={cName} pickupEnd={dl.pickupEnd} dropEnd={dl.dropEnd} call />
+        </> : <>
         <CheckRow done={j.status !== "accepted"} n={1} title="Start with the customer's code" />
         <CheckRow done={photos.before > 0} n={2} title="Before photos" note={photos.before ? `${photos.before} added` : "take them before you start"} />
         {(j.included?.length ?? 0) > 0 && <CheckRow done={allTicked} n={3} title="Tick off what's included" note={`${done.filter((x) => j.included!.includes(x)).length} of ${j.included!.length}`} />}
         <CheckRow done={photos.after > 0} n={(j.included?.length ?? 0) > 0 ? 4 : 3} title="After photos" note={photos.after ? `${photos.after} added` : "needed to finish"} last />
+        </>}
       </div>
 
       {pending && <div className="section t15"><span className="w5">Waiting on {cName}:</span> <span className="light">{money(pending.amount_cents)} extra for "{pending.reason}"</span></div>}
@@ -393,10 +408,10 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
 
 
       <div className="footer">
-        {j.status === "accepted" && gotIt && !canLeave && <button className="btn primary" onClick={() => setScreen("code")}>Enter start code {Icon.arrow("var(--lime)")}</button>}
-        {j.status === "in_progress" && photos.before === 0 && <button className="btn primary" onClick={() => setScreen("before")}>{Icon.camera("var(--lime)")} Add before photos</button>}
-        {j.status === "in_progress" && photos.before > 0 && photos.after === 0 && <button className="btn primary" onClick={() => setScreen("after")}>{Icon.camera("var(--lime)")} Add after photos</button>}
-        {j.status === "in_progress" && photos.after > 0 && (
+        {j.status === "accepted" && gotIt && !canLeave && !dl.on && <button className="btn primary" onClick={() => setScreen("code")}>Enter start code {Icon.arrow("var(--lime)")}</button>}
+        {j.status === "in_progress" && !dl.on && photos.before === 0 && <button className="btn primary" onClick={() => setScreen("before")}>{Icon.camera("var(--lime)")} Add before photos</button>}
+        {j.status === "in_progress" && !dl.on && photos.before > 0 && photos.after === 0 && <button className="btn primary" onClick={() => setScreen("after")}>{Icon.camera("var(--lime)")} Add after photos</button>}
+        {j.status === "in_progress" && !dl.on && photos.after > 0 && (
           <>
             <button className="btn stone" onClick={() => setScreen("after")}>More photos</button>
             <button className="btn primary" disabled={busy} style={pending || !allTicked ? { opacity: 0.55 } : undefined}
@@ -426,6 +441,20 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
       {screen === "reportUser" && <ReportScreen name={cName} userId={j.customer_id} jobId={j.id} onBack={() => setScreen(null)} onDone={() => setScreen(null)} />}
       {screen === "code" && <CodeScreen jobId={j.id} name={cName} onBack={() => setScreen(null)} onDone={() => { setScreen(null); stopTrip(j.id); setOnWay(false); load(); }} />}
       {askTrip && <TripAsk name={cName} onBack={() => setAskTrip(false)} onGo={() => { setAskTrip(false); goNow(); }} />}
+      {dlStep && <PhotoScreen jobId={j.id} kind={dlStep === "pickup" ? "before" : "after"} title={dlStep === "pickup" ? "Picked up" : "Delivered"}
+        hint={dlStep === "pickup" ? "Take a photo of it in your vehicle, so everyone knows what you picked up." : "Take a photo of it at the door or with the person who took it."}
+        onBack={() => setDlStep(null)} onDone={async () => {
+          const step = dlStep; setDlStep(null); setBusy(true);
+          try {
+            if (step === "pickup") { await rpc("picked_up", { p_job: j.id }); toast(`Picked up. ${cName} can see you on the way to ${dl.dropSuburb || "the drop-off"}.`); }
+            else {
+              if ((j.included?.length ?? 0) > 0) await rpc("tick_items", { p_job: j.id, p_items: j.included });
+              await rpc("finish_job", { p_job: j.id }); await stopTrip(j.id); setOnWay(false);
+              toast(`Delivered. ${cName} has been asked to confirm.`);
+            }
+            await load();
+          } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
+        }} />}
       {(screen === "before" || screen === "after") && <PhotoScreen jobId={j.id} kind={screen} onBack={() => setScreen(null)} onDone={() => { setScreen(null); load(); }} />}
       {screen === "extra" && <ExtraScreen jobId={j.id} onBack={() => setScreen(null)} onDone={() => { setScreen(null); load(); }} />}
       {screen === "emergency" && <EmergencyScreen jobId={j.id} onBack={() => setScreen(null)} />}
@@ -434,6 +463,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   );
 }
 
+const dlMaps = (to: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(to)}`;
 const whenAt = (d: string) => `${new Date(d).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}, ${hm(d)}`;
 const hm = (d: string | null | undefined) => d ? new Date(d).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase() : "";
 
@@ -556,7 +586,7 @@ function CodeScreen({ jobId, name, onBack, onDone }: { jobId: string; name: stri
   );
 }
 
-function PhotoScreen({ jobId, kind, onBack, onDone }: { jobId: string; kind: "before" | "after"; onBack: () => void; onDone: () => void }) {
+function PhotoScreen({ jobId, kind, onBack, onDone, title, hint }: { jobId: string; kind: "before" | "after"; onBack: () => void; onDone: () => void; title?: string; hint?: string }) {
   // Each photo keeps its preview (made once) and whether it's already saved, so Try again only sends the rest.
   const [files, setFiles] = useState<{ file: File; url: string; saved: boolean }[]>([]);
   const [busy, setBusy] = useState(false);
@@ -564,10 +594,10 @@ function PhotoScreen({ jobId, kind, onBack, onDone }: { jobId: string; kind: "be
   useEffect(() => () => files.forEach((f) => URL.revokeObjectURL(f.url)), []); // eslint-disable-line react-hooks/exhaustive-deps
   const remove = (i: number) => setFiles((fs) => { URL.revokeObjectURL(fs[i].url); return fs.filter((_, k) => k !== i); });
   return (
-    <Screen title={kind === "before" ? "Before photos" : "After photos"} onBack={onBack}>
+    <Screen title={title ?? (kind === "before" ? "Before photos" : "After photos")} onBack={onBack}>
       <div className="screen-body" style={{ padding: "24px 20px calc(var(--safe-bottom) + 20px)", display: "flex", flexDirection: "column" }}>
         <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>
-          {kind === "before" ? "Show how everything looks before you start. These photos protect you." : "Show the finished job from the same spots as your before photos. The customer sees these before confirming."}
+          {hint ?? (kind === "before" ? "Show how everything looks before you start. These photos protect you." : "Show the finished job from the same spots as your before photos. The customer sees these before confirming.")}
         </p>
         <label className="btn stone" style={{ cursor: "pointer", width: "100%", height: 56 }}>{Icon.camera()} {files.length ? "Take more photos" : "Take photos"}
           <input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => {
