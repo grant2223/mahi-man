@@ -301,17 +301,18 @@ export function Track({ id }: { id: string }) {
 
   if (job.status === "cancelled") {
     const reason = job.cancel_reason && !/^Not given/.test(job.cancel_reason) ? job.cancel_reason : null;
+    const expired = job.cancelled_by === "expired";
     const by = job.cancelled_by === "worker" ? wName : job.cancelled_by === "admin" ? "Mahi Man" : "You";
     return (
       <div className="app ps cx" style={{ background: "var(--card)" }}>
         <section className="hero ps-hero ce-hero">
           <div className="hero-top"><button className="brand" onClick={() => go(HOME)}><Logo /> Mahi Man</button><HelpButton onClick={() => setScreen("help")} /></div>
-          <h1 className="ps-h">Job cancelled.</h1>
+          <h1 className="ps-h">{expired ? "Nobody took it." : "Job cancelled."}</h1>
           <JobLine photo={look.photo} title={jobName} parts={[priceWords(job), suburb, job.asap ? "as soon as possible" : longWhen(job.start_at)]} />
         </section>
-        <CancelFigs charged={job.cancel_fee_cents ?? 0} at={job.cancelled_at ?? job.created_at} by={by !== "You" ? by : null} />
-        <CancelReason reason={reason} />
-        <p className="ce-next">{Icon.bell("var(--emerald)")}<span>{job.cancelled_by === "worker" ? <><b>{wName} cancelled</b>You can post it again and someone else can take it.</> : job.worker_id ? <><b>We've told {wName}</b>They won't come to the job.</> : <><b>Nobody will turn up</b>Everyone who saw this job was told it's off.</>}</span></p>
+        <CancelFigs charged={job.cancel_fee_cents ?? 0} at={job.cancelled_at ?? job.created_at} by={expired ? null : by !== "You" ? by : null} />
+        {!expired && <CancelReason reason={reason} />}
+        <p className="ce-next">{Icon.bell("var(--emerald)")}<span>{expired ? <><b>Closed after 48 hours</b>Post it again any time and we'll ask again.</> : job.cancelled_by === "worker" ? <><b>{wName} cancelled</b>You can post it again and someone else can take it.</> : job.worker_id ? <><b>We've told {wName}</b>They won't come to the job.</> : <><b>Nobody will turn up</b>Everyone who saw this job was told it's off.</>}</span></p>
         {owedHere && (
           <div className="seg seg-pad">
             <h2 className="sh">To pay</h2>
