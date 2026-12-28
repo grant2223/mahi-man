@@ -3058,3 +3058,8 @@ html.biz body::after { background: #101828 !important; }
 .toast:is(*, .x.x) svg { flex: none; width: 30px; height: 30px; }
 .toast.err:is(*, .x.x) { background: #b3261e; }
 @keyframes toast-in { from { transform: translateY(-16px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* No giant numbers anywhere (28 Dec, Grant, saved as a standing rule): every hero figure was 88px (styles.css .hero .big),
+   with inline 48 to 64px on some screens. One normal size for all of them, beating the inline sizes. */
+.hero .big:is(*, .x.x) { font-size: 26px !important; line-height: 32px !important; letter-spacing: -.02em !important; margin-top: 6px; white-space: normal; }
+.hero .big + span[style]:is(*, .x) { font-size: 18px !important; }
