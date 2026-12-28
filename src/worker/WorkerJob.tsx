@@ -235,7 +235,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   // On the way: the time they're expected matters, not the money.
   const heroBig = dl.on && j.status === "accepted" ? (j.address.split(",")[0] || j.address) : dl.on && j.status === "in_progress" ? ((j.drop_address ?? "").split(",")[0]) : j.status === "in_progress" ? elapsed(j.started_at!, now) : j.status === "accepted" && j.eta_at ? hm(j.eta_at) : money(earn);
   // Just chosen, not left yet: celebrate the job, not the money.
-  const gotIt = j.status === "accepted" && !onWay && !j.arrived_at;
+  const gotIt = j.status === "accepted" && !onWay && !j.on_way_at && !j.arrived_at;
 
   if (gotIt && !cheered) {
     const plusOn = !!profile?.plus_until && new Date(profile.plus_until).getTime() > now;
@@ -247,7 +247,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
 
   return (
     <>
-      <section className="hero" style={{ paddingBottom: gotIt || (j.status === "accepted" && (onWay || j.arrived_at)) ? 28 : 96 }}>
+      <section className="hero" style={{ paddingBottom: gotIt || (j.status === "accepted" && (onWay || j.on_way_at || j.arrived_at)) || (j.status === "in_progress" && !dl.on) ? 28 : 96 }}>
         <div className="hero-top">
           <button className="cx-back" onClick={onLeave} aria-label="Back to jobs">{Icon.back("#fff")}</button>
           {/* Safety, the way Uber does it: a quiet shield, not a red button. It opens Call 000. Same row as Back; the title sits below. */}
@@ -260,10 +260,10 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         {j.status === "accepted" && !dl.on ? (<>
           {/* The celebration already said "You got the job": here just when to be there and what it pays. */}
           {/* The lime job card (29 Dec, approved): what's done on the left, what's next on the right. */}
-          <JobLeg from={j.arrived_at ? ["You arrived", hm(j.arrived_at)] : onWay ? ["You left", hm(j.on_way_at ?? j.accepted_at!)] : ["Booked", hm(j.accepted_at ?? j.created_at)]}
-            to={j.arrived_at ? ["Next", "Start the job"] : onWay ? ["Arrive by", j.eta_at ? hm(j.eta_at) : hm(j.start_at)]
+          <JobLeg from={j.arrived_at ? ["You arrived", hm(j.arrived_at)] : onWay || j.on_way_at ? ["You left", hm(j.on_way_at ?? j.accepted_at!)] : ["Booked", hm(j.accepted_at ?? j.created_at)]}
+            to={j.arrived_at ? ["Next", "Start the job"] : onWay || j.on_way_at ? ["Arrive by", j.eta_at ? hm(j.eta_at) : hm(j.start_at)]
               : j.asap && j.eta_at ? ["Arrive by", hm(j.eta_at)] : ["Starts", `${new Date(j.start_at).toLocaleDateString("en-AU", { weekday: "short" })} ${hm(j.start_at)}`]} />
-          {(onWay || j.arrived_at) && <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} disabled={busy} onClick={startNow}>{busy ? "Starting…" : "Start job"} {Icon.arrow("var(--ink)")}</button></div>}
+          {(onWay || j.on_way_at || j.arrived_at) && <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} disabled={busy} onClick={startNow}>{busy ? "Starting…" : "Start job"} {Icon.arrow("var(--ink)")}</button></div>}
         </>) : j.status === "in_progress" && !dl.on ? (
           <JobLeg from={["Started", hm(j.started_at!)]} to={["Next", "After photos"]} />
         ) : (<>
@@ -278,12 +278,12 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
             : j.status === "finished" ? (isDirectPay(j) ? `${cName} pays you ${money(earn)} ${payWay(j)}. Collect it now.` : `${cName} has 48 hours to confirm. After that, you're paid automatically.`)
               : null}
         </span>
-        {j.status === "accepted" && (onWay || j.arrived_at) && (dl.on
+        {j.status === "accepted" && (onWay || j.on_way_at || j.arrived_at) && (dl.on
           ? <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => setDlStep("pickup")}>Picked up {Icon.arrow("var(--ink)")}</button><a className="btn wj-code" href={dlMaps(dlPickup)} target="_blank" rel="noreferrer">Directions</a></div>
           : <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} disabled={busy} onClick={startNow}>{busy ? "Starting…" : "Start job"} {Icon.arrow("var(--ink)")}</button></div>)}
         {dl.on && j.status === "in_progress" && <div className="wj-go"><button className="btn" disabled={busy} style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => setDlStep("drop")}>Delivered {Icon.arrow("var(--ink)")}</button><a className="btn wj-code" href={dlMaps(dlDrop)} target="_blank" rel="noreferrer">Directions</a></div>}
         </>)}
-        {j.status === "accepted" && !onWay && !j.arrived_at && canLeave && (
+        {j.status === "accepted" && !onWay && !j.on_way_at && !j.arrived_at && canLeave && (
           <>
             <div className="wj-go">
               <button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => (tripAsked ? goNow() : setAskTrip(true))}>{dl.on ? "Heading to pick up" : "I'm on my way"} {Icon.arrow("var(--ink)")}</button>
@@ -405,7 +405,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         {(() => {
           const notYet = "Start the job first.";
           const leaveMsg = canLeave ? "" : "You can head off 3 hours before the start.";
-          const left = onWay || !!j.arrived_at || j.status !== "accepted";
+          const left = onWay || !!j.on_way_at || !!j.arrived_at || j.status !== "accepted";
           const fromAt = new Date(new Date(j.start_at).getTime() - 3 * 3600000);
           const fromText = `From ${fromAt.toLocaleDateString("en-AU", { weekday: "short" })} ${hm(fromAt.toISOString())}`;
           const wayReady = !left && !leaveMsg;
@@ -456,7 +456,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
               {j.status === "in_progress" && <button disabled={!!pending} onClick={() => setScreen("extra")}>{Icon.plus("var(--emerald)")}<span><b>Is the job bigger than booked?</b><small>{pending ? `Waiting on ${cName} to answer` : `Ask ${cName} to pay for the extra work`}</small></span>{Icon.chevron("var(--faint)")}</button>}
               {j.status === "in_progress" && <button onClick={() => setScreen("problem")}>{Icon.flag("var(--emerald)")}<span><b>Report a problem with the job</b><small>Something is unsafe or not as described</small></span>{Icon.chevron("var(--faint)")}</button>}
               {/* No-show rule, here instead of on the job page: tell them you're at the door, then after the wait you can cancel and get the call-out fee. */}
-              {j.status === "accepted" && (onWay || j.arrived_at) && !dl.on && (() => {
+              {j.status === "accepted" && (onWay || j.on_way_at || j.arrived_at) && !dl.on && (() => {
                 const left = j.arrived_at ? Math.ceil((new Date(j.arrived_at).getTime() + rules.wait * 60000 - now) / 60000) : rules.wait;
                 return <button disabled={busy || (!!j.arrived_at && left > 0)} onClick={async () => {
                   setBusy(true);

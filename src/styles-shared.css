@@ -3078,13 +3078,14 @@ html.biz body::after { background: #101828 !important; }
 .dh2-figs:is(*, .x.x.x) { margin-bottom: 6px; }
 
 /* Where the job is (29 Dec): one lime card in the header. Done on the left, next on the right, dotted arrow between. */
-.jleg { display: grid; grid-template-columns: auto minmax(36px, 1fr) auto; align-items: center; gap: 10px; margin-top: 18px; padding: 16px 18px;
+.jleg { display: grid; grid-template-columns: auto minmax(28px, 1fr) minmax(0, max-content); align-items: center; gap: 10px; margin-top: 18px; padding: 16px 18px;
   border-radius: 20px; background: linear-gradient(135deg, #e0ee6a, #c9db3f); color: #0b3d2c;
   box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 14px 30px -14px rgba(0,0,0,.45); }
 .jleg-end { display: grid; gap: 4px; min-width: 0; }
 .jleg-end small { display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 16px; font-weight: 600; color: rgba(11,61,44,.75); white-space: nowrap; }
 .jleg-end b { font-size: 20px; line-height: 26px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
 .jleg-end.to { text-align: right; }
+.jleg-end.to b { white-space: normal; overflow-wrap: anywhere; text-wrap: balance; }
 .jleg-end.to small { justify-content: flex-end; }
 .jleg-line { display: flex; align-items: center; gap: 2px; min-width: 36px; }
 .jleg-line i { flex: 1; height: 0; border-top: 2px dotted rgba(11,61,44,.45); }
