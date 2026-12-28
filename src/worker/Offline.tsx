@@ -3,6 +3,7 @@ import { isBizApp } from "../lib/app";
 import { mediaUrls, rpc, errText } from "../lib/supabase";
 import { money, jobPay } from "../lib/format";
 import { SearchPicker, useToast } from "../ui/kit";
+import { WorkHours, hoursLine, type Hours } from "./WorkHours";
 
 // What a worker sees while they're offline. Uber and DoorDash both show what's happening without you,
 // when it gets busy, and make coming back one tap. Every figure here comes from worker_offline_summary.
@@ -40,6 +41,9 @@ export function Offline({ onOpen }: { onOpen?: (quote: boolean) => void } = {}) 
   const [pick, setPick] = useState(false);
   const [when, setWhen] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [hoursOpen, setHoursOpen] = useState(false);
+  const [hrs, setHrs] = useState<Hours | null>(null);
+  useEffect(() => { rpc<Hours | null>("my_work_hours").then(setHrs).catch(() => {}); }, []);
 
   // "Missed" means gone: a job still open is already listed above as one they can take, so it isn't counted twice.
   const load = () => Promise.all([rpc<Summary>("worker_offline_summary"), rpc<{ id: string }[]>("jobs_if_online").catch(() => [])]).then(([r0, open]) => {
@@ -137,8 +141,11 @@ export function Offline({ onOpen }: { onOpen?: (quote: boolean) => void } = {}) 
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="7" /><path d="M12 10v3l2 2M5 4L2 7M19 4l3 3" /></svg>Set alarm</button>
           </div>
         )}
+        {/* Work hours (Plus): online and offline by themselves on the days and hours they set. */}
+        <button className="wh-off of-hours" onClick={() => setHoursOpen(true)}>{hrs?.on ? `Your work hours: ${hoursLine(hrs)}` : "Or set your work hours, and go online by yourself"}</button>
       </section>
       <div style={{ height: 24 }} />
+      {hoursOpen && <WorkHours onBack={() => setHoursOpen(false)} onSaved={setHrs} />}
 
       {pick && <SearchPicker title="When should we remind you?" value={[chosen]} options={times.map((t) => ({ id: t.toISOString(), label: label(t) }))}
         onChange={(v) => setWhen(String(v[0]))} onClose={() => setPick(false)} />}

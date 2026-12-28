@@ -8,6 +8,7 @@ import { useLeads } from "../lib/leads";
 import { CatIcon, Icon, Screen } from "./kit";
 import { useTax } from "./Tax";
 import { WorkPastJobs } from "../worker/PastJobs";
+import { WorkHours, hoursLine, type Hours } from "../worker/WorkHours";
 import { Badge, LEVELS, NearMap, type Driving, type TradeWork, type WorkerHomeData } from "./ProfileHome";
 
 /* The Profile tab and its four doors, built to the approved mock of 4 Dec 2026 (profile-flow-5):
@@ -146,6 +147,9 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
   d: WorkerHomeData; drive: Driving | null; radius: number | null; alertsOn: boolean; onBack: () => void; onSkills: () => void; onCreds: () => void; onDrive: () => void; onArea: () => void; onReliability: () => void; onOnline: () => void; onlineBusy: boolean; onFinish?: () => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [hoursOpen, setHoursOpen] = useState(false);
+  const [hrs, setHrs] = useState<Hours | null>(null);
+  useEffect(() => { rpc<Hours | null>("my_work_hours").then(setHrs).catch(() => {}); }, []);
   let li = LEVELS.length - 1; while (li > 0 && d.done < LEVELS[li][0]) li--;
   const next = LEVELS[li + 1] ?? null;
   const recPct = d.reviewed ? Math.round((d.recommended / d.reviewed) * 100) : null;
@@ -181,10 +185,12 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
         <div className="p5-sqs">
           <Sq icon={ln(P.cert)} name="Licences" line={creds ? `${creds} verified, add more` : checking ? "Being checked" : "Add a licence"} tone={creds ? "ok" : undefined} onClick={onCreds} />
           <Sq icon={ln(P.car)} name="Driving" line={driveLine} tone={drive?.status === "verified" ? "ok" : drive?.status === "expired" || drive?.status === "retake" || drive?.status === "rejected" ? "red" : undefined} onClick={onDrive} />
+          <Sq icon={ln(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>)} name="Work hours" line={hoursLine(hrs) || "Go online on a schedule"} tone={hrs?.on ? "ok" : undefined} onClick={() => setHoursOpen(true)} />
           <Sq icon={ln(P.chart)} name="Busy times" line="Where the work is" onClick={() => setBusy(true)} />
         </div>
         <WorkPastJobs />
       </div>
+      {hoursOpen && <WorkHours onBack={() => setHoursOpen(false)} onSaved={setHrs} />}
       {busy && (
         <Screen title="Busy times" onBack={() => setBusy(false)}>
           <div className="screen-body p5">

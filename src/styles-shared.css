@@ -2646,3 +2646,18 @@ html.biz body::after { background: #101828 !important; }
 /* Fixed price or Hourly rate: the two choices sit side by side, and stack on the narrowest phones so neither spills. */
 .px-kind > button { min-width: 0; }
 @media (max-width: 359px) { .px-kind { grid-template-columns: 1fr; } }
+
+/* Work hours (Plus): the days as round letters, the phone alarm's repeat days; two time fields side by side. */
+.whrs:is(*, .x.x) { padding: 20px 20px 24px; }
+.whrs .wh-lead { margin: 0 0 24px; font-size: 16px; line-height: 1.45; color: #475467; }
+.wh-days { display: grid; grid-template-columns: repeat(7, minmax(0, 44px)); justify-content: space-between; gap: 4px; margin-top: 12px; }
+.wh-days button { width: 100%; aspect-ratio: 1; height: auto; padding: 0; border-radius: 50%; border: 1px solid #d0d5dd; background: #fff; font: inherit; font-size: 16px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.wh-days button.on { border-color: var(--emerald); background: var(--emerald); color: #fff; box-shadow: 0 6px 16px -8px rgba(11,107,79,.6); }
+.wh-times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.wh-times .pf-pick:is(*, .x.x) { margin: 0 !important; min-width: 0; text-align: left; }
+.whrs .wh-said { margin: 22px 0 0; font-size: 17px; font-weight: 500; color: var(--ink); }
+.whrs .px-note.wh-plus { margin: 22px 0 0; font-size: 16px; font-weight: 500; color: #8a6a12; }
+.wh-off { display: block; margin: 28px 0 0; padding: 10px 0; border: 0; background: none; font: inherit; font-size: 16px; font-weight: 600; color: var(--emerald); cursor: pointer; }
+@media (max-width: 359px) { .wh-days button { font-size: 14px; } }
+.wh-off.of-hours { margin-top: 14px; text-align: left; line-height: 1.35; }
+.whrs .wh-err { margin: 22px 0 0; font-size: 16px; font-weight: 600; color: var(--danger); }
