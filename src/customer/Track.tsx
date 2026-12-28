@@ -360,7 +360,7 @@ export function Track({ id }: { id: string }) {
 
       }
       else { label = `${wName} is booked for`; big = new Date(job.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }); sub = `${new Date(job.start_at).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}. You'll see ${wName} on a map once they leave.`; }
-      if (!trip && !job.arrived_at) leg = { from: [`Booked ${wName}`, clockAt(job.accepted_at ?? job.created_at)], to: job.asap ? ["Arrives", clockAt(eta ?? job.start_at)] : ["Starts", `${new Date(job.start_at).toLocaleDateString("en-AU", { weekday: "short" })} ${clockAt(job.start_at)}`] };
+      if (!trip && !job.arrived_at) leg = job.on_way_at ? { from: [`${wName} left`, clockAt(job.on_way_at)], to: ["Arrives", clockAt(eta ?? job.start_at)] } : { from: [`Booked ${wName}`, clockAt(job.accepted_at ?? job.created_at)], to: job.asap ? ["Arrives", clockAt(eta ?? job.start_at)] : ["Starts", `${new Date(job.start_at).toLocaleDateString("en-AU", { weekday: "short" })} ${clockAt(job.start_at)}`] };
       break;
     }
     case "in_progress": if (dl.on) {
