@@ -483,6 +483,7 @@ export function Book() {
         p_pay_method: isTrade ? null : d.payMethod ?? "cash",
         p_priority: d.priority ?? "good", p_kind: d.kind ?? (isTrade ? "trade" : "help"), p_size: d.size?.trim() ?? null, p_access: d.access ?? null, p_women_only: !!d.womenOnly,
         p_skill_types: isTrade && d.workType ? [d.workType] : [],
+        p_ask_price: !isTrade && !!d.askPrice,
       });
       // Pickup and delivery: the drop-off and who's at each end. If it fails the job is still posted, so say so plainly.
       if (isDelivery) {
@@ -736,8 +737,8 @@ export function Book() {
     // Post: the typed price is brought into range first, then the job posts with it.
     const postPrice = () => {
       if (!chosen) { setErr("Pick a fixed price, an hourly rate or Ask for prices."); return; }
-      if (asking) { setErr("Ask for prices isn't built yet."); return; } // MOCK: posting with no price needs the database change
       setErr(""); setPriceText(null);
+      if (asking) { void book(); return; }
       const c = clamp(d.priceCents);
       if (c !== d.priceCents) { setD({ ...d, priceCents: c, priceSet: true }); setPostNow(true); } else void book();
     };

@@ -77,14 +77,19 @@ export function OffersPage() {
               <span className="lo-where">{Icon.pin("var(--emerald)")}{where(featured)}</span>
             </button>
           )}
+          {/* More offers: a sideways row of photo cards (Airbnb's listing rows), each with its own photo, never a list of text rows. */}
           {rest.length > 0 && <h2 className="lo-h">More near you</h2>}
-          {rest.map((o) => (
-            <button key={o.id} className="lo-row2" onClick={() => go(`/offers/${o.id}`)}>
-              <Pic o={o} w={64} h={64} />
-              <span className="lo-row2-t"><b>{o.title}</b><span>{where(o)}</span></span>
-              {Icon.chevron("var(--faint)")}
-            </button>
-          ))}
+          {rest.length > 0 && (
+            <div className="lo-rail">
+              {rest.map((o) => (
+                <button key={o.id} className="lo-card2" onClick={() => go(`/offers/${o.id}`)}>
+                  <Pic o={o} w="100%" h={150} />
+                  <b>{o.title}</b>
+                  <span>{where(o)}</span>
+                </button>
+              ))}
+            </div>
+          )}
           {!shown.length && <p className="lo-none">No offers match your search.</p>}
           <h2 className="lo-h">How it works</h2>
           <ol className="lo-steps">

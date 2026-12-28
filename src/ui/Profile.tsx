@@ -233,6 +233,7 @@ export function QuickProfileForm({ worker = false, button, onSaved }: { worker?:
       <label className={photo ? "qp-photo has" : "qp-photo"}>
         <span className="qp-ring">{photo ? <img src={avatarUrl(photo)!} alt="Your photo" /> : <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z" /><circle cx="12" cy="13.5" r="3.8" /></svg>}</span>
         <span className="qp-pt">{upping ? "Saving your photo…" : photo ? "Change photo" : "Add a photo of you"}</span>
+        <span className="qp-face">Show your face clearly. It builds trust.</span>
         <input type="file" accept="image/*" disabled={upping} onChange={(e) => { void pickPhoto(e.target.files?.[0]); e.target.value = ""; }} />
       </label>
       <h3 className="qp-h sh">Your name</h3>

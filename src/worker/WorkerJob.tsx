@@ -232,18 +232,20 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
     <>
       <section className="hero" style={{ paddingBottom: j.status === "accepted" && (onWay || j.arrived_at) ? 24 : 96 }}>
         <div className="hero-top">
-          <span className="row" style={{ gap: 10, minWidth: 0 }}><button className="cx-back" onClick={onLeave} aria-label="Back to jobs">{Icon.back("#fff")}</button><span className="t17 w5">{jobName}</span></span>
-          {/* Safety, the way Uber does it: a quiet shield, not a red button. It opens Call 000. */}
+          <button className="cx-back" onClick={onLeave} aria-label="Back to jobs">{Icon.back("#fff")}</button>
+          {/* Safety, the way Uber does it: a quiet shield, not a red button. It opens Call 000. Same row as Back; the title sits below. */}
           <span className="row" style={{ gap: 18 }}>
             <button className="wj-safety" onClick={() => setScreen("help")} aria-label="Help">{Icon.help("#fff")}<span>Help</span></button>
             <button className="wj-safety" onClick={() => setScreen("emergency")} aria-label="Safety">{Icon.shield("#fff")}<span>Safety</span></button>
           </span>
         </div>
+        <h1 className="wj-title">{jobName}</h1>
         {gotIt ? (<>
           {/* The celebration already said "You got the job": here just when to be there and what it pays. */}
-          <span className="label">{j.asap && j.eta_at ? "Be there by" : "See you"}</span>
-          <span className="big lime" style={{ marginTop: 4, fontSize: 48, letterSpacing: -1.2 }}>{j.asap && j.eta_at ? hm(j.eta_at) : new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" })}</span>
-          <span className="sub">You earn {money(earn)}.</span>
+          <div className="wj-figs">
+            <span><small>Expected arrival</small><b className="lime">{j.asap && j.eta_at ? hm(j.eta_at) : new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" })}</b></span>
+            <span><small>Confirmed price</small><b>{money(earn)}</b></span>
+          </div>
         </>) : (<>
         <span className="label">{heroLabel}</span>
         <div className="row" style={{ alignItems: "baseline", gap: 10, marginTop: 4 }}>
@@ -266,7 +268,6 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           <>
             <div className="wj-go">
               <button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => (tripAsked ? goNow() : setAskTrip(true))}>I'm on my way {Icon.arrow("var(--ink)")}</button>
-              {!dl.on && <button className="btn wj-code" onClick={() => setScreen("code")}>Enter start code</button>}
             </div>
             <span className="sub" style={{ marginTop: 10, fontSize: 13 }}>{dl.on ? `${cName} can see you on a map from now until it's delivered.` : `${cName} can see you on a map until you arrive.`}</span>
           </>

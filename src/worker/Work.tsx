@@ -180,7 +180,7 @@ export interface Offer {
 
 export interface MyOffer {
   job_id: string; title: string; category: string | null; icon: string; suburb: string; pay_cents: number; eta_minutes: number;
-  expires_at: string; status: string; customer_name: string; trade?: boolean; created_at?: string | null; customer_photo?: string | null; can_come_at?: string | null; included?: string | null; cover_path?: string | null;
+  expires_at: string; status: string; customer_name: string; trade?: boolean; created_at?: string | null; customer_photo?: string | null; can_come_at?: string | null; included?: string | null; cover_path?: string | null; pay_unit?: "fixed" | "hour" | null;
 }
 
 const startLabel = (o: Offer) => o.asap ? "Now" : new Date(o.start_at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" });
@@ -355,7 +355,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
                 : <span className="jl2-pic none"><img src="/mascot.png" alt="" /></span>}
               <span className="jl2-top">
                 <b>{o.job_name}</b>
-                {(() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <span className="jl2-p">{p}{w && <small>{w}</small>}</span>; })()}
+                {(() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents, ask_price: o.ask_price }); return <span className="jl2-p">{p}{w && <small>{w}</small>}</span>; })()}
               </span>
               <span className="jl2-sub">{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km` : ""}, {startLabel(o)}{plusNeeded(o, plus) && <em className="jr-plus"><i>+</i>Plus</em>}</span>
             </button>
@@ -511,9 +511,10 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
   const [priceTxt, setPriceTxt] = useState("");
   const [priceErr, setPriceErr] = useState("");
   const sendPrice = () => {
-    const c = Number(priceTxt || 0) * 100;
+    const c = Math.round(Number(priceTxt || 0) * 100);
     if (c < 2500) { setPriceErr("Your price needs to be $25 or more."); document.querySelector(".np-field input")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
-    setPriceErr("Sending prices isn't built yet."); // MOCK: needs the database change
+    setPriceErr("");
+    void offer({ cents: c, unit });
   };
   const [busy, setBusy] = useState(false);
   const [skills, setSkills] = useState<{ name: string; needs: string | null }[]>([]);
@@ -534,13 +535,16 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
     return () => { document.body.style.overflow = prev; };
   }, [o.id]);
 
-  async function offer() {
+  async function offer(price?: { cents: number; unit: "fixed" | "hour" }) {
     // beforeFirst returns false when there turned out to be nothing in the way (their ID was approved meanwhile): carry on.
     if (beforeFirst && (await beforeFirst()) !== false) return;
     if (!mins) { setEta(true); return; }
     setBusy(true);
     rememberAsap(o.id, o.asap);
-    try { await rpc("offer_job", { p_job: o.id, p_eta_minutes: mins }); toast(`${callName(o)} can see you're available`); onOffered(); }
+    try {
+      await rpc("offer_job", price ? { p_job: o.id, p_eta_minutes: mins, p_price_cents: price.cents, p_price_unit: price.unit } : { p_job: o.id, p_eta_minutes: mins });
+      toast(price ? `${callName(o)} can see your price` : `${callName(o)} can see you're available`); onOffered();
+    }
     catch (e) {
       const m = errText(e);
       // Owing past the limit: straight to paying it.
@@ -548,6 +552,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
       // Jobs of $100 or more are for Plus members: straight to Plus.
       if (m.startsWith("PLUS_NEEDED")) { go("/plus"); return; }
       // Taken, closed or full: the job is gone. Anything else (no signal, a step to finish) keeps it open to try again.
+      if (price && /price/i.test(m)) { setPriceErr(m); return; }
       if (/been taken|have closed|replies it can take|not available to you|no longer open/i.test(m)) { toast(m, "err"); onGone(); }
       else toast(m, "err");
     } finally { setBusy(false); }
@@ -573,7 +578,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
           <h1 className="of3-name">{o.job_name}</h1>
           {(o.priority === "best" || o.women_only) && <small className="of3-marks">{[o.priority === "best" && LEVEL_NAME.best, o.women_only && "Women only"].filter(Boolean).join(", ")}</small>}
           <div className="of3-pay">
-            {o.trade ? <b>Quote</b> : o.ask_price ? null : (() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <b>{p}{w && <small>{w}</small>}</b>; })()}
+            {o.trade ? <b>Quote</b> : o.ask_price ? null : (() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents, ask_price: o.ask_price }); return <b>{p}{w && <small>{w}</small>}</b>; })()}
             {needPlus && <span className="of3-pluscard" role="img" aria-label="Plus job"><img src="/mascot.png" alt="" /><i>Plus</i></span>}
           </div>
           <p className="of3-paid">
@@ -674,8 +679,8 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
           {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => (isBizApp ? go("/work/trade") : void openBizApp())}>{full ? "Full" : o.can_reply === false ? "Closed" : isBizApp ? "Quote on this job" : "Open Mahi Man Biz"}</button> :
           needPlus && !full && o.can_reply !== false
             ? <button className="btn of-gold" onClick={() => go("/plus")}><span>Join Plus to accept</span><small>{money(rule.year)} a year</small></button>
-            : o.ask_price && !full && o.can_reply !== false ? <button className="btn primary" onClick={sendPrice}>Send my price</button>
-            : <button className="btn primary" disabled={busy || full || o.can_reply === false} onClick={offer}>{busy ? "Sending…" : full ? "Full" : o.can_reply === false ? "Closed" : <>{Icon.tick("#fff", 20)}I'm available</>}</button>}
+            : o.ask_price && !full && o.can_reply !== false ? <button className="btn primary" disabled={busy} onClick={sendPrice}>{busy ? "Sending…" : "Send my price"}</button>
+            : <button className="btn primary" disabled={busy || full || o.can_reply === false} onClick={() => void offer()}>{busy ? "Sending…" : full ? "Full" : o.can_reply === false ? "Closed" : <>{Icon.tick("#fff", 20)}I'm available</>}</button>}
         </div>
       </div>
       {eta && <SearchPicker title="When can you be there?" value={mins ? [mins] : []} options={[10, 15, 20, 30, 45, 60, 90].map((n) => ({ id: n, label: `In ${n} minutes`, hint: at(n) }))}
@@ -724,7 +729,7 @@ export function WaitingScreen({ o, asap, onWithdraw, onClose }: { o: MyOffer; as
             {pic && <span className="of3-pic"><img src={pic} alt="" /></span>}
             <h1 className="of3-name">{o.title}</h1>
           </div>
-          <div className="of3-pay"><b>{money(o.pay_cents)}</b></div>
+          <div className="of3-pay"><b>{money(o.pay_cents)}</b>{o.pay_unit === "hour" && <small> an hour</small>}</div>
         </div>
         <div className="of3-card">
           <div className="of3-band">

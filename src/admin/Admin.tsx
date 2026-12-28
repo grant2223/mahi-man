@@ -205,9 +205,13 @@ function Overview({ open, allowed }: { open: (t: Tab, day?: string) => void; all
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
   useEffect(() => { rpc<TradeSummary>("admin_trade_summary").then(setTr).catch(() => {}); }, []);
+  // The job that has waited longest, by name, so "Longest 11 hours" says which job it is.
+  const [oldest, setOldest] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
     const load = () => rpc<Ov>("admin_overview", { p_days: days }).then((r) => { if (live) { setD(r); setFailed(false); } }).catch(() => { if (live) setFailed(true); });
+    sb.from("jobs").select("title,profiles!jobs_customer_id_fkey(is_test)").eq("status", "searching").order("searching_at").limit(20)
+      .then(({ data }) => { if (live) setOldest(((data ?? []) as unknown as { title: string | null; profiles: { is_test: boolean } | null }[]).find((j) => !j.profiles?.is_test)?.title ?? null); });
     load();
     const t = setInterval(load, 60_000);
     return () => { live = false; clearInterval(t); };
@@ -225,7 +229,7 @@ function Overview({ open, allowed }: { open: (t: Tab, day?: string) => void; all
     ["money", t.claimed, "Payments to confirm", "Customers say they've paid"],
     ["cancels", t.fees, "Cancellation fees", "Owed and not yet paid"],
     ["strikes", t.strikes, "Workers to review", "Too many strikes"],
-    ["tradies", t.tradies, "Worker fees and Premium", "Waiting for payment"],
+    ["tradies", t.tradies, "Premium and lead credit", "Waiting for payment"],
     ["partners", t.partners, "Partner applications", "Waiting for approval"],
     ["jobs", tr?.no_quote_jobs ?? 0, "Trade jobs with no quote", "After 2 hours"],
   ] as [Tab, number, string, string][]).filter((r) => r[1] > 0 && allowed(r[0]));
@@ -244,7 +248,7 @@ function Overview({ open, allowed }: { open: (t: Tab, day?: string) => void; all
       <section className="ov-now">
         <div className="ov-h"><h2><i className="ov-live" />Right now</h2><span>Live</span></div>
         <div className="cx-kfig">
-          <div><small>Waiting for a worker</small><b className={n.waiting ? "hot" : ""}>{n.waiting}</b><span>{n.longest_min != null ? `Longest ${minsText(n.longest_min)}` : "No one waiting"}</span></div>
+          <div><small>Waiting for a worker</small><b className={n.waiting ? "hot" : ""}>{n.waiting}</b><span>{n.longest_min != null ? `Longest ${minsText(n.longest_min)}${oldest ? `: ${oldest}` : ""}` : "No one waiting"}</span></div>
           <div><small>Underway</small><b>{n.underway}</b><span>{n.on_way} on the way</span></div>
           <div><small>Workers online</small><b>{n.online}</b><span>of {n.approved} approved</span></div>
           <div><small>Today through Mahi Man</small><b>{dollars(n.today_gmv)}</b><span>{n.today_jobs} {n.today_jobs === 1 ? "job" : "jobs"} done</span></div>
@@ -620,6 +624,7 @@ interface IdCheck { id: string; user_id: string; doc_type: string; country: stri
 
 function IdChecks({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
+  const [doc, setDoc] = useState<{ url: string; title: string; page?: boolean } | null>(null);
   const [rows, setRows] = useState<IdCheck[]>([]);
   const [sel, setSel] = useState<string | null>(null);
   const [urls, setUrls] = useState<{ doc?: string; selfie?: string }>({});
@@ -688,7 +693,7 @@ function IdChecks({ onChanged }: { onChanged: () => void }) {
             {(["doc", "selfie"] as const).map((k) => (
               <div key={k} className="stack" style={{ gap: 8 }}>
                 <span className="t15 w5">{k === "doc" ? cur.doc_type : "Selfie holding the ID"}</span>
-                {urls[k] ? <a href={urls[k]} target="_blank" rel="noreferrer"><img src={urls[k]} alt="" style={{ width: "100%", height: 360, objectFit: "contain", background: "#1d211f", borderRadius: 4, display: "block" }} /></a>
+                {urls[k] ? <button className="adm-doc-thumb" onClick={() => setDoc({ url: urls[k]!, title: k === "doc" ? cur.doc_type : "Selfie holding the ID" })}><img src={urls[k]} alt="" style={{ width: "100%", height: 360, objectFit: "contain", background: "#1d211f", borderRadius: 4, display: "block" }} /></button>
                   : <span style={{ height: 360, background: "var(--stone)", borderRadius: 4, display: "block" }} />}
               </div>
             ))}
@@ -704,6 +709,7 @@ function IdChecks({ onChanged }: { onChanged: () => void }) {
       {pick && <SearchPicker title={pick === "retake" ? "What should they retake?" : "Why is it rejected?"} value={[]}
         options={(pick === "retake" ? RETAKE_REASONS : REJECT_REASONS).map((r) => ({ id: r, label: r }))}
         onChange={(v) => decide(pick, String(v[0]))} onClose={() => setPick(null)} />}
+      {doc && <DocViewer url={doc.url} title={doc.title} page={doc.page} onClose={() => setDoc(null)} />}
     </div>
   );
 }
@@ -717,6 +723,7 @@ type TopApp = { worker_id: string; full_name: string; photo_path: string | null;
 const TOP_DECLINE = ["ABN not active long enough", "Licence not current", "Insurance expired or missing", "Past customers didn't check out", "Google rating too low", "Not enough Google reviews", "Photos aren't their own work", "Photos don't show finished jobs", "Google profile doesn't match the business", "Not long enough in business"];
 function TopChecks({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
+  const [doc, setDoc] = useState<{ url: string; title: string; page?: boolean } | null>(null);
   const [rows, setRows] = useState<TopApp[]>([]);
   const [sel, setSel] = useState<string | null>(null);
   // Who is on Premium, from admin's own business list (Best quality jobs need Premium).
@@ -761,12 +768,11 @@ function TopChecks({ onChanged }: { onChanged: () => void }) {
           <div className="adm-top-rows">
             <div><b>Premium</b><span>{!premium ? "Checking" : premium.has(cur.worker_id) ? "On Premium" : "Not on Premium. Best quality jobs need Premium, so they won't see them yet."}</span></div>
             <div><b>ABN</b><span>{cur.abn}</span><a className="btn stone small" href={`https://abr.business.gov.au/ABN/View?abn=${cur.abn.replace(/\D/g, "")}`} target="_blank" rel="noreferrer">ABN Lookup</a></div>
-            <div><b>Licence</b><span>{cur.licence ? `${cur.licence} ${cur.licence_no}` : "Not needed for this trade"}</span>{cur.licence && <a className="btn stone small" href="https://www.onlineservices.qbcc.qld.gov.au/OnlineLicenceSearch/VisualElements/SearchBSALicenseeContent.aspx" target="_blank" rel="noreferrer">QBCC register</a>}</div>
+            <div><b>Licence</b><span>{cur.licence ? `${cur.licence} ${cur.licence_no}` : "Not needed for this trade"}</span>{cur.licence && <button className="btn stone small" onClick={() => setDoc({ url: QBCC_SEARCH, title: `QBCC register: look up ${cur.licence_no}`, page: true })}>QBCC register</button>}</div>
             <div><b>Insurance</b><span>Public liability, to {cur.insurance_to}</span>{cur.insurance_path && <button className="btn stone small" onClick={async () => {
-              const w = window.open("", "_blank");
               const { data, error } = await sb.storage.from("insurance").createSignedUrl(cur.insurance_path!, 600);
-              if (error || !data?.signedUrl) { w?.close(); toast(error?.message ?? "The certificate didn't open.", "err"); return; }
-              if (w) w.location.href = data.signedUrl; else window.open(data.signedUrl, "_blank");
+              if (error || !data?.signedUrl) { toast(error?.message ?? "The certificate didn't open.", "err"); return; }
+              setDoc({ url: data.signedUrl, title: "Public liability certificate" });
             }}>Certificate</button>}</div>
             <div><b>Google</b><span>{cur.google_rating} from {nw(cur.google_reviews, "review")}</span><a className="btn stone small" href={cur.google_link} target="_blank" rel="noreferrer">Open reviews</a></div>
             {cur.refs.map((r, i) => <div key={i}><b>Customer {i + 1}</b><span>{r.name}, {r.job}</span><a className="btn primary small" href={`tel:${r.phone.replace(/\s/g, "")}`}>Call {r.phone}</a></div>)}
@@ -780,6 +786,7 @@ function TopChecks({ onChanged }: { onChanged: () => void }) {
         </div>
       )}
       {pick && <SearchPicker title="Why is it declined?" value={[]} options={TOP_DECLINE.map((r) => ({ id: r, label: r }))} onChange={(v) => { setPick(false); decide(false, String(v[0])); }} onClose={() => setPick(false)} />}
+      {doc && <DocViewer url={doc.url} title={doc.title} page={doc.page} onClose={() => setDoc(null)} />}
     </div>
   );
 }
@@ -845,6 +852,19 @@ function MediaChecks({ onChanged }: { onChanged: () => void }) {
   );
 }
 
+// A licence, certificate or ID document opened inside the console, full screen, never in another browser tab.
+const QBCC_SEARCH = "https://www.onlineservices.qbcc.qld.gov.au/OnlineLicenceSearch/VisualElements/SearchBSALicenseeContent.aspx";
+function DocViewer({ url, title, onClose, page }: { url: string; title: string; onClose: () => void; page?: boolean }) {
+  const pdf = page || /\.pdf(\?|$)/i.test(url);
+  useEffect(() => { const k = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); }; window.addEventListener("keydown", k); return () => window.removeEventListener("keydown", k); }, [onClose]);
+  return (
+    <div className="adm-doc" role="dialog" aria-label={title}>
+      <div className="adm-doc-bar"><b>{title}</b><button className="btn stone small" onClick={onClose}>{Icon.x("currentColor", 18)}Close</button></div>
+      <div className="adm-doc-body">{pdf ? <iframe src={url} title={title} /> : <img src={url} alt={title} />}</div>
+    </div>
+  );
+}
+
 function LicenceChecks({ onChanged }: { onChanged: () => void }) {
   const toast = useToast();
   const [rows, setRows] = useState<CredCheck[]>([]);
@@ -854,6 +874,7 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
   const [pick, setPick] = useState<null | "retake" | "rejected">(null);
   const [busy, setBusy] = useState(false);
   const [bizNames, setBizNames] = useState<Record<string, string>>({});
+  const [doc, setDoc] = useState<{ url: string; title: string; page?: boolean } | null>(null);
   const who = (r: CredCheck) => r.profiles.full_name?.trim() || bizNames[r.worker_id] || "No name yet";
   const load = useCallback(() => {
     sb.from("worker_credentials").select("id,worker_id,number,expiry,photo_path,photo_back_path,class,created_at,credential_types(name,short),profiles!worker_credentials_profile_fkey(full_name,photo_path,id_status)")
@@ -906,18 +927,20 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
             <span className="t15 light muted">{cur.credential_types.name}, sent {ago(cur.created_at)}</span>
           </span>
           <div className="row" style={{ gap: 20, alignItems: "flex-start", flexWrap: "wrap" }}>
-            {url ? (isPdf ? <a className="btn stone" href={url} target="_blank" rel="noreferrer">Open the PDF</a>
-              : <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="" style={{ width: 460, maxWidth: "100%", height: 300, objectFit: "contain", background: "#1d211f", borderRadius: 4, display: "block" }} /></a>)
+            {url ? (isPdf ? <button className="btn stone" onClick={() => setDoc({ url, title: cur.credential_types.name })}>Open the PDF</button>
+              : <button className="adm-doc-thumb" onClick={() => setDoc({ url, title: cur.credential_types.name })}><img src={url} alt="" style={{ width: 460, maxWidth: "100%", height: 300, objectFit: "contain", background: "#1d211f", borderRadius: 4, display: "block" }} /></button>)
               : <span style={{ width: 460, maxWidth: "100%", height: 300, background: "var(--stone)", borderRadius: 4, display: "block" }} />}
-            {cur.photo_back_path && (backUrl ? <a href={backUrl} target="_blank" rel="noreferrer"><img src={backUrl} alt="Back" style={{ width: 460, maxWidth: "100%", height: 300, objectFit: "contain", background: "#1d211f", borderRadius: 4, display: "block" }} /></a>
+            {cur.photo_back_path && (backUrl ? <button className="adm-doc-thumb" onClick={() => setDoc({ url: backUrl, title: `${cur.credential_types.name}, back` })}><img src={backUrl} alt="Back" style={{ width: 460, maxWidth: "100%", height: 300, objectFit: "contain", background: "#1d211f", borderRadius: 4, display: "block" }} /></button>
               : <span style={{ width: 460, maxWidth: "100%", height: 300, background: "var(--stone)", borderRadius: 4, display: "block" }} />)}
             <div className="stack" style={{ gap: 14 }}>
               {cur.class && <span className="stack" style={{ gap: 2 }}><span className="small muted">Class</span><span className="t17">{LICENCE_CLASSES.find(([c]) => c === cur.class)?.[1] ?? cur.class}</span></span>}
               <span className="stack" style={{ gap: 2 }}><span className="small muted">Number</span><span className="t17">{cur.number || "Not given"}</span></span>
               <span className="stack" style={{ gap: 2 }}><span className="small muted">Expires</span><span className="t17">{cur.expiry ? new Date(cur.expiry + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "No expiry given"}</span></span>
               <span className="stack" style={{ gap: 2 }}><span className="small muted">Name on account</span><span className="t17">{cur.profiles.full_name?.trim() || "No name on the account yet"}{cur.profiles.id_status === "verified" ? ", ID verified" : ", ID not verified yet"}</span></span>
-              <a className="btn stone small" style={{ alignSelf: "flex-start" }} target="_blank" rel="noreferrer"
-                href={`https://www.google.com/search?q=${encodeURIComponent(`${cur.credential_types.name} register check Australia`)}`}>Find the register to check it</a>
+              {/QBCC|builder|plumb|electric|licen/i.test(cur.credential_types.name)
+                ? <button className="btn stone small" style={{ alignSelf: "flex-start" }} onClick={() => setDoc({ url: QBCC_SEARCH, title: `QBCC register: look up ${cur.number || "the number"}`, page: true })}>Check the QBCC register</button>
+                : <a className="btn stone small" style={{ alignSelf: "flex-start" }} target="_blank" rel="noreferrer"
+                    href={`https://www.google.com/search?q=${encodeURIComponent(`${cur.credential_types.name} register check Australia`)}`}>Find the register to check it</a>}
             </div>
           </div>
           <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
@@ -933,6 +956,7 @@ function LicenceChecks({ onChanged }: { onChanged: () => void }) {
       {pick && <SearchPicker title={pick === "retake" ? "What should they retake?" : "Why is it rejected?"} value={[]}
         options={(pick === "retake" ? CRED_RETAKE : CRED_REJECT).map((r) => ({ id: r, label: r }))}
         onChange={(v) => decide(pick, String(v[0]))} onClose={() => setPick(null)} />}
+      {doc && <DocViewer url={doc.url} title={doc.title} page={doc.page} onClose={() => setDoc(null)} />}
     </div>
   );
 }

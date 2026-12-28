@@ -89,7 +89,7 @@ export function Signup({ steps, pilot, idStatus, idNote, onChanged, onBack }: { 
   );
 }
 
-export function PhotoStep({ onBack, onSaved, note = "Add a clear photo of your face. Customers see it before you arrive.", saveLabel = "Save", photoOnly = false }: { onBack: () => void; onSaved: () => void; note?: string; saveLabel?: string; photoOnly?: boolean }) {
+export function PhotoStep({ onBack, onSaved, note = "Use a clear photo of your face, no logos or groups. Customers trust a face they can see.", saveLabel = "Save", photoOnly = false }: { onBack: () => void; onSaved: () => void; note?: string; saveLabel?: string; photoOnly?: boolean }) {
   const { session, profile, reload } = useSession();
   const fromProfile = (): NameParts => ({ first: profile?.first_name ?? "", middle: profile?.middle_names ?? "", last: profile?.last_name ?? "" });
   const [name, setName] = useState<NameParts>(fromProfile());

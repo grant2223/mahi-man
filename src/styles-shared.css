@@ -2880,3 +2880,43 @@ html.biz body::after { background: #101828 !important; }
 /* Who can come: the photo is a rounded square, not a circle (Grant, 28 Dec). */
 .of-list .cr-f:is(*, .x.x) { width: 60px; height: 60px; border-radius: 14px; }
 .cr-t > .cr-see:is(*, .x.x) { display: flex; color: var(--emerald); font-weight: 600; }
+
+/* Admin: a licence, certificate or ID opened inside the console, full screen (never another browser tab). */
+.adm-doc { position: fixed; inset: 0; z-index: 1000; background: #101513; display: flex; flex-direction: column; }
+.adm-doc-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 24px; color: #fff; }
+.adm-doc-bar b { font-size: 18px; font-weight: 600; }
+.adm-doc-body { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 0 24px 24px; }
+.adm-doc-body img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+.adm-doc-body iframe { width: 100%; height: 100%; border: 0; border-radius: 8px; background: #fff; }
+.adm-doc-thumb { padding: 0; border: 0; background: none; cursor: zoom-in; display: block; width: 100%; }
+.qp-face { font-size: 14px; font-weight: 400; color: var(--muted); margin-top: -4px; }
+
+/* Local offers with several offers (28 Dec): featured photo on top, the rest a sideways row of photo cards; no lines anywhere. */
+.lo-page .lo-feat-t { font-size: 20px; line-height: 26px; }
+.lo-rail { display: flex; gap: 14px; overflow-x: auto; padding: 8px 20px 6px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.lo-rail::-webkit-scrollbar { display: none; }
+.lo-card2 { flex: none; width: 66%; max-width: 260px; display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; scroll-snap-align: start; }
+.lo-card2 img, .lo-card2 > span:first-child { border-radius: 16px !important; box-shadow: 0 8px 20px -12px rgba(16,24,40,.35); margin-bottom: 6px; }
+.lo-card2 b { font-size: 16px; line-height: 21px; font-weight: 700; color: #101828; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lo-card2 > span:last-child { font-size: 14px; line-height: 19px; color: var(--muted); }
+.lo-page .lo-h:is(*, .x.x) { font-size: 14px; line-height: 20px; margin-top: 26px; }
+.lo-steps i:is(*, .x.x) { font-size: 20px; line-height: 24px; }
+.lo-steps li:is(*, .x.x) { font-size: 13px; line-height: 18px; }
+.lo-page .lo-invite:is(*, .x.x) { border-top: 0; border-bottom: 0; margin-top: 4px; }
+
+/* You got the job (28 Dec): bigger title; the confirmed price on its own, label then the big figure. */
+.gl3.gl3-mm .gl3-h:is(*, .x.x.x.x.x) { font-size: 38px; line-height: 44px; }
+.gl3-price { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 26px; opacity: 0; animation: gl3-up .45s 1.14s ease forwards; }
+.gl3-price small { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.7); }
+.gl3-price b { font-size: 44px; line-height: 50px; font-weight: 800; letter-spacing: -.02em; color: #d2e34a; font-variant-numeric: tabular-nums; }
+.gl3-mm.gl3-pm .gl3-price b { color: #f5c518; }
+
+/* Worker job page top (28 Dec): Back with Help and Safety on one row, the job name as its own title below,
+   then two clear figures: expected arrival and the confirmed price. */
+.wj-title { margin: 14px 0 18px; font-size: 26px; line-height: 32px; font-weight: 800; letter-spacing: -.02em; color: #fff; }
+.wj-figs { display: flex; gap: 28px; align-items: flex-end; flex-wrap: wrap; }
+.wj-figs > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wj-figs small { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.72); }
+.wj-figs b { font-size: 40px; line-height: 46px; font-weight: 800; letter-spacing: -.02em; color: #fff; font-variant-numeric: tabular-nums; }
+.wj-figs b.lime { color: var(--lime); }
+.wj-figs > span:last-child b { font-size: 32px; line-height: 46px; }

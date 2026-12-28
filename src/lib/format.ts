@@ -2,15 +2,18 @@
 export const UNIT_WORDS = { hour: "an hour", day: "a day", visit: "a visit" } as const;
 export const UNIT_COUNT = { hour: ["hour", "hours"], day: ["day", "days"], visit: ["visit", "visits"] } as const;
 export type PriceUnit = "fixed" | keyof typeof UNIT_WORDS;
-export function priceWords(j: { price_cents: number; price_unit?: string | null; unit_price_cents?: number | null; trade?: boolean | null }) {
+export function priceWords(j: { price_cents: number; price_unit?: string | null; unit_price_cents?: number | null; trade?: boolean | null; ask_price?: boolean | null }) {
   // A tradie job has no price until a quote is chosen: never show it as $0.
   if (j.trade && !(j.price_cents > 0)) return "Priced by quote";
+  // Ask for prices: no price until the customer selects someone.
+  if (j.ask_price && !(j.price_cents > 0)) return "Asking for prices";
   const u = j.price_unit as PriceUnit | null | undefined;
   if (!u || u === "fixed" || j.unit_price_cents == null) return money(j.price_cents);
   return `${money(j.unit_price_cents)} ${UNIT_WORDS[u]}`;
 }
 // The rate on its own and the words after it, so a screen can set "$80" big and "an hour" small under it.
-export function pricePair(j: { price_cents: number; price_unit?: string | null; unit_price_cents?: number | null }): [string, string] {
+export function pricePair(j: { price_cents: number; price_unit?: string | null; unit_price_cents?: number | null; ask_price?: boolean | null }): [string, string] {
+  if (j.ask_price && !(j.price_cents > 0)) return ["Your price", ""];
   const u = j.price_unit as PriceUnit | null | undefined;
   if (!u || u === "fixed" || j.unit_price_cents == null) return [money(j.price_cents), ""];
   return [money(j.unit_price_cents), UNIT_WORDS[u]];
