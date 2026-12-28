@@ -5,7 +5,7 @@ import { markAsked, turnOnAlerts } from "../lib/push";
 const COPY = {
   post: {
     title: "Know when workers are free",
-    items: [["Workers who are free", "You can select them before their 15 minutes run out."], ["On the way and finished", "You hear when your worker sets off and when they finish."], ["Messages", "You get messages from the person you choose."]],
+    items: [["Workers who are free", "They stay on your list until you choose someone."], ["On the way and finished", "You hear when your worker sets off and when they finish."], ["Messages", "You get messages from the person you choose."]],
     button: "Turn on alerts",
   },
   work: {

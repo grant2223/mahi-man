@@ -328,7 +328,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
           <h2 className="sh">Waiting to hear back</h2>
           {mine.filter((m) => !m.trade && m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).map((m) => (
             <button key={m.job_id} className="wrap-row" onClick={() => setWaiting(m.job_id)}>
-              <span className="t"><b>Waiting for {m.customer_name}</b><span>{m.title}, {money(m.pay_cents)}, {`open until ${new Date(m.expires_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}`}</span></span>
+              <span className="t"><b>Waiting for {m.customer_name}</b><span>{m.title}, {money(m.pay_cents)}</span></span>
               {Icon.chevron("var(--faint)")}
             </button>
           ))}
@@ -650,16 +650,16 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
   );
 }
 
-// After saying "I'm available": the 15 minute countdown while the customer chooses.
+// After saying "I'm available": they stay on the customer's list until the customer chooses, the job closes, or they withdraw.
 // Whether a job you said you're available for starts now: my_offers doesn't say, so it's kept from the job list.
 const asapJobs = new Map<string, boolean>();
 const rememberAsap = (id: string, asap: boolean) => { asapJobs.set(id, asap); };
 const asapOf = (id: string) => asapJobs.get(id);
 
 function WaitingScreen({ o, asap, onWithdraw, onClose }: { o: MyOffer; asap?: boolean; onWithdraw: () => void; onClose: () => void }) {
-  const now = useNow(1000);
+  const now = useNow(30000);
+  // The job has closed: nothing left to wait for.
   const left = Math.max(0, new Date(o.expires_at).getTime() - now);
-  const mm = Math.floor(left / 60000), ss = Math.floor((left % 60000) / 1000);
   useEffect(() => { if (left <= 0) onClose(); }, [left, onClose]);
   const [pic, setPic] = useState<string | null>(null);
   useEffect(() => { if (o.cover_path) mediaUrls([o.cover_path]).then((u) => setPic(u[o.cover_path!] ?? null)).catch(() => {}); }, [o.cover_path]);
@@ -671,9 +671,9 @@ function WaitingScreen({ o, asap, onWithdraw, onClose }: { o: MyOffer; asap?: bo
           <button className="brand" onClick={onClose}><Logo /> Mahi Man</button>
           <span className="jn">{o.title}, {money(o.pay_cents)}</span>
         </div>
-        <span className="label" style={{ marginTop: 18 }}>Waiting for {o.customer_name} to choose</span>
-        <span className="big lime" style={{ fontVariantNumeric: "tabular-nums" }}>{mm}:{String(ss).padStart(2, "0")}</span>
-        <span className="sub" style={{ marginTop: 6 }}>You stay available until the timer reaches zero.</span>
+        <span className="label" style={{ marginTop: 18 }}>You're on the list</span>
+        <h1 className="mid wt-name">Waiting for {o.customer_name}</h1>
+        <span className="sub" style={{ marginTop: 6 }}>You stay on {o.customer_name}'s list until they choose someone or you withdraw.</span>
       </section>
       {/* Your reply: the job itself, with its photo. Then what happens next as two numbered steps, not a paragraph (BRAND.md 4). */}
       <div className="cp-sec">
@@ -688,7 +688,7 @@ function WaitingScreen({ o, asap, onWithdraw, onClose }: { o: MyOffer; asap?: bo
         <h2 className="sh cp-title">What happens next</h2>
         <ol className="wt-steps">
           <li><i>1</i><span><b>{o.customer_name} chooses</b><small>If it's you, the job and your chat open straight away.</small></span></li>
-          <li><i>2</i><span><b>Not chosen?</b><small>If they pick someone else, or time runs out, you're free for the next job.</small></span></li>
+          <li><i>2</i><span><b>Not chosen?</b><small>If they pick someone else, or the job closes, you're free for the next job.</small></span></li>
         </ol>
       </div>
       <div style={{ flex: 1 }} />
