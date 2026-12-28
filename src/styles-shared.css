@@ -3034,3 +3034,18 @@ html.biz body::after { background: #101828 !important; }
 .trk-big.lime { color: var(--lime); }
 /* No empty green under the progress bar when the live map follows (it was 76px of nothing). */
 .hero.short:has(+ .trip-map):is(*, .x.x) { padding-bottom: 24px !important; }
+/* Mahi Man for Business, You got the lead (28 Dec): same fixes as You got the job. Bigger title, the customer's face,
+   the lead cost on its own in dark on the lime, no contact row (Call, Text and Directions are on the lead). */
+.gl3.gl3-lead3 .gl3-h:is(*, .x.x.x.x.x) { font-size: 38px; line-height: 44px; }
+.gl3-lead3 .gl3-price small:is(*, .x.x) { color: rgba(16,24,40,.62); }
+.gl3-lead3 .gl3-price b:is(*, .x.x) { color: #101828; }
+.gl3-price > span { font-size: 14px; line-height: 20px; font-weight: 600; color: rgba(16,24,40,.62); margin-top: 2px; }
+.gl3-lead3.gl3-pm .gl3-price b:is(*, .x.x.x) { color: #f5c518; }
+.hp-pic:is(*, .x.x) { object-fit: cover; padding: 0; }
+
+/* 28 Dec: no giant numbers on You got the job / You got the lead (was 44px next to a 12px label), and the lead page
+   has no empty block at the top when the customer added no photo. Titles normal size, like the job page. */
+.gl3-price b:is(*, .x.x.x) { font-size: 26px; line-height: 32px; }
+.gl3-ph:is(*, .x.x.x) { font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: 0; }
+.cu2-pic.none:is(*, .x.x.x.x) { height: calc(var(--safe-top, 0px) + 64px); padding: 0; }
+.hp-t:is(*, .x.x.x) { font-size: 22px; line-height: 28px; }

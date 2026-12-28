@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { go } from "../lib/router";
 import { useSession } from "../lib/session";
-import { mediaUrls, rpc, sb } from "../lib/supabase";
+import { avatarUrl, mediaUrls, rpc, sb } from "../lib/supabase";
 import { Empty, Icon, Logo } from "../ui/kit";
 import { ln } from "../ui/ProfileV5";
 import { LeadFacts, MediaStrip, WRENCH, initials, type LeadContact } from "../worker/Trade";
@@ -142,7 +142,7 @@ export function CustomerPage({ job, contact: given, pic, onBack, tab }: { job: L
         </div>
         <div className="hp hp2">
           <div className="hp-who">
-            <span className="hp-av">{initials(name)}</span>
+            {avatarUrl(c?.photo) ? <img className="hp-av hp-pic" src={avatarUrl(c?.photo) ?? ""} alt="" /> : <span className="hp-av">{initials(name)}</span>}
             <span className="hp-wn"><b>{name}</b><small>Lead got {gotWord(job.got_at)}{paid ? `, ${paid}` : ""}</small></span>
           </div>
           <h1 className="hp-t">{job.title}</h1>
@@ -219,20 +219,10 @@ export function GotLead({ c, prem, km, onSee, onLeads, onPremium }: { c: LeadCon
   useEffect(() => { rpc<{ balance: number }>("my_trade_credit").then((x) => setLeft(x.balance - (c.job?.startsWith("demo-") ? c.cents : 0))).catch(() => {}); }, [c]);
   const pm = !!prem && !c.cents;
   const ph = c.phone ? phoneParts(c.phone) : null;
-  const tel = c.phone?.replace(/[^\d+]/g, "");
-  const where = [c.address, c.suburb].filter(Boolean).join(", ");
-  const q = encodeURIComponent(where + (c.postcode ? ` ${c.postcode}` : ""));
-  // Android opens Google Maps, iPhone opens Apple Maps.
-  const dir = where ? (Capacitor.getPlatform() === "android" ? `https://www.google.com/maps/dir/?api=1&destination=${q}` : `https://maps.apple.com/?daddr=${q}`) : undefined;
+  const face = avatarUrl(c.photo);
   const place = [c.suburb, km != null && km >= 1 ? `${km} km away` : null].filter(Boolean).join(", ");
-  const acts: [ReactNode, string, string | undefined][] = [
-    [ln(PHONE, 26), "Call", tel ? `tel:${tel}` : undefined],
-    [ln(TEXT, 26), "Text", tel ? `sms:${tel}` : undefined],
-    [ln(MAIL, 26), "Email", c.email ? `mailto:${c.email}` : undefined],
-    [ln(MAP, 26), "Directions", dir],
-  ];
   return (
-    <div className={`screen gl3${pm ? " gl3-pm" : ""}`} role="dialog" aria-label="You got the lead">
+    <div className={`screen gl3 gl3-lead3${pm ? " gl3-pm" : ""}`} role="dialog" aria-label="You got the lead">
       <span className="gl3-rays" aria-hidden="true" />
       <Cannons gold={pm} />
       <div className="screen-body gl3-body">
@@ -249,23 +239,17 @@ export function GotLead({ c, prem, km, onSee, onLeads, onPremium }: { c: LeadCon
         </div>
         <h1 className="gl3-h">{"You got the lead".split(" ").map((w, i) => <span key={i} style={{ animationDelay: `${0.55 + i * 0.09}s` }}>{w}</span>)}</h1>
         <div className="gl3-lead">
-          <span className="gl3-ava">{initials(c.name)}</span>
+          {face ? <img className="gl3-ava gl3-pic" src={face} alt="" /> : <span className="gl3-ava">{initials(c.name)}</span>}
           <b className="gl3-name">{c.name}</b>
           {ph && <span className="gl3-ph">{ph.flag && <i aria-hidden="true">{ph.flag}</i>}{ph.text}</span>}
           {place && <span className="gl3-pl">{place}</span>}
         </div>
-        <div className="gl3-acts">
-          {acts.map(([ic, label, href], i) => (
-            <a key={label} className={`gl3-act${href ? "" : " off"}`} href={href} style={{ animationDelay: `${1.1 + i * 0.08}s` }} target={href?.startsWith("http") ? "_blank" : undefined} rel="noreferrer">
-              {ic}<span>{label}</span>
-            </a>
-          ))}
-        </div>
+        {/* What the lead cost, on its own (like Confirmed price on You got the job). Call, Text and Directions are on the lead itself. */}
+        {!pm && <div className="gl3-price"><small>Lead cost</small><b>{money(c.cents)}</b>{left != null && left >= 0 && <span>{money(left)} credit left</span>}</div>}
         <div className="gl3-foot">
           <button className={`btn block gl3-call${pm ? " gold" : ""}`} onClick={onSee}><span>Open the lead</span></button>
           <button className="gl3-link" onClick={onLeads}>Back to leads</button>
-          {!pm && <span className="gl3-paid">{`${money(c.cents)} paid${left != null && left >= 0 ? `, ${money(left)} credit left` : ""}`}
-            {onPremium && <button onClick={onPremium}>Go Premium</button>}</span>}
+          {!pm && onPremium && <span className="gl3-paid"><button onClick={onPremium}>Go Premium</button></span>}
         </div>
       </div>
     </div>

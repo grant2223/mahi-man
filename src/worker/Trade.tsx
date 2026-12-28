@@ -354,7 +354,7 @@ export type QuoteNow = { price_cents: number; included: string | null; can_come_
 
 // Send a quote: the job's photos first, the job, then the quote. With `change`, the same form opens prefilled and saves the change.
 // A bought lead: the customer's details, so the tradie can call them, visit and quote in their own way (Grant, 16 Dec).
-export interface LeadContact { job: string; name: string; first: string; phone: string | null; email: string | null; address: string | null; suburb: string | null; postcode: string | null; got_at: string; cents: number }
+export interface LeadContact { job: string; name: string; first: string; phone: string | null; email: string | null; address: string | null; suburb: string | null; postcode: string | null; got_at: string; cents: number; photo?: string | null }
 
 export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, onOwing, onTopUp, onPremium, onGot, getLead }: { o: Offer; trade: TradeStatus; change?: QuoteNow; onBack: () => void; onSent: (q?: QuoteNow) => void; onGone: () => void; onCreds: () => void; onOwing?: () => void; onTopUp?: (need: number) => void; onPremium?: () => void;
   /** Mahi Man for Business with leads on: no quote form; paying for the lead gives the customer's details. */
@@ -635,8 +635,9 @@ export function TradeWaiting({ o: sent, onWithdraw, onClose }: { o: MyOffer; onW
   return (
     <div className="screen" role="dialog" aria-label="Quote sent" style={{ background: "var(--card)" }}>
       <section className="hero cp-hero" style={{ paddingBottom: 26 }}>
-        <div className="hero-top cp-top"><button className="back" onClick={onClose} aria-label="Back">{Icon.back("#fff")}</button><span className="jn">{o.title}</span></div>
-        <span className="label" style={{ marginTop: 18 }}>Waiting for {o.customer_name} to choose</span>
+        <div className="hero-top cp-top"><button className="back" onClick={onClose} aria-label="Back">{Icon.back("#fff")}</button></div>
+        <h1 className="wj-title">{o.title}</h1>
+        <span className="label">Waiting for {o.customer_name} to choose</span>
         <span className="trk-big lime">{money(o.pay_cents)}</span>
         <span className="sub" style={{ marginTop: 6 }}>Your quote is open for {hoursLeft} more hour{hoursLeft === 1 ? "" : "s"}.</span>
       </section>
@@ -670,8 +671,9 @@ export function QuoteClosed({ o, words, onClose }: { o: MyOffer; words: string; 
   return (
     <div className="screen" role="dialog" aria-label="Quote closed" style={{ background: "var(--card)" }}>
       <section className="hero cp-hero" style={{ paddingBottom: 26 }}>
-        <div className="hero-top cp-top"><button className="back" onClick={onClose} aria-label="Back">{Icon.back("#fff")}</button><span className="jn">{o.title}</span></div>
-        <span className="label" style={{ marginTop: 18 }}>{words}</span>
+        <div className="hero-top cp-top"><button className="back" onClick={onClose} aria-label="Back">{Icon.back("#fff")}</button></div>
+        <h1 className="wj-title">{o.title}</h1>
+        <span className="label">{words}</span>
         <span className="trk-big lime">{money(o.pay_cents)}</span>
         <span className="sub" style={{ marginTop: 6 }}>{o.trade ? "You're free to take other jobs." : "You haven't been charged anything. You're free to take other jobs."}</span>
       </section>

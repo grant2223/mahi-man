@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { go } from "../lib/router";
 import { useSession } from "../lib/session";
-import { mediaUrls, rpc, avatarUrl } from "../lib/supabase";
+import { mediaUrls, rpc, avatarUrl, sb, confirmWrite } from "../lib/supabase";
+import { shrinkImage } from "../lib/format";
 import { AuthScreen, PasswordPage } from "../ui/Auth";
 import { TabBar, setBizLeads } from "../ui/TabBar";
 import { MessagesPage } from "../ui/Messages";
@@ -27,6 +28,7 @@ const DOC = <><path d="M7 3h7l5 5v13H7z" /><path d="M14 3v5h5M10 13h6M10 17h4" /
 // A map pin, drawn like the Profile icons.
 const BIN = <><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></>;
 const LOCK = <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>;
+const FACE = <><circle cx="12" cy="8" r="4" /><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6" /></>;
 const PIN = <><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>;
 
 /* Mahi Man for Business: the app for tradies, sole traders and companies (docs/two-apps.md).
@@ -223,7 +225,23 @@ function QuotesTab({ mine, covers, onChanged }: { mine: MyOffer[]; covers: Recor
 
 type ProfileSub = null | "details" | "page" | "areas" | "licences" | "level" | "password" | "delete";
 function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () => void }) {
-  const { profile } = useSession();
+  const { profile, session, reload } = useSession();
+  const faceIn = useRef<HTMLInputElement>(null);
+  const [faceBusy, setFaceBusy] = useState(false);
+  // Their face is what customers see on every quote and lead, so it's asked for here until it's added.
+  const pickFace = async (f: File | undefined) => {
+    if (!f || !session) return;
+    setFaceBusy(true);
+    try {
+      const blob = await shrinkImage(f, 800);
+      const path = `${session.user.id}/face-${Date.now()}.jpg`;
+      const up = await sb.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+      await confirmWrite(sb.from("profiles").update({ photo_path: path }).eq("id", session.user.id).select("id"));
+      await reload(); toast("Photo added");
+    } catch (e) { toast(errText(e, "We couldn't save your photo. Try again."), "err"); }
+    setFaceBusy(false);
+  };
   const [sub, setSub] = useState<ProfileSub>(() => (new URLSearchParams(location.search).get("p") as ProfileSub) ?? null);
   const [areas, setAreas] = useState<Parameters<typeof AreasStep>[0]["areas"] | null>(null);
   useEffect(() => { rpc<typeof areas>("my_areas").then(setAreas).catch(() => {}); }, [sub]);
@@ -281,6 +299,8 @@ function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () =>
       <section className="bpx-sec bpx-set p5 bpm-sec">
         <h2>Your business</h2>
         <div className="p5-doors p5-rows">
+          <Door icon={FACE} name="Your photo" line={faceBusy ? "Saving…" : pic ? "Customers see your face" : "Add a photo of your face"} tone={pic ? "ok" : "red"} onClick={() => faceIn.current?.click()} />
+          <input ref={faceIn} type="file" accept="image/*" hidden onChange={(e) => { pickFace(e.target.files?.[0]); e.target.value = ""; }} />
           <Door icon={P.iPage} name="Your business page" line="What customers see when you quote" onClick={() => setSub("page")} />
           <Door icon={PIN} name="Where you work" line={areas?.base ? `${areas.base.name}, up to ${areas.radius_km} km${areas.extra.length ? `, plus ${areas.extra.length} more suburb${areas.extra.length === 1 ? "" : "s"}` : ""}` : "Add your suburb"} tone={areas && !areas.base ? "red" : undefined} onClick={() => setSub("areas")} />
           <Door icon={P.iWork} name="Business details" line={trade.abn ? "ABN checked" : "Add your ABN"} tone={trade.abn ? "ok" : "red"} onClick={() => setSub("details")} />
