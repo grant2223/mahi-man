@@ -332,13 +332,13 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         <div className="hero-top cp-top">
           <button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button>
         </div>
-        {/* The job's name is the heading, in full: never cut short beside the brand. */}
-        <h1 className="cp-job">{title}</h1>
         {shown.length ? (
           <>
             {status && <div className="av-st">{status}</div>}
             <div className="av-line"><b>{team ? `${team.booked.length} of ${team.size} picked` : `${picked.length} available`}</b>
               {!trade && shown.length > 1 && <button className="av-sort" onClick={() => setPickSort(true)}>{Icon.filter("#fff")}Filter{gender !== "any" && <i className="av-dot" />}</button>}</div>
+            {/* Which job this is for, on its own line under the count: never cut short beside the brand. */}
+            <p className="cp-for">{title}</p>
           </>
         ) : (
           <>
@@ -425,22 +425,25 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                   </button>
                 )}
                 <div className="cr-b">
-                  <button className="cr-main" onClick={() => setOpenCard(o.worker_id)}>
+                  <button className="cr-main" onClick={() => setProfile(o.worker_id)} aria-label={`${first}'s profile and work`}>
                     <span className="cr-f" style={photo ? { backgroundImage: `url(${photo})` } : undefined}>{!photo && o.full_name.split(" ").map((x) => x[0]).join("").slice(0, 2)}</span>
                     <span className="cr-t">
                       <b>{cardName(o.full_name)}{o.id_verified && <VerifiedTick s={20} />}</b>
                       {o.top_worker && <TopBadge cat={o.top_worker} />}
-                      {stars != null && done > 0
-                        ? <span className="cr-rate"><i>★</i>{stars.toFixed(1)}<em>({done})</em></span>
-                        : <span className="cr-rate new">New</span>}
+                      <span className="cr-see">View profile{Icon.chevron("var(--emerald)")}</span>
                     </span>
                     {!trade && o.price_cents != null && <span className="cr-price"><b>{money(o.price_cents)}</b><small>{o.price_unit === "hour" ? "an hour" : "for the job"}</small></span>}
                   </button>
                 </div>
+                {/* Three facts, each a value with its label: rating, jobs done, when they arrive. */}
+                <div className="cr-figs">
+                  <span><b>{stars != null && done > 0 ? <><i>★</i>{stars.toFixed(1)}</> : "New"}</b><small>Rating</small></span>
+                  <span><b>{done}</b><small>{done === 1 ? "Job" : "Jobs"}</small></span>
+                  <span><b>{at}</b><small>Arrives</small></span>
+                </div>
                 <div className="cr-btns">
-                  <span className="cr-eta"><small>Arrives</small><b>{at}</b></span>
-                  <button className="btn stone" onClick={() => ignore(o)} disabled={!!busy}>Ignore</button>
-                  <button className="btn primary" onClick={() => choose(o)} disabled={!!busy}>{busy === o.worker_id ? "Booking…" : "Select"}</button>
+                  <button className="btn stone small" onClick={() => ignore(o)} disabled={!!busy}>Ignore</button>
+                  <button className="btn primary small" onClick={() => choose(o)} disabled={!!busy}>{busy === o.worker_id ? "Booking…" : "Select"}</button>
                 </div>
               </section>
             );
@@ -519,12 +522,13 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
   );
 }
 
-type SortKey = "best" | "cheap" | "rate" | "soon";
+type SortKey = "best" | "cheap" | "rate" | "jobs" | "soon";
 type GenderKey = "any" | "woman" | "man";
 const SORTS: { id: SortKey; label: string }[] = [
   { id: "best", label: "Recommended" },
   { id: "cheap", label: "Cheapest" },
   { id: "rate", label: "Highest rated" },
+  { id: "jobs", label: "Most jobs" },
   { id: "soon", label: "Earliest arrival" },
 ];
 const GENDER_OPTS: { id: GenderKey; label: string }[] = [
@@ -562,6 +566,6 @@ function sortOffers<T extends { worker_id: string; eta_minutes: number; distance
   const byRate = (a: T, b: T) => rate(b) - rate(a) || rec(b) - rec(a) || jobs(b) - jobs(a);
   const rank = (o: T) => (o as { rank?: number | null }).rank ?? 999;
   if (by === "best") return [...list].sort((a, b) => rank(a) - rank(b) || byRate(a, b));
-  const by2 = (a: T, b: T) => (by === "soon" ? eta(a) - eta(b) : by === "cheap" ? cost(a) - cost(b) || byRate(a, b) : byRate(a, b)) || eta(a) - eta(b);
+  const by2 = (a: T, b: T) => (by === "soon" ? eta(a) - eta(b) : by === "cheap" ? cost(a) - cost(b) || byRate(a, b) : by === "jobs" ? jobs(b) - jobs(a) || byRate(a, b) : byRate(a, b)) || eta(a) - eta(b);
   return [...list].sort(by2);
 }

@@ -2854,3 +2854,29 @@ html.biz body::after { background: #101828 !important; }
 .cr-eta { display: flex; flex-direction: column; margin-right: auto; line-height: 1.15; }
 .cr-eta small { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #667085; }
 .cr-eta b { font-size: 17px; font-weight: 800; color: var(--ink); }
+/* Who can come, fourth round. Hero: the count in white (green is the customer's colour; lime is the worker's), the job under it. */
+.cp-hero .av-line b:is(*, .x.x) { color: #fff; }
+.cp-for { margin: 4px 0 0; font-size: 16px; font-weight: 500; line-height: 1.35; color: rgba(255,255,255,.82); }
+/* Each person: face, name, "Profile and work" (opens their profile and portfolio), price; then three labelled facts; then the buttons. */
+.cr-see { display: flex; align-items: center; gap: 2px; margin-top: 2px; font-size: 14px; font-weight: 600; color: var(--emerald); }
+.cr-see svg { width: 16px; height: 16px; }
+.cr-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; }
+.cr-figs > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cr-figs > span + span { padding-left: 14px; }
+.cr-figs b { display: flex; align-items: baseline; gap: 3px; font-size: 17px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.cr-figs b i { font-style: normal; color: #e0a100; }
+.cr-figs small { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #667085; white-space: nowrap; }
+.of-list .cr-btns:is(*, .x.x) { padding-top: 14px; }
+.of-list .cr-btns .btn:is(*, .x.x) { flex: 1; }
+/* Job sheet facts a size smaller, so a suburb name isn't louder than the rest. */
+.of3-body .of3-facts b:is(*, .x.x) { font-size: 16px; }
+/* Who can come, fifth round (Grant, 28 Dec): each person in a bevelled card, gently rounded, no lines between; smaller buttons. */
+.of-list .cr:is(*, .x.x) { position: relative; margin: 0 0 14px; padding: 16px; border: 1px solid #e9eef0; border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff 0%, #f8fbf9 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 1px 2px rgba(16,24,40,.05), 0 12px 26px -18px rgba(11,107,79,.38); }
+.of-list .cr + .cr:is(*, .x.x) { border-top: 1px solid #e9eef0; }
+.of-list .cr-btns:is(*, .x.x) { padding-top: 12px; gap: 8px; }
+.of-list .cr-btns .btn:is(*, .x.x) { height: 38px; font-size: 14.5px; border-radius: 12px; }
+/* Who can come: the photo is a rounded square, not a circle (Grant, 28 Dec). */
+.of-list .cr-f:is(*, .x.x) { width: 60px; height: 60px; border-radius: 14px; }
+.cr-t > .cr-see:is(*, .x.x) { display: flex; color: var(--emerald); font-weight: 600; }

@@ -578,7 +578,6 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
           </div>
           <p className="of3-paid">
             {o.trade ? "Businesses send the customer a quote."
-              : o.ask_price ? `${callName(o)} picks from the prices workers send.`
               : <>{o.pay_method === "cash" ? "Paid in cash when it's done." : o.pay_method === "bank" ? "Paid by bank transfer when it's done." : pilot ? "Paid by the customer when it's done." : "Paid to your bank once it's confirmed."}
                 {premium(trade) ? " On Premium, you keep all of it." : trade?.prices ? ` Fee ${money(winFee(o.earn_cents, trade.prices))} if selected.` : ""}</>}
           </p>
@@ -591,7 +590,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
                 <small>{o.asap ? "When" : new Date(o.start_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}</small></span>
               {Number(o.max_hours) > 0
                 ? <span><b>{hours(o.max_hours)}</b><small>Takes up to</small></span>
-                : <span><b>{o.ask_price ? "You set it" : o.price_unit === "hour" ? "Hourly" : "Fixed"}</b><small>Price</small></span>}
+                : <span><b>{o.ask_price ? "Your quote" : o.price_unit === "hour" ? "Hourly" : "Fixed"}</b><small>Price</small></span>}
             </div>
           </div>
           <button className="of3-by" onClick={() => setRecord(true)} aria-label={`${callName(o)}'s ratings`}>
