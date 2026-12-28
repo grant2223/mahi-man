@@ -247,7 +247,7 @@ export function Book() {
     return { ...t, price_lo_cents: p?.lo ?? null, price_mid_cents: p?.mid ?? null, price_hi_cents: p?.hi ?? null, price_note: p?.note ?? null };
   }) : [];
   const pickedType = tradeTypes.find((t) => t.id === d.workType) ?? null;
-  const steps = isTrade ? 5 : 6;
+  const steps = 5;
 
   // A new job starts on the one-tap start screen; a job posted again goes straight to Check and post.
   async function startNew(prefill?: Partial<Draft>, to = "/book/kind") {
@@ -699,7 +699,7 @@ export function Book() {
     const team = plusNow || !!payInfo?.business;
     const n = d.people ?? 1;
     const setN = (v: number) => setD({ ...d, people: Math.min(10, Math.max(1, v)) });
-    const next = () => { if (n > 1 && !team) { go("/plus"); return; } go("/book/w-time"); };
+    const next = () => { if (n > 1 && !team) { go("/plus"); return; } go("/book/w-price"); };
     return (
       <WalkShell n={4} of={steps} title="How many people do you need?" onBack={() => history.back()} onNext={next} next={n > 1 && !team ? "Get Plus" : "Next"}>
         <BigCount value={n} unit={n === 1 ? "person" : "people"} onLess={() => setN(n - 1)} onMore={() => setN(n + 1)} min={1} max={10} />
@@ -708,23 +708,21 @@ export function Book() {
     );
   }
 
-  if (path === "/book/w-time") {
-    if (isTrade) { go("/book/when-where", true); return null; }
-    const rateStart = jt?.hour_lo_cents && jt?.hour_hi_cents ? Math.round((jt.hour_lo_cents + jt.hour_hi_cents) / 2 / 500) * 500 : 4500;
-    const jobStart = jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
-    const h = unit === "hour" ? qty : 2;
-    const setH = (v: number) => { setPriceText(null); setD({ ...d, priceUnit: "hour", unitQty: Math.min(12, Math.max(0.5, v)), priceCents: unit === "hour" ? d.priceCents : rateStart, priceSet: true }); };
-    const fixed = () => { setPriceText(null); setD({ ...d, priceUnit: "fixed", unitQty: 1, priceCents: unit === "fixed" ? d.priceCents : jobStart, priceSet: true }); go("/book/w-price"); };
-    return (
-      <WalkShell n={5} of={steps} title="How long will it take?" onBack={() => history.back()} onNext={() => { if (unit !== "hour") setH(h); go("/book/w-price"); }}>
-        <BigCount value={h} unit={h === 1 ? "hour" : "hours"} onLess={() => setH(h - 0.5)} onMore={() => setH(h + 0.5)} min={0.5} max={12} />
-        <button className="px-alt" onClick={fixed}>Not sure? Pay one price for the job</button>
-      </WalkShell>
-    );
-  }
+  // How long it takes is now asked on the price screen, only when they pick an hourly rate.
+  if (path === "/book/w-time") { go("/book/w-price", true); return null; }
 
   if (path === "/book/w-price") {
     if (isTrade) { go("/book/when-where", true); return null; }
+    // First they pick how they pay, a fixed price or an hourly rate. Then how much, and for hourly, about how many hours.
+    const chosen = d.priceUnit != null;
+    const rateStart = jt?.hour_lo_cents && jt?.hour_hi_cents ? Math.round((jt.hour_lo_cents + jt.hour_hi_cents) / 2 / 500) * 500 : 4500;
+    const jobStart = jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
+    const pickType = (t: "fixed" | "hour") => {
+      setErr(""); setPriceText(null);
+      if (t === "fixed") setD({ ...d, priceUnit: "fixed", unitQty: 1, priceCents: chosen && unit === "fixed" ? d.priceCents : jobStart, priceSet: true });
+      else setD({ ...d, priceUnit: "hour", unitQty: unit === "fixed" ? 2 : qty, priceCents: chosen && unit !== "fixed" ? d.priceCents : rateStart, priceSet: true });
+    };
+    const setHours = (v: number) => setD({ ...d, priceUnit: "hour", unitQty: Math.min(12, Math.max(0.5, v)) });
     const max = unit === "hour" ? 20000 : unit === "day" ? 150000 : 100000;
     const min = 2500;
     const clamp = (c: number) => Math.min(HI, Math.max(min, c));
@@ -732,6 +730,7 @@ export function Book() {
     const shownPrice = priceText ?? String(Math.round(d.priceCents / 100));
     // Post: the typed price is brought into range first, then the job posts with it.
     const postPrice = () => {
+      if (!chosen) { setErr("Pick a fixed price or an hourly rate."); return; }
       setErr(""); setPriceText(null);
       const c = clamp(d.priceCents);
       if (c !== d.priceCents) { setD({ ...d, priceCents: c, priceSet: true }); setPostNow(true); } else void book();
@@ -740,7 +739,7 @@ export function Book() {
     const pct = (c: number) => Math.sqrt(Math.max(0, Math.min(1, (c - min) / (max - min)))) * 100;
     const fromPct = (p: number) => Math.round((min + (p / 100) ** 2 * (max - min)) / 500) * 500;
     return (
-      <WalkShell n={6} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} busyLabel="Posting…" onNext={postPrice} next="Post my job"
+      <WalkShell n={5} of={steps} title="What will you pay?" onBack={() => history.back()} err={err} busy={busy} busyLabel="Posting…" onNext={postPrice} next="Post my job"
 >
         {/* One question at a time: how they pay, how much, then the guide. Upwork asks hourly or fixed first; Airtasker shows one big budget. */}
         {/* By now they've said how many people and how long, so this asks one thing: the price. It reads as a sentence underneath. */}
@@ -749,7 +748,14 @@ export function Book() {
           const hourly = unit !== "fixed";
           const said = [people > 1 ? `${people} people` : "", hourly ? `${qty} hour${qty === 1 ? "" : "s"}` : ""].filter(Boolean).join(", ");
           return <>
-            <span className="px-lab">{people > 1 ? "Each person gets" : "Your worker gets"}</span>
+            <div className="px-pays px-kind" role="radiogroup" aria-label="How you pay">
+              {([["fixed", "Fixed price", "receipt_long"], ["hour", "Hourly rate", "schedule"]] as const).map(([id, label, icon]) => {
+                const on = chosen && (id === "fixed" ? !hourly : hourly);
+                return <button key={id} role="radio" aria-checked={on} className={on ? "on" : ""} onClick={() => pickType(id)}><Sym name={icon} size={26} /><b>{label}</b></button>;
+              })}
+            </div>
+            {chosen && <>
+            <span className="px-lab px-gap">{people > 1 ? "Each person gets" : "Your worker gets"}</span>
             <label className="px-field">
               <span className="px-cur">$</span>
               <input inputMode="numeric" value={shownPrice} aria-label="Your price"
@@ -758,6 +764,14 @@ export function Book() {
               <span className="px-unit">{hourly ? "an hour" : "for the job"}</span>
             </label>
             <input className="px-range" type="range" min={0} max={100} step={0.5} value={pct(d.priceCents)} aria-label="Price" onChange={(e) => set(fromPct(Number(e.target.value)))} />
+            {hourly && <>
+              <span className="px-lab px-gap">About how many hours?</span>
+              <div className="px-step">
+                <button onClick={() => setHours(qty - 0.5)} disabled={qty <= 0.5} aria-label="Fewer hours">{Icon.minus("var(--ink)", 22)}</button>
+                <b>{qty} {qty === 1 ? "hour" : "hours"}</b>
+                <button onClick={() => setHours(qty + 0.5)} disabled={qty >= 12} aria-label="More hours">{Icon.plus("var(--ink)")}</button>
+              </div>
+            </>}
             {said && <p className="px-said">{money(jobCents * people)} in total for {said}.</p>}
             <span className="px-lab px-gap">How will you pay them?</span>
             <div className="px-pays" role="radiogroup">
@@ -767,6 +781,7 @@ export function Book() {
                   <Sym name={m.id === "cash" ? "payments" : "account_balance_wallet"} size={26} /><b>{m.id === "bank" ? "Bank" : m.short}</b></button>;
               })}
             </div>
+            </>}
             {plusGate && <button className="pr-need" onClick={() => go("/plus")}><i>+</i>Plus job</button>}
           </>;
         })()}

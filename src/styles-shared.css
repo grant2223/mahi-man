@@ -2642,3 +2642,7 @@ html.biz body::after { background: #101828 !important; }
   .mu-filters .mu-drop .k { display: block; font-size: 11.5px; }
   .mu-filters .mu-drop .v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
+
+/* Fixed price or Hourly rate: the two choices sit side by side, and stack on the narrowest phones so neither spills. */
+.px-kind > button { min-width: 0; }
+@media (max-width: 359px) { .px-kind { grid-template-columns: 1fr; } }
