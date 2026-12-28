@@ -11,6 +11,33 @@ import { inviteText, shareLink, SITE } from "../lib/share";
 
 export const DONE_STEPS = ["Booked", "On the way", "Working", "Paid", "Reviewed"];
 
+/** Where the job is at, as a short list: what's done (tick and time), what's now, what's still to come. */
+export type ProgStep = { t: string; at?: string | null };
+const progWhen = (d: string) => {
+  const x = new Date(d), t = x.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase();
+  return x.toDateString() === new Date().toDateString() ? t : `${x.toLocaleDateString("en-AU", { weekday: "short" })} ${t}`;
+};
+export function Progress({ steps }: { steps: ProgStep[] }) {
+  const now = steps.findIndex((s) => !s.at);
+  return (
+    <div className="seg seg-pad prog-sec">
+      <h2 className="sh">Where it's at</h2>
+      <ol className="prog">
+        {steps.map((s, i) => {
+          const st = now === -1 || i < now ? "done" : i === now ? "now" : "todo";
+          return (
+            <li key={s.t} className={`prog-row ${st}`}>
+              <span className="mk">{st === "done" ? Icon.tick("var(--emerald)", 22) : <i className="dot" />}</span>
+              <span className="t">{s.t}</span>
+              <span className="w">{st === "done" && s.at ? progWhen(s.at) : st === "now" ? "Now" : ""}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
 export function DoneHero({ jobName, onBack, figs, lime }: { jobName: string; step?: number; onBack?: () => void; figs: [string, string][]; lime?: boolean;
   /** Old props, no longer shown: the figures say it (28 Dec, no explanation lines). */ label?: string; big?: string; sub?: string }) {
   // Laid out like the job page: the job name as the title, then each fact as a small label over its value, side by side.

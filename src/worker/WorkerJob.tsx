@@ -13,7 +13,7 @@ import { currentPosition, resumeTrip, startTrip, stopTrip, tripJob } from "../li
 import { ReportScreen } from "../ui/Report";
 import { useRules } from "../lib/rules";
 import { go } from "../lib/router";
-import { ActionBar, DisputeView, DoneHero, Note, PriceRows, ProblemScreen as JobProblem, ReviewView, showPayid } from "../ui/Completion";
+import { Progress, ActionBar, DisputeView, DoneHero, Note, PriceRows, ProblemScreen as JobProblem, ReviewView, showPayid } from "../ui/Completion";
 import { AbnStep } from "./Signup";
 import { useDelivery } from "../ui/Delivery";
 
@@ -185,6 +185,13 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           </div>
         ) : (
           <>
+            <Progress steps={[
+              { t: "Booked", at: j.accepted_at },
+              { t: "You arrived", at: j.arrived_at ?? j.started_at },
+              { t: "Job finished", at: j.finished_at ?? j.started_at },
+              { t: "Get paid" },
+              { t: "Leave a review" },
+            ]} />
             {(j.included?.length ?? 0) > 0 && (
               <div className="seg seg-pad" style={{ gap: 8 }}>
                 <h2 className="sh">What you did</h2>

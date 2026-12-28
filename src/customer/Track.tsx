@@ -25,7 +25,7 @@ import { AlertsAsk } from "../ui/AlertsAsk";
 import { alertsState, askedFor } from "../lib/push";
 import { FeePayScreen, useOwed, type OwedFee } from "./Fees";
 import { GiftPaidSection, JobFeeSection, useJobFee } from "../ui/Payments";
-import { ActionBar, DisputeView, DoneHero, Note, PriceRows, ProblemScreen, ReviewView, reviewSkipped, showPayid } from "../ui/Completion";
+import { ActionBar, DisputeView, DoneHero, Progress, Note, PriceRows, ProblemScreen, ReviewView, reviewSkipped, showPayid } from "../ui/Completion";
 
 interface PayDetails { payid: string | null; bsb: string | null; account_number: string | null; account_name: string }
 
@@ -228,8 +228,15 @@ export function Track({ id }: { id: string }) {
       <div className="app">
         <DoneHero jobName={jobName} step={3} figs={paid
           ? [["You paid", clock(job.customer_paid_at!)], ["Waiting for", wName]]
-          : giftAll ? [["To pay", "Nothing"], ["Finished", clock(job.finished_at ?? job.started_at!)]]
-          : [[`Pay ${wName}`, money(rest)], ["Finished", clock(job.finished_at ?? job.started_at!)]]} />
+          : giftAll ? [["To pay", "Nothing"]]
+          : [[`Pay ${wName}`, money(rest)]]} />
+        <Progress steps={[
+          { t: "Booked", at: job.accepted_at },
+          { t: `${wName} arrived`, at: job.arrived_at ?? job.started_at },
+          { t: "Job finished", at: job.finished_at ?? job.started_at },
+          ...(giftAll ? [{ t: "Tell us it's done" }] : paid ? [{ t: "You paid", at: job.customer_paid_at }, { t: `${wName} confirms` }] : [{ t: `Pay ${wName}` }]),
+          { t: "Leave a review" },
+        ]} />
         {(job.included?.length ?? 0) > 0 && (
           <div className="seg seg-pad" style={{ gap: 8 }}>
             <h2 className="sh">What {wName} did</h2>
@@ -404,6 +411,13 @@ export function Track({ id }: { id: string }) {
             }}>Copy the link instead</button>}
           </div>
         )}
+        {worker && ["accepted", "in_progress"].includes(job.status) && <Progress steps={[
+          { t: "Booked", at: job.accepted_at },
+          { t: `${wName} on the way`, at: job.on_way_at ?? job.arrived_at ?? job.started_at },
+          { t: `${wName} arrived`, at: job.arrived_at ?? job.started_at },
+          { t: "Job finished", at: job.finished_at },
+          { t: `Pay ${wName}` },
+        ]} />}
         {worker ? (
           <div className="seg seg-pad">
             <h2 className="sh">{biz ? "Your business" : "Your worker"}</h2>
