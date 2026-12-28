@@ -11,22 +11,19 @@ import { inviteText, shareLink, SITE } from "../lib/share";
 
 export const DONE_STEPS = ["Booked", "On the way", "Working", "Paid", "Reviewed"];
 
-/** Progress in the header (29 Dec, from Uber Eats and order-tracking research): a plain status line saying what has
- *  happened, a five-part bar (done parts lime, the current part animating, the rest faint), and a "Next" line saying
- *  what happens now. No labels under the bar. */
-export function HeroProgress({ status, next, now, total = 5 }: { status?: string; next: string; now: number; total?: number }) {
+/** Where the job is (29 Dec, from a lime laundry-tracking card and Live Activity delivery cards): one lime card,
+ *  what's done on the left, what's next on the right, a dotted arrow between. Replaces the figures row and bars. */
+export function JobLeg({ from, to }: { from: [string, string]; to: [string, string] }) {
   return (
-    <div className="jprog" role="group" aria-label={`Step ${now + 1} of ${total}`}>
-      {status && <span className="jprog-status">{status}</span>}
-      <div className="jprog-bar" style={{ gridTemplateColumns: `repeat(${total}, minmax(0,1fr))` }}>
-        {Array.from({ length: total }, (_, i) => <span key={i} className={i < now ? "done" : i === now ? "now" : ""} />)}
-      </div>
-      <span className="jprog-next">{next}</span>
+    <div className="jleg">
+      <span className="jleg-end"><small>{Icon.tick("#0b3d2c", 16)}{from[0]}</small><b>{from[1]}</b></span>
+      <span className="jleg-line" aria-hidden="true"><i />{Icon.arrow("#0b3d2c")}</span>
+      <span className="jleg-end to"><small>{to[0]}</small><b>{to[1]}</b></span>
     </div>
   );
 }
 
-export function DoneHero({ jobName, onBack, figs, lime, status, next, now }: { jobName: string; step?: number; onBack?: () => void; figs: [string, string][]; lime?: boolean; status?: string; next?: string; now?: number;
+export function DoneHero({ jobName, onBack, figs, lime, leg }: { jobName: string; step?: number; onBack?: () => void; figs?: [string, string][]; lime?: boolean; leg?: { from: [string, string]; to: [string, string] };
   /** Old props, no longer shown: the figures say it (28 Dec, no explanation lines). */ label?: string; big?: string; sub?: string }) {
   // Laid out like the job page: the job name as the title, then each fact as a small label over its value, side by side.
   return (
@@ -36,8 +33,8 @@ export function DoneHero({ jobName, onBack, figs, lime, status, next, now }: { j
           : <button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button>}
       </div>
       <h1 className="wj-title">{jobName}</h1>
-      <div className="wj-figs dh2-figs">{figs.map(([k, v], i) => <span key={k}><small>{k}</small><b className={i === 0 && lime ? "lime" : ""}>{v}</b></span>)}</div>
-      {status && next && <HeroProgress status={status} next={next} now={now ?? 3} />}
+      {leg ? <JobLeg from={leg.from} to={leg.to} />
+        : figs && <div className="wj-figs dh2-figs">{figs.map(([k, v], i) => <span key={k}><small>{k}</small><b className={i === 0 && lime ? "lime" : ""}>{v}</b></span>)}</div>}
     </section>
   );
 }

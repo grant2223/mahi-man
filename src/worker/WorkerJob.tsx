@@ -19,6 +19,8 @@ import { useDelivery } from "../ui/Delivery";
 
 interface Extra { id: string; amount_cents: number; reason: string; status: string }
 
+const clockT = (d: string | null) => d ? new Date(d).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase() : "";
+
 export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: () => void; onLeave: () => void }) {
   const { session, profile } = useSession();
   const toast = useToast();
@@ -152,8 +154,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
     // The customer's Mahi Man gift card covers the whole job: Mahi Man pays the worker.
     return (
       <>
-        <DoneHero onBack={onLeave} jobName={jobName} step={3} lime figs={[["You get", money(earn)], ["Paid by", "Gift card"]]}
-          now={3} status="You've finished the job" next={`Next: ${cName} confirms, then we pay you Friday`} />
+        <DoneHero onBack={onLeave} jobName={jobName} step={3} leg={{ from: ["Job done", clockT(j.finished_at ?? j.started_at)], to: ["We pay you", money(earn)] }} />
         <div className="cp-sec">
           <span className="cp-title" style={{ marginBottom: 2 }}>Nothing to collect</span>
           <span className="t16 light muted" style={{ lineHeight: 1.45 }}>{noPay
@@ -176,11 +177,9 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
     const at = told ? new Date(j.customer_paid_at!).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }) : "";
     return (
       <>
-        <DoneHero onBack={onLeave} jobName={jobName} step={3} lime figs={told
-          ? [["You get", money(earn - gift)], [`${cName} paid at`, at]]
-          : [["You get", money(earn - gift)], ["Paid in", j.pay_method === "cash" ? "Cash" : j.pay_method === "bank" ? "Bank transfer" : "Cash or bank"]]}
-          now={3} status={told ? `${cName} says they've paid` : "You've finished the job"}
-          next={told ? "Next: confirm you got it" : `Next: collect ${money(earn - gift)} from ${cName}`} />
+        <DoneHero onBack={onLeave} jobName={jobName} step={3} leg={told
+          ? { from: [`${cName} paid`, at], to: ["Next", "Confirm it"] }
+          : { from: ["Job done", clockT(j.finished_at ?? j.started_at)], to: [j.pay_method === "cash" ? "Collect cash" : j.pay_method === "bank" ? "Bank transfer" : "Get paid", money(earn - gift)] }} />
         {told ? (
           <div className="cp-sec">
             <span className="cp-title" style={{ marginBottom: 2 }}>{j.pay_method === "cash" ? "Got the cash? Confirm you've received it." : j.pay_method === "bank" ? "Check your bank, then confirm you've been paid." : "Check you've been paid, then confirm it."}</span>

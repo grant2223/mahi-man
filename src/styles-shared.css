@@ -3077,16 +3077,15 @@ html.biz body::after { background: #101828 !important; }
 
 .dh2-figs:is(*, .x.x.x) { margin-bottom: 6px; }
 
-/* Progress in the header (29 Dec, after Uber Eats / order-tracking research): status line, five-part bar with the
-   current part animating, then what's next. */
-.jprog { display: grid; gap: 10px; margin-top: 22px; }
-.jprog-live .jprog { margin-top: 18px; }
-.jprog-status { font-size: 18px; line-height: 24px; font-weight: 700; color: #fff; }
-.jprog-bar { display: grid; gap: 6px; }
-.jprog-bar span { height: 6px; border-radius: 3px; background: rgba(255,255,255,.22); overflow: hidden; position: relative; }
-.jprog-bar span.done { background: #d2e34a; }
-.jprog-bar span.now { background: rgba(210,227,74,.3); }
-.jprog-bar span.now::after { content: ""; position: absolute; inset: 0 50% 0 0; border-radius: 3px; background: #d2e34a; box-shadow: 0 0 10px rgba(210,227,74,.8); animation: hp2-pulse 1.4s ease-in-out infinite; }
-@keyframes hp2-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
-@media (prefers-reduced-motion: reduce) { .jprog-bar span.now::after { animation: none; } }
-.jprog-next { font-size: 15px; line-height: 20px; color: rgba(255,255,255,.78); }
+/* Where the job is (29 Dec): one lime card in the header. Done on the left, next on the right, dotted arrow between. */
+.jleg { display: grid; grid-template-columns: auto minmax(24px, 1fr) auto; align-items: center; gap: 14px; margin-top: 18px; padding: 16px 18px;
+  border-radius: 20px; background: linear-gradient(135deg, #e0ee6a, #c9db3f); color: #0b3d2c;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55), 0 14px 30px -14px rgba(0,0,0,.45); }
+.jleg-end { display: grid; gap: 4px; min-width: 0; }
+.jleg-end small { display: flex; align-items: center; gap: 4px; font-size: 13px; line-height: 16px; font-weight: 600; color: rgba(11,61,44,.75); white-space: nowrap; }
+.jleg-end b { font-size: 22px; line-height: 26px; font-weight: 800; letter-spacing: -.01em; white-space: nowrap; }
+.jleg-end.to { text-align: right; }
+.jleg-end.to small { justify-content: flex-end; }
+.jleg-line { display: flex; align-items: center; gap: 2px; min-width: 0; }
+.jleg-line i { flex: 1; height: 0; border-top: 2px dotted rgba(11,61,44,.45); }
+.jleg-line svg { flex: none; width: 18px !important; height: 18px !important; }
