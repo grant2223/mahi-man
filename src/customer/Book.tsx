@@ -80,6 +80,8 @@ const MAX_VIDEO_SECONDS = 60;
 
 export interface PastWorker { worker_id: string; full_name: string; photo_path: string | null; id_verified: boolean; rating: number | null; jobs_for_me: number; last_job: string | null; online?: boolean }
 
+const BRING_SAVED = false;
+
 export function Book() {
   const path = usePath().split("?")[0];
   const { session, profile } = useSession();
@@ -1872,10 +1874,11 @@ export function DetailsStep({ d, setD, cats, skillList, suggest, driving = false
           <TaskList items={d.included ?? []} onChange={(v) => { setD({ ...d, included: v }); setErr(""); }} addLabel="Add a task" placeholder="Like: Sweep the back porch" gold />
         </div>
 
-        <div className="sec">
+        {/* "They need to bring" comes back once jobs.bring exists in the database: it isn't saved yet, so it's hidden in 1.0.8. */}
+        {BRING_SAVED && <div className="sec">
           <h2 className="sh">They need to bring <span className="h-opt">Optional</span></h2>
           <TaskList items={d.bring ?? []} onChange={(v) => setD({ ...d, bring: v })} addLabel="Add" placeholder="Like: A trailer" />
-        </div>
+        </div>}
 
         <div className="sec">
           <h2 className="sh">Not included <span className="h-opt">Optional</span></h2>
