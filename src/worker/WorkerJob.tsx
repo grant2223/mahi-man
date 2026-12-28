@@ -13,7 +13,7 @@ import { currentPosition, resumeTrip, startTrip, stopTrip, tripJob } from "../li
 import { ReportScreen } from "../ui/Report";
 import { useRules } from "../lib/rules";
 import { go } from "../lib/router";
-import { ActionBar, DisputeView, DoneHero, Note, PriceRows, ProblemScreen as JobProblem, ReviewView, showPayid } from "../ui/Completion";
+import { ActionBar, DisputeView, DoneHero, JobLeg, Note, PriceRows, ProblemScreen as JobProblem, ReviewView, showPayid } from "../ui/Completion";
 import { AbnStep } from "./Signup";
 import { useDelivery } from "../ui/Delivery";
 
@@ -147,7 +147,8 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
 
   if (j.status === "confirmed") {
     return <ReviewView jobId={j.id} jobName={jobName} done={`${money(earn)} received`} person={cust} other={cName} isWorker
-      about={`Tell other workers about ${cName}`} onDone={onChanged} />;
+      about={`Tell other workers about ${cName}`} onDone={onChanged}
+      leg={{ from: ["You got", money(earn)], to: ["Next", `Review ${cName}`] }} />;
   }
 
   if (j.status === "finished" && isDirectPay(j) && (j.gift_cents ?? 0) >= earn) {
@@ -258,13 +259,14 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         <h1 className="wj-title">{jobName}</h1>
         {j.status === "accepted" && !dl.on ? (<>
           {/* The celebration already said "You got the job": here just when to be there and what it pays. */}
-          <div className="wj-figs">
-            {j.arrived_at ? <span><small>Arrived</small><b className="lime">{hm(j.arrived_at)}</b></span>
-              : <span><small>Expected arrival</small><b className="lime">{j.asap && j.eta_at ? hm(j.eta_at) : new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" })}</b></span>}
-            <span><small>Confirmed price</small><b>{money(earn)}</b></span>
-          </div>
+          {/* The lime job card (29 Dec, approved): what's done on the left, what's next on the right. */}
+          <JobLeg from={j.arrived_at ? ["You arrived", hm(j.arrived_at)] : onWay ? ["You left", hm(j.on_way_at ?? j.accepted_at!)] : ["Booked", hm(j.accepted_at ?? j.created_at)]}
+            to={j.arrived_at ? ["Next", "Start the job"] : onWay ? ["Arrive by", j.eta_at ? hm(j.eta_at) : hm(j.start_at)]
+              : j.asap && j.eta_at ? ["Arrive by", hm(j.eta_at)] : ["Starts", `${new Date(j.start_at).toLocaleDateString("en-AU", { weekday: "short" })} ${hm(j.start_at)}`]} />
           {(onWay || j.arrived_at) && <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} disabled={busy} onClick={startNow}>{busy ? "Starting…" : "Start job"} {Icon.arrow("var(--ink)")}</button></div>}
-        </>) : (<>
+        </>) : j.status === "in_progress" && !dl.on ? (
+          <JobLeg from={["Started", hm(j.started_at!)]} to={["Next", "After photos"]} />
+        ) : (<>
         <span className="label">{heroLabel}</span>
         <div className="row" style={{ alignItems: "baseline", gap: 10, marginTop: 4 }}>
           <span className={`wj-big${j.status === "in_progress" ? "" : " lime"}`}>{heroBig}</span>

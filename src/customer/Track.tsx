@@ -25,7 +25,7 @@ import { AlertsAsk } from "../ui/AlertsAsk";
 import { alertsState, askedFor } from "../lib/push";
 import { FeePayScreen, useOwed, type OwedFee } from "./Fees";
 import { GiftPaidSection, JobFeeSection, useJobFee } from "../ui/Payments";
-import { ActionBar, DisputeView, DoneHero, Note, PriceRows, ProblemScreen, ReviewView, reviewSkipped, showPayid } from "../ui/Completion";
+import { ActionBar, DisputeView, DoneHero, JobLeg, Note, PriceRows, ProblemScreen, ReviewView, reviewSkipped, showPayid } from "../ui/Completion";
 
 interface PayDetails { payid: string | null; bsb: string | null; account_number: string | null; account_name: string }
 
@@ -212,7 +212,8 @@ export function Track({ id }: { id: string }) {
 
   if (job.status === "confirmed" && reviewed === false && !later && !reviewSkipped(id)) {
     return <ReviewView jobId={id} jobName={jobName} done={direct ? "Done" : "Paid and done"} person={worker} other={wName} isWorker={false}
-      about={`Tell others about ${wName}`} onDone={() => { setLater(true); load(); }} />;
+      about={`Tell others about ${wName}`} onDone={() => { setLater(true); load(); }}
+      leg={{ from: [`${wName} got it`, clock(job.worker_received_at ?? job.confirmed_at ?? job.finished_at!)], to: ["Next", `Review ${wName}`] }} />;
   }
 
   if (job.status === "finished" && direct) {
@@ -336,6 +337,8 @@ export function Track({ id }: { id: string }) {
   let label = "", big = "", bigUnit = "", sub = "";
   // Live trips: separate facts, each its own label and value, side by side (never one run-on line, never a giant number).
   let facts: [string, string][] = [];
+  // The lime job card (29 Dec, approved): what's done on the left, what's next on the right.
+  let leg: { from: [string, string]; to: [string, string] } | null = null;
   const clockAt = (iso: string) => new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase();
   switch (job.status) {
     case "awaiting_payment": label = "Not booked yet"; big = money(total); sub = "Hold the payment to send your job to workers."; break;
@@ -346,12 +349,18 @@ export function Track({ id }: { id: string }) {
         const m = route?.minutes ?? mins;
         label = dl.on ? `${wName} is on the way to pick up` : `${wName} is on the way`;
         facts = [["Arrives in", m > 0 ? `${m} min` : "Any minute"], ...(route ? [["Distance", `${route.km} km`] as [string, string]] : [])];
+        leg = job.arrived_at ? { from: [`${wName} arrived`, clockAt(job.arrived_at)], to: ["Next", "Starts work"] }
+          : { from: [`${wName} left`, clockAt(job.on_way_at ?? job.accepted_at!)], to: ["Arrives in", m > 0 ? `${m} min` : "Any minute"] };
+      } else if (job.arrived_at) {
+        label = `${wName} is here`;
+        leg = { from: [`${wName} arrived`, clockAt(job.arrived_at)], to: ["Next", "Starts work"] };
       } else if (job.asap) {
         label = `${wName} is booked`;
         big = new Date(eta ?? job.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase();
 
       }
       else { label = `${wName} is booked for`; big = new Date(job.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }); sub = `${new Date(job.start_at).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}. You'll see ${wName} on a map once they leave.`; }
+      if (!trip && !job.arrived_at) leg = { from: [`Booked ${wName}`, clockAt(job.accepted_at ?? job.created_at)], to: job.asap ? ["Arrives", clockAt(eta ?? job.start_at)] : ["Starts", `${new Date(job.start_at).toLocaleDateString("en-AU", { weekday: "short" })} ${clockAt(job.start_at)}`] };
       break;
     }
     case "in_progress": if (dl.on) {
@@ -360,11 +369,14 @@ export function Track({ id }: { id: string }) {
       facts = [["Arrives in", trip && m != null && m > 0 ? `${m} min` : trip ? "Any minute" : "On the way"],
         ...(trip && route ? [["Distance", `${route.km} km`] as [string, string]] : []),
         ["Picked up", clockAt(job.picked_up_at ?? job.started_at!)]];
+      leg = { from: ["Picked up", clockAt(job.picked_up_at ?? job.started_at!)], to: ["Arrives in", trip && m != null && m > 0 ? `${m} min` : trip ? "Any minute" : "Soon"] };
       break;
     }
+      leg = { from: ["Started", clockAt(job.started_at!)], to: ["Next", `${wName} finishes`] };
       label = `${wName} is working`; big = elapsed(job.started_at!, now); sub = Number(jt.max_hours) > 0 ? `Up to ${Number(jt.max_hours)} hour${Number(jt.max_hours) === 1 ? "" : "s"}` : ""; break;
     case "finished": label = "Job done"; big = money(total); sub = direct ? `Check the photos and pay ${wName} directly. Then confirm the job is done.` : "Check the photos, then confirm the job to release the payment."; break;
-    case "confirmed": label = direct ? "Done" : "Paid and done"; big = money(total); sub = "Thanks for using Mahi Man"; break;
+    case "confirmed": label = direct ? "Done" : "Paid and done"; big = money(total); sub = "Thanks for using Mahi Man";
+      leg = { from: [direct ? `${wName} got paid` : "Paid", clockAt(job.worker_received_at ?? job.confirmed_at ?? job.finished_at!)], to: ["Job", "All done"] }; break;
   }
 
   // The deadline to verify: the hours set in Admin from when they signed up.
@@ -379,11 +391,13 @@ export function Track({ id }: { id: string }) {
           <button className="brand" onClick={() => go(HOME)}><Logo /> Mahi Man</button>
           <HelpButton onClick={() => setScreen("help")} />
         </div>
+        {leg ? <><h1 className="wj-title">{jobName}</h1><JobLeg from={leg.from} to={leg.to} /></> : <>
         <span className="label">{label}</span>
         {facts.length > 0
           ? <div className="wj-figs trk-figs" style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}>{facts.map(([k, v]) => <span key={k}><small>{k}</small><b>{v}</b></span>)}</div>
           : big && <span className="trk-big">{big}{bigUnit ? ` ${bigUnit}` : ""}</span>}
         {sub && <span className="sub">{sub}</span>}
+        </>}
       </section>
       {trip && (job.status === "accepted" || (dl.on && job.status === "in_progress")) && <LiveMap key={job.status} loc={trip} address={dl.on && job.status === "in_progress" ? `${job.drop_address}, ${dl.dropSuburb}, ${region}` : `${job.address}, ${suburb}, ${region}`} near={nearPt} initials={initials(worker?.full_name ?? wName)} onRoute={setRoute} onShown={setMapOn} />}
 

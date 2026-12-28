@@ -2,9 +2,8 @@ import { cardName } from "../lib/format";
 import { recLine, type Scores } from "../ui/Ratings";
 import { useEffect, useId, useState } from "react";
 import { avatarUrl, rpc, sb, type Work, workPhotoUrls, errText } from "../lib/supabase";
-import { elapsed } from "../lib/format";
 import { CatIcon, Empty, Icon, Loading, Logo, Screen, SearchPicker, StepHero, sure, useNow, useToast } from "../ui/kit";
-import { Note } from "../ui/Completion";
+import { JobLeg, Note } from "../ui/Completion";
 import { ChatScreen } from "../ui/Chat";
 import { dayTime, money } from "../lib/format";
 import { go } from "../lib/router";
@@ -335,16 +334,15 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         {shown.length ? (
           <>
             {status && <div className="av-st">{status}</div>}
-            <div className="av-line"><b>{team ? `${team.booked.length} of ${team.size} picked` : `${picked.length} available`}</b>
-              {!trade && shown.length > 1 && <button className="av-sort" onClick={() => setPickSort(true)}>{Icon.filter("#fff")}Filter{gender !== "any" && <i className="av-dot" />}</button>}</div>
-            {/* Which job this is for, on its own line under the count: never cut short beside the brand. */}
-            <p className="cp-for">{title}</p>
+            <h1 className="wj-title">{title}</h1>
+            <JobLeg from={["Posted", new Date(searchingAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase()]} to={team ? ["Picked", `${team.booked.length} of ${team.size}`] : [trade ? "Quotes so far" : "Offers so far", String(picked.length)]} />
+            {!trade && shown.length > 1 && <div className="av-line jleg-tools"><button className="av-sort" onClick={() => setPickSort(true)}>{Icon.filter("#fff")}Filter{gender !== "any" && <i className="av-dot" />}</button></div>}
           </>
         ) : (
           <>
-            <span className="label" style={{ marginTop: 18 }}>Waiting for people who are free</span>
-            <span className="trk-big">{elapsed(searchingAt, now)}</span>
-            <span className="sub" style={{ marginTop: 6 }}>{widened ? "Nobody nearby is free yet, so workers further away can now see your job." : "People who are free will appear here. Then you choose one."}</span>
+            <h1 className="wj-title">{title}</h1>
+            <JobLeg from={["Posted", new Date(searchingAt).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase()]} to={[trade ? "Quotes so far" : "Offers so far", "0"]} />
+            <span className="sub" style={{ marginTop: 14 }}>{widened ? "Nobody nearby is free yet, so workers further away can now see your job." : "People who are free will appear here. Then you choose one."}</span>
           </>
         )}
       </section>

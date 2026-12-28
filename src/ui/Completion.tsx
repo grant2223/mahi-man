@@ -67,7 +67,8 @@ export function ActionBar({ children }: { children: ReactNode }) {
 
 /* ---------- Reviews ---------- */
 // "Would you recommend them?", then each thing that matters rated with faces. Customers rate workers on five, workers rate customers on four.
-export function ReviewView({ jobId, jobName, done, other, isWorker, onDone }: {
+export function ReviewView({ jobId, jobName, done, other, isWorker, onDone, leg }: {
+  leg?: { from: [string, string]; to: [string, string] };
   jobId: string; jobName: string; done: string; person?: PersonCard | null; about?: string; other: string; isWorker: boolean; onDone: () => void;
 }) {
   const toast = useToast();
@@ -104,8 +105,9 @@ export function ReviewView({ jobId, jobName, done, other, isWorker, onDone }: {
   return (
     <div className="app" style={{ background: "var(--card)" }}>
       <section className="hero cp-hero" style={{ paddingBottom: 26 }}>
-        <span className="row t15 light" style={{ gap: 8, color: "rgba(255,255,255,0.85)" }}>{Icon.tick("var(--lime)", 16)}{jobName}, {done.toLowerCase()}</span>
-        <h1 className="mid" style={{ margin: "12px 0 0", fontSize: 34, lineHeight: 1.05 }}>Would you recommend {first}?</h1>
+        {leg ? <><h1 className="wj-title">{jobName}</h1><JobLeg from={leg.from} to={leg.to} /></>
+          : <span className="row t15 light" style={{ gap: 8, color: "rgba(255,255,255,0.85)" }}>{Icon.tick("var(--lime)", 16)}{jobName}, {done.toLowerCase()}</span>}
+        <h1 className="mid" style={{ margin: "22px 0 0", fontSize: 28, lineHeight: 1.1 }}>Would you recommend {first}?</h1>
       </section>
       <div className="rec-yn">
         <button className={`btn ${rec === true ? "primary" : "stone"}`} onClick={() => setRec(true)} aria-pressed={rec === true}>{rec === true && Icon.tick("#fff", 20)} Yes</button>
