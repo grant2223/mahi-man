@@ -108,5 +108,3 @@ export function TrackLinkPage({ code }: { code: string }) {
   );
 }
 
-// The customer's progress for a pickup and delivery job.
-export const DL_STEPS = ["Booked", "Pick up", "On the way", "Delivered", "Done"];

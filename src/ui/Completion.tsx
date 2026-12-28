@@ -9,7 +9,6 @@ import { inviteText, shareLink, SITE } from "../lib/share";
 
 /* The end of a job, for both sides: get paid, pay, confirm, review, and sort out problems. */
 
-export const DONE_STEPS = ["Booked", "On the way", "Working", "Paid", "Reviewed"];
 
 /** Where the job is (29 Dec, from a lime laundry-tracking card and Live Activity delivery cards): one lime card,
  *  what's done on the left, what's next on the right, a dotted arrow between. Replaces the figures row and bars. */

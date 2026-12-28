@@ -349,18 +349,18 @@ export function Track({ id }: { id: string }) {
         const m = route?.minutes ?? mins;
         label = dl.on ? `${wName} is on the way to pick up` : `${wName} is on the way`;
         facts = [["Arrives in", m > 0 ? `${m} min` : "Any minute"], ...(route ? [["Distance", `${route.km} km`] as [string, string]] : [])];
-        leg = job.arrived_at ? { from: [`${wName} arrived`, clockAt(job.arrived_at)], to: ["Next", "Starts work"] }
-          : { from: [`${wName} left`, clockAt(job.on_way_at ?? job.accepted_at!)], to: ["Arrives in", m > 0 ? `${m} min` : "Any minute"] };
+        leg = job.arrived_at ? { from: [dl.on ? `${wName} is at the pickup` : `${wName} arrived`, clockAt(job.arrived_at)], to: ["Next", dl.on ? "Picks it up" : "Starts work"] }
+          : { from: [`${wName} left`, clockAt(job.on_way_at ?? job.accepted_at!)], to: [dl.on ? "At pickup in" : "Arrives in", m > 0 ? `${m} min` : "Any minute"] };
       } else if (job.arrived_at) {
         label = `${wName} is here`;
-        leg = { from: [`${wName} arrived`, clockAt(job.arrived_at)], to: ["Next", "Starts work"] };
+        leg = { from: [dl.on ? `${wName} is at the pickup` : `${wName} arrived`, clockAt(job.arrived_at)], to: ["Next", dl.on ? "Picks it up" : "Starts work"] };
       } else if (job.asap) {
         label = `${wName} is booked`;
         big = new Date(eta ?? job.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase();
 
       }
       else { label = `${wName} is booked for`; big = new Date(job.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }); sub = `${new Date(job.start_at).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}. You'll see ${wName} on a map once they leave.`; }
-      if (!trip && !job.arrived_at) leg = job.on_way_at ? { from: [`${wName} left`, clockAt(job.on_way_at)], to: ["Arrives", clockAt(eta ?? job.start_at)] } : { from: [`Booked ${wName}`, clockAt(job.accepted_at ?? job.created_at)], to: job.asap ? ["Arrives", clockAt(eta ?? job.start_at)] : ["Starts", `${new Date(job.start_at).toLocaleDateString("en-AU", { weekday: "short" })} ${clockAt(job.start_at)}`] };
+      if (!trip && !job.arrived_at) leg = job.on_way_at ? { from: [`${wName} left`, clockAt(job.on_way_at)], to: [dl.on ? "At pickup" : "Arrives", clockAt(eta ?? job.start_at)] } : { from: [`Booked ${wName}`, clockAt(job.accepted_at ?? job.created_at)], to: job.asap ? ["Arrives", clockAt(eta ?? job.start_at)] : ["Starts", `${new Date(job.start_at).toLocaleDateString("en-AU", { weekday: "short" })} ${clockAt(job.start_at)}`] };
       break;
     }
     case "in_progress": if (dl.on) {

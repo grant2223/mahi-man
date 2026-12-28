@@ -247,7 +247,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
 
   return (
     <>
-      <section className="hero" style={{ paddingBottom: gotIt || (j.status === "accepted" && (onWay || j.on_way_at || j.arrived_at)) || (j.status === "in_progress" && !dl.on) ? 28 : 96 }}>
+      <section className="hero" style={{ paddingBottom: gotIt || (j.status === "accepted" && (onWay || j.on_way_at || j.arrived_at)) || j.status === "in_progress" ? 28 : 96 }}>
         <div className="hero-top">
           <button className="cx-back" onClick={onLeave} aria-label="Back to jobs">{Icon.back("#fff")}</button>
           {/* Safety, the way Uber does it: a quiet shield, not a red button. It opens Call 000. Same row as Back; the title sits below. */}
@@ -267,6 +267,11 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         </>) : j.status === "in_progress" && !dl.on ? (
           <JobLeg from={["Started", hm(j.started_at!)]} to={["Next", "After photos"]} />
         ) : (<>
+        {dl.on && (j.status === "accepted" || j.status === "in_progress") ? (
+          // Deliveries get the same lime job card: done on the left, where to go next on the right.
+          <JobLeg from={j.status === "in_progress" ? ["Picked up", hm(j.picked_up_at ?? j.started_at!)] : onWay || j.on_way_at ? ["You left", hm(j.on_way_at ?? j.accepted_at!)] : ["Booked", hm(j.accepted_at ?? j.created_at)]}
+            to={j.status === "in_progress" ? ["Deliver to", (j.drop_address ?? "").split(",")[0] || dl.dropSuburb] : ["Pick up from", j.address.split(",")[0] || j.address]} />
+        ) : (<>
         <span className="label">{heroLabel}</span>
         <div className="row" style={{ alignItems: "baseline", gap: 10, marginTop: 4 }}>
           <span className={`wj-big${j.status === "in_progress" ? "" : " lime"}`}>{heroBig}</span>
@@ -278,6 +283,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
             : j.status === "finished" ? (isDirectPay(j) ? `${cName} pays you ${money(earn)} ${payWay(j)}. Collect it now.` : `${cName} has 48 hours to confirm. After that, you're paid automatically.`)
               : null}
         </span>
+        </>)}
         {j.status === "accepted" && (onWay || j.on_way_at || j.arrived_at) && (dl.on
           ? <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => setDlStep("pickup")}>Picked up {Icon.arrow("var(--ink)")}</button><a className="btn wj-code" href={dlMaps(dlPickup)} target="_blank" rel="noreferrer">Directions</a></div>
           : <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} disabled={busy} onClick={startNow}>{busy ? "Starting…" : "Start job"} {Icon.arrow("var(--ink)")}</button></div>)}
