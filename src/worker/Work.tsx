@@ -74,8 +74,10 @@ export function Work() {
     const { data: mine } = ids.length ? await sb.from("reviews").select("job_id").eq("from_id", uid).in("job_id", ids) : { data: [] };
     const done = new Set((mine ?? []).map((r) => r.job_id));
     const list = [...((open.data ?? []) as Job[]), ...((closed.data ?? []) as Job[]).filter((j) => !done.has(j.id) && !reviewSkipped(j.id))];
-    setWrapups(list);
-    setCurrent((cur.data as Job | null) ?? list.find((j) => !isHidden(j.id)) ?? null);
+    // The booked job opens by itself, but Back takes them to Do work: it waits at the top of Your jobs to open again.
+    const live = cur.data as Job | null;
+    setWrapups(live ? [live, ...list] : list);
+    setCurrent((live && !isHidden(live.id) ? live : null) ?? list.find((j) => !isHidden(j.id)) ?? null);
   }, [session]);
 
   useEffect(() => {
@@ -140,7 +142,7 @@ export function Work() {
 const isHidden = (id: string) => { try { return sessionStorage.getItem(`mm-hide-${id}`) === "1"; } catch { return false; } };
 const hide = (id: string) => { try { sessionStorage.setItem(`mm-hide-${id}`, "1"); } catch { /* fine */ } };
 const unhide = (id: string) => { try { sessionStorage.removeItem(`mm-hide-${id}`); } catch { /* fine */ } };
-const WRAP_LABEL: Record<string, string> = { finished: "Get paid", disputed: "Under review", confirmed: "Leave a review" };
+const WRAP_LABEL: Record<string, string> = { accepted: "Booked", in_progress: "Working now", finished: "Get paid", disputed: "Under review", confirmed: "Leave a review" };
 
 // Jobs this worker can reply to. A business's job carries the business name in place of the person who posted it.
 export const availableJobs = () => rpc<Offer[]>("available_jobs_v2").then((x) => (x ?? []).map((o) => o.business_name ? { ...o, customer_name: o.business_name } : o));
@@ -318,10 +320,10 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       ) : trade && <FeeDue trade={trade} onPay={() => setTradeScreen("fees")} />}
       {wrapups.length > 0 && (
         <div className="seg seg-pad wrap-list">
-          <h2 className="sh">To finish</h2>
+          <h2 className="sh">Your jobs</h2>
           {wrapups.map((j) => (
             <button key={j.id} className="wrap-row" onClick={() => onOpen(j)}>
-              <span className="t"><b>{WRAP_LABEL[j.status] ?? "Open"}</b><span>{j.title || (j as Job & { job_types?: { name: string } }).job_types?.name || "Job"}, {money(j.price_cents + (j.extra_cents ?? 0))}, {new Date(j.finished_at ?? j.created_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}</span></span>
+              <span className="t"><b>{WRAP_LABEL[j.status] ?? "Open"}</b><span>{j.title || (j as Job & { job_types?: { name: string } }).job_types?.name || "Job"}, {money(j.price_cents + (j.extra_cents ?? 0))}, {new Date(j.finished_at ?? (j.status === "accepted" ? j.start_at : null) ?? j.created_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}</span></span>
               {Icon.chevron("var(--faint)")}
             </button>
           ))}

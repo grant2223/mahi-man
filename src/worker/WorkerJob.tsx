@@ -395,19 +395,23 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           const notYet = "Start the job first.";
           const leaveMsg = canLeave ? "" : "You can head off 3 hours before the start.";
           const left = onWay || !!j.arrived_at || j.status !== "accepted";
+          const fromAt = new Date(new Date(j.start_at).getTime() - 3 * 3600000);
+          const fromText = `From ${fromAt.toLocaleDateString("en-AU", { weekday: "short" })} ${hm(fromAt.toISOString())}`;
+          const wayReady = !left && !leaveMsg;
+          const wip = j.status === "in_progress";
           const steps: Step[] = dl.on ? [
-            { title: "Heading to pick up", done: left, sub: left ? "Done" : undefined, go: () => (left ? undefined : leaveMsg ? toast(leaveMsg) : tripAsked ? void goNow() : setAskTrip(true)) },
-            { title: "Picked up", done: !!j.picked_up_at || j.status !== "accepted", sub: j.picked_up_at ? `Done, ${hm(j.picked_up_at)}` : undefined, go: () => (j.status === "accepted" ? (left ? setDlStep("pickup") : toast("Head to the pickup first.")) : undefined) },
-            { title: "Heading to drop off", done: !!j.delivered_at || ["finished", "confirmed"].includes(j.status), go: () => (j.status === "in_progress" ? window.open(dlMaps(dlDrop), "_blank") : j.status === "accepted" ? toast("Pick it up first.") : undefined) },
-            { title: "Delivered", done: !!j.delivered_at || ["finished", "confirmed"].includes(j.status), sub: j.delivered_at ? `Done, ${hm(j.delivered_at)}` : undefined, go: () => (j.status === "in_progress" ? setDlStep("drop") : j.status === "accepted" ? toast("Pick it up first.") : undefined) },
+            { title: "Heading to pick up", done: left, sub: left ? "Done" : leaveMsg ? fromText : undefined, ready: wayReady, go: () => (left ? undefined : leaveMsg ? toast(leaveMsg, "wait") : tripAsked ? void goNow() : setAskTrip(true)) },
+            { title: "Picked up", ready: j.status === "accepted" && left, done: !!j.picked_up_at || j.status !== "accepted", sub: j.picked_up_at ? `Done, ${hm(j.picked_up_at)}` : undefined, go: () => (j.status === "accepted" ? (left ? setDlStep("pickup") : toast("Head to the pickup first.", "wait")) : undefined) },
+            { title: "Heading to drop off", ready: wip, done: !!j.delivered_at || ["finished", "confirmed"].includes(j.status), go: () => (j.status === "in_progress" ? window.open(dlMaps(dlDrop), "_blank") : j.status === "accepted" ? toast("Pick it up first.", "wait") : undefined) },
+            { title: "Delivered", ready: wip, done: !!j.delivered_at || ["finished", "confirmed"].includes(j.status), sub: j.delivered_at ? `Done, ${hm(j.delivered_at)}` : undefined, go: () => (j.status === "in_progress" ? setDlStep("drop") : j.status === "accepted" ? toast("Pick it up first.", "wait") : undefined) },
           ] : [
-            { title: "I'm on my way", done: left, sub: left ? "Done" : undefined, go: () => (left ? undefined : leaveMsg ? toast(leaveMsg) : tripAsked ? void goNow() : setAskTrip(true)) },
-            { title: "Start the job", done: j.status !== "accepted", sub: j.status !== "accepted" ? "Done" : undefined, go: () => (j.status !== "accepted" ? undefined : left ? void startNow() : toast("Tap I'm on my way first.")) },
-            { title: "Before photos", done: photos.before > 0, sub: photos.before ? `${photos.before} photo${photos.before === 1 ? "" : "s"}` : undefined, go: () => (j.status === "in_progress" ? setScreen("before") : toast(notYet)) },
-            ...((j.included?.length ?? 0) > 0 ? [{ title: "Tick off the list", done: allTicked, sub: `${done.filter((x) => j.included!.includes(x)).length} of ${j.included!.length}`,
-              go: () => (j.status === "in_progress" ? document.querySelector(".tick-list")?.scrollIntoView({ behavior: "smooth", block: "center" }) : toast(notYet)) }] : []),
-            { title: "After photos", done: photos.after > 0, sub: photos.after ? `${photos.after} photo${photos.after === 1 ? "" : "s"}` : undefined, go: () => (j.status === "in_progress" && photos.before > 0 ? setScreen("after") : toast(j.status === "in_progress" ? "Add your before photos first." : notYet)) },
-            { title: "Finish the job", done: ["finished", "confirmed"].includes(j.status), go: () => (j.status === "in_progress" && photos.after > 0 ? (pending ? toast(`${cName} needs to answer your request for extra pay first.`, "err") : !allTicked ? toast("Tick off everything on the list first.", "err") : void finish()) : toast(j.status === "in_progress" ? "Add your after photos first." : notYet)) },
+            { title: "I'm on my way", done: left, sub: left ? "Done" : leaveMsg ? fromText : undefined, ready: wayReady, go: () => (left ? undefined : leaveMsg ? toast(leaveMsg, "wait") : tripAsked ? void goNow() : setAskTrip(true)) },
+            { title: "Start the job", ready: j.status === "accepted" && left, done: j.status !== "accepted", sub: j.status !== "accepted" ? "Done" : undefined, go: () => (j.status !== "accepted" ? undefined : left ? void startNow() : toast("Tap I'm on my way first.", "wait")) },
+            { title: "Before photos", ready: wip, done: photos.before > 0, sub: photos.before ? `${photos.before} photo${photos.before === 1 ? "" : "s"}` : undefined, go: () => (j.status === "in_progress" ? setScreen("before") : toast(notYet, "wait")) },
+            ...((j.included?.length ?? 0) > 0 ? [{ title: "Tick off the list", ready: wip, done: allTicked, sub: `${done.filter((x) => j.included!.includes(x)).length} of ${j.included!.length}`,
+              go: () => (j.status === "in_progress" ? document.querySelector(".tick-list")?.scrollIntoView({ behavior: "smooth", block: "center" }) : toast(notYet, "wait")) }] : []),
+            { title: "After photos", ready: wip && photos.before > 0, done: photos.after > 0, sub: photos.after ? `${photos.after} photo${photos.after === 1 ? "" : "s"}` : undefined, go: () => (j.status === "in_progress" && photos.before > 0 ? setScreen("after") : toast(j.status === "in_progress" ? "Add your before photos first." : notYet)) },
+            { title: "Finish the job", ready: wip && photos.after > 0, done: ["finished", "confirmed"].includes(j.status), go: () => (j.status === "in_progress" && photos.after > 0 ? (pending ? toast(`${cName} needs to answer your request for extra pay first.`, "err") : !allTicked ? toast("Tick off everything on the list first.", "err") : void finish()) : toast(j.status === "in_progress" ? "Add your after photos first." : notYet)) },
           ];
           return <StepList steps={steps} />;
         })()}
@@ -585,7 +589,7 @@ function EtaScreen({ job, name, onBack, onDone }: { job: Job; name: string; onBa
   );
 }
 
-interface Step { title: string; done: boolean; sub?: string; go: () => void }
+interface Step { title: string; done: boolean; sub?: string; ready?: boolean; go: () => void }
 // Your steps: a progress list (like a delivery tracker). A tick when done, a filled number for the one you're on,
 // grey for what's ahead. The name on its own line, one short word under it, an arrow on the right.
 function StepList({ steps }: { steps: Step[] }) {
@@ -599,7 +603,8 @@ function StepList({ steps }: { steps: Step[] }) {
             <button onClick={x.go}>
               <span className="wj-dot">{x.done ? Icon.tick("#fff", 16) : i + 1}</span>
               <span className="wj-st"><b>{x.title}</b>{(x.sub || st === "now") && <small>{x.sub ?? "Next"}</small>}</span>
-              {Icon.chevron(st === "next" ? "#d0d5dd" : "#98a2b3")}
+              {/* The arrow only when tapping does something now; a step that can't happen yet says when instead. */}
+              {x.ready && !x.done && Icon.chevron("#98a2b3")}
             </button>
           </li>
         );

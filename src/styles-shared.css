@@ -3049,3 +3049,12 @@ html.biz body::after { background: #101828 !important; }
 .gl3-ph:is(*, .x.x.x) { font-size: 18px; line-height: 26px; font-weight: 600; letter-spacing: 0; }
 .cu2-pic.none:is(*, .x.x.x.x) { height: calc(var(--safe-top, 0px) + 64px); padding: 0; }
 .hp-t:is(*, .x.x.x) { font-size: 22px; line-height: 28px; }
+
+/* The message banner (28 Dec, Grant: "can't see it, 2 or 3 times bigger, the text needs to stand out").
+   A dark card dropping in under the status bar: big bold white text, a lime tick, a soft shadow. */
+.toast:is(*, .x.x) { left: 12px; right: 12px; top: calc(var(--safe-top, 0px) + 10px); min-height: 0; padding: 22px 22px; gap: 14px;
+  border-radius: 20px; background: #101828; color: #fff; font-size: 20px; line-height: 28px; font-weight: 700; text-align: left;
+  justify-content: flex-start; box-shadow: 0 18px 40px -12px rgba(16,24,40,.55); animation: toast-in .25s ease-out; }
+.toast:is(*, .x.x) svg { flex: none; width: 30px; height: 30px; }
+.toast.err:is(*, .x.x) { background: #b3261e; }
+@keyframes toast-in { from { transform: translateY(-16px); opacity: 0; } to { transform: none; opacity: 1; } }

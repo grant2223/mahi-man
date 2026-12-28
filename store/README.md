@@ -77,7 +77,7 @@ NZ areas (Auckland, Wellington, Christchurch and 11 more) are in the `areas` tab
 
 ## Building new versions
 
-- **iOS:** `npm run ios`, bump `CURRENT_PROJECT_VERSION` (last uploaded: 73 on 28 Dec 2026), then archive and upload (Claude does this with the API key) and add the build to the Cairns pilot group.
+- **iOS:** `npm run ios`, bump `CURRENT_PROJECT_VERSION` (last uploaded: 74 on 28 Dec 2026), then archive and upload (Claude does this with the API key) and add the build to the Cairns pilot group.
 - **Android:** `npm run android`, bump `versionCode` in `android/app/build.gradle` (last uploaded: 50 on 28 Dec 2026), then `cd android && ./gradlew bundleRelease`. The .aab is in `android/app/build/outputs/bundle/release/`.
 - **Latest (16 Dec 2026, version 1.0.4 build 67 / Android 44, from 37e0d31):** both branches merged (two apps, leads on, Plus rule copy, Business app). iOS 1.0.4 submitted for review with new 6.9 and 6.3 screenshots and a corrected description (no 10% fees); 67 in TestFlight Cairns pilot. Play: release 44 (1.0.4) plus new feature graphic, screenshots and description sent for review 16 Dec.
 - **Before (15 Dec 2026, version 1.0.3 build 66 / Android 43):** new Profile (Edit profile, Plus card first, Your account, Do work and Get help sections, Business as its own strip), labels above every form field, errors under their field, lime status bar on Do work. App Store version 1.0.3 (5a51aec6) submitted as e33bc73b, WAITING_FOR_REVIEW; 66 in the Cairns TestFlight group with beta review sent. Android 43 sent to Production review.

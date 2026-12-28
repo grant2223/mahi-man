@@ -315,7 +315,7 @@ export function SearchPicker(props: {
 
 /* ---------- Toast ---------- */
 // The full-width strap across the top. "err" is for anything that didn't work: red, no tick.
-type ToastKind = "ok" | "err";
+type ToastKind = "ok" | "err" | "wait";
 const ToastCtx = createContext<(msg: string, kind?: ToastKind) => void>(() => {});
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [t, setT] = useState<{ msg: string; kind: ToastKind; id: number } | null>(null);
@@ -328,7 +328,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={show}>
       {children}
       <SureHost />
-      {t && <div className={`toast${t.kind === "err" ? " err" : ""}`} role={t.kind === "err" ? "alert" : "status"}>{t.kind === "ok" && Icon.tick("#fff")}{t.msg}</div>}
+      {t && <div className={`toast${t.kind === "err" ? " err" : ""}`} role={t.kind === "err" ? "alert" : "status"}>{t.kind === "ok" ? Icon.tick("#d2e34a", 30) : t.kind === "wait" ? Icon.clock("#d2e34a", 30) : null}{t.msg}</div>}
     </ToastCtx.Provider>
   );
 }
