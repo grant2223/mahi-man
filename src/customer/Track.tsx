@@ -54,7 +54,6 @@ export function Track({ id }: { id: string }) {
   }, [searching]);
   const [worker, setWorker] = useState<PersonCard | null>(null);
   const [biz, setBiz] = useState("");
-  const [code, setCode] = useState("");
   const [photos, setPhotos] = useState<{ kind: string; url: string }[]>([]);
   const [extras, setExtras] = useState<Extra[]>([]);
   const [screen, setScreen] = useState<null | "chat" | "report" | "cancel" | "edit" | "time" | "pay" | "reportUser" | "help" | { extra: Extra }>(null);
@@ -115,8 +114,6 @@ export function Track({ id }: { id: string }) {
       setWorker(card[0] ?? null);
       // Trade jobs show the business the customer chose from the quotes, not only the person.
       if (j.trade) rpc<string | null>("trade_business_name", { p_job: id }).then((b) => setBiz(b || "")).catch(() => {});
-      const { data: sec } = await sb.from("job_secrets").select("start_code").eq("job_id", id).maybeSingle();
-      setCode(sec?.start_code ?? "");
     }
     const { data: ph } = await sb.from("job_photos").select("kind,path").eq("job_id", id).order("created_at");
     const signed = await Promise.all((ph ?? []).map(async (p) => ({ kind: p.kind, url: (await sb.storage.from("job-photos").createSignedUrl(p.path, 3600)).data?.signedUrl ?? "" })));
@@ -339,6 +336,9 @@ export function Track({ id }: { id: string }) {
   }
 
   let label = "", big = "", bigUnit = "", sub = "";
+  // Live trips: separate facts, each its own label and value, side by side (never one run-on line, never a giant number).
+  let facts: [string, string][] = [];
+  const clockAt = (iso: string) => new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase();
   switch (job.status) {
     case "awaiting_payment": label = "Not booked yet"; big = money(total); sub = "Hold the payment to send your job to workers."; break;
     case "accepted": {
@@ -347,13 +347,11 @@ export function Track({ id }: { id: string }) {
         // Live: worker tapped "I'm on my way". ETA from the driving route when the map is on, otherwise their estimate.
         const m = route?.minutes ?? mins;
         label = dl.on ? `${wName} is on the way to pick up` : `${wName} is on the way`;
-        if (m > 0) { big = String(m); bigUnit = "min"; } else { big = "Any minute"; }
-        const secs = Math.max(0, Math.round((now - new Date(trip.updated_at).getTime()) / 1000));
-        sub = `${route ? `${route.km} km away. ` : ""}Updated ${secs < 20 ? "just now" : secs < 90 ? `${secs} sec ago` : `${Math.round(secs / 60)} min ago`}.`;
+        facts = [["Arrives in", m > 0 ? `${m} min` : "Any minute"], ...(route ? [["Distance", `${route.km} km`] as [string, string]] : [])];
       } else if (job.asap) {
         label = `${wName} is booked`;
         big = new Date(eta ?? job.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase();
-        sub = `You'll see ${wName} on a map once they leave.`;
+
       }
       else { label = `${wName} is booked for`; big = new Date(job.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }); sub = `${new Date(job.start_at).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "long" })}. You'll see ${wName} on a map once they leave.`; }
       break;
@@ -361,8 +359,9 @@ export function Track({ id }: { id: string }) {
     case "in_progress": if (dl.on) {
       const m = route?.minutes;
       label = dl.dropEnd ? `${wName} is taking it to ${firstName(dl.dropEnd.name)}` : `${wName} is bringing it to you`;
-      if (trip && m != null && m > 0) { big = String(m); bigUnit = "min"; } else big = trip ? "Any minute" : "On the way";
-      sub = `${trip && route ? `${route.km} km away. ` : ""}Picked up at ${new Date(job.picked_up_at ?? job.started_at!).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase()}.`;
+      facts = [["Arrives in", trip && m != null && m > 0 ? `${m} min` : trip ? "Any minute" : "On the way"],
+        ...(trip && route ? [["Distance", `${route.km} km`] as [string, string]] : []),
+        ["Picked up", clockAt(job.picked_up_at ?? job.started_at!)]];
       break;
     }
       label = `${wName} is working`; big = elapsed(job.started_at!, now); sub = Number(jt.max_hours) > 0 ? `Up to ${Number(jt.max_hours)} hour${Number(jt.max_hours) === 1 ? "" : "s"}` : ""; break;
@@ -383,10 +382,9 @@ export function Track({ id }: { id: string }) {
           <HelpButton onClick={() => setScreen("help")} />
         </div>
         <span className="label">{label}</span>
-        <div className="row" style={{ alignItems: "baseline", gap: 10, marginTop: 4 }}>
-          <span className="big" style={big.length > 6 ? { fontSize: 64, letterSpacing: -3 } : undefined}>{big}</span>
-          {bigUnit && <span style={{ fontSize: 22, fontWeight: 500 }}>{bigUnit}</span>}
-        </div>
+        {facts.length > 0
+          ? <div className="wj-figs trk-figs" style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}>{facts.map(([k, v]) => <span key={k}><small>{k}</small><b>{v}</b></span>)}</div>
+          : big && <span className="trk-big">{big}{bigUnit ? ` ${bigUnit}` : ""}</span>}
         {sub && <span className="sub">{sub}</span>}
         {!["cancelled", "refunded", "awaiting_payment"].includes(job.status) && (
           <>
@@ -569,16 +567,6 @@ export function Track({ id }: { id: string }) {
             <em className="tk-go">Change</em>
           </button>
         ))}
-        {job.status === "accepted" && code && !dl.on && (
-          <div className="tk-row">
-            <Sym name="key" />
-            <span className="t">
-              <b>Start code</b>
-              <span>Give this code to {wName} at the door.</span>
-            </span>
-            <em className="tk-code">{code}</em>
-          </div>
-        )}
         {["searching", "accepted", "in_progress"].includes(job.status) && (
           <div className="tk-row">
             <Sym name="payments" />

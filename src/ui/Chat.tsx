@@ -14,10 +14,17 @@ const day = (iso: string) => {
   return d.toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "short" });
 };
 
+// What a message's file is, from its path: voice notes are saved as voice-…, videos keep their video extension.
+const isVoice = (p: string) => /\/voice-/.test(p);
+const isVideo = (p: string) => !isVoice(p) && /\.(mp4|mov|webm|m4v)$/i.test(p);
+const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+
 // In-app messages, full screen: neither side ever sees the other's phone number or email.
 // Each job has one thread per worker: the booked worker, or, on a trade job, each tradie who sent a price.
-export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onViewJob, workerId }: {
+export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onViewJob, workerId, quick }: {
   jobId: string; me: string; otherName: string; otherPhoto?: string | null; sub?: string; onBack: () => void; onViewJob?: () => void; workerId?: string;
+  // One-tap replies above the message bar (the worker's side: on my way, running late, I'm here).
+  quick?: string[];
 }) {
   const [thread, setThread] = useState<string | null>(workerId ?? null);
   const [msgs, setMsgs] = useState<Msg[]>([]);
@@ -72,8 +79,8 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
     end.current?.scrollIntoView({ block: "end" });
   }, [msgs]);
 
-  async function send(photo?: string) {
-    const body = text.trim() || (photo ? "Photo" : "");
+  async function send(photo?: string, given?: string) {
+    const body = (given ?? text).trim() || (photo ? "Photo" : "");
     if (!body || !thread) return;
     setText(""); setErr("");
     const { data, error } = await sb.from("messages").insert({ job_id: jobId, sender_id: me, body, photo_path: photo ?? null, thread_worker: thread }).select("id,sender_id,body,created_at,photo_path,thread_worker").single();
@@ -82,55 +89,120 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
     else { if (!photo) setText((t) => t || body); setErr("Your message didn't send. Check your signal and try again."); }
   }
 
-  async function sendPhoto(f: File | undefined) {
+  // A photo or a video from the + button. Photos are shrunk; videos go as they are (up to 50 MB, about a minute).
+  async function sendFile(f: File | Blob | undefined, kind: "pic" | "voice" = "pic") {
     if (!f) return;
-    setBusy(true);
+    const video = kind === "pic" && f.type.startsWith("video/");
+    if (f.size > 50 * 1024 * 1024) { setErr(video ? "That video is too long. Keep it under a minute." : "That file is too big to send."); return; }
+    setBusy(true); setErr("");
     try {
-      let blob: Blob = f;
-      try { blob = await shrinkImage(f); } catch { /* keep */ }
-      const p = `${me}/msg-${jobId}-${crypto.randomUUID()}.jpg`;
-      const { error } = await sb.storage.from("job-media").upload(p, blob, { contentType: "image/jpeg" });
-      if (error) setErr("The photo didn't send. Check your signal and try again.");
-      else await send(p);
-    } catch { setErr("The photo didn't send. Check your signal and try again."); } finally { setBusy(false); }
+      let blob: Blob = f, ext = "jpg", type = "image/jpeg";
+      if (kind === "voice") { type = f.type.split(";")[0] || "audio/mp4"; ext = type.includes("webm") ? "webm" : "m4a"; }
+      else if (video) { type = f.type || "video/mp4"; ext = type.includes("quicktime") ? "mov" : type.includes("webm") ? "webm" : "mp4"; }
+      else { try { blob = await shrinkImage(f as File); } catch { /* keep */ } }
+      const p = `${me}/${kind === "voice" ? "voice" : "msg"}-${jobId}-${crypto.randomUUID()}.${ext}`;
+      const { error } = await sb.storage.from("job-media").upload(p, blob, { contentType: type });
+      if (error) setErr(kind === "voice" ? "Your voice message didn't send. Try again." : "That didn't send. Check your signal and try again.");
+      else await send(p, kind === "voice" ? "Voice message" : video ? "Video" : undefined);
+    } catch { setErr("That didn't send. Check your signal and try again."); } finally { setBusy(false); }
+  }
+
+  // Voice messages: tap the mic to record, then send or cancel. Two minutes at most.
+  const [rec, setRec] = useState<{ r: MediaRecorder; started: number } | null>(null);
+  const [recSecs, setRecSecs] = useState(0);
+  const chunks = useRef<Blob[]>([]);
+  const keep = useRef(false);
+  useEffect(() => {
+    if (!rec) return;
+    const t = setInterval(() => { const n = (Date.now() - rec.started) / 1000; setRecSecs(n); if (n >= 120) stopRec(true); }, 250);
+    return () => clearInterval(t);
+  }, [rec]); // eslint-disable-line react-hooks/exhaustive-deps
+  async function startRec() {
+    setErr("");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const type = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((t) => typeof MediaRecorder !== "undefined" && MediaRecorder.isTypeSupported(t));
+      const r = new MediaRecorder(stream, type ? { mimeType: type } : undefined);
+      chunks.current = []; keep.current = false;
+      r.ondataavailable = (e) => { if (e.data.size) chunks.current.push(e.data); };
+      r.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunks.current, { type: r.mimeType || type || "audio/mp4" });
+        if (keep.current && blob.size > 0) void sendFile(blob, "voice");
+      };
+      r.start();
+      setRecSecs(0); setRec({ r, started: Date.now() });
+    } catch { setErr("Mahi Man needs your microphone for voice messages. Turn it on in your phone's Settings."); }
+  }
+  function stopRec(send: boolean) {
+    if (!rec) return;
+    keep.current = send && (Date.now() - rec.started) > 700;
+    rec.r.stop(); setRec(null);
   }
 
   const photo = avatarUrl(otherPhoto);
+  const first = otherName.trim().replace(/ [A-Z]\.$/, "").split(" ")[0];
+  const face = (cls: string) => <span className={cls}>{photo ? <img src={photo} alt="" /> : otherName.trim().charAt(0).toUpperCase()}</span>;
   let lastDay = "";
   return (
-    <div className="screen chat" role="dialog" aria-label={`Messages with ${otherName}`}>
-      <div className="chat-top">
-        <button className="back" onClick={onBack} aria-label="Back">{Icon.back("var(--ink)")}</button>
-        <span className="ph">{photo ? <img src={photo} alt="" /> : otherName.trim().charAt(0).toUpperCase()}</span>
-        <span className="t"><b>{otherName}</b>{sub && <span>{sub}</span>}</span>
-        {onViewJob && <button className="btn stone small" onClick={onViewJob}>View job</button>}
+    <div className="screen chat chat2" role="dialog" aria-label={`Messages with ${otherName}`}>
+      {/* Who you're talking to, on the brand's dark hero: their face, their name, the job. */}
+      <div className="chat2-top">
+        <button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button>
+        {face("chat2-face")}
+        <span className="chat2-who"><b>{otherName}</b>{sub && <span>{sub}</span>}</span>
+        {onViewJob && <button className="chat2-job" onClick={onViewJob}>View job</button>}
       </div>
-      <div className="chat-body">
+      <div className="chat-body chat2-body">
+        <p className="chat2-safe">{Icon.lock("#98a2b3")}Your number is never shared.</p>
         {loadFailed && msgs.length === 0 && <Loading failed onRetry={() => setTries((n) => n + 1)} />}
-        {!loadFailed && msgs.length === 0 && <p className="muted small" style={{ textAlign: "center", margin: "24px 0" }}>Messages stay in the app. Your number is never shared.</p>}
-        {msgs.map((m) => {
+        {!loadFailed && msgs.length === 0 && (
+          <div className="chat2-empty">{face("chat2-face big")}<b>Say hi to {first}</b><span>Ask anything about the job.</span></div>
+        )}
+        {msgs.map((m, i) => {
           const dd = day(m.created_at);
           const showDay = dd !== lastDay;
           lastDay = dd;
           const mine = m.sender_id === me;
+          // Their face sits beside the last message of each run, like iMessage and WhatsApp.
+          const next = msgs[i + 1];
+          const lastOfRun = !next || next.sender_id !== m.sender_id || day(next.created_at) !== dd;
           return (
-            <div key={m.id} className="chat-item" style={{ alignSelf: mine ? "flex-end" : "flex-start" }}>
-              {showDay && <span className="chat-day">{dd}</span>}
-              {m.photo_path
-                ? <PhotoLink className={mine ? "bubble me pic" : "bubble pic"} url={urls[m.photo_path]}>{urls[m.photo_path] ? <img src={urls[m.photo_path]} alt="Photo" /> : "Photo"}</PhotoLink>
-                : <div className={mine ? "bubble me" : "bubble"}>{m.body}</div>}
-              <span className="chat-time" style={{ alignSelf: mine ? "flex-end" : "flex-start" }}>{time(m.created_at)}</span>
+            <div key={m.id} className={`chat2-row${mine ? " me" : ""}${lastOfRun ? " end" : ""}`}>
+              {showDay && <span className="chat-day chat2-day">{dd}</span>}
+              <div className="chat2-line">
+                {!mine && (lastOfRun ? face("chat2-face sm") : <span className="chat2-gap" />)}
+                {m.photo_path && isVoice(m.photo_path)
+                  ? <div className={mine ? "bubble me voice" : "bubble voice"}>{Icon.mic(mine ? "#fff" : "var(--emerald)", 20)}{urls[m.photo_path] ? <audio src={urls[m.photo_path]} controls preload="metadata" /> : <span>Voice message</span>}</div>
+                  : m.photo_path && isVideo(m.photo_path)
+                  ? <div className={mine ? "bubble me pic" : "bubble pic"}>{urls[m.photo_path] ? <video src={urls[m.photo_path]} controls playsInline preload="metadata" /> : "Video"}</div>
+                  : m.photo_path
+                  ? <PhotoLink className={mine ? "bubble me pic" : "bubble pic"} url={urls[m.photo_path]}>{urls[m.photo_path] ? <img src={urls[m.photo_path]} alt="Photo" /> : "Photo"}</PhotoLink>
+                  : <div className={mine ? "bubble me" : "bubble"}>{m.body}</div>}
+              </div>
+              {lastOfRun && <span className="chat-time">{time(m.created_at)}</span>}
             </div>
           );
         })}
         <div ref={end} />
       </div>
       {err && <p className="err" style={{ margin: 0, padding: "8px 16px 0" }}>{err}</p>}
-      {closed ? <p className="chat-closed">{closed}</p> : <div className="chat-compose">
-        <button className="sq" onClick={() => photoIn.current?.click()} disabled={busy} aria-label="Send a photo">{Icon.camera("var(--emerald)")}</button>
-        <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message ${otherName.trim().replace(/ [A-Z]\.$/, "")}`} onKeyDown={(e) => e.key === "Enter" && send()} />
-        <button className="sq go" onClick={() => send()} aria-label="Send">{Icon.arrow("#fff")}</button>
-        <input ref={photoIn} type="file" accept="image/*" hidden onChange={(e) => { sendPhoto(e.target.files?.[0]); e.target.value = ""; }} />
+      {closed ? <p className="chat-closed">{closed}</p> : <div className="chat2-foot">
+        {!!quick?.length && <div className="chat2-quick">{quick.map((q) => <button key={q} disabled={busy} onClick={() => void send(undefined, q)}>{q}</button>)}</div>}
+        <div className="chat-compose chat2-compose">
+          {rec ? <>
+            <button className="chat2-cancel" onClick={() => stopRec(false)}>Cancel</button>
+            <span className="chat2-rec"><i />{clock(recSecs)}</span>
+          </> : <>
+            <button className="sq" onClick={() => photoIn.current?.click()} disabled={busy} aria-label="Send a photo or video">{Icon.camera("var(--emerald)")}</button>
+            <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message ${first}`} onKeyDown={(e) => e.key === "Enter" && send()} />
+          </>}
+          {/* Nothing typed: the round button records a voice message (WhatsApp's way). Typed: it sends. */}
+          {rec ? <button className="sq go" onClick={() => stopRec(true)} aria-label="Send voice message">{Icon.arrow("#fff")}</button>
+            : text.trim() ? <button className="sq go" onClick={() => send()} aria-label="Send">{Icon.arrow("#fff")}</button>
+            : <button className="sq go mic" onClick={() => void startRec()} disabled={busy} aria-label="Record a voice message">{Icon.mic("#fff", 22)}</button>}
+          <input ref={photoIn} type="file" accept="image/*,video/*" hidden onChange={(e) => { void sendFile(e.target.files?.[0]); e.target.value = ""; }} />
+        </div>
       </div>}
     </div>
   );

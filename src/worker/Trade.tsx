@@ -637,7 +637,7 @@ export function TradeWaiting({ o: sent, onWithdraw, onClose }: { o: MyOffer; onW
       <section className="hero cp-hero" style={{ paddingBottom: 26 }}>
         <div className="hero-top cp-top"><button className="back" onClick={onClose} aria-label="Back">{Icon.back("#fff")}</button><span className="jn">{o.title}</span></div>
         <span className="label" style={{ marginTop: 18 }}>Waiting for {o.customer_name} to choose</span>
-        <span className="big lime">{money(o.pay_cents)}</span>
+        <span className="trk-big lime">{money(o.pay_cents)}</span>
         <span className="sub" style={{ marginTop: 6 }}>Your quote is open for {hoursLeft} more hour{hoursLeft === 1 ? "" : "s"}.</span>
       </section>
       <div className="cp-sec">
@@ -672,7 +672,7 @@ export function QuoteClosed({ o, words, onClose }: { o: MyOffer; words: string; 
       <section className="hero cp-hero" style={{ paddingBottom: 26 }}>
         <div className="hero-top cp-top"><button className="back" onClick={onClose} aria-label="Back">{Icon.back("#fff")}</button><span className="jn">{o.title}</span></div>
         <span className="label" style={{ marginTop: 18 }}>{words}</span>
-        <span className="big lime">{money(o.pay_cents)}</span>
+        <span className="trk-big lime">{money(o.pay_cents)}</span>
         <span className="sub" style={{ marginTop: 6 }}>{o.trade ? "You're free to take other jobs." : "You haven't been charged anything. You're free to take other jobs."}</span>
       </section>
       <div style={{ flex: 1 }} />

@@ -39,7 +39,7 @@ const hm = (d: string) => new Date(d).toLocaleTimeString("en-AU", { hour: "numer
 export function Stops({ pickup, drop, pickedUpAt, deliveredAt, stage, me, pickupEnd, dropEnd, call }: {
   pickup: string; drop: string; pickedUpAt?: string | null; deliveredAt?: string | null; stage: "before" | "pickup" | "drop" | "done";
   me: string; pickupEnd: JobEnd | null; dropEnd: JobEnd | null; call?: boolean }) {
-  const who = (e: JobEnd | null) => (e ? `${e.name} is there.` : `${me} is there.`);
+  const who = (e: JobEnd | null) => (e ? `${e.name} is there.` : me === "You" ? "You're there." : `${me} is there.`);
   const phone = (e: JobEnd | null) => (call && e ? <a className="dl-call" href={`tel:${e.phone}`}><PhoneIcon />Call {e.name.split(" ")[0]}</a> : null);
   return (
     <ol className="dl-stops">

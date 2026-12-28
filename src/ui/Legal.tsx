@@ -54,7 +54,7 @@ export function Privacy() {
         <li>Payments: if you add a card, it is collected and stored by our payment provider, Stripe. We never see or keep your full card number. We keep the card type, last 4 digits and expiry so you can see which card is saved, plus a record of fees charged and refunded.</li>
         <li>Location when you open the app: your phone's location is used on your phone to show your area and the jobs near you. It isn't sent to us.</li>
         <li>Setting your suburb: if you tap "Use my location" or move the map, that spot is sent to us only to find the suburb. We keep the suburb, not the spot.</li>
-        <li>Location on the way to a job: when a worker taps "I'm on my way", their phone's location is shared with that job's customer until they enter the start code. It is never collected at any other time, and the trip is deleted when it ends. We keep where and when the trip started, and where the worker was when they tapped "I'm here", so we can settle a late arrival or a customer who wasn't home.</li>
+        <li>Location on the way to a job: when a worker taps "I'm on my way", their phone's location is shared with that job's customer until they tap Start job. It is never collected at any other time, and the trip is deleted when it ends. We keep where and when the trip started, and where the worker was when they tapped "I'm here", so we can settle a late arrival or a customer who wasn't home.</li>
         <li>Tradie jobs: each business's quote, any note and when they can come; a business name if they give one. For every worker and business: whether they're on Premium, and their Mahi Man fee invoices and payments.</li>
         <li>Local offers: which partner offers you see, open and use (call, get directions or copy the code), counted once a day. Partners only ever see totals, never who you are.</li>
         <li>Partners: the business name, ABN, contact name, email, phone and offer a business sends us when it applies, and its invoices.</li>
@@ -185,7 +185,7 @@ export function Terms() {
       <h2 className="sh">Licences and live location</h2>
       <ul>
         <li>Some skills need a licence or certificate, such as an electrical licence or an RSA. Only workers whose licence we have checked and found to be in date can take those jobs. Workers must keep their licences current and tell us if one is suspended or cancelled.</li>
-        <li>A worker's location is shared with the customer only between tapping "I'm on my way" and entering the start code.</li>
+        <li>A worker's location is shared with the customer only between tapping "I'm on my way" and tapping Start job.</li>
       </ul>
       <h2 className="sh">Workers, businesses and tax</h2>
       <ul>

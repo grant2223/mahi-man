@@ -2920,3 +2920,117 @@ html.biz body::after { background: #101828 !important; }
 .wj-figs b { font-size: 40px; line-height: 46px; font-weight: 800; letter-spacing: -.02em; color: #fff; font-variant-numeric: tabular-nums; }
 .wj-figs b.lime { color: var(--lime); }
 .wj-figs > span:last-child b { font-size: 32px; line-height: 46px; }
+
+/* Job page fixes (28 Dec, from TestFlight 71): the old ".hero h1" rule made the job name 56px, edge to edge.
+   The title is a normal heading again. Steps are rows with an arrow that open what they need. */
+.hero h1.wj-title:is(*, .x.x) { margin: 14px 0 16px; font-size: 24px; line-height: 30px; font-weight: 800; letter-spacing: -.02em; color: #fff; }
+.wj-step:is(*, .x.x) { width: 100%; gap: 12px; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; font: inherit; }
+.wj-step svg:last-child { flex: none; }
+.wj-figs:is(*, .x.x) { flex-wrap: nowrap; gap: 32px; }
+.wj-figs b:is(*, .x.x), .wj-figs > span:last-child b:is(*, .x.x) { font-size: 32px; line-height: 38px; white-space: nowrap; }
+
+/* Messages v2 (28 Dec mock): the brand's dark hero on top (their face, name, the job), white thread with real chat
+   bubbles (theirs soft grey with their face at the end of each run, yours emerald), one-tap replies, a designed bar. */
+.screen.chat.chat2:is(*, .x.x) { background: #fff; }
+.chat2-top { display: flex; align-items: center; gap: 12px; padding: calc(var(--safe-top) + 12px) 16px 18px; color: #fff;
+  background: radial-gradient(120% 140% at 0% 0%, #1b8a64 0%, #0e5c43 55%, #0a4232 100%); box-shadow: 0 10px 24px -16px rgba(10,66,50,.7); position: relative; z-index: 1; }
+.chat2-top .back:is(*, .x.x) { background: none; border: 0; padding: 4px; margin-left: -4px; }
+.chat2-face { flex: none; width: 44px; height: 44px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #d2e34a; color: #0b4a37; font-weight: 800; font-size: 17px; }
+.chat2-top .chat2-face { box-shadow: 0 0 0 2px rgba(210,227,74,.85); }
+.chat2-face img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.chat2-face.sm { width: 28px; height: 28px; font-size: 12px; }
+.chat2-face.big { width: 76px; height: 76px; font-size: 28px; box-shadow: 0 10px 24px -12px rgba(16,24,40,.45); }
+.chat2-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.chat2-who b { font-size: 18px; line-height: 22px; font-weight: 700; }
+.chat2-who span { font-size: 14px; line-height: 18px; color: rgba(255,255,255,.78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chat2-job { flex: none; border: 0; background: none; color: #d2e34a; font: inherit; font-size: 15px; font-weight: 600; padding: 8px 2px; cursor: pointer; }
+.chat2-body:is(*, .x.x) { gap: 4px; padding: 14px 16px 18px; background: #fff; }
+.chat2-safe { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 2px 0 10px; font-size: 13px; line-height: 18px; color: #98a2b3; text-align: center; }
+.chat2-safe svg { width: 15px; height: 15px; flex: none; }
+.chat2-empty { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 24px 0 40px; }
+.chat2-empty b { margin-top: 10px; font-size: 20px; line-height: 26px; font-weight: 800; color: #101828; }
+.chat2-empty span:last-child { font-size: 15px; line-height: 21px; color: #667085; }
+.chat2-row { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.chat2-row.me { align-items: flex-end; }
+.chat2-row.end { margin-bottom: 10px; }
+.chat2-day:is(*, .x.x) { align-self: center; margin: 8px 0 10px; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #98a2b3; }
+.chat2-line { display: flex; align-items: flex-end; gap: 8px; max-width: 82%; }
+.chat2-gap { flex: none; width: 28px; }
+.chat2 .bubble:is(*, .x.x.x) { max-width: 100%; margin: 0; padding: 10px 14px; border-radius: 20px; font-size: 16px; line-height: 22px; font-weight: 400; background: #f2f4f7; color: #101828; }
+.chat2-row.end:not(.me) .bubble:is(*, .x.x.x) { border-bottom-left-radius: 6px; }
+.chat2 .bubble.me:is(*, .x.x.x) { background: linear-gradient(180deg, #13916a, #0d6b4d); color: #fff; box-shadow: 0 6px 14px -10px rgba(13,107,77,.8); }
+.chat2-row.end.me .bubble:is(*, .x.x.x) { border-bottom-right-radius: 6px; }
+.chat2 .bubble.pic:is(*, .x.x.x) { padding: 3px; }
+.chat2 .bubble.pic img:is(*, .x.x.x) { border-radius: 17px; }
+.chat2-row .chat-time { font-size: 12px; line-height: 16px; color: #98a2b3; }
+.chat2-row:not(.me) .chat-time { margin-left: 36px; }
+.chat2-foot { background: #fff; box-shadow: 0 -10px 24px -18px rgba(16,24,40,.35); position: relative; z-index: 1; }
+.chat2-quick { display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 0; scrollbar-width: none; }
+.chat2-quick::-webkit-scrollbar { display: none; }
+.chat2-quick button { flex: none; height: 34px; padding: 0 14px; border-radius: 17px; border: 1px solid #b7dccb; background: #fff; color: #0d6b4d; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.chat2-compose:is(*, .x.x.x) { gap: 8px; padding: 10px 12px calc(var(--safe-bottom) + 12px); background: none; }
+.chat2-compose input:is(*, .x.x.x.x) { height: 44px !important; min-height: 44px !important; border-radius: 22px !important; border: 1px solid #d0d5dd !important; background: #fff !important; padding: 0 16px !important; }
+.chat2-compose .sq.go:is(*, .x.x.x.x) { width: 44px; height: 44px; border-radius: 50%; background: linear-gradient(180deg, #13916a, #0d6b4d); }
+.chat2-compose .sq.go.off:is(*, .x.x.x.x) { background: #d0d5dd; }
+.chat2-compose .sq.go svg { transform: rotate(-90deg); }
+
+/* Job page top, round 2 (28 Dec): less text. Title, two facts with room between them at a normal size, one full-width button. */
+.hero h1.wj-title:is(*, .x.x.x) { font-size: 22px; line-height: 28px; margin: 12px 0 18px; }
+.wj-figs:is(*, .x.x.x) { gap: 44px; }
+.wj-figs small:is(*, .x.x) { font-size: 11px; line-height: 14px; }
+.wj-figs b:is(*, .x.x.x), .wj-figs > span:last-child b:is(*, .x.x.x) { font-size: 24px; line-height: 30px; margin-top: 2px; }
+.wj-big { display: block; font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: -.02em; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.wj-big.lime { color: var(--lime); }
+.wj-go:is(*, .x.x) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; margin-top: 22px; }
+.wj-go .btn:is(*, .x.x) { width: 100%; justify-content: center; }
+.wj-end { font-weight: 600; color: #101828; margin-right: 6px; }
+.wj-figs small:is(*, .x.x.x) { white-space: nowrap; }
+
+/* Job page top, round 3 (28 Dec): smaller text everywhere, and the two figures each own half the width
+   so the price never sits up against the time. */
+.hero h1.wj-title:is(*, .x.x.x.x) { font-size: 20px; line-height: 26px; margin: 10px 0 18px; }
+.wj-figs:is(*, .x.x.x.x) { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+.wj-figs small:is(*, .x.x.x.x) { font-size: 11px; line-height: 14px; letter-spacing: .08em; }
+.wj-figs b:is(*, .x.x.x.x), .wj-figs > span:last-child b:is(*, .x.x.x.x) { font-size: 20px; line-height: 26px; }
+.wj-big:is(*, .x.x) { font-size: 22px; line-height: 28px; }
+.wj-go .btn:is(*, .x.x.x) { font-size: 16px; height: 50px; }
+
+/* Messages: voice and video (28 Dec). The round button is a mic until you type; recording shows a timer with Cancel. */
+.chat2-compose .sq.go.mic:is(*, .x.x.x.x) { background: linear-gradient(180deg, #13916a, #0d6b4d); }
+.chat2-compose .sq.go.mic svg:is(*, .x.x) { transform: none; }
+.chat2-rec { flex: 1; min-width: 0; height: 44px; display: flex; align-items: center; gap: 10px; padding: 0 16px; border-radius: 22px; background: #ecf7f1; color: #0d6b4d; font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.chat2-rec i { width: 10px; height: 10px; border-radius: 50%; background: #13916a; animation: chat2-pulse 1s ease-in-out infinite; }
+@keyframes chat2-pulse { 50% { opacity: .25; transform: scale(.8); } }
+.chat2-cancel { flex: none; border: 0; background: none; color: #475467; font: inherit; font-size: 15px; font-weight: 600; padding: 0 6px; cursor: pointer; }
+.chat2 .bubble.voice:is(*, .x.x.x) { display: flex; align-items: center; gap: 6px; padding: 6px 8px 6px 12px; }
+.chat2 .bubble.voice audio { height: 36px; max-width: 220px; }
+.chat2 .bubble.pic video { display: block; width: 220px; max-height: 300px; border-radius: 17px; background: #000; }
+
+/* Your steps, progress list (28 Dec). */
+.wj-steps { list-style: none; margin: 4px 0 8px; padding: 0 20px; }
+.wj-steps li { position: relative; }
+.wj-steps li:not(:last-child)::before { content: ""; position: absolute; left: 13px; top: 42px; bottom: -6px; width: 2px; border-radius: 1px; background: #e4e7ec; }
+.wj-steps li.done:not(:last-child)::before { background: #13916a; }
+.wj-steps button { width: 100%; display: flex; align-items: center; gap: 14px; padding: 8px 0; min-height: 56px; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.wj-dot { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 14px; font-weight: 700; position: relative; z-index: 1; }
+.wj-steps li.done .wj-dot { background: #13916a; color: #fff; }
+.wj-steps li.now .wj-dot { background: #101828; color: #d2e34a; box-shadow: 0 0 0 4px rgba(210,227,74,.45); }
+.wj-steps li.next .wj-dot { background: #fff; color: #98a2b3; box-shadow: inset 0 0 0 2px #e4e7ec; }
+.wj-st { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.wj-st b { font-size: 16px; line-height: 22px; font-weight: 600; color: #101828; }
+.wj-steps li.next .wj-st b { color: #667085; font-weight: 500; }
+.wj-st small { font-size: 13px; line-height: 18px; color: #667085; }
+.wj-steps li.now .wj-st small { color: #0d6b4d; font-weight: 600; }
+.wj-steps button > svg { flex: none; }
+/* Each job section breathes: room above every heading after the first. */
+.wj-sec + .wj-sec:is(*, .x.x) { padding-top: 14px !important; }
+.wj-sec h3.sh:is(*, .x.x) { margin-bottom: 4px !important; }
+
+/* Customer job screen top (28 Dec): no giant numbers. One value at a normal size, or separate facts side by side. */
+.trk-big { display: block; margin-top: 6px; font-size: 26px; line-height: 32px; font-weight: 800; letter-spacing: -.02em; color: #fff; }
+.trk-figs:is(*, .x.x.x.x.x) { margin-top: 12px; }
+.hero.short .label:is(*, .x.x) { font-size: 17px; line-height: 24px; }
+.trk-figs + .progress:is(*, .x.x), .trk-big + .progress:is(*, .x.x), .trk-big + .sub + .progress:is(*, .x.x) { margin-top: 22px !important; }
+.trk-big.lime { color: var(--lime); }
+/* No empty green under the progress bar when the live map follows (it was 76px of nothing). */
+.hero.short:has(+ .trip-map):is(*, .x.x) { padding-bottom: 24px !important; }

@@ -343,7 +343,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
         ) : (
           <>
             <span className="label" style={{ marginTop: 18 }}>Waiting for people who are free</span>
-            <span className="big">{elapsed(searchingAt, now)}</span>
+            <span className="trk-big">{elapsed(searchingAt, now)}</span>
             <span className="sub" style={{ marginTop: 6 }}>{widened ? "Nobody nearby is free yet, so workers further away can now see your job." : "People who are free will appear here. Then you choose one."}</span>
           </>
         )}

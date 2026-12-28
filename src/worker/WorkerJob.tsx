@@ -15,7 +15,7 @@ import { useRules } from "../lib/rules";
 import { go } from "../lib/router";
 import { ActionBar, DisputeView, DoneHero, Note, PriceRows, ProblemScreen as JobProblem, ReviewView, showPayid } from "../ui/Completion";
 import { AbnStep } from "./Signup";
-import { Stops, useDelivery } from "../ui/Delivery";
+import { useDelivery } from "../ui/Delivery";
 
 interface Extra { id: string; amount_cents: number; reason: string; status: string }
 
@@ -45,7 +45,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
     rpc("tick_items", { p_job: job.id, p_items: next }).catch((e) => { setDone(done); toast(errText(e), "err"); });
   };
   const [extras, setExtras] = useState<Extra[]>([]);
-  const [screen, setScreen] = useState<null | "reportUser" | "chat" | "code" | "extra" | "emergency" | "problem" | "before" | "after" | "cant" | "eta" | "help">(null);
+  const [screen, setScreen] = useState<null | "reportUser" | "chat" | "extra" | "emergency" | "problem" | "before" | "after" | "cant" | "eta" | "help">(null);
   const unreadMsgs = useUnreadFor(job.id, screen);
   const [busy, setBusy] = useState(false);
   const [payid, setPayid] = useState<string | null>(null);
@@ -59,7 +59,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
     setBank(data?.bsb && data?.account_number ? `BSB ${data.bsb.slice(0, 3)}-${data.bsb.slice(3)}, Acc ${data.account_number}` : null);
     setPayKnown(true);
   }), []);
-  // The trip: location shared with the customer from "I'm on my way" until the start code.
+  // The trip: location shared with the customer from "I'm on my way" until Start job.
   const [onWay, setOnWay] = useState(tripJob() === job.id);
   const [askTrip, setAskTrip] = useState(false);
   const rules = useRules();
@@ -71,6 +71,13 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
   async function goNow() {
     try { await startTrip(j.id); setOnWay(true); try { localStorage.setItem("mm-trip-asked", "1"); } catch { /* */ } }
     catch (e) { toast(errText(e), "err"); }
+  }
+  // Start job: no code. They tap it once they're there; the customer is told and the trip stops.
+  async function startNow() {
+    if (busy) return;
+    setBusy(true);
+    try { await rpc("start_job_now", { p_job: j.id }); await stopTrip(j.id); setOnWay(false); await load(); toast(`Started. ${cName} has been told.`); }
+    catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   }
   const tripAsked = (() => { try { return localStorage.getItem("mm-trip-asked") === "1"; } catch { return false; } })();
   // "I'm on my way" shows from 3 hours before the start (straight away for as-soon-as-possible jobs).
@@ -230,7 +237,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
 
   return (
     <>
-      <section className="hero" style={{ paddingBottom: j.status === "accepted" && (onWay || j.arrived_at) ? 24 : 96 }}>
+      <section className="hero" style={{ paddingBottom: gotIt || (j.status === "accepted" && (onWay || j.arrived_at)) ? 28 : 96 }}>
         <div className="hero-top">
           <button className="cx-back" onClick={onLeave} aria-label="Back to jobs">{Icon.back("#fff")}</button>
           {/* Safety, the way Uber does it: a quiet shield, not a red button. It opens Call 000. Same row as Back; the title sits below. */}
@@ -240,77 +247,47 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           </span>
         </div>
         <h1 className="wj-title">{jobName}</h1>
-        {gotIt ? (<>
+        {j.status === "accepted" && !dl.on ? (<>
           {/* The celebration already said "You got the job": here just when to be there and what it pays. */}
           <div className="wj-figs">
-            <span><small>Expected arrival</small><b className="lime">{j.asap && j.eta_at ? hm(j.eta_at) : new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" })}</b></span>
+            {j.arrived_at ? <span><small>Arrived</small><b className="lime">{hm(j.arrived_at)}</b></span>
+              : <span><small>Expected arrival</small><b className="lime">{j.asap && j.eta_at ? hm(j.eta_at) : new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" })}</b></span>}
             <span><small>Confirmed price</small><b>{money(earn)}</b></span>
           </div>
+          {(onWay || j.arrived_at) && <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} disabled={busy} onClick={startNow}>{busy ? "Starting…" : "Start job"} {Icon.arrow("var(--ink)")}</button></div>}
         </>) : (<>
         <span className="label">{heroLabel}</span>
         <div className="row" style={{ alignItems: "baseline", gap: 10, marginTop: 4 }}>
-          <span className={j.status === "in_progress" ? "big" : "big lime"} style={heroBig.length > 6 ? { fontSize: 56, letterSpacing: -1.5 } : undefined}>{heroBig}</span>
+          <span className={`wj-big${j.status === "in_progress" ? "" : " lime"}`}>{heroBig}</span>
           {j.status === "in_progress" && Number(jt.max_hours) > 0 && <span className="t15 light" style={{ color: "rgba(255,255,255,0.85)" }}>of up to {Number(jt.max_hours)} {Number(jt.max_hours) === 1 ? "hr" : "hrs"}</span>}
         </div>
         <span className="sub">
           {dl.on && j.status === "in_progress" ? `${dl.dropSuburb}. ${dl.dropEnd ? `${dl.dropEnd.name} is there` : `${cName} is there`} and can see you on the map. Take a photo of it at the door when you tap Delivered.`
             : j.status === "in_progress" ? (isDirectPay(j) ? <>{cName} pays you <span style={{ color: "var(--lime)", fontWeight: 500 }}>{money(earn)}</span> {payWay(j)} when the job is done.</> : <>You earn <span style={{ color: "var(--lime)", fontWeight: 500 }}>{money(earn)}</span> when {cName} confirms the job is done.</>)
             : j.status === "finished" ? (isDirectPay(j) ? `${cName} pays you ${money(earn)} ${payWay(j)}. Collect it now.` : `${cName} has 48 hours to confirm. After that, you're paid automatically.`)
-              : dl.on ? `${suburb}. ${dl.pickupEnd ? `${dl.pickupEnd.name} is there` : `${cName} is there`}. Take a photo of it when you tap Picked up.`
-              : "Ask for their 4-digit start code when you arrive"}
+              : null}
         </span>
         {j.status === "accepted" && (onWay || j.arrived_at) && (dl.on
           ? <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => setDlStep("pickup")}>Picked up {Icon.arrow("var(--ink)")}</button><a className="btn wj-code" href={dlMaps(dlPickup)} target="_blank" rel="noreferrer">Directions</a></div>
-          : <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => setScreen("code")}>Enter start code {Icon.arrow("var(--ink)")}</button></div>)}
+          : <div className="wj-go"><button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} disabled={busy} onClick={startNow}>{busy ? "Starting…" : "Start job"} {Icon.arrow("var(--ink)")}</button></div>)}
         {dl.on && j.status === "in_progress" && <div className="wj-go"><button className="btn" disabled={busy} style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => setDlStep("drop")}>Delivered {Icon.arrow("var(--ink)")}</button><a className="btn wj-code" href={dlMaps(dlDrop)} target="_blank" rel="noreferrer">Directions</a></div>}
         </>)}
         {j.status === "accepted" && !onWay && !j.arrived_at && canLeave && (
           <>
             <div className="wj-go">
-              <button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => (tripAsked ? goNow() : setAskTrip(true))}>I'm on my way {Icon.arrow("var(--ink)")}</button>
+              <button className="btn" style={{ background: "var(--lime)", color: "var(--ink)" }} onClick={() => (tripAsked ? goNow() : setAskTrip(true))}>{dl.on ? "Heading to pick up" : "I'm on my way"} {Icon.arrow("var(--ink)")}</button>
             </div>
-            <span className="sub" style={{ marginTop: 10, fontSize: 13 }}>{dl.on ? `${cName} can see you on a map from now until it's delivered.` : `${cName} can see you on a map until you arrive.`}</span>
           </>
         )}
       </section>
       {(j.status === "accepted" || (dl.on && j.status === "in_progress")) && onWay && (
         <div className="row" style={{ gap: 12, padding: "18px 20px", background: "var(--card)", alignItems: "center", position: "relative", zIndex: 1 }}>
           <span style={{ width: 10, height: 10, borderRadius: 5, background: "var(--emerald)", flexShrink: 0 }} />
-          <span className="t15 light" style={{ flex: 1 }}>{dl.on ? `You're sharing your location with ${cName}${dl.pickupEnd || dl.dropEnd ? " and the people at each end" : ""}. Sharing stops when you tap Delivered.` : `You're sharing your location with ${cName}. Sharing stops when you enter the start code.`}</span>
+          <span className="t15 light" style={{ flex: 1 }}>{dl.on ? `You're sharing your location with ${cName}${dl.pickupEnd || dl.dropEnd ? " and the people at each end" : ""}. Sharing stops when you tap Delivered.` : `You're sharing your location with ${cName}. Sharing stops when you tap Start job.`}</span>
           <button className="btn stone small" onClick={async () => { if (!(await sure({ title: "Stop sharing your location?", body: `${cName} won't see you coming on the map.`, yes: "Yes, stop", no: "Keep sharing" }))) return; try { await stopTrip(j.id); setOnWay(false); } catch (e) { toast(errText(e), "err"); } }}>Stop</button>
         </div>
       )}
 
-      {j.status === "accepted" && (onWay || j.arrived_at) && (
-        <div className="row wj-arrive" style={{ gap: 12, padding: "0 20px 18px", background: "var(--card)", alignItems: "center", position: "relative", zIndex: 1 }}>
-          {!j.arrived_at ? (
-            <>
-              <span className="t15 light muted" style={{ flex: 1 }}>At the door and {cName} isn't answering?</span>
-              <button className="btn stone small" disabled={busy} onClick={async () => {
-                setBusy(true);
-                try {
-                  const pos = await currentPosition(8000);
-                  await rpc("worker_arrived", { p_job: j.id, p_lat: pos?.lat ?? null, p_lng: pos?.lng ?? null });
-                  toast(`${cName} has been told you're here`); await load();
-                } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
-              }}>I'm here</button>
-            </>
-          ) : (() => {
-            const left = Math.ceil((new Date(j.arrived_at).getTime() + rules.wait * 60000 - now) / 60000);
-            return (
-              <>
-                <span className="t15 light muted" style={{ flex: 1 }}>{left > 0 ? `You arrived at ${hm(j.arrived_at)}. If ${cName} doesn't answer, you can cancel in ${left} min and get ${money(rules.fee)}.` : `You've waited ${rules.wait} minutes. You can cancel now and get ${money(rules.fee)} for your time.`}</span>
-                <button className="btn stone small" disabled={busy || left > 0} onClick={async () => {
-                  if (!(await sure({ title: `Cancel, ${cName} isn't here?`, body: `The job is cancelled and ${cName} pays you ${money(rules.fee)} for your time. Only do this if you've knocked and called.`, yes: "Yes, cancel", no: "Keep waiting" }))) return;
-                  setBusy(true);
-                  try { await rpc("customer_not_here", { p_job: j.id }); await stopTrip(j.id); toast(`Cancelled. ${cName} pays you ${money(rules.fee)}.`); onChanged(); }
-                  catch (e) { toast(errText(e), "err"); setBusy(false); }
-                }}>Not here</button>
-              </>
-            );
-          })()}
-        </div>
-      )}
 
       {/* The customer asked to move the job: yes moves it, no keeps the time it has. */}
       {j.status === "accepted" && j.asked_at_time && !j.on_way_at && !j.arrived_at && !onWay && (
@@ -356,10 +333,14 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
 
       <div className="ticket">
         <div className="pad row">
-          <Tile name={biz || cust?.full_name || " "} photo={biz ? null : cust?.photo_path} size={48} />
+          <Tile name={biz || cust?.full_name || cName} photo={biz ? null : cust?.photo_path} size={48} />
           <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}>
-            <span style={{ fontSize: 18, fontWeight: 500 }}>{biz || cust?.full_name || ""}</span>
-            <span className="t15 light muted">{[j.address, suburb].filter(Boolean).join(", ")}</span>
+            <span style={{ fontSize: 18, fontWeight: 600 }}>{biz || cust?.full_name || cName}</span>
+            {/* Pickup and delivery: both ends, in order. Otherwise the one address. */}
+            {dl.on ? <>
+              <span className="t15 light muted"><b className="wj-end">Pick up</b>{[j.address, suburb].filter(Boolean).join(", ")}</span>
+              <span className="t15 light muted"><b className="wj-end">Drop off</b>{[j.drop_address, dl.dropSuburb].filter(Boolean).join(", ")}</span>
+            </> : <span className="t15 light muted">{[j.address, suburb].filter(Boolean).join(", ")}</span>}
           </span>
         </div>
         <div className="grid2" style={{ padding: "0 20px 16px" }}>
@@ -380,9 +361,9 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           </div>
         )}
         <div className="wj-line" />
-        {j.details && <div className="stack" style={{ padding: "0 20px 14px", gap: 4 }}><h3 className="sh" style={{ margin: 0 }}>What they want done</h3><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.details}</span></div>}
+        {j.details && <div className="stack wj-sec" style={{ padding: "0 20px 14px", gap: 4 }}><h3 className="sh" style={{ margin: 0 }}>What they want done</h3><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.details}</span></div>}
         {(j.included?.length ?? 0) > 0 && (
-          <div className="stack" style={{ padding: "0 20px 14px", gap: 6 }}>
+          <div className="stack wj-sec" style={{ padding: "0 20px 14px", gap: 6 }}>
             <h3 className="sh" style={{ margin: 0 }}>What's included</h3>
             {j.status === "in_progress" ? (
               <div className="tick-list">
@@ -405,19 +386,31 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         {brief.length > 0 && <div className="photos" style={{ padding: "0 20px 14px" }}>{brief.map((b) => b.kind === "video"
           ? <video key={b.url} src={b.url} controls playsInline style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 4 }} />
           : <PhotoLink key={b.url} url={b.url}><img src={b.url} alt="Customer photo" /></PhotoLink>)}</div>}
-        {j.notes && <div className="stack" style={{ padding: "0 20px 16px", gap: 4 }}><h3 className="sh" style={{ margin: 0 }}>How to get in</h3><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.notes}</span></div>}
+        {j.notes && <div className="stack wj-sec" style={{ padding: "0 20px 16px", gap: 4 }}><h3 className="sh" style={{ margin: 0 }}>How to get in</h3><span className="t15 light" style={{ lineHeight: 1.45 }}>{j.notes}</span></div>}
         <Perf />
         {/* One line, never two: only when something sits between this and the line above. */}
         {(j.details || (j.included?.length ?? 0) > 0 || brief.length > 0 || j.notes) && <div className="wj-line" />}
-        <h3 className="sh wj-steps-h">{dl.on ? "The trip" : "Your steps"}</h3>
-        {dl.on ? <>
-          <Stops pickup={dlPickup} drop={dlDrop} pickedUpAt={j.picked_up_at} deliveredAt={j.delivered_at} stage={j.status === "accepted" ? "pickup" : j.status === "in_progress" ? "drop" : "done"} me={cName} pickupEnd={dl.pickupEnd} dropEnd={dl.dropEnd} call />
-        </> : <>
-        <CheckRow done={j.status !== "accepted"} n={1} title="Start with the customer's code" />
-        <CheckRow done={photos.before > 0} n={2} title="Before photos" note={photos.before ? `${photos.before} added` : "take them before you start"} />
-        {(j.included?.length ?? 0) > 0 && <CheckRow done={allTicked} n={3} title="Tick off what's included" note={`${done.filter((x) => j.included!.includes(x)).length} of ${j.included!.length}`} />}
-        <CheckRow done={photos.after > 0} n={(j.included?.length ?? 0) > 0 ? 4 : 3} title="After photos" note={photos.after ? `${photos.after} added` : "needed to finish"} last />
-        </>}
+        <h3 className="sh wj-steps-h">Your steps</h3>
+        {(() => {
+          const notYet = "Start the job first.";
+          const leaveMsg = canLeave ? "" : "You can head off 3 hours before the start.";
+          const left = onWay || !!j.arrived_at || j.status !== "accepted";
+          const steps: Step[] = dl.on ? [
+            { title: "Heading to pick up", done: left, sub: left ? "Done" : undefined, go: () => (left ? undefined : leaveMsg ? toast(leaveMsg) : tripAsked ? void goNow() : setAskTrip(true)) },
+            { title: "Picked up", done: !!j.picked_up_at || j.status !== "accepted", sub: j.picked_up_at ? `Done, ${hm(j.picked_up_at)}` : undefined, go: () => (j.status === "accepted" ? (left ? setDlStep("pickup") : toast("Head to the pickup first.")) : undefined) },
+            { title: "Heading to drop off", done: !!j.delivered_at || ["finished", "confirmed"].includes(j.status), go: () => (j.status === "in_progress" ? window.open(dlMaps(dlDrop), "_blank") : j.status === "accepted" ? toast("Pick it up first.") : undefined) },
+            { title: "Delivered", done: !!j.delivered_at || ["finished", "confirmed"].includes(j.status), sub: j.delivered_at ? `Done, ${hm(j.delivered_at)}` : undefined, go: () => (j.status === "in_progress" ? setDlStep("drop") : j.status === "accepted" ? toast("Pick it up first.") : undefined) },
+          ] : [
+            { title: "I'm on my way", done: left, sub: left ? "Done" : undefined, go: () => (left ? undefined : leaveMsg ? toast(leaveMsg) : tripAsked ? void goNow() : setAskTrip(true)) },
+            { title: "Start the job", done: j.status !== "accepted", sub: j.status !== "accepted" ? "Done" : undefined, go: () => (j.status !== "accepted" ? undefined : left ? void startNow() : toast("Tap I'm on my way first.")) },
+            { title: "Before photos", done: photos.before > 0, sub: photos.before ? `${photos.before} photo${photos.before === 1 ? "" : "s"}` : undefined, go: () => (j.status === "in_progress" ? setScreen("before") : toast(notYet)) },
+            ...((j.included?.length ?? 0) > 0 ? [{ title: "Tick off the list", done: allTicked, sub: `${done.filter((x) => j.included!.includes(x)).length} of ${j.included!.length}`,
+              go: () => (j.status === "in_progress" ? document.querySelector(".tick-list")?.scrollIntoView({ behavior: "smooth", block: "center" }) : toast(notYet)) }] : []),
+            { title: "After photos", done: photos.after > 0, sub: photos.after ? `${photos.after} photo${photos.after === 1 ? "" : "s"}` : undefined, go: () => (j.status === "in_progress" && photos.before > 0 ? setScreen("after") : toast(j.status === "in_progress" ? "Add your before photos first." : notYet)) },
+            { title: "Finish the job", done: ["finished", "confirmed"].includes(j.status), go: () => (j.status === "in_progress" && photos.after > 0 ? (pending ? toast(`${cName} needs to answer your request for extra pay first.`, "err") : !allTicked ? toast("Tick off everything on the list first.", "err") : void finish()) : toast(j.status === "in_progress" ? "Add your after photos first." : notYet)) },
+          ];
+          return <StepList steps={steps} />;
+        })()}
       </div>
 
       {pending && <div className="section t15"><span className="w5">Waiting on {cName}:</span> <span className="light">{money(pending.amount_cents)} extra for "{pending.reason}"</span></div>}
@@ -427,7 +420,6 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
 
 
       <div className="footer">
-        {j.status === "accepted" && gotIt && !canLeave && !dl.on && <button className="btn primary" onClick={() => setScreen("code")}>Enter start code {Icon.arrow("var(--lime)")}</button>}
         {j.status === "in_progress" && !dl.on && photos.before === 0 && <button className="btn primary" onClick={() => setScreen("before")}>{Icon.camera("var(--lime)")} Add before photos</button>}
         {j.status === "in_progress" && !dl.on && photos.before > 0 && photos.after === 0 && <button className="btn primary" onClick={() => setScreen("after")}>{Icon.camera("var(--lime)")} Add after photos</button>}
         {j.status === "in_progress" && !dl.on && photos.after > 0 && (
@@ -448,6 +440,25 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
             <div className="hl-list">
               {j.status === "in_progress" && <button disabled={!!pending} onClick={() => setScreen("extra")}>{Icon.plus("var(--emerald)")}<span><b>Is the job bigger than booked?</b><small>{pending ? `Waiting on ${cName} to answer` : `Ask ${cName} to pay for the extra work`}</small></span>{Icon.chevron("var(--faint)")}</button>}
               {j.status === "in_progress" && <button onClick={() => setScreen("problem")}>{Icon.flag("var(--emerald)")}<span><b>Report a problem with the job</b><small>Something is unsafe or not as described</small></span>{Icon.chevron("var(--faint)")}</button>}
+              {/* No-show rule, here instead of on the job page: tell them you're at the door, then after the wait you can cancel and get the call-out fee. */}
+              {j.status === "accepted" && (onWay || j.arrived_at) && !dl.on && (() => {
+                const left = j.arrived_at ? Math.ceil((new Date(j.arrived_at).getTime() + rules.wait * 60000 - now) / 60000) : rules.wait;
+                return <button disabled={busy || (!!j.arrived_at && left > 0)} onClick={async () => {
+                  setBusy(true);
+                  try {
+                    if (!j.arrived_at) {
+                      const pos = await currentPosition(8000);
+                      await rpc("worker_arrived", { p_job: j.id, p_lat: pos?.lat ?? null, p_lng: pos?.lng ?? null });
+                      toast(`${cName} has been told you're at the door`); await load();
+                    } else {
+                      setBusy(false);
+                      if (!(await sure({ title: `Cancel, ${cName} isn't here?`, body: `${cName} pays you ${money(rules.fee)} for your time. Only do this if you've knocked and called.`, yes: "Yes, cancel", no: "Keep waiting" }))) return;
+                      setBusy(true);
+                      await rpc("customer_not_here", { p_job: j.id }); await stopTrip(j.id); toast(`Cancelled. ${cName} pays you ${money(rules.fee)}.`); onChanged(); return;
+                    }
+                  } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
+                }}>{Icon.person("var(--emerald)", 24)}<span><b>{cName} isn't answering?</b><small>{!j.arrived_at ? `Let ${cName} know you're at the door` : left > 0 ? `You can cancel in ${left} min and get ${money(rules.fee)}` : `Cancel and get ${money(rules.fee)}`}</small></span>{Icon.chevron("var(--faint)")}</button>;
+              })()}
               {j.status === "accepted" && <button onClick={() => setScreen("cant")}>{Icon.cancel("var(--danger)", 24)}<span><b>Cancel this job</b><small>You'll see any fee or strike before you confirm</small></span>{Icon.chevron("var(--faint)")}</button>}
               <button onClick={() => setScreen("reportUser")}>{Icon.person("var(--emerald)", 24)}<span><b>Report {cName}</b><small>Report their behaviour or a safety issue</small></span>{Icon.chevron("var(--faint)")}</button>
               <button onClick={() => { setScreen(null); go("/support"); }}>{Icon.msg("var(--emerald)")}<span><b>Talk to Mahi Man</b><small>We reply within a few hours</small></span>{Icon.chevron("var(--faint)")}</button>
@@ -456,9 +467,9 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
         </Screen>
       )}
       {screen === "eta" && <EtaScreen job={j} name={cName} onBack={() => setScreen(null)} onDone={() => { setScreen(null); load(); }} />}
-      {screen === "chat" && <ChatScreen jobId={j.id} me={session.user.id} otherName={cName} otherPhoto={cust?.photo_path} sub={jobName} onBack={() => setScreen(null)} />}
+      {screen === "chat" && <ChatScreen jobId={j.id} me={session.user.id} otherName={cName} otherPhoto={cust?.photo_path} sub={`${jobName}, ${money(earn)}`} onBack={() => setScreen(null)}
+        quick={j.status === "accepted" ? (j.arrived_at ? ["I'm here", "Can you let me in?"] : ["I'm on my way", "Running 10 minutes late", "I'm here"]) : undefined} />}
       {screen === "reportUser" && <ReportScreen name={cName} userId={j.customer_id} jobId={j.id} onBack={() => setScreen(null)} onDone={() => setScreen(null)} />}
-      {screen === "code" && <CodeScreen jobId={j.id} name={cName} onBack={() => setScreen(null)} onDone={() => { setScreen(null); stopTrip(j.id); setOnWay(false); load(); }} />}
       {askTrip && <TripAsk name={cName} onBack={() => setAskTrip(false)} onGo={() => { setAskTrip(false); goNow(); }} />}
       {dlStep && <PhotoScreen jobId={j.id} kind={dlStep === "pickup" ? "before" : "after"} title={dlStep === "pickup" ? "Picked up" : "Delivered"}
         hint={dlStep === "pickup" ? "Take a photo of it in your vehicle, so everyone knows what you picked up." : "Take a photo of it at the door or with the person who took it."}
@@ -574,34 +585,26 @@ function EtaScreen({ job, name, onBack, onDone }: { job: Job; name: string; onBa
   );
 }
 
-function CheckRow({ done, n, title, note, last }: { done: boolean; n: number; title: string; note?: string; last?: boolean }) {
+interface Step { title: string; done: boolean; sub?: string; go: () => void }
+// Your steps: a progress list (like a delivery tracker). A tick when done, a filled number for the one you're on,
+// grey for what's ahead. The name on its own line, one short word under it, an arrow on the right.
+function StepList({ steps }: { steps: Step[] }) {
+  const now = steps.findIndex((x) => !x.done);
   return (
-    <div className="row" style={{ padding: last ? "4px 20px 16px" : "4px 20px", minHeight: 52 }}>
-      {done ? Icon.tick("var(--emerald)") : <span style={{ width: 22, textAlign: "center", fontSize: 16, fontWeight: 700, color: "var(--emerald)" }}>{n}</span>}
-      <span className="t" style={{ flex: 1, fontSize: 16, fontWeight: 500 }}>{title} {note && <span className="light muted">{note}</span>}</span>
-    </div>
-  );
-}
-
-function CodeScreen({ jobId, name, onBack, onDone }: { jobId: string; name: string; onBack: () => void; onDone: () => void }) {
-  const [code, setCode] = useState("");
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  return (
-    <Screen title="Start code" onBack={onBack}>
-      <form className="screen-body sc-code" onSubmit={async (e) => {
-        e.preventDefault();
-        if (code.length !== 4 || busy) return;
-        // A wrong code comes back as a message (and counts towards the 5-try lockout); "ok" means started.
-        setBusy(true);
-        try { const r = await rpc<string>("start_job_code", { p_job: jobId, p_code: code }); if (r === "ok") onDone(); else { setErr(r); setCode(""); } } catch (e2) { setErr(errText(e2)); } finally { setBusy(false); }
-      }}>
-        <p className="t17" style={{ margin: 0, lineHeight: 1.45 }}>Ask {name} for the 4-digit code in their app. It proves you're at the right place.</p>
-        <input className="sc-in" aria-label="Start code" autoFocus inputMode="numeric" enterKeyHint="go" autoComplete="one-time-code" maxLength={4} placeholder="0000" value={code} onChange={(e) => { setErr(""); setCode(e.target.value.replace(/\D/g, "")); }} />
-        {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
-        <button type="submit" className="btn primary block" disabled={code.length !== 4 || busy}>{busy ? "Starting…" : "Start job"}</button>
-      </form>
-    </Screen>
+    <ol className="wj-steps">
+      {steps.map((x, i) => {
+        const st = x.done ? "done" : i === now ? "now" : "next";
+        return (
+          <li key={x.title} className={st}>
+            <button onClick={x.go}>
+              <span className="wj-dot">{x.done ? Icon.tick("#fff", 16) : i + 1}</span>
+              <span className="wj-st"><b>{x.title}</b>{(x.sub || st === "now") && <small>{x.sub ?? "Next"}</small>}</span>
+              {Icon.chevron(st === "next" ? "#d0d5dd" : "#98a2b3")}
+            </button>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -738,7 +741,7 @@ function TripAsk({ name, onBack, onGo }: { name: string; onBack: () => void; onG
           <p>{name} can see when you're nearly there.</p>
         </section>
         <div className="stack" style={{ padding: 20, gap: 16 }}>
-          {[["Only on the way", "Sharing starts when you tap I'm on my way. It stops when you enter the start code."],
+          {[["Only on the way", "Sharing starts when you tap I'm on my way. It stops when you tap Start job."],
             [`Only ${name} sees it`, "Nobody else can see it, including other customers and workers."],
             ["Gone after the job", "Your trip is deleted once you arrive."]].map(([b, t]) => (
             <div key={b} className="row" style={{ gap: 12, alignItems: "flex-start" }}><span style={{ flexShrink: 0, display: "flex" }}>{Icon.tick("var(--emerald)", 22)}</span><span className="stack" style={{ gap: 2 }}><span className="t17 w5">{b}</span><span className="t15 light muted">{t}</span></span></div>
