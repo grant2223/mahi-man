@@ -1166,7 +1166,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   const [recent, setRecent] = useState<Recent[] | null>(null);
   useEffect(() => {
     if (!uid) { setRecent([]); return; }
-    sb.from("jobs").select("id,title,extra_categories,details,skill_ids,included,excluded,price_cents,price_unit,unit_price_cents,unit_qty,suburb_id,address,notes,created_at,status,worker_id,trade,job_type_id,skill_type_ids,priority,job_types(category_id),suburbs(name),job_media(path,kind,sort)")
+    sb.from("jobs").select("id,title,extra_categories,details,skill_ids,included,excluded,price_cents,price_unit,unit_price_cents,unit_qty,suburb_id,address,notes,created_at,status,worker_id,trade,job_type_id,skill_type_ids,priority,job_types(category_id),suburbs!jobs_suburb_id_fkey(name),job_media(path,kind,sort)")
       .eq("customer_id", uid).neq("status", "awaiting_payment").order("created_at", { ascending: false }).limit(5)
       .then(({ data }) => setRecent((data ?? []) as unknown as Recent[]));
   }, [uid]);

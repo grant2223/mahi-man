@@ -347,7 +347,7 @@ function Jobs({ day, onAll }: { day: string | null; onAll: () => void }) {
   const onDay = (v: unknown) => typeof v === "string" && new Date(v).toLocaleDateString("en-CA", { timeZone: "Australia/Brisbane" }) === day;
   const rows = day ? all.filter((r) => onDay(r.finished_at) || onDay(r.cancelled_at)) : all;
   const load = useCallback(() => {
-    sb.from("jobs").select("*, job_types(name), suburbs(name), customer:profiles!jobs_customer_id_fkey(full_name), worker:workers!jobs_worker_id_fkey(profiles(full_name))")
+    sb.from("jobs").select("*, job_types(name), suburbs!jobs_suburb_id_fkey(name), customer:profiles!jobs_customer_id_fkey(full_name), worker:workers!jobs_worker_id_fkey(profiles(full_name))")
       .order("created_at", { ascending: false }).limit(200).then(({ data, error }) => { if (error) console.error("Admin jobs:", error.message); setRows((data ?? []) as Record<string, unknown>[]); });
   }, []);
   useEffect(() => {
@@ -416,7 +416,7 @@ function Problems() {
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState<Incident | null>(null);
   const load = useCallback(() => {
-    sb.from("incidents").select("*, reporter:profiles(full_name), jobs(id,status,price_cents,fee_cents,extra_cents,customer_id,worker_id,address,start_at,payment_intent_id,job_types(name,included),suburbs(name))")
+    sb.from("incidents").select("*, reporter:profiles(full_name), jobs(id,status,price_cents,fee_cents,extra_cents,customer_id,worker_id,address,start_at,payment_intent_id,job_types(name,included),suburbs!jobs_suburb_id_fkey(name))")
       .order("resolved").order("created_at", { ascending: false }).limit(100).then(({ data, error }) => {
         if (error) { toast(error.message, "err"); setFailed(true); return; }
         setFailed(false); setRows((data ?? []) as unknown as Incident[]);

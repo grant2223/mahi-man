@@ -952,7 +952,7 @@ async function wonJobs(): Promise<(MyOffer & { won_at: string })[]> {
   const uid = (await sb.auth.getUser()).data.user?.id;
   if (!uid) return [];
   const { data, error } = await sb.from("job_offers")
-    .select("job_id, price_cents, can_come_at, included, created_at, jobs!inner(id, title, trade, status, customer_id, accepted_at, expires_at:decide_by, suburbs(name), job_types(name))")
+    .select("job_id, price_cents, can_come_at, included, created_at, jobs!inner(id, title, trade, status, customer_id, accepted_at, expires_at:decide_by, suburbs!jobs_suburb_id_fkey(name), job_types(name))")
     .eq("worker_id", uid).eq("status", "chosen").eq("jobs.trade", true).neq("jobs.status", "cancelled")
     .order("created_at", { ascending: false }).limit(100);
   if (error) throw error;

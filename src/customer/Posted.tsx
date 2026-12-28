@@ -23,7 +23,7 @@ export function useJobLook(jobId: string) {
   const [suburb, setSuburb] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
   useEffect(() => {
-    sb.from("jobs").select("suburbs(name)").eq("id", jobId).single().then(({ data }) => setSuburb((data?.suburbs as unknown as { name: string } | null)?.name ?? ""));
+    sb.from("jobs").select("suburbs!jobs_suburb_id_fkey(name)").eq("id", jobId).single().then(({ data }) => setSuburb((data?.suburbs as unknown as { name: string } | null)?.name ?? ""));
     sb.from("job_media").select("path").eq("job_id", jobId).eq("kind", "photo").order("sort").limit(1).then(async ({ data }) => {
       const p = data?.[0]?.path; if (p) setPhoto((await mediaUrls([p]))[p] ?? null);
     });
