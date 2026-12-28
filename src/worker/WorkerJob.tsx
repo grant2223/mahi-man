@@ -185,7 +185,16 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
           </div>
         ) : (
           <>
-            <PriceRows title={`What ${cName} pays you`} jobName={jobName} priceCents={j.price_cents} extras={approved} totalLabel={gift > 0 ? "Job price" : "Total"} rate={rateLine(j)} />
+            {(j.included?.length ?? 0) > 0 && (
+              <div className="seg seg-pad" style={{ gap: 8 }}>
+                <h2 className="sh">What you did</h2>
+                <div className="ticks">{j.included!.map((x) => (
+                  <span key={x} style={{ fontSize: 15 }}>{(j.done_items ?? []).includes(x) ? Icon.tick("var(--emerald)", 20) : Icon.cross("var(--faint)")}{x}</span>
+                ))}</div>
+              </div>
+            )}
+            {/* The amount is in the header; the breakdown only when there's more than the job price. */}
+            {(approved.length > 0 || gift > 0) && <PriceRows title={`What ${cName} pays you`} jobName={jobName} priceCents={j.price_cents} extras={approved} totalLabel={gift > 0 ? "Job price" : "Total"} rate={rateLine(j)} />}
             {gift > 0 && (
               <div className="cp-sec" style={{ paddingTop: 0 }}>
                 <div className="cp-row"><span>Paid by {cName}'s gift card</span><span>{money(gift)}</span></div>
