@@ -10,10 +10,8 @@ import { inviteText, shareLink, SITE } from "../lib/share";
 /* The end of a job, for both sides: get paid, pay, confirm, review, and sort out problems. */
 
 export const DONE_STEPS = ["Booked", "On the way", "Working", "Paid", "Reviewed"];
-/** What the one label under the bar says at each stage. */
-const DONE_NOW = ["Booked", "On the way", "Working", "Payment", "Review"];
 
-export function DoneHero({ jobName, step, onBack, figs, lime }: { jobName: string; step: number; onBack?: () => void; figs: [string, string][]; lime?: boolean;
+export function DoneHero({ jobName, onBack, figs, lime }: { jobName: string; step?: number; onBack?: () => void; figs: [string, string][]; lime?: boolean;
   /** Old props, no longer shown: the figures say it (28 Dec, no explanation lines). */ label?: string; big?: string; sub?: string }) {
   // Laid out like the job page: the job name as the title, then each fact as a small label over its value, side by side.
   return (
@@ -24,11 +22,7 @@ export function DoneHero({ jobName, step, onBack, figs, lime }: { jobName: strin
       </div>
       <h1 className="wj-title">{jobName}</h1>
       <div className="wj-figs dh2-figs">{figs.map(([k, v], i) => <span key={k}><small>{k}</small><b className={i === 0 && lime ? "lime" : ""}>{v}</b></span>)}</div>
-      <div className="progress" style={{ gridTemplateColumns: "repeat(5, minmax(0,1fr))", marginTop: 22 }}>
-        {DONE_STEPS.map((s, i) => <span key={s} className={i < step ? "on" : i === step ? "now" : ""} />)}
-      </div>
-      {/* Only the stage they're at, not every stage name spread along the bar (Grant, 28 Dec). */}
-      <span className="stage-now">{DONE_NOW[step]}</span>
+      {/* No stage bar (Grant, 28 Dec): the figures say what's done and what's next. */}
     </section>
   );
 }

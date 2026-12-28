@@ -20,18 +20,16 @@ import { PayScreen } from "./Pay";
 import { OffersView } from "./Offers";
 import { ChangeTime, EditJob } from "./Book";
 import { LiveMap, useTrip } from "../ui/LiveMap";
-import { DL_STEPS, Stops, textLink, trackUrl, useDelivery } from "../ui/Delivery";
+import { Stops, textLink, trackUrl, useDelivery } from "../ui/Delivery";
 import { AlertsAsk } from "../ui/AlertsAsk";
 import { alertsState, askedFor } from "../lib/push";
 import { FeePayScreen, useOwed, type OwedFee } from "./Fees";
 import { GiftPaidSection, JobFeeSection, useJobFee } from "../ui/Payments";
-import { ActionBar, DisputeView, DONE_STEPS, DoneHero, Note, PriceRows, ProblemScreen, ReviewView, reviewSkipped, showPayid } from "../ui/Completion";
+import { ActionBar, DisputeView, DoneHero, Note, PriceRows, ProblemScreen, ReviewView, reviewSkipped, showPayid } from "../ui/Completion";
 
 interface PayDetails { payid: string | null; bsb: string | null; account_number: string | null; account_name: string }
 
 interface Extra { id: string; amount_cents: number; reason: string; status: string }
-// One set of stages from booking to review, the same on every screen (Completion uses DONE_STEPS, the same list).
-const STEPS = DONE_STEPS;
 
 const clock = (d: string) => new Date(d).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase();
 
@@ -148,8 +146,6 @@ export function Track({ id }: { id: string }) {
   const jobName = job.title || jt.name;
   const direct = isDirectPay(job);
   const wName = biz || (worker ? firstName(worker.full_name) : "Your worker");
-  const steps = dl.on ? DL_STEPS : STEPS;
-  const stepIdx = { awaiting_payment: 0, searching: 0, accepted: trip ? 1 : 0, in_progress: 2, finished: 3, confirmed: 4, disputed: 3, cancelled: 0, refunded: 3 }[job.status];
   const pendingExtra = extras.find((e) => e.status === "pending");
   // What the job costs. On direct-pay jobs the booking fee was charged separately when the worker was chosen.
   const total = job.price_cents + job.extra_cents + (direct ? 0 : job.fee_cents);
@@ -389,14 +385,6 @@ export function Track({ id }: { id: string }) {
           ? <div className="wj-figs trk-figs" style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}>{facts.map(([k, v]) => <span key={k}><small>{k}</small><b>{v}</b></span>)}</div>
           : big && <span className="trk-big">{big}{bigUnit ? ` ${bigUnit}` : ""}</span>}
         {sub && <span className="sub">{sub}</span>}
-        {!["cancelled", "refunded", "awaiting_payment"].includes(job.status) && (
-          <>
-            <div className="progress" style={{ gridTemplateColumns: "repeat(5, minmax(0,1fr))" }}>
-              {steps.map((s, i) => <span key={s} className={i <= stepIdx ? "on" : ""} />)}
-            </div>
-            <span className="stage-now">{steps[stepIdx]}</span>
-          </>
-        )}
       </section>
       {trip && (job.status === "accepted" || (dl.on && job.status === "in_progress")) && <LiveMap key={job.status} loc={trip} address={dl.on && job.status === "in_progress" ? `${job.drop_address}, ${dl.dropSuburb}, ${region}` : `${job.address}, ${suburb}, ${region}`} near={nearPt} initials={initials(worker?.full_name ?? wName)} onRoute={setRoute} onShown={setMapOn} />}
 
