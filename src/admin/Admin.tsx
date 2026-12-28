@@ -240,52 +240,66 @@ function Overview({ open, allowed }: { open: (t: Tab, day?: string) => void; all
     ["Booked again", "Customers who'd booked before", c.repeat, p.repeat, "%", "repeat", "up", d.targets.repeat, (c.repeat ?? 0) >= d.targets.repeat],
     ["Cancelled", "After a worker said yes", c.cancel, p.cancel, "%", "cancel", "down", d.targets.cancel, c.cancel != null && c.cancel <= d.targets.cancel],
   ];
+  const pct = (unit: string, v: number) => (unit === " min" ? minsText(v) : `${v}${unit}`);
+  const users = n.users ?? 0, workers = n.workers ?? 0;
+  // People: one small table so totals and new sign-ups never read as the same kind of number.
+  const pplRows: [string, number, number, number][] = [
+    ["In total", users, workers, Math.max(0, users - workers)],
+    [days === 1 ? "New today" : `New, last ${days} days`, c.signups ?? 0, c.signup_workers ?? 0, c.signup_customers ?? 0],
+    [days === 1 ? "New yesterday" : `New, ${days} days before`, p.signups ?? 0, p.signup_workers ?? 0, p.signup_customers ?? 0],
+  ];
   return (
-    <div className="ov">
+    <div className="ov ov2">
       <div className="ov-top"><h1>Overview</h1>
         <div className="ov-period">{([[1, "Today"], [7, "7 days"], [30, "30 days"]] as [number, string][]).map(([k, l]) => <button key={k} className={days === k ? "on" : ""} onClick={() => setDays(k)}>{l}</button>)}</div>
       </div>
-      <section className="ov-now">
-        <div className="ov-h"><h2><i className="ov-live" />Right now</h2><span>Live</span></div>
-        <div className="cx-kfig">
-          <div><small>Waiting for a worker</small><b className={n.waiting ? "hot" : ""}>{n.waiting}</b><span>{n.longest_min != null ? `Longest ${minsText(n.longest_min)}${oldest ? `: ${oldest}` : ""}` : "No one waiting"}</span></div>
+      <section className="ov2-hero">
+        <div className="ov2-hh"><span><i className="ov-live" />Right now</span><small>Updates every minute</small></div>
+        <div className="ov2-live">
+          <div><small>Need a worker</small><b className={n.waiting ? "hot" : ""}>{n.waiting}</b><span>{n.longest_min != null ? `Longest ${minsText(n.longest_min)}${oldest ? `: ${oldest}` : ""}` : "No job waiting"}</span></div>
           <div><small>Underway</small><b>{n.underway}</b><span>{n.on_way} on the way</span></div>
-          <div><small>Workers online</small><b>{n.online}</b><span>of {n.approved} approved</span></div>
-          <div><small>Today through Mahi Man</small><b>{dollars(n.today_gmv)}</b><span>{n.today_jobs} {n.today_jobs === 1 ? "job" : "jobs"} done</span></div>
+          <div><small>Online</small><b>{n.online}</b><span>of {n.approved} approved</span></div>
+          <div><small>Done today</small><b>{dollars(n.today_gmv)}</b><span>{nw(n.today_jobs, "job")}</span></div>
         </div>
       </section>
-      <section className="ov-sec ov-first">
-        <div className="ov-h"><h2 className="sh">Needs you</h2><span>{todo.length ? `${todo.reduce((a, r) => a + r[1], 0)} things` : ""}</span></div>
-        {todo.length ? <div className="ov-todo">
-          {todo.map(([k, num, l, s]) => <button key={l} onClick={() => open(k)}><b>{num}</b><span><span className="t">{l}</span>{s && <small>{s}</small>}</span><i>›</i></button>)}
-        </div> : <AdmEmpty text="Nothing is waiting on you." />}
-      </section>
-      <section className="ov-sec">
-        <div className="ov-h"><h2 className="sh">Health</h2><span>{span}</span></div>
-        <div className="ov-kpis">
-          {K.map(([title, sub, v, pv, unit, key, good, target, met]) => (
-            <div key={title} className="ov-kpi">
-              <span className="t">{title}</span><small>{sub}</small>
-              <div className="row between" style={{ alignItems: "flex-end" }}><b>{v == null ? "—" : unit === " min" ? minsText(v) : `${v}${unit}`}</b><Spark a={series(key)} good={good} /></div>
-              <span className="row between"><small className={`tg ${v == null ? "" : met ? "met" : "miss"}`}>{good === "up" ? `Target ${target}${unit}` : `Target under ${target}${unit}`}</small>{v != null && <Delta n={change(v, pv)} good={good} />}</span>
-            </div>))}
+      <div className="ov2-two">
+        <section className="ov2-card">
+          <div className="ov2-h"><h2>Needs you</h2>{todo.length > 0 && <span>{nw(todo.reduce((a, r) => a + r[1], 0), "thing")}</span>}</div>
+          {todo.length ? <div className="ov2-todo">
+            {todo.map(([k, num, l, s]) => <button key={l} onClick={() => open(k)}><b>{num}</b><span><span className="t">{l}</span>{s && <small>{s}</small>}</span><i>›</i></button>)}
+          </div> : <AdmEmpty text="Nothing is waiting on you." />}
+        </section>
+        <section className="ov2-card">
+          <div className="ov2-h"><h2>People</h2>{allowed("people") && <button className="ov2-link" onClick={() => open("people")}>See everyone ›</button>}</div>
+          <table className="ov2-ppl">
+            <thead><tr><th /><th>All</th><th>Workers</th><th>Customers</th></tr></thead>
+            <tbody>{pplRows.map(([l, a, w, cu], i) => <tr key={l} className={i === 0 ? "tot" : ""}><th>{l}</th><td>{a}</td><td>{w}</td><td>{cu}</td></tr>)}</tbody>
+          </table>
+        </section>
+      </div>
+      <section className="ov2-card">
+        <div className="ov2-h"><h2>Health</h2><span>{span}</span></div>
+        <div className="ov2-kpis">
+          {K.map(([title, sub, v, pv, unit, key, good, target, met]) => {
+            const ch = v == null ? null : change(v, pv);
+            return (
+              <div key={title} className="ov2-kpi">
+                <small>{title}</small>
+                <b className={v == null ? "none" : ""}>{v == null ? "No figure yet" : pct(unit, v)}</b>
+                <span className="sub">{sub}</span>
+                {series(key).filter((x) => x != null).length >= 2 && <Spark a={series(key)} good={good} />}
+                <span className={`ov2-tg ${v == null ? "" : met ? "met" : "miss"}`}><i />{v == null ? (good === "up" ? `Target ${pct(unit, target)}` : `Target under ${pct(unit, target)}`) : met ? "On target" : good === "up" ? `Below target of ${pct(unit, target)}` : `Over target of ${pct(unit, target)}`}</span>
+                {ch != null && <Delta n={ch} good={good} />}
+              </div>);
+          })}
         </div>
       </section>
-      <section className="ov-sec">
-        <div className="ov-h"><h2 className="sh">Sign-ups</h2><span>{span}</span></div>
-        <button className="ov-row4 three ov-su" onClick={allowed("people") ? () => open("people") : undefined}>
-          <div><b>{c.signups ?? 0}</b><span>New users</span><Delta n={change(c.signups ?? 0, p.signups ?? 0)} /></div>
-          <div><b>{c.signup_customers ?? 0}</b><span>Customers</span><Delta n={change(c.signup_customers ?? 0, p.signup_customers ?? 0)} /></div>
-          <div><b>{c.signup_workers ?? 0}</b><span>Workers</span><Delta n={change(c.signup_workers ?? 0, p.signup_workers ?? 0)} /></div>
-        </button>
-        <span className="ov-total">{n.users ?? 0} users in total, {n.workers ?? 0} of them workers</span>
-      </section>
-      <section className="ov-sec">
-        <div className="ov-h"><h2 className="sh">Jobs and money</h2><span>{span}</span></div>
-        <div className="ov-row4 three">
-          <div><b>{c.done}</b><span>Jobs done</span><Delta n={change(c.done, p.done)} /></div>
-          <div><b>{dollars(c.gmv)}</b><span>Through Mahi Man</span><Delta n={change(c.gmv, p.gmv)} /></div>
-          <div><b>{dollars(c.revenue)}</b><span>Your revenue</span><Delta n={change(c.revenue, p.revenue)} /></div>
+      <section className="ov2-card">
+        <div className="ov2-h"><h2>Jobs and money</h2><span>{span}</span></div>
+        <div className="ov2-figs">
+          <div><small>Jobs done</small><b>{c.done}</b>{change(c.done, p.done) != null && <Delta n={change(c.done, p.done)} />}</div>
+          <div><small>Through Mahi Man</small><b>{dollars(c.gmv)}</b>{change(c.gmv, p.gmv) != null && <Delta n={change(c.gmv, p.gmv)} />}</div>
+          <div><small>Your revenue</small><b>{dollars(c.revenue)}</b>{change(c.revenue, p.revenue) != null && <Delta n={change(c.revenue, p.revenue)} />}</div>
         </div>
         <DailyChart days={d.days} open={allowed("jobs") ? (day) => open("jobs", day) : undefined} />
       </section>
@@ -311,8 +325,10 @@ function DailyChart({ days, open }: { days: (Period & { day: string })[]; open?:
         <div className="ov-period"><button className={mode === "jobs" ? "on" : ""} onClick={() => setMode("jobs")}>Jobs</button><button className={mode === "money" ? "on" : ""} onClick={() => setMode("money")}>Money</button></div></div>
       <div className="dc-day">
         <span className="t">{dayName(sel.day, true)}{pick === days.length - 1 ? ", today" : ""}</span>
-        <span className="n">{sel.done} done{sel.cancelled ? `, ${sel.cancelled} cancelled` : ""}</span>
-        <span className="n">{money2(sel.gmv)} through Mahi Man, {money2(sel.revenue)} your revenue</span>
+        <span className="dc-f"><small>Done</small><b>{sel.done}</b></span>
+        <span className="dc-f"><small>Cancelled</small><b>{sel.cancelled}</b></span>
+        <span className="dc-f"><small>Through Mahi Man</small><b>{money2(sel.gmv)}</b></span>
+        <span className="dc-f"><small>Your revenue</small><b>{money2(sel.revenue)}</b></span>
         {open && (sel.done > 0 || sel.cancelled > 0) && <button className="btn stone small" onClick={() => open(sel.day)}>See these jobs</button>}
       </div>
       <div className="dc-plot" style={{ height: h }}>
@@ -337,7 +353,7 @@ function DailyChart({ days, open }: { days: (Period & { day: string })[]; open?:
   );
 }
 // Nothing to do: said once, on the page itself, no card.
-const AdmEmpty = ({ text }: { text: string }) => <div className="adm-empty">{Icon.tick("var(--emerald)", 28)}<span className="stack" style={{ gap: 4 }}><b>All clear</b><span>{text}</span></span></div>;
+const AdmEmpty = ({ text }: { text: string }) => <div className="adm-empty"><img src="/mahi-head.png" alt="" /><span className="stack" style={{ gap: 4 }}><b>All clear</b><span>{text}</span></span></div>;
 // A figure on the console's light strip (cx-kfig): the label above, the number under it. No card.
 const Stat = ({ n, l }: { n: number | string; l: string }) => <div><small>{l}</small><b>{n}</b></div>;
 
@@ -347,7 +363,7 @@ function Jobs({ day, onAll }: { day: string | null; onAll: () => void }) {
   const onDay = (v: unknown) => typeof v === "string" && new Date(v).toLocaleDateString("en-CA", { timeZone: "Australia/Brisbane" }) === day;
   const rows = day ? all.filter((r) => onDay(r.finished_at) || onDay(r.cancelled_at)) : all;
   const load = useCallback(() => {
-    sb.from("jobs").select("*, job_types(name), suburbs!jobs_suburb_id_fkey(name), customer:profiles!jobs_customer_id_fkey(full_name), worker:workers!jobs_worker_id_fkey(profiles(full_name))")
+    sb.from("jobs").select("*, job_types(name, categories(icon)), suburbs!jobs_suburb_id_fkey(name), customer:profiles!jobs_customer_id_fkey(full_name), worker:workers!jobs_worker_id_fkey(profiles(full_name))")
       .order("created_at", { ascending: false }).limit(200).then(({ data, error }) => { if (error) console.error("Admin jobs:", error.message); setRows((data ?? []) as Record<string, unknown>[]); });
   }, []);
   useEffect(() => {
@@ -364,11 +380,11 @@ function Jobs({ day, onAll }: { day: string | null; onAll: () => void }) {
         <tbody>
           {rows.map((r) => {
             const j = r as { id: string; title: string | null; created_at: string; status: string; price_cents: number; fee_cents: number; extra_cents: number; address: string; fee_status: string; payment_intent_id: string | null;
-              job_types: { name: string }; suburbs: { name: string }; customer: { full_name: string } | null; worker: { profiles: { full_name: string } } | null };
+              job_types: { name: string; categories: { icon: string | null } | null }; suburbs: { name: string }; customer: { full_name: string } | null; worker: { profiles: { full_name: string } } | null };
             return (
               <tr key={j.id}>
                 <td>{new Date(j.created_at).toLocaleString("en-AU", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</td>
-                <td>{j.title || j.job_types.name}</td>
+                <td><span className="adm-job"><CatIcon name={j.job_types.categories?.icon} size={22} color="var(--emerald)" /><span>{j.title || j.job_types.name}</span></span></td>
                 <td>{j.address}, {j.suburbs.name}</td>
                 <td>{j.customer?.full_name}</td>
                 <td>{j.worker?.profiles.full_name ?? "—"}</td>
@@ -1014,7 +1030,7 @@ function Skills() {
             {rows.map((r) => (
               <tr key={r.id}>
                 <td><input value={val(r, "name")} onChange={(e) => set(r.id, { name: e.target.value })} style={{ minWidth: 200 }} /></td>
-                <td><select value={val(r, "kind")} onChange={(e) => set(r.id, { kind: e.target.value as "skill" | "gear" })}><option value="skill">Skill</option><option value="gear">Gear</option></select></td>
+                <td><select style={{ minWidth: 96 }} value={val(r, "kind")} onChange={(e) => set(r.id, { kind: e.target.value as "skill" | "gear" })}><option value="skill">Skill</option><option value="gear">Gear</option></select></td>
                 <td>{val(r, "kind") === "skill" ? (
                   <select style={{ minWidth: 176 }} value={val(r, "trade") ? "trade" : "normal"} onChange={(e) => set(r.id, { trade: e.target.value === "trade" })}>
                     <option value="normal">Normal (workers)</option><option value="trade">Trade (quoted)</option>
@@ -1447,7 +1463,7 @@ function Types() {
                 <td><PhotoCell path={cval(c, "photo_path")} onPick={async (f) => { try { setC(c.id, { photo_path: await uploadBrand(f, `cat-${c.id}`) }); } catch (e) { toast((e as Error).message, "err"); } }} /></td>
                 <td>
                   <span className="row" style={{ gap: 8 }}>
-                    <span className="cat-sq"><span className="sq" style={{ width: 40 }}><CatIcon name={String(cval(c, "icon"))} size={22} /></span></span>
+                    <CatIcon name={String(cval(c, "icon"))} size={26} color="var(--emerald)" />
                     <select value={String(cval(c, "icon"))} onChange={(e) => setC(c.id, { icon: e.target.value })}>
                       {CAT_ICONS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
                     </select>
@@ -1545,7 +1561,7 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "booking_fee_percent", label: "Booking fee", hint: "A share of the job price. New jobs use it; jobs already posted keep theirs.", t: "num", unit: "%" },
     { k: "booking_fee_min_cents", label: "Booking fee, minimum", t: "num", unit: "$" },
     { k: "booking_fee_max_cents", label: "Booking fee, most", t: "num", unit: "$" },
-    { k: "plus_year_cents", label: "Plus, per year", hint: "Plus members pay no booking fees. Plus is yearly only, paid by bank transfer during beta.", t: "num", unit: "$" },
+    { k: "plus_year_cents", label: "Plus, per year", hint: "What Plus costs a year. Plus is yearly only, paid by bank transfer during beta.", t: "num", unit: "$" },
     { k: "plus_rule_on", label: "Bigger jobs need Plus", hint: "Customers and workers: jobs under the amount below are free; from it, posting or taking one needs Plus. Trade jobs aren't affected.", t: "toggle", on: "on", off: "off" },
     { k: "plus_from_cents", label: "Plus needed from", hint: "Jobs at or over this price.", t: "num", unit: "$" },
     { k: "plus_upsell_jobs", label: "Offer Plus once a customer reaches this many jobs", hint: "Counted within a month, once they've paid booking fees. The offer shows once a month.", t: "num", unit: "jobs" },
@@ -2395,7 +2411,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
       {d.rows.length === 0 ? <p className="light muted">Nothing here.</p> : (
         <div className="mn-list">{d.rows.map((r) => (
           <button key={`${r.kind}${r.id}`} className="mn-row" onClick={() => setOpen(r)}>
-            <span className="mn-thumb">{r.proof && !isPdf(r.proof) && urls[r.proof] ? <img src={urls[r.proof]} alt="" /> : Icon.doc("var(--muted)", 22)}</span>
+            <span className="mn-thumb">{r.proof && !isPdf(r.proof) && urls[r.proof] ? <img src={urls[r.proof]} alt="" /> : Icon.doc("var(--emerald)", 24)}</span>
             <span className="mn-mid"><b>{r.ref}</b><small>{r.who}, {KIND[r.kind]}</small>
               <small>{r.state === "claimed" && r.paid_on ? `Sent ${day(r.paid_on + "T12:00:00+10:00")}` : r.state === "paid" && r.paid_at ? `Paid ${day(r.paid_at)}` : `Due ${day(r.due)}`}</small></span>
             <span className="mn-end"><b>{money2(r.amount)}</b>{badge(r)}</span>

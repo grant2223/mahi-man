@@ -6516,3 +6516,231 @@ button.tk-row { cursor: pointer; }
 .tm-faces { padding: 6px 4px 4px; margin-left: -4px; }
 .seg.tm-team, .seg.tm-team + .seg { border-top: 0; border-bottom: 0; box-shadow: none; }
 button.tm-face { border: 0; background: none; padding: 0; font: inherit; cursor: pointer; }
+
+/* =====================================================================================================================
+   ADMIN OVERVIEW v2 (29 Dec, Grant: "this overview page is just text on a white background... so confusing").
+   The console's designed surfaces (BRAND.md 4): a soft tinted canvas, a dark green hero for what is live, and each
+   block on its own card with a lit top edge, a faint tint, a soft brand shadow and 20px corners.
+   ===================================================================================================================== */
+.adm-main:has(> .ov2), .adm-main .ov2 { background: radial-gradient(1100px 460px at 90% -8%, rgba(210,227,74,.14), transparent 60%), radial-gradient(900px 560px at 0% 0%, rgba(11,107,79,.06), transparent 60%), linear-gradient(180deg, #f5f8f6 0%, #eef3f0 100%); }
+.adm-main .ov2 { display: flex; flex-direction: column; gap: 20px; }
+.adm-main .ov2 .ov-top { margin: 0 0 4px; }
+.adm-main .ov2 .ov-top h1 { margin: 0 !important; }
+.ov2-hero { position: relative; overflow: hidden; border-radius: 24px; padding: 24px 28px 26px; color: #fff;
+  background: radial-gradient(120% 140% at 100% 0%, rgba(210,227,74,.20), rgba(210,227,74,0) 55%), linear-gradient(135deg, #072a1e 0%, #0b5a3e 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 24px 50px -26px rgba(10,58,42,.7); }
+.ov2-hh { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.ov2-hh > span { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #d2e34a; }
+.ov2-hh small { font-size: 13px; color: rgba(255,255,255,.7); }
+.ov2-hero .ov-live { background: #d2e34a; box-shadow: 0 0 0 4px rgba(210,227,74,.22); }
+.ov2-live { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ov2-live > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; padding: 0 22px; border-left: 1px solid rgba(255,255,255,.14); }
+.ov2-live > div:first-child { padding-left: 0; border-left: 0; }
+.ov2-live small { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.72); }
+.ov2-live b { font-size: 30px; font-weight: 800; line-height: 1.1; color: #fff; white-space: nowrap; }
+.ov2-live b.hot { color: #d2e34a; }
+.ov2-live span { font-size: 13.5px; color: rgba(255,255,255,.82); overflow-wrap: anywhere; }
+
+.ov2-two { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 20px; align-items: stretch; }
+.ov2-card { position: relative; border-radius: 20px; padding: 0 24px 22px; border: 1px solid rgba(11,107,79,.10);
+  background: linear-gradient(180deg, rgba(255,255,255,.98) 0%, rgba(255,255,255,.93) 100%), linear-gradient(135deg, rgba(11,107,79,.06), rgba(210,227,74,.05));
+  box-shadow: inset 0 1px 0 #fff, 0 1px 2px rgba(16,24,40,.05), 0 14px 34px -18px rgba(11,107,79,.28); }
+.ov2-h { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -24px 6px; padding: 18px 24px 14px; border-radius: 20px 20px 0 0;
+  background: linear-gradient(180deg, rgba(11,107,79,.06), rgba(11,107,79,0)); }
+.adm-main .ov2-h h2 { display: flex; align-items: center; margin: 0 !important; font-size: 14px !important; font-weight: 800 !important; letter-spacing: .06em !important; text-transform: uppercase; color: #101828; }
+.ov2-h h2::before { content: ""; display: inline-block; width: 4px; height: 16px; margin-right: 10px; border-radius: 3px; background: linear-gradient(180deg, #d2e34a, #0b6b4f); }
+.ov2-h > span { font-size: 13px; color: #667085; }
+.ov2-link { border: 0; background: none; padding: 6px 0; font: inherit; font-size: 13.5px; font-weight: 700; color: #0b6b4f; cursor: pointer; }
+
+.ov2-todo { display: flex; flex-direction: column; }
+.ov2-todo button { display: flex; align-items: center; gap: 14px; min-height: 62px; padding: 10px 12px; margin: 0 -12px; border: 0; border-bottom: 1px solid rgba(11,107,79,.08); border-radius: 14px; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; transition: background .15s; }
+.ov2-todo button:last-child { border-bottom: 0; }
+.ov2-todo button:hover { background: rgba(11,107,79,.05); }
+.ov2-todo b { flex: none; min-width: 34px; height: 34px; padding: 0 8px; border-radius: 17px; display: grid; place-items: center; font-size: 15px; font-weight: 800; color: #10241b; background: linear-gradient(180deg, #dcec5a, #c5d73c); box-shadow: inset 0 1px 0 rgba(255,255,255,.5); }
+.ov2-todo > button > span { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ov2-todo .t { font-size: 15px; font-weight: 600; color: #101828; }
+.ov2-todo small { font-size: 13px; color: #667085; }
+.ov2-todo i { font-style: normal; font-size: 22px; color: #98a2b3; }
+
+.ov2-ppl { width: 100%; border-collapse: collapse; margin-top: 4px; }
+.ov2-ppl th, .ov2-ppl td { padding: 14px 0; text-align: right; border-bottom: 1px solid #e6e9ed; }
+.ov2-ppl thead th { padding-top: 6px; font-size: 11.5px !important; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #667085; border-bottom-color: #d0d5dd; }
+.ov2-ppl tbody th { text-align: left; font-size: 14px !important; font-weight: 500; color: #475467; text-transform: none !important; letter-spacing: 0 !important; }
+.ov2-ppl td { font-size: 18px !important; font-weight: 700; color: #101828; width: 22%; }
+.ov2-ppl tr.tot td { font-size: 24px !important; font-weight: 800; }
+.ov2-ppl tr.tot th { font-weight: 700; color: #101828; }
+.ov2-ppl tbody tr:last-child th, .ov2-ppl tbody tr:last-child td { border-bottom: 0; color: #667085; font-weight: 500; }
+
+.ov2-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-top: 8px; }
+.ov2-kpi { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; padding: 18px 18px 16px; border-radius: 18px; border: 1px solid rgba(11,107,79,.10); box-shadow: inset 0 1px 0 #fff, 0 10px 24px -18px rgba(11,107,79,.35); }
+.ov2-kpi:nth-child(1) { background: linear-gradient(160deg, #ffffff 0%, #eef8f2 100%); }
+.ov2-kpi:nth-child(2) { background: linear-gradient(160deg, #ffffff 0%, #f6f9e2 100%); }
+.ov2-kpi:nth-child(3) { background: linear-gradient(160deg, #ffffff 0%, #eaf4f6 100%); }
+.ov2-kpi:nth-child(4) { background: linear-gradient(160deg, #ffffff 0%, #fbf5e6 100%); }
+.ov2-kpi > small { font-size: 12px !important; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #475467; }
+.ov2-kpi > b { font-size: 28px; font-weight: 800; line-height: 1.15; color: #101828; white-space: nowrap; }
+.ov2-kpi > .sub { font-size: 13px; color: #667085; }
+.ov2-kpi .ov-spark { width: 100%; height: 34px; margin: 2px 0; }
+.ov2-tg { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 13px; font-weight: 600; color: #667085; }
+.ov2-tg i { width: 8px; height: 8px; border-radius: 50%; background: #98a2b3; flex: none; }
+.ov2-tg.met { color: #0b6b4f; } .ov2-tg.met i { background: #12b76a; }
+.ov2-tg.miss { color: #b42318; } .ov2-tg.miss i { background: #d92d20; }
+
+.ov2-figs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 8px 0 22px; padding: 16px 0; border-radius: 16px; background: linear-gradient(135deg, rgba(11,107,79,.05), rgba(210,227,74,.08)); box-shadow: inset 0 1px 0 rgba(255,255,255,.8); }
+.ov2-figs > div { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 0 12px; border-left: 1px solid rgba(11,107,79,.10); text-align: center; }
+.ov2-figs > div:first-child { border-left: 0; }
+.ov2-figs small { font-size: 12px !important; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #475467; }
+.ov2-figs b { font-size: 26px; font-weight: 800; color: #101828; }
+.adm-main .ov2 .dc-day { padding-left: 0 !important; }
+
+@media (max-width: 1180px) { .ov2-two { grid-template-columns: minmax(0, 1fr); } .ov2-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) {
+  .ov2-hero { padding: 20px 18px 22px; border-radius: 20px; }
+  .ov2-live { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 18px; }
+  .ov2-live > div { padding: 0 14px; } .ov2-live > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+  .ov2-live b { font-size: 26px; }
+  .ov2-card { padding: 0 16px 18px; } .ov2-h { margin: 0 -16px 6px; padding: 16px 16px 12px; }
+  .ov2-kpis { gap: 10px; } .ov2-kpi { padding: 14px; } .ov2-kpi > b { font-size: 22px; }
+  .ov2-figs b { font-size: 20px; } .ov2-ppl td { font-size: 16px !important; } .ov2-ppl tr.tot td { font-size: 20px !important; }
+}
+.ov2-kpi > b.none { font-size: 18px; font-weight: 700; color: #98a2b3; padding: 6px 0 4px; }
+.adm-main .ov2 .dc-day { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 32px; margin: 4px 0 16px; }
+.adm-main .ov2 .dc-day > .t { flex-basis: 100%; font-size: 15px; font-weight: 700; color: #101828; }
+.dc-f { display: flex; flex-direction: column; gap: 2px; }
+.dc-f small { font-size: 11.5px !important; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #667085; }
+.dc-f b { font-size: 16px; font-weight: 700; color: #101828; }
+.adm-main .ov2 .dc-day > .btn { margin-left: auto; }
+
+/* =====================================================================================================================
+   ADMIN SURFACES (29 Dec, Grant: "review all the pages... this should look way better"). Every admin page sits on the
+   same soft tinted canvas as the Overview, and each block of content is a designed card (BRAND.md 4): tables, queues,
+   settings groups, staff sections and figure strips. Nothing is a flat white page of text any more.
+   ===================================================================================================================== */
+.admin .adm-main { --adm-card-bg: linear-gradient(180deg, rgba(255,255,255,.98) 0%, rgba(255,255,255,.93) 100%), linear-gradient(135deg, rgba(11,107,79,.06), rgba(210,227,74,.05));
+  --adm-card-sh: inset 0 1px 0 #fff, 0 1px 2px rgba(16,24,40,.05), 0 14px 34px -18px rgba(11,107,79,.28);
+  background: radial-gradient(1100px 460px at 90% -8%, rgba(210,227,74,.14), transparent 60%), radial-gradient(900px 560px at 0% 0%, rgba(11,107,79,.06), transparent 60%), linear-gradient(180deg, #f5f8f6 0%, #eef3f0 100%) !important;
+  background-attachment: fixed !important; min-height: 100dvh; }
+.admin .adm-main .ov, .admin .adm-main .ov2 { background: transparent !important; }
+
+/* Cards. */
+.admin .adm-main > .table-wrap, .admin .adm-main > .stack > .table-wrap, .admin .adm-main > .row > .seg, .admin .adm-main > .row > div > .seg,
+.admin .adm-main .set-group, .admin .adm-main .sf-sec, .admin .adm-main .mq-card, .admin .adm-main > .mn-list, .admin .adm-main .u-page > section, .admin .adm-main .pg-sec {
+  position: relative; border-radius: 20px !important; border: 1px solid rgba(11,107,79,.10) !important; background: var(--adm-card-bg) !important; box-shadow: var(--adm-card-sh) !important; }
+.admin .adm-main > .table-wrap, .admin .adm-main > .stack > .table-wrap { padding: 6px 20px 10px; margin-bottom: 20px; }
+.admin .adm-main > .row > .seg, .admin .adm-main > .row > div > .seg { padding: 20px 22px; }
+.admin .adm-main > .row > .seg.adm-q-list { padding: 6px 0; }
+.admin .adm-main .set-page { gap: 20px; }
+.admin .adm-main .set-group { padding: 24px 26px !important; border-bottom: 1px solid rgba(11,107,79,.10) !important; }
+.admin .adm-main .sf-sec { padding: 22px 24px !important; margin-bottom: 20px; }
+.admin .adm-main .pg-sec { padding: 22px 24px !important; }
+.admin .adm-main .pg-sec + .pg-sec { margin-top: 20px; border-top: 1px solid rgba(11,107,79,.10) !important; padding-top: 22px !important; }
+.admin .adm-main > .mn-list { padding: 4px 18px; border-top: 1px solid rgba(11,107,79,.10) !important; }
+.admin .adm-main > .mn-list > .mn-row:last-child { border-bottom: 0 !important; }
+.admin .adm-main table.rows tbody tr:last-child td { border-bottom: 0; }
+
+/* Figure strips (invoices, gift cards, worker fees): each figure on its own tinted card. */
+.admin .adm-main .iv-stats { gap: 14px; margin-bottom: 20px; }
+.admin .adm-main .iv-stats > div, .admin .adm-main > .cx-kfig > div { position: relative; padding: 18px 20px !important; border-radius: 18px !important; border: 1px solid rgba(11,107,79,.10); box-shadow: inset 0 1px 0 #fff, 0 10px 24px -18px rgba(11,107,79,.35); }
+.admin .adm-main .iv-stats > div:nth-child(4n+1), .admin .adm-main > .cx-kfig > div:nth-child(4n+1) { background: linear-gradient(160deg, #ffffff 0%, #eef8f2 100%) !important; }
+.admin .adm-main .iv-stats > div:nth-child(4n+2), .admin .adm-main > .cx-kfig > div:nth-child(4n+2) { background: linear-gradient(160deg, #ffffff 0%, #f6f9e2 100%) !important; }
+.admin .adm-main .iv-stats > div:nth-child(4n+3), .admin .adm-main > .cx-kfig > div:nth-child(4n+3) { background: linear-gradient(160deg, #ffffff 0%, #eaf4f6 100%) !important; }
+.admin .adm-main .iv-stats > div:nth-child(4n+4), .admin .adm-main > .cx-kfig > div:nth-child(4n+4) { background: linear-gradient(160deg, #ffffff 0%, #fbf5e6 100%) !important; }
+.admin .adm-main > .cx-kfig { gap: 14px !important; background: none !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; }
+.admin .adm-main .iv-stats > div > span:first-child { font-size: 12px !important; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #475467 !important; }
+
+/* Headings above a card get the console's short lime-to-emerald bar. */
+.admin .adm-main h2.sh::before, .admin .adm-main .sf-sec > h2::before, .admin .adm-main .set-about h3::before { content: ""; display: inline-block; width: 4px; height: 15px; margin-right: 10px; border-radius: 3px; vertical-align: -2px; background: linear-gradient(180deg, #d2e34a, #0b6b4f); }
+.admin .adm-main .adm-title { font-size: 30px !important; font-weight: 800 !important; color: #101828; }
+.admin .adm-main .adm-dayfilter { padding: 14px 18px; margin-bottom: 14px; border-radius: 16px; background: linear-gradient(135deg, rgba(11,107,79,.07), rgba(210,227,74,.12)); box-shadow: inset 0 1px 0 rgba(255,255,255,.8); }
+
+@media (max-width: 860px) {
+  .admin .adm-main > .table-wrap, .admin .adm-main > .stack > .table-wrap { padding: 2px 16px 6px; }
+  .admin .adm-main .table-wrap table.rows tbody tr:first-child { border-top: 0 !important; }
+  .admin .adm-main .table-wrap table.rows tbody tr:last-child { border-bottom: 0 !important; }
+  .admin .adm-main .set-group, .admin .adm-main .sf-sec, .admin .adm-main .pg-sec { padding: 18px 16px !important; }
+  .admin .adm-main .iv-stats { margin: 0 0 16px !important; padding: 0 !important; background: none !important; gap: 10px; }
+}
+.ov2-ppl th + th, .ov2-ppl td { padding-left: 14px; }
+@media (max-width: 860px) { .ov2-ppl thead th { font-size: 10.5px !important; letter-spacing: .03em; } .ov2-ppl tbody th { font-size: 13px !important; } .ov2-ppl th + th, .ov2-ppl td { padding-left: 8px; } }
+
+/* =====================================================================================================================
+   ADMIN LOOKS LIKE THE APP (29 Dec, Grant: "this design does not look like app"). The admin takes the phone app's
+   own look: the app's dark #16201b menu with the open page's icon in an emerald circle (BRAND.md 7b), an emerald page
+   header with the title in white, white pages (no tinted wash), the app's dark ink summary card on top, and white
+   cards with a soft shadow for each block.
+   ===================================================================================================================== */
+.admin .adm-side { background: #16201b !important; box-shadow: 6px 0 24px -12px rgba(0,0,0,.35); }
+.admin .adm-side .adm-label { margin: 0 0 4px !important; padding: 0 12px 6px !important; background: none !important; font-size: 11.5px !important; font-weight: 700 !important; letter-spacing: .08em !important; color: rgba(255,255,255,.42) !important; }
+.admin .adm-side .adm-link { height: 44px; color: rgba(255,255,255,.62); font-weight: 500; background: none !important; box-shadow: none !important; }
+.admin .adm-side .adm-link:hover { color: #fff; background: rgba(255,255,255,.06) !important; }
+.admin .adm-side .adm-link .adm-ic { width: 32px; height: 32px; margin: 0 2px 0 -6px; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+.admin .adm-side .adm-link.on { color: #fff !important; font-weight: 600; }
+.admin .adm-side .adm-link.on .adm-ic { background: #0b6b4f; }
+.admin .adm-side .adm-count { border-radius: 11px; background: #d2e34a; color: #16201b; font-weight: 700; }
+.admin .adm-side .adm-me { border-top-color: rgba(255,255,255,.1) !important; }
+
+/* White pages, with the app's emerald header across the top of each one. */
+.admin .adm-main { background: #fff !important; padding-top: 0 !important; }
+.admin .adm-main .adm-title, .admin .adm-main .ov2 .ov-top { margin: 0 -40px 28px !important; padding: 30px 40px 28px !important; background: var(--hero); color: #fff !important; }
+.admin .adm-main .ov2 .ov-top h1 { color: #fff !important; }
+.admin .adm-main .ov2 .ov-period button { color: rgba(255,255,255,.7); }
+.admin .adm-main .ov2 .ov-period button.on { color: #fff; border-bottom-color: #d2e34a; }
+.admin .adm-main .ov2 { gap: 22px; }
+.admin .adm-main .ov2 .ov-top { margin-bottom: 6px !important; }
+
+/* The dark summary card, as on the app's screens. */
+.admin .ov2-hero { background: radial-gradient(120% 140% at 100% 0%, rgba(26,156,114,.28), rgba(26,156,114,0) 55%), linear-gradient(135deg, #101828 0%, #1d2939 100%); box-shadow: 0 24px 50px -26px rgba(16,24,40,.6); }
+
+/* Blocks: white cards with a soft shadow, no tint. */
+.admin .adm-main { --adm-card-bg: #fff; --adm-card-sh: 0 1px 2px rgba(16,24,40,.06), 0 12px 32px -16px rgba(16,24,40,.18); }
+.admin .ov2-card { background: #fff; border-color: #eef0f3; box-shadow: var(--adm-card-sh); }
+.admin .ov2-h { background: none; border-bottom: 1px solid #eef0f3; margin-bottom: 8px; }
+.admin .ov2-kpi { background: #fff !important; border-color: #eef0f3; box-shadow: none; }
+.admin .ov2-kpi::before { content: ""; position: absolute; left: 18px; right: 18px; top: 0; height: 3px; border-radius: 0 0 3px 3px; background: linear-gradient(90deg, #0b6b4f, #d2e34a); }
+.admin .ov2-figs { background: #f7f8fa; box-shadow: none; }
+.admin .adm-main .iv-stats > div, .admin .adm-main > .cx-kfig > div { background: #fff !important; border-color: #eef0f3 !important; box-shadow: var(--adm-card-sh) !important; }
+
+@media (max-width: 860px) {
+  .admin .adm-main .adm-title, .admin .adm-main .ov2 .ov-top { margin: 0 -16px 20px !important; padding: 22px 16px 20px !important; }
+  .admin .adm-side .adm-link .adm-ic { margin-left: 0; }
+}
+/* Empty pages: the mascot, one short line (BRAND.md 4), centred on a soft card, never a grey sentence on white. */
+.admin .adm-main .adm-empty { display: flex; align-items: center; gap: 18px; max-width: 640px; padding: 22px 24px; border-radius: 20px; background: #fff; border: 1px solid #eef0f3; box-shadow: var(--adm-card-sh); }
+.admin .adm-main .ov2-card .adm-empty { max-width: none; box-shadow: none; border: 0; padding: 14px 0; }
+.admin .adm-main .adm-empty img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; background: linear-gradient(160deg, #eef8f2, #f6f9e2); box-shadow: 0 0 0 4px #fff, 0 10px 24px -12px rgba(16,24,40,.4); }
+.admin .adm-main .adm-empty b { font-size: 18px; font-weight: 700; color: #101828; }
+.admin .adm-main .adm-empty span span { font-size: 14px; color: #667085; }
+/* Status is a coloured dot and words, never a pill (BRAND.md 7). */
+.admin .adm-main .badge { display: inline-flex !important; align-items: center; gap: 7px; padding: 0 !important; background: none !important; border-radius: 0; font-size: 13.5px; font-weight: 600; color: #475467; }
+.admin .adm-main .badge::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #98a2b3; flex: none; }
+.admin .adm-main .badge.g { color: #0b6b4f; } .admin .adm-main .badge.g::before { background: #12b76a; }
+.admin .adm-main .badge.y { color: #5a6110; } .admin .adm-main .badge.y::before { background: #c5d73c; }
+.admin .adm-main .badge.r { color: #b42318; } .admin .adm-main .badge.r::before { background: #d92d20; }
+.admin .adm-main table.rows td[data-label="Total"] .badge::before { display: none; }
+/* Every job row carries its picture: the job type's icon, bare, in emerald. */
+.adm-job { display: inline-flex; align-items: flex-start; gap: 10px; } .adm-job svg { flex: none; margin-top: -1px; }
+/* Every page's own title row (Users, Broadcast, Staff) takes the same emerald header. */
+.admin .adm-main .ov-top, .admin .adm-main .sf-top, .admin .adm-main .sf-add-top { margin: 0 -40px 24px !important; padding: 30px 40px 28px !important; background: var(--hero); color: #fff !important; }
+.admin .adm-main .ov-top h1, .admin .adm-main .sf-top h1, .admin .adm-main .sf-add-top h1 { color: #fff !important; margin: 0 !important; }
+.admin .adm-main .sf-top p { color: rgba(255,255,255,.8) !important; margin: 6px 0 0; }
+.admin .adm-main .sf-add-top .sf-x svg { color: #fff; stroke: #fff; }
+.admin .adm-main .ov-top .ov-period button, .admin .adm-main .ov-top .btn.stone { color: rgba(255,255,255,.75); }
+.admin .adm-main .ov-top .ov-period button.on { color: #fff; border-bottom-color: #d2e34a; }
+@media (max-width: 860px) { .admin .adm-main .ov-top, .admin .adm-main .sf-top, .admin .adm-main .sf-add-top { margin: 0 -16px 20px !important; padding: 22px 16px 20px !important; } }
+/* An empty table says so with the mascot and its one line, and drops its empty column headings. */
+.admin .adm-main table.rows:has(> tbody > tr:only-child > td[colspan].muted) thead { display: none; }
+.admin .adm-main table.rows td[colspan].muted { padding: 18px 0 18px 64px !important; min-height: 48px; position: relative; font-size: 15px; font-weight: 600; color: #475467; border: 0 !important; }
+.admin .adm-main table.rows td[colspan].muted::after { content: ""; position: absolute; left: 0; top: 50%; width: 48px; height: 48px; margin-top: -24px; border-radius: 50%; background: url(/mahi-head.png) center/cover no-repeat, linear-gradient(160deg, #eef8f2, #f6f9e2); box-shadow: 0 0 0 3px #fff, 0 8px 18px -10px rgba(16,24,40,.4); }
+@media (max-width: 860px) { .admin .adm-main table.rows td[colspan].muted { display: block !important; padding-left: 64px !important; } .admin .adm-main table.rows td[colspan].muted::before { display: none !important; } }
+/* Users and Broadcast tables sit on the same white card as every other admin table. */
+.admin .adm-main .mu-ptable, .admin .adm-main .u-page .table-wrap { padding: 6px 20px 10px; border-radius: 20px; border: 1px solid #eef0f3; background: #fff; box-shadow: var(--adm-card-sh); }
+/* An invoice with no proof photo shows a bare emerald icon, never a grey tile (BRAND.md 4). */
+.admin .adm-main .mn-thumb:not(:has(img)) { background: none; }
+/* The header's own button is white, as on the app's hero. */
+.admin .adm-main .sf-top .btn, .admin .adm-main .ov-top .btn { background: #fff !important; color: #0b6b4f !important; box-shadow: 0 2px 6px -2px rgba(0,0,0,.25) !important; border: 0 !important; }
+/* Fields are white with one thin border, never grey (BRAND.md 7a). */
+.admin .adm-main .set-num, .admin .adm-main .set-text, .admin .adm-main .pg-area, .admin .adm-main .pg-top .search, .admin .adm-main .cp-select, .admin .adm-main .mu-drop, .admin .adm-main .sf-role,
+.admin .adm-main input:not([type=checkbox]):not([type=radio]):not([type=range]), .admin .adm-main select, .admin .adm-main textarea {
+  background-color: #fff !important; border: 1px solid #d0d5dd !important; box-shadow: 0 1px 2px rgba(16,24,40,.05) !important; }
+.admin .adm-main .set-num input, .admin .adm-main .pg-top .search input, .admin .adm-main .mu-drop select { border: 0 !important; box-shadow: none !important; background: transparent !important; }
+.admin .adm-main :is(.set-num, .search, .mu-drop, .cx-search, .mu-search) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select) { border: 0 !important; box-shadow: none !important; background: transparent !important; }
