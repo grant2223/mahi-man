@@ -3077,15 +3077,16 @@ html.biz body::after { background: #101828 !important; }
 
 .dh2-figs:is(*, .x.x.x) { margin-bottom: 6px; }
 
-/* Where it's at (28 Dec): ticks and times for what's done, "Now" on the step you're on, grey for what's to come. */
-.prog { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 16px; }
-.prog-row { display: flex; align-items: center; gap: 14px; font-size: 16px; line-height: 22px; }
-.prog-row .mk { width: 22px; height: 22px; flex: none; display: grid; place-items: center; }
-.prog-row .dot { display: block; width: 12px; height: 12px; border-radius: 50%; }
-.prog-row .t { flex: 1; min-width: 0; }
-.prog-row .w { flex: none; font-size: 15px; color: var(--muted); }
-.prog-row.done .t { color: var(--ink, #101828); }
-.prog-row.now .dot { width: 14px; height: 14px; background: var(--emerald); box-shadow: 0 0 0 5px rgba(16, 122, 87, .18); }
-.prog-row.now .t, .prog-row.now .w { color: var(--emerald); font-weight: 700; }
-.prog-row.todo .dot { border: 2px solid #c4cad2; }
-.prog-row.todo .t { color: #98a1ad; }
+/* Progress in the header (29 Dec, after Uber Eats / order-tracking research): status line, five-part bar with the
+   current part animating, then what's next. */
+.jprog { display: grid; gap: 10px; margin-top: 22px; }
+.jprog-live .jprog { margin-top: 18px; }
+.jprog-status { font-size: 18px; line-height: 24px; font-weight: 700; color: #fff; }
+.jprog-bar { display: grid; gap: 6px; }
+.jprog-bar span { height: 6px; border-radius: 3px; background: rgba(255,255,255,.22); overflow: hidden; position: relative; }
+.jprog-bar span.done { background: #d2e34a; }
+.jprog-bar span.now { background: rgba(210,227,74,.3); }
+.jprog-bar span.now::after { content: ""; position: absolute; inset: 0 50% 0 0; border-radius: 3px; background: #d2e34a; box-shadow: 0 0 10px rgba(210,227,74,.8); animation: hp2-pulse 1.4s ease-in-out infinite; }
+@keyframes hp2-pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .jprog-bar span.now::after { animation: none; } }
+.jprog-next { font-size: 15px; line-height: 20px; color: rgba(255,255,255,.78); }

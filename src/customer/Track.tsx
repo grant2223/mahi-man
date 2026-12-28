@@ -25,7 +25,7 @@ import { AlertsAsk } from "../ui/AlertsAsk";
 import { alertsState, askedFor } from "../lib/push";
 import { FeePayScreen, useOwed, type OwedFee } from "./Fees";
 import { GiftPaidSection, JobFeeSection, useJobFee } from "../ui/Payments";
-import { ActionBar, DisputeView, DoneHero, Progress, Note, PriceRows, ProblemScreen, ReviewView, reviewSkipped, showPayid } from "../ui/Completion";
+import { ActionBar, DisputeView, DoneHero, HeroProgress, Note, PriceRows, ProblemScreen, ReviewView, reviewSkipped, showPayid } from "../ui/Completion";
 
 interface PayDetails { payid: string | null; bsb: string | null; account_number: string | null; account_name: string }
 
@@ -229,14 +229,9 @@ export function Track({ id }: { id: string }) {
         <DoneHero jobName={jobName} step={3} figs={paid
           ? [["You paid", clock(job.customer_paid_at!)], ["Waiting for", wName]]
           : giftAll ? [["To pay", "Nothing"]]
-          : [[`Pay ${wName}`, money(rest)]]} />
-        <Progress steps={[
-          { t: "Booked", at: job.accepted_at },
-          { t: `${wName} arrived`, at: job.arrived_at ?? job.started_at },
-          { t: "Job finished", at: job.finished_at ?? job.started_at },
-          ...(giftAll ? [{ t: "Tell us it's done" }] : paid ? [{ t: "You paid", at: job.customer_paid_at }, { t: `${wName} confirms` }] : [{ t: `Pay ${wName}` }]),
-          { t: "Leave a review" },
-        ]} />
+          : [["To pay", money(rest)]]}
+          now={3} status={paid ? `You've paid ${wName}` : `${wName} has finished`}
+          next={paid ? `Next: ${wName} confirms they got it` : giftAll ? "Next: tell us it's done" : `Next: check the work and pay ${wName}`} />
         {(job.included?.length ?? 0) > 0 && (
           <div className="seg seg-pad" style={{ gap: 8 }}>
             <h2 className="sh">What {wName} did</h2>
@@ -392,6 +387,11 @@ export function Track({ id }: { id: string }) {
           ? <div className="wj-figs trk-figs" style={{ gridTemplateColumns: `repeat(${facts.length}, minmax(0, 1fr))` }}>{facts.map(([k, v]) => <span key={k}><small>{k}</small><b>{v}</b></span>)}</div>
           : big && <span className="trk-big">{big}{bigUnit ? ` ${bigUnit}` : ""}</span>}
         {sub && <span className="sub">{sub}</span>}
+        {worker && ["accepted", "in_progress"].includes(job.status) && (() => {
+          const st = job.status === "in_progress" ? 2 : job.on_way_at || trip ? 1 : 0;
+          return <div className="jprog-live"><HeroProgress now={st}
+            next={[`Next: ${wName} heads to you`, `Next: ${wName} arrives`, `Next: ${wName} finishes, then you pay`][st]} /></div>;
+        })()}
       </section>
       {trip && (job.status === "accepted" || (dl.on && job.status === "in_progress")) && <LiveMap key={job.status} loc={trip} address={dl.on && job.status === "in_progress" ? `${job.drop_address}, ${dl.dropSuburb}, ${region}` : `${job.address}, ${suburb}, ${region}`} near={nearPt} initials={initials(worker?.full_name ?? wName)} onRoute={setRoute} onShown={setMapOn} />}
 
@@ -411,13 +411,6 @@ export function Track({ id }: { id: string }) {
             }}>Copy the link instead</button>}
           </div>
         )}
-        {worker && ["accepted", "in_progress"].includes(job.status) && <Progress steps={[
-          { t: "Booked", at: job.accepted_at },
-          { t: `${wName} on the way`, at: job.on_way_at ?? job.arrived_at ?? job.started_at },
-          { t: `${wName} arrived`, at: job.arrived_at ?? job.started_at },
-          { t: "Job finished", at: job.finished_at },
-          { t: `Pay ${wName}` },
-        ]} />}
         {worker ? (
           <div className="seg seg-pad">
             <h2 className="sh">{biz ? "Your business" : "Your worker"}</h2>
