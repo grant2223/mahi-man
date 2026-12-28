@@ -33,6 +33,8 @@ interface Extra { id: string; amount_cents: number; reason: string; status: stri
 // One set of stages from booking to review, the same on every screen (Completion uses DONE_STEPS, the same list).
 const STEPS = DONE_STEPS;
 
+const clock = (d: string) => new Date(d).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase();
+
 export function Track({ id }: { id: string }) {
   const { session, profile } = useSession();
   const [verifyHours, setVerifyHours] = useState<number | null>(null);
@@ -228,10 +230,10 @@ export function Track({ id }: { id: string }) {
     const giftAll = gift > 0 && rest === 0;
     return (
       <div className="app">
-        <DoneHero jobName={jobName} step={3} big={money(giftAll ? owed : rest)}
-          label={paid ? `Waiting for ${wName} to confirm` : `${wName} has finished`}
-          sub={paid ? `You told ${wName} you paid at ${new Date(job.customer_paid_at!).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}`
-            : giftAll ? "Check the photos, then tell us the job is done." : `Check the photos and pay ${wName}. Then tell us you've paid.`} />
+        <DoneHero jobName={jobName} step={3} figs={paid
+          ? [["You paid", clock(job.customer_paid_at!)], ["Waiting for", wName]]
+          : giftAll ? [["To pay", "Nothing"], ["Finished", clock(job.finished_at ?? job.started_at!)]]
+          : [[`Pay ${wName}`, money(rest)], ["Finished", clock(job.finished_at ?? job.started_at!)]]} />
         {(job.included?.length ?? 0) > 0 && (
           <div className="seg seg-pad" style={{ gap: 8 }}>
             <h2 className="sh">What {wName} did</h2>
@@ -251,7 +253,8 @@ export function Track({ id }: { id: string }) {
             ))}
           </div>
         )}
-        <PriceRows jobName={jobName} priceCents={job.price_cents} extras={approved} totalLabel={gift > 0 ? "Job price" : `Pay ${wName}`} rate={rateLine(job)} />
+        {/* The price is already in the header; the breakdown only when there's more than the job price. */}
+        {(approved.length > 0 || gift > 0) && <PriceRows jobName={jobName} priceCents={job.price_cents} extras={approved} totalLabel={gift > 0 ? "Job price" : `Pay ${wName}`} rate={rateLine(job)} />}
         {gift > 0 && <GiftPaidSection worker={wName} gift={gift} rest={rest} fee={jobFee} />}
         {!giftAll && job.pay_method !== "cash" && <div className="seg seg-pad">
           <h2 className="sh">How to pay {wName}</h2>
@@ -274,9 +277,8 @@ export function Track({ id }: { id: string }) {
         {giftAll ? <Note icon="lock">{`You have nothing to pay. We pay ${wName} on the Friday after you tell us the job is done. If you don't tell us, the job closes as done after 2 days. If you're not happy, report the problem first.`}</Note>
         : <Note icon="clock">{paid
           ? `Once ${wName} confirms they got it, you can both leave a review. If they don't answer within 24 hours, the job closes as paid.`
-          : `${job.pay_method ? "" : "You can also pay in cash. "}If you're not happy with the job, report it before you pay. If you do nothing for 48 hours, the job closes as done.`}</Note>}
+          : "Not happy? Tell us before you pay."}</Note>}
         <ActionBar>
-          <button className="btn stone" style={{ flex: 1 }} onClick={() => setScreen("report")}>Something's wrong</button>
           {giftAll ? (
             <button className="btn primary" style={{ flex: 1 }} disabled={busy} onClick={async () => {
               setBusy(true);
@@ -290,6 +292,7 @@ export function Track({ id }: { id: string }) {
               catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
             }}>{busy ? "Saving…" : wName.length > 10 ? "I've paid" : `I've paid ${wName}`}</button>
           )}
+          <button className="done-link" onClick={() => setScreen("report")}>Something's wrong</button>
         </ActionBar>
         {overlays}
       </div>

@@ -11,17 +11,18 @@ import { inviteText, shareLink, SITE } from "../lib/share";
 
 export const DONE_STEPS = ["Booked", "On the way", "Working", "Paid", "Reviewed"];
 
-export function DoneHero({ jobName, label, big, lime, sub, step, onBack }: { jobName: string; label: string; big: string; lime?: boolean; sub: string; step: number; onBack?: () => void }) {
+export function DoneHero({ jobName, step, onBack, figs, lime }: { jobName: string; step: number; onBack?: () => void; figs: [string, string][]; lime?: boolean;
+  /** Old props, no longer shown: the figures say it (28 Dec, no explanation lines). */ label?: string; big?: string; sub?: string }) {
+  // Laid out like the job page: the job name as the title, then each fact as a small label over its value, side by side.
   return (
-    <section className="hero cp-hero">
+    <section className="hero cp-hero dh2">
       <div className="hero-top cp-top">
-{onBack ? <span className="row" style={{ gap: 10, minWidth: 0 }}><button className="cx-back" onClick={onBack} aria-label="Back to jobs">{Icon.back("#fff")}</button><span className="t17 w5">{jobName}</span></span>
-        : <><button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button><span className="jn">{jobName}</span></>}
+        {onBack ? <button className="cx-back" onClick={onBack} aria-label="Back to jobs">{Icon.back("#fff")}</button>
+          : <button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button>}
       </div>
-      <span className="label" style={{ marginTop: 18 }}>{label}</span>
-      <span className={`big${lime ? " lime" : ""}`} style={big.length > 6 ? { fontSize: 60, letterSpacing: -2.5, lineHeight: 1 } : undefined}>{big}</span>
-      <span className="sub" style={{ marginTop: 6 }}>{sub}</span>
-      <div className="progress" style={{ gridTemplateColumns: "repeat(5, minmax(0,1fr))", marginTop: 18 }}>
+      <h1 className="wj-title">{jobName}</h1>
+      <div className="wj-figs dh2-figs">{figs.map(([k, v], i) => <span key={k}><small>{k}</small><b className={i === 0 && lime ? "lime" : ""}>{v}</b></span>)}</div>
+      <div className="progress" style={{ gridTemplateColumns: "repeat(5, minmax(0,1fr))", marginTop: 22 }}>
         {DONE_STEPS.map((s, i) => <span key={s} className={i < step ? "on" : i === step ? "now" : ""} />)}
       </div>
       <div className="progress-labels" style={{ gridTemplateColumns: "repeat(5, minmax(0,1fr))" }}>

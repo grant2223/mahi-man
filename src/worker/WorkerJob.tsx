@@ -152,8 +152,7 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
     // The customer's Mahi Man gift card covers the whole job: Mahi Man pays the worker.
     return (
       <>
-        <DoneHero onBack={onLeave} jobName={jobName} step={3} big={money(earn)} lime label="Paid by a gift card"
-          sub={`Mahi Man pays you on the Friday after ${cName} confirms the job.`} />
+        <DoneHero onBack={onLeave} jobName={jobName} step={3} lime figs={[["You get", money(earn)], ["Paid by", "Gift card"]]} />
         <div className="cp-sec">
           <span className="cp-title" style={{ marginBottom: 2 }}>Nothing to collect</span>
           <span className="t16 light muted" style={{ lineHeight: 1.45 }}>{noPay
@@ -176,9 +175,9 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
     const at = told ? new Date(j.customer_paid_at!).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }) : "";
     return (
       <>
-        <DoneHero onBack={onLeave} jobName={jobName} step={3} big={money(earn - gift)} lime
-          label={told ? `${cName} says they've paid you` : "Get paid"}
-          sub={told ? `They marked it as paid at ${at}.` : `${cName} pays you ${payWay(j)}. Collect it now.`} />
+        <DoneHero onBack={onLeave} jobName={jobName} step={3} lime figs={told
+          ? [["You get", money(earn - gift)], [`${cName} paid at`, at]]
+          : [["You get", money(earn - gift)], ["Paid in", j.pay_method === "cash" ? "Cash" : j.pay_method === "bank" ? "Bank transfer" : "Cash or bank"]]} />
         {told ? (
           <div className="cp-sec">
             <span className="cp-title" style={{ marginBottom: 2 }}>{j.pay_method === "cash" ? "Got the cash? Confirm you've received it." : j.pay_method === "bank" ? "Check your bank, then confirm you've been paid." : "Check you've been paid, then confirm it."}</span>
@@ -206,14 +205,13 @@ export function WorkerJob({ job, onChanged, onLeave }: { job: Job; onChanged: ()
             </div>}
           </>
         )}
-        <Note icon="clock">{told ? "If you don't respond within 24 hours, we'll treat the payment as received." : `${cName} checks your after photos. If they don't respond within 48 hours, the job closes as done.`}</Note>
         <ActionBar>
-          <button className="btn stone" style={{ flex: 1 }} onClick={() => setReport(true)}>{told ? "Not received" : "Not paid?"}</button>
           <button className="btn primary" style={{ flex: 1 }} disabled={busy} onClick={async () => {
             setBusy(true);
             try { await rpc("worker_confirm_received", { p_job: j.id }); await load(); }
             catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
           }}>{busy ? "Saving…" : told ? "Payment received" : "I've been paid"}</button>
+          <button className="done-link" onClick={() => setReport(true)}>{told ? "Not received" : "Not paid?"}</button>
         </ActionBar>
         {problem}
       </>
