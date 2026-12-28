@@ -10,6 +10,8 @@ import { inviteText, shareLink, SITE } from "../lib/share";
 /* The end of a job, for both sides: get paid, pay, confirm, review, and sort out problems. */
 
 export const DONE_STEPS = ["Booked", "On the way", "Working", "Paid", "Reviewed"];
+/** What the one label under the bar says at each stage. */
+const DONE_NOW = ["Booked", "On the way", "Working", "Payment", "Review"];
 
 export function DoneHero({ jobName, step, onBack, figs, lime }: { jobName: string; step: number; onBack?: () => void; figs: [string, string][]; lime?: boolean;
   /** Old props, no longer shown: the figures say it (28 Dec, no explanation lines). */ label?: string; big?: string; sub?: string }) {
@@ -25,9 +27,8 @@ export function DoneHero({ jobName, step, onBack, figs, lime }: { jobName: strin
       <div className="progress" style={{ gridTemplateColumns: "repeat(5, minmax(0,1fr))", marginTop: 22 }}>
         {DONE_STEPS.map((s, i) => <span key={s} className={i < step ? "on" : i === step ? "now" : ""} />)}
       </div>
-      <div className="progress-labels" style={{ gridTemplateColumns: "repeat(5, minmax(0,1fr))" }}>
-        {DONE_STEPS.map((s, i) => <span key={s} className={i === step ? "on" : ""}>{s}</span>)}
-      </div>
+      {/* Only the stage they're at, not every stage name spread along the bar (Grant, 28 Dec). */}
+      <span className="stage-now">{DONE_NOW[step]}</span>
     </section>
   );
 }

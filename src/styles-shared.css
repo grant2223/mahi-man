@@ -3074,3 +3074,6 @@ html.biz body::after { background: #101828 !important; }
 .actionbar:has(.done-link) .btn { flex: none !important; width: 100%; }
 .done-link { display: block; align-self: center; margin: 0; padding: 10px 16px; border: 0; background: none;
   font: inherit; font-size: 15px; font-weight: 600; color: var(--emerald); cursor: pointer; }
+
+/* One stage label under the progress bar: just where the job is now. */
+.stage-now { display: block; margin-top: 10px; font-size: 15px; line-height: 20px; font-weight: 600; color: #fff; }

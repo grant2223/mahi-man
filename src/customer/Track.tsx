@@ -394,9 +394,7 @@ export function Track({ id }: { id: string }) {
             <div className="progress" style={{ gridTemplateColumns: "repeat(5, minmax(0,1fr))" }}>
               {steps.map((s, i) => <span key={s} className={i <= stepIdx ? "on" : ""} />)}
             </div>
-            <div className="progress-labels" style={{ gridTemplateColumns: "repeat(5, minmax(0,1fr))" }}>
-              {steps.map((s, i) => <span key={s} className={i === stepIdx ? "on" : ""}>{s}</span>)}
-            </div>
+            <span className="stage-now">{steps[stepIdx]}</span>
           </>
         )}
       </section>
