@@ -2669,3 +2669,5 @@ html.biz body::after { background: #101828 !important; }
 @media (max-width: 359px) { .wh-day { gap: 8px; } .wh-span { gap: 5px; } .wh-t { min-width: 68px; padding: 0 6px; font-size: 14px; } }
 /* Waiting to be chosen: the customer's name, not a countdown. Offers stay until they choose (Grant, 28 Dec). */
 .hero h1.mid.wt-name:is(*, .x.x) { margin: 8px 0 0; font-size: 36px; line-height: 1.05; letter-spacing: -0.5px; color: var(--lime); overflow-wrap: anywhere; }
+/* Do work: "Waiting to hear back" and "More jobs" headings over job rows. */
+.sh.jl-head:is(*, .x.x) { margin: 26px 20px 4px; }

@@ -200,6 +200,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
   const [waiting, setWaiting] = useState<string | null>(null);
   const [view, setView] = useState<"jobs" | "quotes">("jobs");
   const tq = isBizApp ? mine.filter((m) => m.trade) : [];
+  const waitingOn = mine.filter((m) => !m.trade && m.status === "pending" && new Date(m.expires_at).getTime() > Date.now());
   const tqWaiting = tq.filter((m) => m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).length;
   const seen = useRef<Set<string>>(new Set());
   const pending = useRef(0);
@@ -294,7 +295,6 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
         <div className="title-row">
           <h1 className="mid" style={{ margin: "18px 0 8px" }}>{online ? <>Jobs<br />near you</> : <>You're<br />offline</>}</h1>
         </div>
-        {view === "jobs" && online && jobs.length > 0 && <p className="lede" style={{ position: "relative", maxWidth: 210 }}>Which job could you help with?</p>}
       </section>
 
       {tq.length > 0 && (
@@ -323,17 +323,19 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
         </div>
       )}
 
-      {mine.filter((m) => !m.trade && m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).length > 0 && (
-        <div className="seg seg-pad wrap-list">
-          <h2 className="sh">Waiting to hear back</h2>
-          {mine.filter((m) => !m.trade && m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).map((m) => (
-            <button key={m.job_id} className="wrap-row" onClick={() => setWaiting(m.job_id)}>
-              <span className="t"><b>Waiting for {m.customer_name}</b><span>{m.title}, {money(m.pay_cents)}</span></span>
-              {Icon.chevron("var(--faint)")}
-            </button>
-          ))}
-        </div>
-      )}
+      {/* Waiting to hear back: the jobs they've said they're available for, laid out like every other job, then the rest under More jobs. */}
+      {waitingOn.length > 0 && <h2 className="sh jl-head">Waiting to hear back</h2>}
+      {waitingOn.map((m) => (
+        <button key={m.job_id} className="job-row" onClick={() => setWaiting(m.job_id)}>
+          <span className={`pic ${m.cover_path && covers[m.cover_path] ? "" : "ph-0"}`} style={m.cover_path && covers[m.cover_path] ? { backgroundImage: `url("${covers[m.cover_path]}")` } : undefined} />
+          <span className="t">
+            <b>{m.title}</b>
+            <span>{m.suburb ? `${m.suburb}, ` : ""}waiting for {m.customer_name}</span>
+          </span>
+          <span className="p">{money(m.pay_cents)}</span>
+        </button>
+      ))}
+      {waitingOn.length > 0 && online && jobs.length > 0 && <h2 className="sh jl-head">More jobs</h2>}
 
       {online && jobs.map((o) => (<Fragment key={o.id}>
         <button className="job-row" onClick={() => setOpen(o)}>
