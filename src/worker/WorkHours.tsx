@@ -2,16 +2,21 @@ import { useEffect, useState } from "react";
 import { rpc, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
-import { Screen, SearchPicker, useToast } from "../ui/kit";
+import { money } from "../lib/format";
+import { Screen, useToast } from "../ui/kit";
+import { useBookingPrices } from "../ui/Payments";
+import { Wheel } from "../customer/Book";
 
-/* Work hours (Plus): each day a worker works has its own online and offline times, up to 3 a day (5 am to 9 am, then
-   6 pm to 10 pm). At each start we put them online, at each end we take them offline, and we tell them both times. */
+/* Work hours (Plus): each day a worker works has its own times, up to 3 a day (5 am to 9 am, then 6 pm to 10 pm).
+   At each start we put them online, at each end we take them offline, and we tell them both times.
+   The screen: a dark summary card with the week in hours and one Add a time button, then a row a day (icon, the day and
+   its times, an on/off switch). A time opens one screen: two wheels, the days it's for, Remove. Without Plus, the week is
+   greyed out and can't be used, and the gold Plus card sits under it (Grant, 28 Dec). */
 
 // One slot: a day and a time. A day can have up to 3.
 export type Day = { day: number; start_min: number; end_min: number };
 export type Hours = { on: boolean; days: Day[] };
 
-const LETTER = ["", "M", "T", "W", "T", "F", "S", "S"];
 const DAY = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 const SHORT = ["", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 export const timeLabel = (m: number) => { if (m >= 1440) return "midnight"; const h = Math.floor(m / 60) % 24, mm = m % 60; return `${h % 12 || 12}${mm ? `:${String(mm).padStart(2, "0")}` : ""} ${h < 12 ? "am" : "pm"}`; };
@@ -33,47 +38,50 @@ export const hoursLine = (h: Hours | null) => {
   return `${daysLabel(dayList)}, ${same ? `${timeLabel(h.days[0].start_min)} to ${timeLabel(h.days[0].end_min)}` : "your own hours each day"}`;
 };
 
-// Every half hour from 5 am to 11:30 pm. The finish list adds midnight.
+// Every half hour from 5 am to 11:30 pm. The finish wheel adds midnight.
 const TIMES = Array.from({ length: 38 }, (_, i) => 300 + i * 30);
 const START: Day[] = [1, 2, 3, 4, 5].map((day) => ({ day, start_min: 480, end_min: 1020 }));
 const MAX = 3;
 const sortSlots = (a: Day, b: Day) => a.day - b.day || a.start_min - b.start_min;
+const clash = (list: Day[], x: Day) => list.some((y) => y.day === x.day && x.start_min < y.end_min && y.start_min < x.end_min);
+
+// When the hours next put them online, from now: "today at 6 pm", "tomorrow at 8 am", "Thursday at 8 am".
+function nextOnline(slots: Day[]) {
+  const now = new Date(), dow = ((now.getDay() + 6) % 7) + 1, m = now.getHours() * 60 + now.getMinutes();
+  for (let k = 0; k < 8; k++) {
+    const d = ((dow - 1 + k) % 7) + 1;
+    const s = slots.filter((x) => x.day === d && (k > 0 || x.start_min > m)).sort(sortSlots)[0];
+    if (s) return k === 0 ? `today at ${timeLabel(s.start_min)}` : k === 1 ? `tomorrow at ${timeLabel(s.start_min)}` : `${DAY[d]} at ${timeLabel(s.start_min)}`;
+  }
+  return "";
+}
 
 export function WorkHours({ onBack, onSaved }: { onBack: () => void; onSaved?: (h: Hours | null) => void }) {
   const { profile } = useSession();
   const toast = useToast();
+  const prices = useBookingPrices();
   const plus = !!profile?.plus_until && new Date(profile.plus_until) > new Date();
   const [slots, setSlots] = useState<Day[]>(START);
   const [had, setHad] = useState(false);
-  // Which time is being picked: the slot's place in the list, and its start or end.
-  const [pick, setPick] = useState<null | { i: number; end: boolean }>(null);
+  // The time screen: a slot being changed (its place in the list), or a new one (-1).
+  const [edit, setEdit] = useState<null | number>(null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { rpc<Hours | null>("my_work_hours").then((r) => { if (r?.days?.length) { setSlots([...r.days].sort(sortSlots)); setHad(r.on); } }).catch(() => {}); }, []);
 
-  // A day turned on takes the times of the nearest day before it, so a working week is a few taps.
+  // A day switched on takes the times of the nearest day before it.
   const flip = (d: number) => setSlots((o) => {
     if (o.some((x) => x.day === d)) return o.filter((x) => x.day !== d);
     const prev = [...o].filter((x) => x.day < d).pop()?.day ?? o[0]?.day;
     const copy = prev ? o.filter((x) => x.day === prev).map((x) => ({ ...x, day: d })) : [{ day: d, start_min: 480, end_min: 1020 }];
     return [...o, ...copy].sort(sortSlots);
   });
-  // Another time that day: from an hour after the last one ends, for 4 hours.
-  const add = (d: number) => setSlots((o) => {
-    const last = o.filter((x) => x.day === d).pop();
-    const from = Math.min(1380, (last?.end_min ?? 480) + 60);
-    return [...o, { day: d, start_min: from, end_min: Math.min(1440, from + 240) }].sort(sortSlots);
-  });
-  const remove = (i: number) => setSlots((o) => o.filter((_, k) => k !== i));
-  const setTime = (i: number, end: boolean, m: number) => setSlots((o) => o.map((x, k) => (k === i ? { ...x, [end ? "end_min" : "start_min"]: m } : x)).sort(sortSlots));
-  const overlaps = (x: Day, i: number) => slots.some((y, k) => k !== i && y.day === x.day && x.start_min < y.end_min && y.start_min < x.end_min);
-  const bad = (x: Day, i: number) => x.end_min <= x.start_min || overlaps(x, i);
-  const badAt = slots.findIndex(bad);
-  const wrong = !slots.length ? "Pick at least one day."
-    : badAt < 0 ? "" : slots[badAt].end_min <= slots[badAt].start_min ? `${DAY[slots[badAt].day]}: pick a finish time after the start time.` : `${DAY[slots[badAt].day]}: two times overlap.`;
+  const mins = slots.reduce((n, x) => n + x.end_min - x.start_min, 0);
+  const dayCount = new Set(slots.map((x) => x.day)).size;
+  const next = nextOnline(slots);
 
   async function save(on: boolean) {
     if (!plus) { go("/plus"); return; }
-    if (on && wrong) return;
+    if (on && !slots.length) { toast("Add a time first.", "err"); return; }
     setBusy(true);
     try {
       await rpc("set_work_hours", { p_days: slots, p_on: on });
@@ -82,48 +90,115 @@ export function WorkHours({ onBack, onSaved }: { onBack: () => void; onSaved?: (
     } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   }
 
-  const cur = pick && slots[pick.i];
   return (
     <Screen title="Work hours" onBack={onBack}>
       <div className="screen-body whrs">
-        <p className="wh-lead">We put you online when your hours start and offline when they end.</p>
-        <div className="wh-week">
+        {plus && (
+          <section className="wh-sum">
+            <img className="wh-sum-mascot" src="/mascot.png" alt="" />
+            <span className="wh-sum-k">Your week</span>
+            <div className="wh-sum-figs">
+              <span><b>{dayCount}</b><small>day{dayCount === 1 ? "" : "s"}</small></span>
+              <span><b>{Math.round(mins / 6) / 10}</b><small>hour{mins === 60 ? "" : "s"}</small></span>
+            </div>
+            <button className="wh-sum-add" onClick={() => setEdit(-1)}>Add a time</button>
+          </section>
+        )}
+        {plus && next && <p className="wh-next"><i aria-hidden="true" />You'll be online {next}</p>}
+        <h2 className="px-lab wh-h">Days</h2>
+        <ul className={plus ? "wh-week" : "wh-week locked"} aria-disabled={!plus}>
           {[1, 2, 3, 4, 5, 6, 7].map((d) => {
             const mine = slots.map((x, i) => ({ x, i })).filter(({ x }) => x.day === d);
+            const on = mine.length > 0;
             return (
-              <div key={d} className={mine.length ? "wh-day on" : "wh-day"}>
-                <button className="wh-dot" aria-pressed={!!mine.length} aria-label={DAY[d]} onClick={() => flip(d)}>{LETTER[d]}</button>
-                {mine.length ? (
-                  <div className="wh-slots">
-                    {mine.map(({ x, i }, n) => (
-                      <span key={i} className="wh-span">
-                        <button className={bad(x, i) ? "wh-t bad" : "wh-t"} aria-label={`${DAY[d]} online from`} onClick={() => setPick({ i, end: false })}>{fieldTime(x.start_min)}</button>
-                        <span className="wh-to">to</span>
-                        <button className={bad(x, i) ? "wh-t bad" : "wh-t"} aria-label={`${DAY[d]} offline at`} onClick={() => setPick({ i, end: true })}>{fieldTime(x.end_min)}</button>
-                        {n > 0 ? <button className="wh-x" aria-label={`Remove ${DAY[d]}'s ${fieldTime(x.start_min)} time`} onClick={() => remove(i)}>{X}</button>
-                          : mine.length < MAX && <button className="wh-x" aria-label={`Add another time on ${DAY[d]}`} onClick={() => add(d)}>{PLUS}</button>}
-                      </span>
-                    ))}
-                  </div>
-                ) : <button className="wh-offday" onClick={() => flip(d)}>Off</button>}
-              </div>
+              <li key={d} className={on ? "wh-day on" : "wh-day"}>
+                <svg className="wh-ico" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" />
+                </svg>
+                <span className="wh-txt">
+                  <b>{DAY[d]}</b>
+                  {on ? mine.map(({ x, i }) => (
+                    <button key={i} className="wh-time" disabled={!plus} onClick={() => setEdit(i)}>{fieldTime(x.start_min)} to {fieldTime(x.end_min)}</button>
+                  )) : <small>Off</small>}
+                </span>
+                <button className={`ax-sw wh-sw${on ? " on" : ""}`} role="switch" aria-checked={on} aria-label={`Work on ${DAY[d]}`} disabled={!plus} onClick={() => flip(d)}><i /></button>
+              </li>
             );
           })}
-        </div>
-        {wrong && <p className="wh-err" role="alert">{wrong}</p>}
-        {!plus && <p className="px-note wh-plus"><i>+</i>Work hours come with Plus.</p>}
+        </ul>
+        {!plus && (
+          <button className="plus-band wh-plusband" onClick={() => go("/plus")}>
+            <i className="pb-glow" aria-hidden="true" />
+            <span className="pb-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Plus</span><span className="n">Member</span></span>
+            <span className="pb-t"><b>Work hours<br />come with Plus.</b><small className="pb-price">{money(prices.year)} a year</small><span className="go">Join Plus</span></span>
+          </button>
+        )}
         {plus && had && <button className="wh-off" disabled={busy} onClick={() => save(false)}>Turn off work hours</button>}
       </div>
-      <div className="bottombar" style={{ justifyContent: "flex-end" }}>
-        <button className="btn primary" disabled={busy || (plus && !!wrong)} onClick={() => save(true)}>{!plus ? "Get Plus" : busy ? "Saving…" : "Save"}</button>
-      </div>
-      {pick && cur && <SearchPicker title={`${DAY[cur.day]}, ${pick.end ? "offline at" : "online from"}`} search={false}
-        value={[pick.end ? cur.end_min : cur.start_min]} options={(pick.end ? [...TIMES, 1440].filter((m) => m > cur.start_min) : TIMES).map((m) => ({ id: m, label: fieldTime(m) }))}
-        onClose={() => setPick(null)} onChange={(v) => { setTime(pick.i, pick.end, Number(v[0])); setPick(null); }} />}
+      {plus && (
+        <div className="bottombar" style={{ justifyContent: "flex-end" }}>
+          <button className="btn primary" disabled={busy} onClick={() => save(true)}>{busy ? "Saving…" : "Save"}</button>
+        </div>
+      )}
+      {edit !== null && <TimeScreen key={edit} slots={slots} at={edit} onClose={() => setEdit(null)}
+        onDone={(list) => { setSlots([...list].sort(sortSlots)); setEdit(null); }} />}
     </Screen>
   );
 }
 
-// Bare line icons: add a time, take one away.
-const PLUS = <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M12 5v14M5 12h14" /></svg>;
-const X = <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#667085" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M6 6l12 12M18 6L6 18" /></svg>;
+// One time: the time big at the top, two wheels side by side, then the days it's for. A time being changed can be
+// removed here; a new one is added to every day picked.
+function TimeScreen({ slots, at, onClose, onDone }: { slots: Day[]; at: number; onClose: () => void; onDone: (s: Day[]) => void }) {
+  const cur = at >= 0 ? slots[at] : null;
+  const [a, setA] = useState(cur?.start_min ?? 1080);
+  const [b, setB] = useState(cur?.end_min ?? 1320);
+  const [days, setDays] = useState<number[]>(cur ? [cur.day] : []);
+  const [err, setErr] = useState("");
+  const ends = [...TIMES, 1440].filter((m) => m > a);
+  useEffect(() => { if (b <= a) setB(Math.min(1440, a + 60)); }, [a]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toggle = (d: number) => { setErr(""); setDays((o) => (o.includes(d) ? o.filter((x) => x !== d) : [...o, d].sort())); };
+  const hrs = Math.max(0, (b - a) / 60);
+
+  const done = () => {
+    if (!days.length) { setErr("Pick at least one day."); return; }
+    const rest = slots.filter((_, k) => k !== at);
+    const add = days.map((day) => ({ day, start_min: a, end_min: b }));
+    const bad = add.find((x) => clash(rest, x));
+    if (bad) { setErr(`${DAY[bad.day]} already has a time then.`); return; }
+    const full = add.find((x) => rest.filter((y) => y.day === x.day).length >= MAX);
+    if (full) { setErr(`${DAY[full.day]} has ${MAX} times already.`); return; }
+    onDone([...rest, ...add]);
+  };
+
+  return (
+    <Screen title={cur ? "Change a time" : "Add a time"} onBack={onClose}>
+      <div className="screen-body wr">
+        <div className="wr-big"><b>{fieldTime(a)} to {fieldTime(b)}</b><small>{hrs < 1 ? `${Math.round(hrs * 60)} minutes` : `${hrs} hour${hrs === 1 ? "" : "s"}`}</small></div>
+        <div className="wr-two">
+          <div className="wr-one">
+            <span className="px-lab">Online from</span>
+            <div className="wr-w"><div className="wh-band" aria-hidden="true" />
+              <Wheel key="a" items={TIMES.map((m) => ({ id: String(m), label: fieldTime(m) }))} value={String(a)} onChange={(v) => setA(Number(v))} /></div>
+          </div>
+          <span className="wr-to" aria-hidden="true">to</span>
+          <div className="wr-one">
+            <span className="px-lab">Offline at</span>
+            <div className="wr-w"><div className="wh-band" aria-hidden="true" />
+              <Wheel key={`b-${a}`} items={ends.map((m) => ({ id: String(m), label: fieldTime(m) }))} value={String(b)} onChange={(v) => setB(Number(v))} /></div>
+          </div>
+        </div>
+        <h2 className="px-lab wr-h">{cur ? "Day" : "Which days?"}</h2>
+        <div className="wr-days" role="group" aria-label="Days">
+          {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+            <button key={d} className={days.includes(d) ? "on" : ""} aria-pressed={days.includes(d)} aria-label={DAY[d]} onClick={() => toggle(d)}><span className="wr-long">{SHORT[d]}</span><span className="wr-short">{SHORT[d].slice(0, 2)}</span></button>
+          ))}
+        </div>
+        {err && <p className="wh-err" role="alert">{err}</p>}
+      </div>
+      <div className="bottombar wr-bar">
+        {cur && <button className="btn stone" onClick={() => onDone(slots.filter((_, k) => k !== at))}>Remove</button>}
+        <button className="btn primary" style={{ flex: 1 }} onClick={done}>{cur ? "Done" : days.length > 1 ? `Add to ${days.length} days` : "Add"}</button>
+      </div>
+    </Screen>
+  );
+}

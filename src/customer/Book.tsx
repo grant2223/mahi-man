@@ -44,7 +44,7 @@ interface Draft {
   // The job's name ("Backyard clean-up") and its other kinds of work besides the main one.
   title?: string; extraCats?: number[];
   // What the price is for: fixed (the whole job), or an hour, a day, a visit; and about how many. priceCents is then the rate.
-  priceUnit?: "fixed" | "hour" | "day" | "visit"; unitQty?: number;
+  priceUnit?: "fixed" | "hour" | "day" | "visit"; unitQty?: number; askPrice?: boolean;
   // 0 for just once; otherwise it posts itself again every 1, 2 or 4 weeks.
   repeatWeeks?: 0 | 1 | 2 | 4;
   // Best price (open to every worker nearby) or Best quality (proven workers only, budget at the typical price or more).
@@ -54,6 +54,8 @@ interface Draft {
   size?: string; access?: string;
   // The worker brings their own tools or vehicle: the gear and travel amount is in the price.
   gear?: boolean;
+  // What the worker should bring (a trailer, a wheelbarrow): shown to workers as its own section.
+  bring?: string[];
   // Women workers only: only workers whose ID check shows a woman are alerted, and only they ever see the job and address.
   womenOnly?: boolean;
   // Tradie jobs: the type of work under the trade (New metal roof, Gutters...). It sets the price guide and which tradies are told.
@@ -69,7 +71,7 @@ interface Draft {
 }
 export interface WorkType { id: number; skill_id: number; name: string; sort: number; price_lo_cents?: number | null; price_mid_cents?: number | null; price_hi_cents?: number | null; price_note?: string | null }
 const DRAFT_KEY = "mm-draft-3";
-const blank: Draft = { categoryId: null, priceCents: 8000, suburbId: null, address: "", notes: "", details: "", asap: true, startAt: "", invited: [], openAfter: 10, reuse: [], included: [], excluded: [], payMethod: "cash" };
+export const blank: Draft = { categoryId: null, priceCents: 8000, suburbId: null, address: "", notes: "", details: "", asap: true, startAt: "", invited: [], openAfter: 10, reuse: [], included: [], excluded: [], payMethod: "cash" };
 const MAX_PHOTOS = 6;
 // Every new job starts with the address empty: they use their current location or type it. Pay by always starts on cash.
 // Older versions kept the last job's address on the phone and filled it in; clear it so it never shows again.
@@ -714,13 +716,16 @@ export function Book() {
   if (path === "/book/w-price") {
     if (isTrade) { go("/book/when-where", true); return null; }
     // First they pick how they pay, a fixed price or an hourly rate. Then how much, and for hourly, about how many hours.
-    const chosen = d.priceUnit != null;
+    // Ask for prices (Plus): no amount here; each worker sends their own price, fixed or by the hour, and the customer picks.
+    const asking = !!d.askPrice;
+    const chosen = d.priceUnit != null || asking;
+    const pickAsk = () => { setErr(""); if (!plusNow) { go("/plus"); return; } setD({ ...d, askPrice: true }); };
     const rateStart = jt?.hour_lo_cents && jt?.hour_hi_cents ? Math.round((jt.hour_lo_cents + jt.hour_hi_cents) / 2 / 500) * 500 : 4500;
     const jobStart = jt?.range_mid_cents ?? jt?.price_cents ?? 8000;
     const pickType = (t: "fixed" | "hour") => {
       setErr(""); setPriceText(null);
-      if (t === "fixed") setD({ ...d, priceUnit: "fixed", unitQty: 1, priceCents: chosen && unit === "fixed" ? d.priceCents : jobStart, priceSet: true });
-      else setD({ ...d, priceUnit: "hour", unitQty: unit === "fixed" ? 2 : qty, priceCents: chosen && unit !== "fixed" ? d.priceCents : rateStart, priceSet: true });
+      if (t === "fixed") setD({ ...d, askPrice: false, priceUnit: "fixed", unitQty: 1, priceCents: chosen && unit === "fixed" ? d.priceCents : jobStart, priceSet: true });
+      else setD({ ...d, askPrice: false, priceUnit: "hour", unitQty: unit === "fixed" ? 2 : qty, priceCents: chosen && unit !== "fixed" ? d.priceCents : rateStart, priceSet: true });
     };
     const setHours = (v: number) => setD({ ...d, priceUnit: "hour", unitQty: Math.min(12, Math.max(0.5, v)) });
     const max = unit === "hour" ? 20000 : unit === "day" ? 150000 : 100000;
@@ -730,7 +735,8 @@ export function Book() {
     const shownPrice = priceText ?? String(Math.round(d.priceCents / 100));
     // Post: the typed price is brought into range first, then the job posts with it.
     const postPrice = () => {
-      if (!chosen) { setErr("Pick a fixed price or an hourly rate."); return; }
+      if (!chosen) { setErr("Pick a fixed price, an hourly rate or Ask for prices."); return; }
+      if (asking) { setErr("Ask for prices isn't built yet."); return; } // MOCK: posting with no price needs the database change
       setErr(""); setPriceText(null);
       const c = clamp(d.priceCents);
       if (c !== d.priceCents) { setD({ ...d, priceCents: c, priceSet: true }); setPostNow(true); } else void book();
@@ -750,11 +756,22 @@ export function Book() {
           return <>
             <div className="px-pays px-kind" role="radiogroup" aria-label="How you pay">
               {([["fixed", "Fixed price", "receipt_long"], ["hour", "Hourly rate", "schedule"]] as const).map(([id, label, icon]) => {
-                const on = chosen && (id === "fixed" ? !hourly : hourly);
+                const on = chosen && !asking && (id === "fixed" ? !hourly : hourly);
                 return <button key={id} role="radio" aria-checked={on} className={on ? "on" : ""} onClick={() => pickType(id)}><Sym name={icon} size={26} /><b>{label}</b></button>;
               })}
+              {/* Without Plus it is greyed out and can't be picked; the gold Plus card underneath sells it. */}
+              <button role="radio" aria-checked={asking} aria-disabled={!plusNow} className={"px-ask" + (asking ? " on" : "") + (plusNow ? "" : " locked")} onClick={plusNow ? pickAsk : undefined} tabIndex={plusNow ? 0 : -1}>
+                <Sym name="request_quote" size={26} /><span className="px-ask-t"><b>Ask for prices</b><small>Workers send their price, you pick</small></span>
+              </button>
             </div>
-            {chosen && <>
+            {!plusNow && !chosen && (
+              <button className="plus-band px-plusband" onClick={() => go("/plus")}>
+                <i className="pb-glow" aria-hidden="true" />
+                <span className="pb-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Plus</span><span className="n">Member</span></span>
+                <span className="pb-t"><b>Ask for prices<br />comes with Plus.</b><small className="pb-price">{money(rule.year)} a year</small><span className="go">Join Plus</span></span>
+              </button>
+            )}
+            {chosen && !asking && <>
             <span className="px-lab px-gap">{people > 1 ? "Each person gets" : "Your worker gets"}</span>
             <label className="px-field">
               <span className="px-cur">$</span>
@@ -773,6 +790,8 @@ export function Book() {
               </div>
             </>}
             {said && <p className="px-said">{money(jobCents * people)} in total for {said}.</p>}
+            </>}
+            {chosen && <>
             <span className="px-lab px-gap">How will you pay them?</span>
             <div className="px-pays" role="radiogroup">
               {PAY_METHODS.map((m) => {
@@ -782,7 +801,7 @@ export function Book() {
               })}
             </div>
             </>}
-            {plusGate && <button className="pr-need" onClick={() => go("/plus")}><i>+</i>Plus job</button>}
+            {plusGate && !asking && <button className="pr-need" onClick={() => go("/plus")}><i>+</i>Plus job</button>}
           </>;
         })()}
         {(() => {
@@ -1292,12 +1311,16 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
             {Icon.chevron("var(--muted)")}
           </button>
         ) : recent && !recent.length ? (
-          <div className="stack seg" style={{ gap: 0 }}>
-            <h2 className="sh" style={{ margin: "0 0 4px" }}>How it works</h2>
-            {[["1", "Show the job", "Describe it in a few words and add a photo."], ["2", "Set your price", "For trade jobs, tradies send you a quote instead."], ["3", "Select who does it", "You pay them directly when the job is done."]].map(([n, t, s]) => (
-              <div key={n} className="how-row"><span className="n">{n}</span><span className="t"><b>{t}</b><span>{s}</span></span></div>
-            ))}
-          </div>
+          // How it works (28 Dec, Grant): all three steps on one screen, side by side, each a picture of that step (someone
+          // photographing the job, the customer on their phone setting what they'll pay, the worker doing it) and the step's name, nothing else.
+          <section className="hw2" aria-label="How it works">
+            <h2 className="hw2-h">How it works</h2>
+            <ol className="hw2-steps">
+              <li><img src="/site/biz-step-post.jpg" alt="" loading="lazy" /><span className="hw2-n">Step 1</span><b>Show the job</b></li>
+              <li><img src="/how/price.jpg" alt="" loading="lazy" /><span className="hw2-n">Step 2</span><b>Set your price</b></li>
+              <li><img className="hw2-worker" src="/hero/errands.jpg" alt="" loading="lazy" /><span className="hw2-n">Step 3</span><b>Select who does it</b></li>
+            </ol>
+          </section>
         ) : null}
 
       </div>
@@ -1464,7 +1487,7 @@ function BigCount({ value, unit, onLess, onMore, min, max }: { value: number; un
 // Step 1: what do you need? Type it, or pick a helping hand or a qualified tradie. One tap moves on, there's no Next.
 // Typing shows the kinds of work that match; picking one sets helping hand or tradie and carries the words into the next step.
 // Pick a date: two scroll wheels, the day and the time, the way the phone's own calendar and clock pick them. One Set button.
-function Wheel({ items, value, onChange }: { items: { id: string; label: string }[]; value: string; onChange: (id: string) => void }) {
+export function Wheel({ items, value, onChange }: { items: { id: string; label: string }[]; value: string; onChange: (id: string) => void }) {
   const ref = useRef<HTMLDivElement>(null);
   const H = 48;
   const idx = Math.max(0, items.findIndex((x) => x.id === value));
@@ -1735,7 +1758,7 @@ function useFill(d: Draft, setD: (d: Draft) => void, cats: Category[], skillList
 }
 
 
-function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photoUrls, photoCount, addPhotos, err, setErr, bar }: {
+export function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photoUrls, photoCount, addPhotos, err, setErr, bar }: {
   d: Draft; setD: (d: Draft) => void; cats: Category[]; skillList: { id: number; category_id: number; name: string; needs: string | null; trade: boolean }[]; suggest: (catId: number) => number | null; driving?: boolean;
   photoUrls: string[]; photoCount: number; addPhotos: (b: Blob[]) => Promise<void>;
   err: string; setErr: (s: string) => void; bar: (label: string, onNext: () => void, disabled?: boolean, nextName?: string) => ReactNode;
@@ -1846,6 +1869,11 @@ function DetailsStep({ d, setD, cats, skillList, suggest, driving = false, photo
         <div className="sec">
           <h2 className="sh">What needs doing</h2>
           <TaskList items={d.included ?? []} onChange={(v) => { setD({ ...d, included: v }); setErr(""); }} addLabel="Add a task" placeholder="Like: Sweep the back porch" gold />
+        </div>
+
+        <div className="sec">
+          <h2 className="sh">They need to bring <span className="h-opt">Optional</span></h2>
+          <TaskList items={d.bring ?? []} onChange={(v) => setD({ ...d, bring: v })} addLabel="Add" placeholder="Like: A trailer" />
         </div>
 
         <div className="sec">

@@ -2654,20 +2654,203 @@ html.biz body::after { background: #101828 !important; }
 .wh-off { display: block; margin: 28px 0 0; padding: 10px 0; border: 0; background: none; font: inherit; font-size: 16px; font-weight: 600; color: var(--emerald); cursor: pointer; }
 .wh-off.of-hours { margin-top: 14px; text-align: left; line-height: 1.35; }
 .whrs .wh-err { margin: 22px 0 0; font-size: 16px; font-weight: 600; color: var(--danger); }
-/* Work hours, a line a day: the day's round letter, then its times, small and close to the day. Up to 3 times a day. */
-.wh-week { display: grid; gap: 6px; }
-.wh-day { display: grid; grid-template-columns: 40px 1fr; align-items: start; gap: 12px; }
-.wh-dot { width: 40px; height: 40px; padding: 0; border-radius: 50%; border: 1px solid #d0d5dd; background: #fff; font: inherit; font-size: 15px; font-weight: 700; color: var(--ink); cursor: pointer; }
-.wh-day.on .wh-dot { border-color: var(--emerald); background: var(--emerald); color: #fff; box-shadow: 0 6px 16px -8px rgba(11,107,79,.6); }
-.wh-slots { display: grid; gap: 6px; }
-.wh-span { display: flex; align-items: center; gap: 8px; min-height: 40px; }
-.wh-t { height: 36px; min-width: 76px; padding: 0 10px; border: 1px solid #d0d5dd; border-radius: 10px; background: #fff; font: inherit; font-size: 15px; font-weight: 500; color: var(--ink); text-align: center; cursor: pointer; white-space: nowrap; }
-.wh-t.bad { border-color: var(--danger); color: var(--danger); }
-.wh-to { font-size: 14px; color: #667085; }
-.wh-x { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; background: none; cursor: pointer; }
-.wh-offday { justify-self: start; height: 40px; padding: 0; border: 0; background: none; font: inherit; font-size: 15px; color: #98a2b3; cursor: pointer; }
-@media (max-width: 359px) { .wh-day { gap: 8px; } .wh-span { gap: 5px; } .wh-t { min-width: 68px; padding: 0 6px; font-size: 14px; } }
+/* Work hours (28 Dec, second round). The dark summary card on top (the week in hours, when they next go online, Add a time),
+   then a row a day: bare clock icon, the day, its times in emerald (tap to change), the app's switch; thin line between.
+   Without Plus the gold Plus card leads and the week below is greyed out and can't be used. */
+.whrs:is(*, .x.x) { padding: 16px 16px 24px; }
+.wh-sum { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 4px; padding: 22px 20px 20px; border-radius: 20px;
+  color: #fff; background: radial-gradient(120% 90% at 100% 0%, #1f3b2f 0%, transparent 60%), linear-gradient(160deg, #1d2939 0%, #101828 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 14px 28px -16px rgba(16,24,40,.6); }
+.wh-sum-mascot { position: absolute; right: 16px; top: 16px; width: 64px; height: 64px; border-radius: 50%; object-fit: contain; background: #d2e34a; box-shadow: 0 0 0 4px rgba(210,227,74,.25); }
+.wh-sum-k { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+.wh-sum-v { font-size: 44px; font-weight: 800; line-height: 1.05; letter-spacing: -1px; color: #fff; }
+.wh-sum-v small { font-size: 18px; font-weight: 600; letter-spacing: 0; color: rgba(255,255,255,.75); }
+.wh-sum-s { max-width: calc(100% - 76px); font-size: 14.5px; color: rgba(255,255,255,.8); }
+.wh-sum-add { margin-top: 16px; height: 48px; border: 0; border-radius: 14px; background: #fff; color: #101828; font: inherit; font-size: 16px; font-weight: 700; cursor: pointer; }
+.plus-band.wh-plusband:is(*, .x.x) { width: 100%; margin: 24px 0 0; border-radius: 20px; overflow: hidden; }
+.plus-band.wh-plusband .pb-t:is(*, .x.x) { position: relative; z-index: 2; max-width: 62%; }
+.plus-band.wh-plusband .pb-t b:is(*, .x.x) { font-size: 24px; line-height: 28px; }
+.plus-band.wh-plusband .pb-card:is(*, .x.x) { transform: rotate(-8deg) scale(.86); transform-origin: right center; right: -14px; }
+.px-lab.wh-h:is(*, .x.x) { display: block; margin: 28px 4px 2px; }
+.whrs > .px-lab.wh-h:first-child:is(*, .x.x) { margin-top: 4px; }
+.wh-week { list-style: none; margin: 0; padding: 0; }
+.wh-week.locked { opacity: .42; filter: grayscale(1); pointer-events: none; user-select: none; }
+.wh-day { display: grid; grid-template-columns: 24px minmax(0, 1fr) 52px; align-items: center; gap: 14px; padding: 14px 4px; border-bottom: 1px solid #e6e9ed; }
+.wh-day:last-child { border-bottom: 0; }
+.wh-ico { color: var(--emerald); align-self: start; margin-top: 2px; }
+.wh-day:not(.on) .wh-ico { color: #98a2b3; }
+.wh-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.wh-txt b { font-size: 16px; font-weight: 700; color: var(--ink); }
+.wh-day:not(.on) .wh-txt b { color: #667085; font-weight: 600; }
+.wh-txt small { font-size: 14.5px; color: #98a2b3; }
+.wh-time { padding: 2px 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--emerald); cursor: pointer; text-align: left; }
+.wh-sw:is(*, .x.x) { justify-self: end; }
+.whrs .wh-off:is(*, .x.x) { margin-top: 18px; }
+/* Add or change a time: the time big, two wheels, then the days as round buttons (tap to pick, emerald when picked). */
+.wr:is(*, .x.x) { padding: 20px 20px 24px; }
+.wr-big { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0 18px; }
+.wr-big b { font-size: 32px; font-weight: 800; letter-spacing: -.5px; color: var(--ink); }
+.wr-big small { font-size: 14px; font-weight: 600; color: var(--emerald); }
+.wr-two { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); align-items: center; }
+.wr-one { display: flex; flex-direction: column; align-items: stretch; gap: 8px; text-align: center; }
+.wr-w { position: relative; height: 240px; }
+.wr-w .wh-band:is(*, .x.x) { top: 96px; border-radius: 14px; background: #e8f3ee; box-shadow: inset 0 0 0 1.5px var(--emerald); }
+.wr-w .wh button.on:is(*, .x.x) { color: var(--emerald); font-weight: 700; }
+.wr-to { padding-top: 30px; text-align: center; font-size: 14px; font-weight: 600; color: #98a2b3; }
+.px-lab.wr-h:is(*, .x.x) { display: block; margin: 28px 0 12px; }
+.wr-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.wr-days button { aspect-ratio: 1; max-width: 46px; width: 100%; justify-self: center; border: 1px solid #d0d5dd; border-radius: 50%; background: #fff;
+  font: inherit; font-size: 13px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.wr-days button.on { border-color: var(--emerald); background: var(--emerald); color: #fff; }
+.wr-short { display: none; }
+@media (max-width: 359px) { .wr-days { gap: 4px; } .wr-long { display: none; } .wr-short { display: inline; } }
+.wr .wh-err:is(*, .x.x) { margin: 14px 0 0; color: var(--danger); font-size: 14.5px; }
+.wr-bar:is(*, .x.x) { gap: 12px; }
 /* Waiting to be chosen: the customer's name, not a countdown. Offers stay until they choose (Grant, 28 Dec). */
 .hero h1.mid.wt-name:is(*, .x.x) { margin: 8px 0 0; font-size: 36px; line-height: 1.05; letter-spacing: -0.5px; color: var(--lime); overflow-wrap: anywhere; }
 /* Do work: "Waiting to hear back" and "More jobs" headings over job rows. */
 .sh.jl-head:is(*, .x.x) { margin: 26px 20px 4px; }
+
+/* Job pending (28 Dec): the job sheet, with a "Job pending" state on the lime and a tracker of where it's at. */
+.wt2-state { display: inline-flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #3d4a0c; }
+.wt2-state i { width: 9px; height: 9px; border-radius: 50%; background: #0b6b4f; box-shadow: 0 0 0 0 rgba(11,107,79,.5); animation: wt2-pulse 1.6s ease-out infinite; }
+@keyframes wt2-pulse { 0% { box-shadow: 0 0 0 0 rgba(11,107,79,.55); } 100% { box-shadow: 0 0 0 10px rgba(11,107,79,0); } }
+.wt2-top.of3-top:is(*, .x.x) { align-items: center; }
+.of3-by.wt2-by:is(*, .x.x) { cursor: default; }
+.wt2-by .of3-stars em:is(*, .x.x) { color: var(--emerald); font-style: normal; font-weight: 600; }
+.wt2-track { list-style: none; margin: 6px 0 0; padding: 0; }
+.wt2-track li { position: relative; display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 14px; padding-bottom: 22px; }
+.wt2-track li:last-child { padding-bottom: 4px; }
+.wt2-track i { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; border: 2px solid #d0d5dd; background: #fff; box-sizing: border-box; }
+.wt2-track li.done i { border-color: var(--emerald); background: var(--emerald); }
+.wt2-track li.now i { border-color: var(--emerald); }
+.wt2-track li.now i::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--emerald); animation: wt2-pulse 1.6s ease-out infinite; }
+.wt2-track span { display: flex; flex-direction: column; gap: 3px; padding-top: 3px; }
+.wt2-track b { font-size: 16px; font-weight: 700; color: var(--ink); }
+.wt2-track li:not(.done):not(.now) b { color: #667085; }
+.wt2-track small { font-size: 14px; line-height: 1.4; color: #667085; }
+
+/* Facts band: a long suburb ("Yorkeys Knob") wraps onto two lines instead of being cut off with dots. */
+.of3-body .of3-facts b:is(*, .x.x) { white-space: normal; text-wrap: balance; overflow: visible; }
+/* Bring with you: a tool icon for each thing, so it reads differently from Included's ticks; the names a little bolder. */
+.of3-bring > span > span:is(*, .x.x) { font-weight: 600; color: var(--ink); }
+.of3-bring svg:is(*, .x.x) { width: 20px; height: 20px; color: var(--emerald); stroke: var(--emerald); flex: none; }
+/* Work hours card (28 Dec, Grant): days and hours side by side at the same size; when they next go online sits under the card. */
+.wh-sum-figs { display: flex; gap: 28px; margin-top: 4px; }
+.wh-sum-figs span { display: flex; align-items: baseline; gap: 6px; }
+.wh-sum-figs b { font-size: 30px; font-weight: 800; line-height: 1.1; letter-spacing: -.5px; color: #fff; }
+.wh-sum-figs small { font-size: 16px; font-weight: 600; color: rgba(255,255,255,.75); }
+.wh-sum .wh-sum-add:is(*, .x.x) { margin-top: 18px; }
+.wh-next { display: flex; align-items: center; gap: 19px; margin: 18px 8px 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+.wh-next i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 4px rgba(22,163,74,.15); }
+.whrs .wh-next + .px-lab.wh-h:is(*, .x.x) { margin-top: 22px; }
+/* Task lists in Post a job (28 Dec, Grant): each line is a bullet point, and the Add button sits clear of the last line. */
+.task.task::before { content: ""; flex: none; width: 7px; height: 7px; margin: 0 12px 0 4px; border-radius: 50%; background: var(--emerald); }
+.tasks .task + .task-add:is(*, .x.x) { margin-top: 14px; }
+/* Do work (28 Dec, Grant: white, pending jobs their own thing, no grey rows blending together). */
+.app:has(> .hero.work-hero) { background: #fff; }
+.pj { position: relative; overflow: hidden; margin: 20px 16px 4px; padding: 18px 18px 6px; border-radius: 20px; color: #fff;
+  background: radial-gradient(110% 80% at 100% 0%, rgba(210,227,74,.16) 0%, transparent 55%), linear-gradient(160deg, #1d2939 0%, #101828 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 14px 28px -16px rgba(16,24,40,.6); }
+.pj-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.pj-k { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #d2e34a; }
+.pj-k i { width: 9px; height: 9px; border-radius: 50%; background: #d2e34a; animation: pj-pulse 1.6s ease-out infinite; }
+@keyframes pj-pulse { 0% { box-shadow: 0 0 0 0 rgba(210,227,74,.55); } 100% { box-shadow: 0 0 0 10px rgba(210,227,74,0); } }
+.pj-n { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.6); }
+.pj-job { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 12px 0; border: 0; background: none;
+  font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.pj-job + .pj-job { box-shadow: inset 0 1px 0 rgba(255,255,255,.1); }
+.pj-pic { width: 56px; height: 56px; border-radius: 14px; background-size: cover; background-position: center; }
+.pj-pic.none { display: grid; place-items: end center; overflow: hidden; background: linear-gradient(160deg, #e2ef6a, #b9cc2f); }
+.pj-pic.none img { width: 50px; height: 50px; object-fit: contain; object-position: bottom; }
+.pj-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.pj-t b { font-size: 16px; font-weight: 700; line-height: 1.25; color: #fff; }
+.pj-t small { font-size: 13.5px; color: rgba(255,255,255,.7); }
+.pj-p { font-size: 22px; font-weight: 800; letter-spacing: -.3px; color: #d2e34a; }
+.jl2-h { margin: 28px 20px 0; font-size: 20px; font-weight: 800; letter-spacing: -.3px; color: var(--ink); }
+.jl2 { display: grid; gap: 28px; padding: 16px 16px 32px; }
+.jl2-job { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.jl2-pic { position: relative; display: block; width: 100%; aspect-ratio: 2 / 1; margin-bottom: 6px; border-radius: 18px; background-size: cover; background-position: center; background-color: #f2f4f7; }
+.jl2-pic.none { display: grid; place-items: end center; overflow: hidden; background: radial-gradient(90% 90% at 80% 10%, rgba(255,255,255,.45), transparent 60%), linear-gradient(160deg, #e2ef6a 0%, #d2e34a 50%, #b9cc2f 100%); }
+.jl2-pic.none img { height: 88%; object-fit: contain; }
+.jl2-pic .vid { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 4px; padding: 4px 8px; border-radius: 6px; background: rgba(20,24,28,.72); color: #fff; font-size: 12px; font-weight: 600; }
+.jl2-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.jl2-top b { min-width: 0; font-size: 18px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+.jl2-p { flex: none; font-size: 20px; font-weight: 800; letter-spacing: -.3px; color: var(--emerald); }
+.jl2-p small { margin-left: 2px; font-size: 13px; font-weight: 600; color: #667085; }
+.jl2-sub { display: flex; align-items: center; gap: 10px; font-size: 14.5px; color: #667085; }
+.jl2-sub .jr-plus { font-style: normal; }
+.jl2:is(*, .x.x) { grid-template-columns: minmax(0, 1fr); }
+.jl2-job:is(*, .x.x) { min-width: 0; white-space: normal; }
+.jl2-sub:is(*, .x.x) { flex-wrap: wrap; }
+.jl2-pic.none:is(*, .x.x) { display: block; }
+.jl2-pic.none img:is(*, .x.x) { position: absolute; right: 10%; bottom: 0; height: 92%; width: auto; max-width: 70%; object-fit: contain; object-position: bottom; }
+/* Get help home, How it works (28 Dec, second round): three steps side by side on one screen, a square picture each
+   (rounded a little, not a lot), a small emerald step label, the step in bold and a few grey words, all centred. */
+.hw2 { margin: 32px 0 8px; }
+.hw2-h { margin: 0 0 16px; text-align: center; font-size: 20px; font-weight: 800; letter-spacing: -.3px; color: var(--ink); }
+.hw2-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.hw2-steps li { display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; min-width: 0; }
+.hw2-steps img { width: 100%; aspect-ratio: 1; margin-bottom: 8px; border-radius: 12px; object-fit: cover; }
+.hw2-n { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--emerald); }
+.hw2-steps b { font-size: 14.5px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+.post-body > .hw2:is(*, .x.x) { margin: 8px 0 8px; }
+.post-body > .hw2:first-child:is(*, .x.x) { margin-top: 0; }
+/* Job listings a little smaller and less rounded (Grant, 28 Dec: "might be a bit too big", "don't all need rounded corners"). */
+.jl2-pic:is(*, .x.x) { aspect-ratio: 5 / 2; border-radius: 10px; }
+.jl2:is(*, .x.x) { gap: 24px; }
+
+.hw2-steps img.hw2-worker:is(*, .x.x) { object-position: 30% 35%; }
+/* Ask for prices (Plus): a third way to pay, full width under Fixed price and Hourly rate. */
+.px-kind .px-ask:is(*, .x.x) { grid-column: 1 / -1; height: auto; min-height: 68px; padding: 12px 16px; }
+.px-kind .px-ask.on:is(*, .x.x) { padding: 11px 15px; }
+.px-ask-t { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.px-ask-t small { font-size: 14px; color: #667085; white-space: normal; }
+.px-ask .jr-plus:is(*, .x.x) { margin: 0; font-style: normal; flex: none; }
+/* Ask for prices, worker side: "Name your price" on the lime, and the full-screen Your price screen. */
+.np-field.bad:is(*, .x.x) { border-color: #d92d20; }
+.np-err { margin: 8px 0 0; font-size: 14px; color: #b42318; }
+/* Ask for prices, customer side: each worker's own price beside their name. */
+.cr-main .cr-price { display: flex; flex-direction: column; align-items: flex-end; flex: none; margin-left: auto; padding-left: 10px; text-align: right; }
+.cr-price b { font-size: 22px; font-weight: 800; letter-spacing: -.4px; line-height: 1.1; color: var(--ink); }
+.cr-price small { font-size: 13px; color: #667085; white-space: nowrap; }
+/* Your price sits on the job page itself (ask for prices). */
+.of3-tab .np-field:is(*, .x.x) { margin-top: 12px; }
+/* Replies list: the job's name is a heading under the brand, in full. */
+.cp-job { margin: 14px 0 0; font-size: 26px; font-weight: 800; letter-spacing: -.5px; line-height: 1.15; color: #fff; text-wrap: balance; }
+.cp-hero .cp-job + .av-line { margin-top: 6px; }
+/* How it works: smaller words under the pictures. */
+.hw2-n:is(*, .x.x) { font-size: 10px; }
+.hw2-steps b:is(*, .x.x) { font-size: 13px; }
+/* Ask for prices without Plus: greyed out, can't be picked; the gold Plus card sits under the choices. */
+.px-kind .px-ask.locked:is(*, .x.x) { opacity: .42; filter: grayscale(1); cursor: default; pointer-events: none; }
+.plus-band.px-plusband:is(*, .x.x) { margin-top: 18px; width: 100%; }
+.plus-band.px-plusband:is(*, .x.x) { margin: 18px 0 0; border-radius: 20px; overflow: hidden; }
+.plus-band.px-plusband .pb-t:is(*, .x.x) { position: relative; z-index: 2; max-width: 62%; }
+.plus-band.px-plusband .pb-t b:is(*, .x.x) { font-size: 24px; line-height: 28px; }
+/* Who can come: each person is their own section, split by a hairline; face, name, one record line and their price,
+   then when and how far as two small facts beside the buttons. */
+.of-list .cr:is(*, .x.x) { margin: 0; padding: 18px 0; }
+.of-list .cr + .cr:is(*, .x.x) { border-top: 1px solid #eaecf0; }
+.of-list .cr-b:is(*, .x.x) { padding: 0; }
+.of-list .cr-f:is(*, .x.x) { width: 56px; height: 56px; }
+.of-list .cr-t b:is(*, .x.x) { font-size: 17px; font-weight: 700; }
+.of-list .cr-t > span:is(*, .x.x) { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.of-list .cr-btns:is(*, .x.x) { align-items: center; padding: 14px 0 0; gap: 8px; }
+.of-list .cr-btns .btn:is(*, .x.x) { width: auto; height: 42px; padding: 0 16px; font-size: 15px; }
+.cr-facts { display: flex; gap: 14px; margin-right: auto; min-width: 0; }
+.cr-facts > span { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.cp-hero h1.cp-job:is(*, .x.x) { margin: 14px 0 0; font-size: 24px; font-weight: 800; letter-spacing: -.4px; line-height: 1.2; }
+.of-list .cr-btns .btn:is(*, .x.x) { padding: 0 14px; }
+.cr-facts:is(*, .x.x) { gap: 10px; padding-right: 6px; }
+.cr-facts > span:is(*, .x.x) { font-size: 13.5px; gap: 4px; }
+.plus-band.px-plusband .pb-t:is(*, .x.x) { max-width: 52%; }
+.plus-band.px-plusband .pb-t b:is(*, .x.x) { font-size: 21px; line-height: 25px; }
+/* Who can come, third round: one rating (gold star, score, number of jobs) instead of words; "Arrives" with the time. */
+.cr-t > .cr-rate:is(*, .x.x) { display: flex; align-items: baseline; gap: 4px; margin-top: 3px; font-size: 15px; font-weight: 700; color: var(--ink); }
+.cr-rate i { font-style: normal; font-size: 15px; color: #e0a100; }
+.cr-rate em { font-style: normal; font-weight: 500; color: #667085; }
+.cr-t > .cr-rate.new:is(*, .x.x) { color: var(--emerald); }
+.cr-eta { display: flex; flex-direction: column; margin-right: auto; line-height: 1.15; }
+.cr-eta small { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #667085; }
+.cr-eta b { font-size: 17px; font-weight: 800; color: var(--ink); }

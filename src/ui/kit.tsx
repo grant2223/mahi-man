@@ -36,6 +36,7 @@ import sym_minus from "@material-symbols/svg-500/rounded/remove-fill.svg?raw";
 import sym_cal from "@material-symbols/svg-500/rounded/calendar_month-fill.svg?raw";
 import sym_clock from "@material-symbols/svg-500/rounded/schedule-fill.svg?raw";
 import sym_flag from "@material-symbols/svg-500/rounded/flag-fill.svg?raw";
+import sym_more from "@material-symbols/svg-500/rounded/more_horiz.svg?raw";
 import sym_star from "@material-symbols/svg-500/rounded/star-fill.svg?raw";
 import sym_share from "@material-symbols/svg-500/rounded/ios_share-fill.svg?raw";
 import sym_info from "@material-symbols/svg-500/rounded/info-fill.svg?raw";
@@ -89,7 +90,7 @@ const CAT: Record<string, ReactNode> = {
 export function CatIcon({ name, size = 32, color = "#fff" }: { name: string | null | undefined; size?: number; color?: string }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" {...P} stroke={color} strokeWidth="1.8" aria-hidden="true">{CAT[name ?? "other"] ?? CAT.other}</svg>;
 }
-const SYM = { pin: sym_pin, mail: sym_mail, search: sym_search, arrow: sym_arrow, back: sym_back, tick: sym_tick, chevron: sym_chevron, msg: sym_msg, repeat: sym_repeat, camera: sym_camera, lock: sym_lock, shield: sym_shield, mic: sym_mic, video: sym_video, play: sym_play, card: sym_card, clockLine: sym_clockLine, lockLine: sym_lockLine, filter: sym_filter, down: sym_down, plus: sym_plus, x: sym_x, cross: sym_cross, spark: sym_spark, doc: sym_doc, frame: sym_frame, sun: sym_sun, layers: sym_layers, shieldTick: sym_shieldTick, idcard: sym_idcard, face: sym_face, minus: sym_minus, cal: sym_cal, clock: sym_clock, flag: sym_flag, star: sym_star, share: sym_share, info: sym_info, help: sym_help, person: sym_person, cancel: sym_cancel, bell: sym_bell, warn: sym_warn, home: sym_home, star_line: sym_star_line };
+const SYM = { pin: sym_pin, mail: sym_mail, search: sym_search, arrow: sym_arrow, back: sym_back, tick: sym_tick, chevron: sym_chevron, msg: sym_msg, repeat: sym_repeat, camera: sym_camera, lock: sym_lock, shield: sym_shield, mic: sym_mic, video: sym_video, play: sym_play, card: sym_card, clockLine: sym_clockLine, lockLine: sym_lockLine, filter: sym_filter, down: sym_down, plus: sym_plus, x: sym_x, cross: sym_cross, spark: sym_spark, doc: sym_doc, frame: sym_frame, sun: sym_sun, layers: sym_layers, shieldTick: sym_shieldTick, idcard: sym_idcard, face: sym_face, minus: sym_minus, cal: sym_cal, clock: sym_clock, flag: sym_flag, more: sym_more, star: sym_star, share: sym_share, info: sym_info, help: sym_help, person: sym_person, cancel: sym_cancel, bell: sym_bell, warn: sym_warn, home: sym_home, star_line: sym_star_line };
 const symInner = (svg: string) => svg.replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");
 function MSym({ svg, c, s }: { svg: string; c: string; s: number }) {
   return <svg width={s} height={s} viewBox="0 -960 960 960" fill={c} aria-hidden="true" style={{ flexShrink: 0 }} dangerouslySetInnerHTML={{ __html: symInner(svg) }} />;
@@ -131,6 +132,7 @@ export const Icon = {
   cal: (c = "currentColor", s = 22) => <MSym svg={SYM.cal} c={c} s={s} />,
   clock: (c = "currentColor", s = 72) => <MSym svg={SYM.clock} c={c} s={s} />,
   flag: (c = "currentColor") => <MSym svg={SYM.flag} c={c} s={18} />,
+  more: (c = "currentColor") => <MSym svg={SYM.more} c={c} s={26} />,
   star: (c = "currentColor", filled = false) => <MSym svg={filled ? SYM.star : SYM.star_line} c={c} s={34} />,
   share: (c = "currentColor", s = 22) => <MSym svg={SYM.share} c={c} s={s} />,
   info: (c = "currentColor", s = 20) => <MSym svg={SYM.info} c={c} s={s} />,

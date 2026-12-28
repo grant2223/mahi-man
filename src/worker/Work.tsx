@@ -1,7 +1,7 @@
 import { AlertsBell } from "../ui/Alerts";
 import { isBizApp, openBizApp } from "../lib/app";
 import { CUSTOMER_KEYS, type Scores } from "../ui/Ratings";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api, mediaUrls, rpc, sb, type IdStatus, type Job, myId, errText } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
@@ -9,6 +9,7 @@ import { type PlusRule, usePlusRule } from "../lib/plusRule";
 import { hours, money, pricePair } from "../lib/format";
 import { AuthScreen } from "../ui/Auth";
 import { Icon, Loading, Logo, SearchPicker, Tile, useNow, useToast } from "../ui/kit";
+import { Sym } from "../ui/Sym";
 import { VerifiedTick } from "../customer/Offers";
 import { ReportScreen } from "../ui/Report";
 import { AbnStep, Signup, type Steps } from "./Signup";
@@ -165,6 +166,10 @@ export interface Offer {
   urgent?: boolean; pay_method?: "cash" | "bank" | null;
   // Price vs quality: what the customer chose, how big the job is, getting in, and the typical price for this kind of work.
   priority?: "good" | "better" | "best"; locked?: boolean; women_only?: boolean; size?: string | null; access?: string | null; typical_cents?: number | null; gear?: boolean;
+  // What the worker needs to bring (a trailer, a wheelbarrow, a ladder): its own section, so nobody turns up without it.
+  bring?: string[] | null;
+  // Ask for prices (Plus customers): no price set; each worker sends their own, fixed or by the hour.
+  ask_price?: boolean;
   // Tradie leads: the customer's price range from the price guide, the types of work, and what the lead costs (null once theirs, or when leads are off).
   band?: [number, number] | null; types?: string[]; lead_cents?: number | null; full_cents?: number | null; premium_only?: boolean; plus_needed?: boolean;
   // Quotes: how many are in against the cap, when the window closes, and whether this worker can reply (Best quality is proven workers only).
@@ -175,7 +180,7 @@ export interface Offer {
 
 export interface MyOffer {
   job_id: string; title: string; category: string | null; icon: string; suburb: string; pay_cents: number; eta_minutes: number;
-  expires_at: string; status: string; customer_name: string; trade?: boolean; can_come_at?: string | null; included?: string | null; cover_path?: string | null;
+  expires_at: string; status: string; customer_name: string; trade?: boolean; created_at?: string | null; customer_photo?: string | null; can_come_at?: string | null; included?: string | null; cover_path?: string | null;
 }
 
 const startLabel = (o: Offer) => o.asap ? "Now" : new Date(o.start_at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" });
@@ -323,33 +328,40 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
         </div>
       )}
 
-      {/* Waiting to hear back: the jobs they've said they're available for, laid out like every other job, then the rest under More jobs. */}
-      {waitingOn.length > 0 && <h2 className="sh jl-head">Waiting to hear back</h2>}
-      {waitingOn.map((m) => (
-        <button key={m.job_id} className="job-row" onClick={() => setWaiting(m.job_id)}>
-          <span className={`pic ${m.cover_path && covers[m.cover_path] ? "" : "ph-0"}`} style={m.cover_path && covers[m.cover_path] ? { backgroundImage: `url("${covers[m.cover_path]}")` } : undefined} />
-          <span className="t">
-            <b>{m.title}</b>
-            <span>{m.suburb ? `${m.suburb}, ` : ""}waiting for {m.customer_name}</span>
-          </span>
-          <span className="p">{money(m.pay_cents)}</span>
-        </button>
-      ))}
-      {waitingOn.length > 0 && online && jobs.length > 0 && <h2 className="sh jl-head">More jobs</h2>}
+      {/* Pending jobs (28 Dec, Grant: "it's pending jobs", its own thing, never blended into the list). The screen's one
+          dark card: each job they've said they're available for, who it's waiting on and the pay. */}
+      {waitingOn.length > 0 && (
+        <section className="pj" aria-label="Pending jobs">
+          <div className="pj-head"><span className="pj-k"><i aria-hidden="true" />Pending</span><span className="pj-n">{waitingOn.length} job{waitingOn.length === 1 ? "" : "s"}</span></div>
+          {waitingOn.map((m) => (
+            <button key={m.job_id} className="pj-job" onClick={() => setWaiting(m.job_id)}>
+              {m.cover_path && covers[m.cover_path] ? <span className="pj-pic" style={{ backgroundImage: `url("${covers[m.cover_path]}")` }} /> : <span className="pj-pic none"><img src="/mascot.png" alt="" /></span>}
+              <span className="pj-t"><b>{m.title}</b><small>Waiting for {callName(m)} to choose</small></span>
+              <span className="pj-p">{money(m.pay_cents)}</span>
+            </button>
+          ))}
+        </section>
+      )}
 
-      {online && jobs.map((o) => (<Fragment key={o.id}>
-        <button className="job-row" onClick={() => setOpen(o)}>
-          <span className={`pic ${o.cover_path && covers[o.cover_path] ? "" : "ph-0"}`} style={o.cover_path && covers[o.cover_path] ? { backgroundImage: `url("${covers[o.cover_path]}")` } : undefined}>
-            {o.video_path && <span className="vid"><svg width="10" height="10" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>Video</span>}
-          </span>
-          <span className="t">
-            {/* The main details only: the job, where and when. Everything else is one tap away. */}
-            <b>{o.job_name}</b>
-            <span>{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km` : ""}, {startLabel(o)}</span>
-          </span>
-          {(() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <span className="p">{p}{w && <small className="pu">{w}</small>}{plusNeeded(o, plus) && <small className="jr-plus"><i>+</i>Plus</small>}</span>; })()}
-        </button>
-      </Fragment>))}
+      {/* Jobs near you as listings (Airbnb's way): the job's photo big with its own rounded shape, then the name and pay,
+          then where and when. Each its own item with space around it, never rows run together. */}
+      {online && jobs.length > 0 && <h2 className="jl2-h">{waitingOn.length ? "More jobs near you" : `${jobs.length} job${jobs.length === 1 ? "" : "s"} near you`}</h2>}
+      {online && jobs.length > 0 && (
+        <div className="jl2">
+          {jobs.map((o) => (
+            <button key={o.id} className="jl2-job" onClick={() => setOpen(o)}>
+              {o.cover_path && covers[o.cover_path]
+                ? <span className="jl2-pic" style={{ backgroundImage: `url("${covers[o.cover_path]}")` }}>{o.video_path && <span className="vid"><svg width="10" height="10" viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M7 4l13 8-13 8z" /></svg>Video</span>}</span>
+                : <span className="jl2-pic none"><img src="/mascot.png" alt="" /></span>}
+              <span className="jl2-top">
+                <b>{o.job_name}</b>
+                {(() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <span className="jl2-p">{p}{w && <small>{w}</small>}</span>; })()}
+              </span>
+              <span className="jl2-sub">{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km` : ""}, {startLabel(o)}{plusNeeded(o, plus) && <em className="jr-plus"><i>+</i>Plus</em>}</span>
+            </button>
+          ))}
+        </div>
+      )}
       {online && !jobs.length && <Standby />}
 
       {!online && <OfflineJobs onGoOnline={toggle} />}
@@ -494,6 +506,15 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
   const guess = (() => { const raw = 10 + Math.ceil(Number(o.distance_km ?? 5) * 2); return [10, 15, 20, 30, 45, 60, 90].find((n) => n >= raw) ?? 90; })();
   const [mins, setMins] = useState<number | null>(o.asap ? guess : 30);
   const [report, setReport] = useState(false);
+  // Ask for prices: the worker's price, typed right here on the job.
+  const [unit, setUnit] = useState<"fixed" | "hour">("fixed");
+  const [priceTxt, setPriceTxt] = useState("");
+  const [priceErr, setPriceErr] = useState("");
+  const sendPrice = () => {
+    const c = Number(priceTxt || 0) * 100;
+    if (c < 2500) { setPriceErr("Your price needs to be $25 or more."); document.querySelector(".np-field input")?.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    setPriceErr("Sending prices isn't built yet."); // MOCK: needs the database change
+  };
   const [busy, setBusy] = useState(false);
   const [skills, setSkills] = useState<{ name: string; needs: string | null }[]>([]);
   const rule = usePlusRule();
@@ -543,7 +564,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
         {/* No big photo on top: workers care about the job. The photos sit with the job, in the Job tab. */}
         <div className="of3-bar">
           <button className="of3-icon" onClick={onBack} aria-label="Back">{Icon.back("#101828")}</button>
-          <button className="of3-icon" onClick={() => setReport(true)} aria-label="Report this job">{Icon.flag("#101828")}</button>
+          <button className="of3-icon" onClick={() => setReport(true)} aria-label="More: report this job">{Icon.more("#101828")}</button>
         </div>
         {/* The job sheet Grant chose (16 Dec, version B with C's band): the job and its pay sit on the lime; a white sheet
             rises over it starting with the three facts in a lime-tint band (where, when, how long); then who posted it,
@@ -552,11 +573,12 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
           <h1 className="of3-name">{o.job_name}</h1>
           {(o.priority === "best" || o.women_only) && <small className="of3-marks">{[o.priority === "best" && LEVEL_NAME.best, o.women_only && "Women only"].filter(Boolean).join(", ")}</small>}
           <div className="of3-pay">
-            {o.trade ? <b>Quote</b> : (() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <b>{p}{w && <small>{w}</small>}</b>; })()}
+            {o.trade ? <b>Quote</b> : o.ask_price ? null : (() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents }); return <b>{p}{w && <small>{w}</small>}</b>; })()}
             {needPlus && <span className="of3-pluscard" role="img" aria-label="Plus job"><img src="/mascot.png" alt="" /><i>Plus</i></span>}
           </div>
           <p className="of3-paid">
             {o.trade ? "Businesses send the customer a quote."
+              : o.ask_price ? `${callName(o)} picks from the prices workers send.`
               : <>{o.pay_method === "cash" ? "Paid in cash when it's done." : o.pay_method === "bank" ? "Paid by bank transfer when it's done." : pilot ? "Paid by the customer when it's done." : "Paid to your bank once it's confirmed."}
                 {premium(trade) ? " On Premium, you keep all of it." : trade?.prices ? ` Fee ${money(winFee(o.earn_cents, trade.prices))} if selected.` : ""}</>}
           </p>
@@ -569,7 +591,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
                 <small>{o.asap ? "When" : new Date(o.start_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}</small></span>
               {Number(o.max_hours) > 0
                 ? <span><b>{hours(o.max_hours)}</b><small>Takes up to</small></span>
-                : <span><b>{o.price_unit === "hour" ? "Hourly" : "Fixed"}</b><small>Price</small></span>}
+                : <span><b>{o.ask_price ? "You set it" : o.price_unit === "hour" ? "Hourly" : "Fixed"}</b><small>Price</small></span>}
             </div>
           </div>
           <button className="of3-by" onClick={() => setRecord(true)} aria-label={`${callName(o)}'s ratings`}>
@@ -584,8 +606,27 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
         </div>
 
         <div className="of3-tab">
-            <h3 className="of3-h first">What they need</h3>
+            {o.ask_price && <>
+              <h3 className="of3-h first">Your price</h3>
+              <div className="px-pays px-kind" role="radiogroup" aria-label="How you charge">
+                {([["fixed", "Fixed price", "receipt_long"], ["hour", "Hourly rate", "schedule"]] as const).map(([id, label, icon]) => (
+                  <button key={id} role="radio" aria-checked={unit === id} className={unit === id ? "on" : ""} onClick={() => setUnit(id)}><Sym name={icon} size={26} /><b>{label}</b></button>
+                ))}
+              </div>
+              <label className={"px-field np-field" + (priceErr ? " bad" : "")}>
+                <span className="px-cur">$</span>
+                <input inputMode="numeric" value={priceTxt} placeholder="0" aria-label="Your price" onChange={(e) => { setPriceErr(""); setPriceTxt(e.target.value.replace(/[^0-9]/g, "").slice(0, 5)); }} />
+                <span className="px-unit">{unit === "hour" ? "an hour" : "for the job"}</span>
+              </label>
+              {priceErr && <p className="np-err">{priceErr}</p>}
+            </>}
+            <h3 className={o.ask_price ? "of3-h" : "of3-h first"}>What they need</h3>
             <p className="of3-text">{o.details}</p>
+
+            {!!o.bring?.length && <>
+              <h3 className="of3-h">Bring with you</h3>
+              <div className="of3-ticks of3-bring">{o.bring.map((x) => <span key={x}>{lineIcon(LI.tools)}<span>{x}</span></span>)}</div>
+            </>}
 
             {items.length > 0 ? <>
               <h3 className="of3-h">Photos</h3>
@@ -634,6 +675,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
           {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => (isBizApp ? go("/work/trade") : void openBizApp())}>{full ? "Full" : o.can_reply === false ? "Closed" : isBizApp ? "Quote on this job" : "Open Mahi Man Biz"}</button> :
           needPlus && !full && o.can_reply !== false
             ? <button className="btn of-gold" onClick={() => go("/plus")}><span>Join Plus to accept</span><small>{money(rule.year)} a year</small></button>
+            : o.ask_price && !full && o.can_reply !== false ? <button className="btn primary" onClick={sendPrice}>Send my price</button>
             : <button className="btn primary" disabled={busy || full || o.can_reply === false} onClick={offer}>{busy ? "Sending…" : full ? "Full" : o.can_reply === false ? "Closed" : <>{Icon.tick("#fff", 20)}I'm available</>}</button>}
         </div>
       </div>
@@ -658,7 +700,7 @@ const asapJobs = new Map<string, boolean>();
 const rememberAsap = (id: string, asap: boolean) => { asapJobs.set(id, asap); };
 const asapOf = (id: string) => asapJobs.get(id);
 
-function WaitingScreen({ o, asap, onWithdraw, onClose }: { o: MyOffer; asap?: boolean; onWithdraw: () => void; onClose: () => void }) {
+export function WaitingScreen({ o, asap, onWithdraw, onClose }: { o: MyOffer; asap?: boolean; onWithdraw: () => void; onClose: () => void }) {
   const now = useNow(30000);
   // The job has closed: nothing left to wait for.
   const left = Math.max(0, new Date(o.expires_at).getTime() - now);
@@ -666,34 +708,48 @@ function WaitingScreen({ o, asap, onWithdraw, onClose }: { o: MyOffer; asap?: bo
   const [pic, setPic] = useState<string | null>(null);
   useEffect(() => { if (o.cover_path) mediaUrls([o.cover_path]).then((u) => setPic(u[o.cover_path!] ?? null)).catch(() => {}); }, [o.cover_path]);
   if (o.status !== "pending") return <QuoteClosed o={o} words={closedWords(o, 1)} onClose={onClose} />;
+  const who = callName(o);
+  const said = new Date(o.created_at ?? Date.now()).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" });
   return (
-    <div className="screen" role="dialog" aria-label="Waiting to be chosen" style={{ background: "var(--card)" }}>
-      <section className="hero cp-hero" style={{ paddingBottom: 26 }}>
-        <div className="hero-top cp-top">
-          <button className="brand" onClick={onClose}><Logo /> Mahi Man</button>
-          <span className="jn">{o.title}, {money(o.pay_cents)}</span>
+    <div className="screen" role="dialog" aria-label="Job pending">
+      {/* Job pending (28 Dec, Grant: no title beside the logo, no "Your reply", no countdown, sections that don't blend).
+          The same sheet as the job screen: the job and its pay on the lime, the three facts, the customer. Then where it's
+          at as a tracker, like a delivery: you're available (done), they choose (now), the job starts. */}
+      <div className="screen-body of3-body" style={{ paddingBottom: 0 }}>
+        <div className="of3-bar">
+          <button className="of3-icon" onClick={onClose} aria-label="Back">{Icon.back("#101828")}</button>
         </div>
-        <span className="label" style={{ marginTop: 18 }}>You're on the list</span>
-        <h1 className="mid wt-name">Waiting for {o.customer_name}</h1>
-        <span className="sub" style={{ marginTop: 6 }}>You stay on {o.customer_name}'s list until they choose someone or you withdraw.</span>
-      </section>
-      {/* Your reply: the job itself, with its photo. Then what happens next as two numbered steps, not a paragraph (BRAND.md 4). */}
-      <div className="cp-sec">
-        <h2 className="sh cp-title">Your reply</h2>
-        <div className="wt-job">
-          <span className={pic ? "wt-pic" : "wt-pic ph-0"} style={pic ? { backgroundImage: `url("${pic}")` } : undefined} aria-hidden="true" />
-          <span className="wt-t"><b>{o.title}</b><small>{asap && o.eta_minutes ? `You can be there in ${o.eta_minutes} minutes` : "You're available"}</small></span>
-          <b className="wt-p">{money(o.pay_cents)}</b>
+        <div className="of3-hero">
+          <span className="wt2-state"><i aria-hidden="true" />Job pending</span>
+          <div className="of3-top wt2-top">
+            {pic && <span className="of3-pic"><img src={pic} alt="" /></span>}
+            <h1 className="of3-name">{o.title}</h1>
+          </div>
+          <div className="of3-pay"><b>{money(o.pay_cents)}</b></div>
+        </div>
+        <div className="of3-card">
+          <div className="of3-band">
+            <div className="of3-facts">
+              <span><b>{o.suburb}</b><small>Where</small></span>
+              <span><b>{asap ? "Now" : o.can_come_at ? new Date(o.can_come_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }) : "Booked"}</b><small>When</small></span>
+              <span><b>{asap && o.eta_minutes ? `${o.eta_minutes} min` : "Available"}</b><small>{asap && o.eta_minutes ? "Away" : "You said"}</small></span>
+            </div>
+          </div>
+          <div className="of3-by wt2-by">
+            <span className="of3-face"><Tile name={o.customer_name} photo={o.customer_photo ?? null} size={40} /></span>
+            <b>{who}</b>
+            <span className="of3-stars"><em>Choosing now</em></span>
+          </div>
+        </div>
+        <div className="of3-tab">
+          <h3 className="of3-h first">Where it's at</h3>
+          <ol className="wt2-track">
+            <li className="done"><i aria-hidden="true">{Icon.tick("#fff", 16)}</i><span><b>You're available</b><small>Sent at {said}</small></span></li>
+            <li className="now"><i aria-hidden="true" /><span><b>{who} chooses</b><small>You stay on the list until they pick someone, or you withdraw.</small></span></li>
+            <li><i aria-hidden="true" /><span><b>The job starts</b><small>If it's you, the job and your chat with {who} open straight away.</small></span></li>
+          </ol>
         </div>
       </div>
-      <div className="cp-sec">
-        <h2 className="sh cp-title">What happens next</h2>
-        <ol className="wt-steps">
-          <li><i>1</i><span><b>{o.customer_name} chooses</b><small>If it's you, the job and your chat open straight away.</small></span></li>
-          <li><i>2</i><span><b>Not chosen?</b><small>If they pick someone else, or the job closes, you're free for the next job.</small></span></li>
-        </ol>
-      </div>
-      <div style={{ flex: 1 }} />
       <WithdrawBar name={o.customer_name} label="Withdraw" onWithdraw={onWithdraw}>
         <button className="btn primary" style={{ flex: 1 }} onClick={onClose}>See other jobs</button>
       </WithdrawBar>

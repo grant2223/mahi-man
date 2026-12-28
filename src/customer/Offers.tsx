@@ -27,7 +27,7 @@ export interface Offer {
   jobs_for_me: number; eta_minutes: number; distance_km: number | null; expires_at: string; is_new: boolean;
   category: string | null; cat_rating: number | null; cat_jobs: number; local_customers: number; suburb: string;
   turns_up: number | null; scores: Scores | null;
-  price_cents: number | null; included: string | null; can_come_at: string | null; business_name: string | null; age?: number | null; gender?: string | null;
+  price_cents: number | null; price_unit?: "fixed" | "hour" | null; included: string | null; can_come_at: string | null; business_name: string | null; age?: number | null; gender?: string | null;
   // Top worker in this job's kind of work (recalculated nightly), and the server's ranking: category rating, category jobs,
   // Top worker, verified, distance, reply speed. The first is marked Recommended.
   top_worker?: string | null; rank?: number | null;
@@ -216,7 +216,8 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
           {/* With leads on, tradies who got the lead come here without a price: they'll call to arrange a visit, then quote (Grant, 16 Dec). */}
           <h2 className="sh">{shown.every((o) => o.price_cents == null) ? "Who's contacting you" : shown.length === 1 ? "Your quote" : "Your quotes"}</h2>
           {sortOffers(shown, sortBy, work).map((o) => {
-            const creds = (extras[o.worker_id]?.creds ?? []).filter((c) => c !== "Insured");
+            const all = extras[o.worker_id]?.creds ?? [];
+            const creds = all.filter((c) => c !== "Insured");
             const rec = recLine(o.scores, "customers");
             return (
               <div key={o.worker_id} className="offer">
@@ -232,7 +233,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                     {o.top_worker && <TopBadge cat={o.top_worker} trade />}
                     <span className="row" style={{ gap: "2px 12px", flexWrap: "wrap" }}>
                       {creds.map((c) => <span key={c} className="badge-ver">{Icon.shieldTick("var(--emerald)")}{c === "Driver licence" ? "Licensed driver" : c}</span>)}
-                      <span className="badge-ver">{Icon.shieldTick("var(--emerald)")}Insured</span>
+                      {all.includes("Insured") && <span className="badge-ver">{Icon.shieldTick("var(--emerald)")}Insured</span>}
                     </span>
                     <span className="m">{o.business_name ? `${o.full_name}, ` : ""}{rec || (o.is_new ? "New to Mahi Man" : `${o.jobs_done} job${o.jobs_done === 1 ? "" : "s"} done`)}{work[o.worker_id]?.established ? `, in business since ${work[o.worker_id]!.established}` : ""}</span>
                     {o.included && <span className="m">{o.included}</span>}
@@ -330,8 +331,9 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       <section className="hero cp-hero" style={{ paddingBottom: 24 }}>
         <div className="hero-top cp-top">
           <button className="brand" onClick={() => go("/")}><Logo /> Mahi Man</button>
-          <span className="jn">{title}, {price}</span>
         </div>
+        {/* The job's name is the heading, in full: never cut short beside the brand. */}
+        <h1 className="cp-job">{title}</h1>
         {shown.length ? (
           <>
             {status && <div className="av-st">{status}</div>}
@@ -408,9 +410,9 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
           const creds = ex?.creds ?? [];
           // Everyone side by side first: their work, face, record and when they can be there. Tap to see the full card.
           if (openCard !== o.worker_id) {
-            const line = jobs > 0
-              ? `${jobs} ${kind ? `${kind} ` : ""}job${jobs === 1 ? "" : "s"}${w!.recommended ? `, ${w!.recommended} recommend` : ""}`
-              : `New to Mahi Man${est ? `, in business since ${est}` : yrs ? `, ${yrs} ${kind} experience` : ""}`;
+            // One short line each: their record, then when and how far as two small facts. No sentences.
+            const stars = o.cat_rating ?? o.rating;
+            const done = jobs || o.jobs_done;
             return (
               <section key={o.worker_id} className="cr">
                 {o.rank === 1 && sortBy === "best" && <span className="qx-rec">{Icon.tick("currentColor", 16)}Recommended</span>}
@@ -428,12 +430,15 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                     <span className="cr-t">
                       <b>{cardName(o.full_name)}{o.id_verified && <VerifiedTick s={20} />}</b>
                       {o.top_worker && <TopBadge cat={o.top_worker} />}
-                      <span className="g">{line}</span>
-                      <span>Can be there at {at}{o.distance_km != null ? `, ${o.distance_km} km away` : ""}</span>
+                      {stars != null && done > 0
+                        ? <span className="cr-rate"><i>★</i>{stars.toFixed(1)}<em>({done})</em></span>
+                        : <span className="cr-rate new">New</span>}
                     </span>
+                    {!trade && o.price_cents != null && <span className="cr-price"><b>{money(o.price_cents)}</b><small>{o.price_unit === "hour" ? "an hour" : "for the job"}</small></span>}
                   </button>
                 </div>
                 <div className="cr-btns">
+                  <span className="cr-eta"><small>Arrives</small><b>{at}</b></span>
                   <button className="btn stone" onClick={() => ignore(o)} disabled={!!busy}>Ignore</button>
                   <button className="btn primary" onClick={() => choose(o)} disabled={!!busy}>{busy === o.worker_id ? "Booking…" : "Select"}</button>
                 </div>
@@ -481,6 +486,7 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
                 </div>
               )}
               <div className="ox-eta">Can be there at <b>{at}</b></div>
+              {!trade && o.price_cents != null && <div className="ox-eta ox-price">Their price <b>{money(o.price_cents)}</b> {o.price_unit === "hour" ? "an hour" : "for the job"}</div>}
               <div className="ox-btns">
                 <button className="btn stone" onClick={() => ignore(o)} disabled={!!busy}>Ignore</button>
                 <button className="btn primary" onClick={() => choose(o)} disabled={!!busy}>{busy === o.worker_id ? "Booking…" : "Select"}</button>
