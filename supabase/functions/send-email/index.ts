@@ -10,7 +10,7 @@ const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const KEY = Deno.env.get("RESEND_API_KEY");
 // Sent from an address that is not part of the Find Fit People Google account, so Gmail doesn't put the FFP picture
 // beside it (hello@mahiman.app lives in that account). Replies still go to hello@mahiman.app.
-const FROM = "Mahi Man <app@mahiman.app>";
+const FROM = "Mahi Man <noreply@mahiman.app>";
 const REPLY_TO = Deno.env.get("EMAIL_REPLY_TO") || "hello@mahiman.app";
 const SITE = Deno.env.get("SITE_URL") ?? "https://mahiman.app";
 const TZ = "Australia/Brisbane";
