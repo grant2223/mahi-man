@@ -163,15 +163,7 @@ ${ctx.play ? `<td class="stack" valign="top" width="50%" style="padding-left:6px
     return { subject: "You've been added to the Mahi Man admin", html: layout(ctx, `${d.from ?? "Mahi Man"} added you as ${d.role ?? "staff"}.`, { eyebrow: "Mahi Man admin", title: "You're on the team" }, body) };
   }
 
-  if (kind === "biz_app") {
-    // A sole trader or business: their trade work (leads, quotes, billing) lives in Mahi Man for Business.
-    const b = [d.android && btn(d.android, "Get it on Android"), d.ios && btn(d.ios, "Get it on iPhone", d.android ? "quiet" : "primary")].filter(Boolean);
-    const body = p(`Hi ${first}, your trade work now has its own app. Leads near you, quotes and billing are all in Mahi Man for Business, and it's free to get.`)
-      + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 6px"><tr>${b.map((h, i) => `<td class="stack" valign="top" width="50%" style="padding-${i ? "left" : "right"}:6px">${h}</td>`).join("")}</tr></table>`
-      + rule
-      + p("Keep Mahi Man on your phone too. It's still where everyday jobs near you come in.", `font-size:15px;margin:0`);
-    return { subject: "Get Mahi Man for Business", html: layout(ctx, "Your trade jobs, leads and quotes now have their own app.", { eyebrow: "For sole traders and businesses", title: "Get Mahi Man for Business", mascot: true }, body) };
-  }
+  if (kind === "biz_app") return bizApp(d, ctx);
 
   if (kind === "weekly_update") return weekly(d, ctx);
 
@@ -327,4 +319,40 @@ ${social.length ? `<table role="presentation" cellpadding="0" cellspacing="0" st
   // The subject leads with the first piece of news, so it says what is actually new.
   const lead = items[0] ? items[0].split(":")[0].trim() : "";
   return { subject: lead ? `New on Mahi Man: ${lead}` : `Mahi Man: ${st}`, html };
+}
+
+// Tells a sole trader or business to get Mahi Man for Business (29 Dec, in the tradie weekly email's look): the dark
+// Business band with the headline, one lime button and the Business app's own store badges, a trade photo, one line
+// about keeping Mahi Man, and a dark footer. Montserrat only, square corners.
+// deno-lint-ignore no-explicit-any
+function bizApp(d: Record<string, any>, ctx: Ctx): { subject: string; html: string } {
+  const site = ctx.site, M = `'Montserrat',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif`, ink = "#101828", grey = "#667085";
+  const px = `class="px" style="padding-left:32px;padding-right:32px`;
+  const badge = (href: string, img: string, w: number, alt: string) => `<td style="padding:0 5px"><a href="${esc(href)}"><img src="${site}/email/${img}.png" width="${w}" height="38" alt="${alt}" style="display:block;border:0"></a></td>`;
+  const badges = [d.ios && badge(d.ios, "app-store", 128, "Get Mahi Man for Business on iPhone"), d.android && badge(d.android, "google-play", 130, "Get Mahi Man for Business on Google Play")].filter(Boolean).join("");
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>@media (max-width:520px){ .px{padding-left:20px!important;padding-right:20px!important} .h1{font-size:28px!important;line-height:36px!important} }</style></head>
+<body style="margin:0;padding:0;background:#eef2f6;font-family:${M};color:${ink};-webkit-font-smoothing:antialiased">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">Leads near you, quotes and billing, all in one app. Free to get.&#8203;&nbsp;&#8203;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f6"><tr><td align="center" style="padding:0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff">
+<tr><td ${px};background:${ink};background-image:radial-gradient(120% 120% at 85% 0%,#24343a 0%,${ink} 60%);padding-top:24px;padding-bottom:32px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td valign="middle"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="32" height="32" alt="" style="display:block;border:0"></td>
+<td valign="middle" style="padding-left:9px;font-size:20px;font-weight:800;letter-spacing:-0.26px;color:#ffffff">Mahi Man</td></tr></table></td>
+<td valign="middle" align="right" style="font-size:14px;line-height:20px;font-weight:600;color:#c5ccd6">Hi ${esc(d.first || "there")}</td></tr></table>
+<div class="h1" style="margin-top:36px;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:#ffffff">Get trade leads near you</div>
+<div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:#c5ccd6">Your trade work now has its own app: Mahi Man for Business. Leads, quotes and billing in one place, free to get.</div>
+<div style="margin-top:24px"><a href="${site}/get?app=business" style="display:inline-block;padding:14px 26px;background:${C.lime};font-size:16px;line-height:20px;font-weight:600;color:${ink};text-decoration:none">Get Mahi Man for Business</a></div>
+${badges ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0 0 -5px"><tr>${badges}</tr></table>` : ""}
+</td></tr>
+<tr><td style="padding:0;line-height:0"><img src="${site}/hero/plumbing.jpg" width="600" alt="" style="display:block;border:0;width:100%;height:auto"></td></tr>
+<tr><td ${px};padding-top:28px;padding-bottom:28px">
+<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">KEEP MAHI MAN TOO</div>
+<div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:400;color:${ink}">Everyday jobs near you still come in there.</div></td></tr>
+<tr><td ${px};background:${ink};padding-top:24px;padding-bottom:24px" align="center"><div style="font-size:13px;line-height:20px;font-weight:400;color:#98a2b3">Get Help On Demand. Make your life easier.</div></td></tr>
+</table></td></tr></table></body></html>`;
+  return { subject: "Get Mahi Man for Business", html };
 }
