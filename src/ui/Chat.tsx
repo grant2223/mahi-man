@@ -37,6 +37,9 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
   const [tries, setTries] = useState(0);
   const end = useRef<HTMLDivElement>(null);
   const photoIn = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  // The message box fits what's typed (and shrinks back once it's sent).
+  useEffect(() => { const el = box.current; if (!el) return; el.style.height = "auto"; el.style.height = `${Math.min(el.scrollHeight, 132)}px`; }, [text]);
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -195,7 +198,10 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
             <span className="chat2-rec"><i />{clock(recSecs)}</span>
           </> : <>
             <button className="sq" onClick={() => photoIn.current?.click()} disabled={busy} aria-label="Send a photo or video">{Icon.camera("var(--emerald)")}</button>
-            <input value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message ${first}`} onKeyDown={(e) => e.key === "Enter" && send()} />
+            {/* Grows with the message, up to about five lines, so the whole message can be read while typing. Return adds a
+                line on a phone; on a computer Return sends and Shift+Return adds a line. */}
+            <textarea ref={box} className="chat2-text" rows={1} value={text} onChange={(e) => setText(e.target.value)} placeholder={`Message ${first}`}
+              onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !matchMedia("(pointer: coarse)").matches) { e.preventDefault(); void send(); } }} />
           </>}
           {/* Nothing typed: the round button records a voice message (WhatsApp's way). Typed: it sends. */}
           {rec ? <button className="sq go" onClick={() => stopRec(true)} aria-label="Send voice message">{Icon.arrow("#fff")}</button>
