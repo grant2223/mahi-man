@@ -1646,7 +1646,8 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
   ] },
   { title: "Weekly update email", text: "Goes to everyone on Monday at 9am, unless they turned it off. Nothing sends until it's on, and the same news never sends twice.", fields: [
     { k: "weekly_update_on", label: "Send every Monday", t: "toggle", on: "true", off: "false" },
-    { k: "weekly_update_title", label: "Headline", t: "text", ph: "Book a barber, a trainer or a dog walker" },
+    { k: "weekly_update_title", label: "Headline for people getting help", hint: "They get the green email.", t: "text", ph: "Book a barber, a trainer or a dog walker" },
+    { k: "weekly_update_title_work", label: "Headline for workers", hint: "They get the lime email.", t: "text", ph: "More ways to earn this week" },
     { k: "weekly_update_text", label: "This week's news", hint: "Up to 3 updates, one per line: a short title, a colon, then one short line.", t: "area", ph: "What you bring: Add your gear, from clippers to a trailer" },
     { k: "social_facebook", label: "Facebook page", hint: "Shows as Follow us in the email once it's added.", t: "text", ph: "https://facebook.com/…" },
     { k: "social_instagram", label: "Instagram", t: "text", ph: "https://instagram.com/…" },

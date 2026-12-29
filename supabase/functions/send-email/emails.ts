@@ -178,70 +178,72 @@ ${ctx.play ? `<td class="stack" valign="top" width="50%" style="padding-left:6px
   throw new Error(`Unknown email: ${kind}`);
 }
 
-// The Monday update (29 Dec, to BRAND.md 4 and 6). Sections, each on its own designed card on a soft tinted canvas:
-// a dark hero card (photo, title, subtitle, lime button), This week on a light emerald tint, the kinds of help as photos on
-// a light card, and an emerald band for the locked line and the stores. Montserrat only, titles 800, card titles 600,
-// lines 400 grey. Few words.
+// The Monday update (29 Dec, to BRAND.md 5 and 6). Each person gets their side's colours: people getting help get the
+// emerald hero with a lime button (Get help), workers get the lime header with ink words and an emerald button (Do work).
+// Full-width bands, square corners. The brand band (lockup, small label, title, line, one button), the photo, This week on
+// the side's light tint, the kinds of help or work as photos, and a dark footer with the locked line and the stores.
+// Montserrat only, on the BRAND.md scale.
 // deno-lint-ignore no-explicit-any
 function weekly(d: Record<string, any>, ctx: Ctx): { subject: string; html: string } {
   const site = ctx.site, M = `'Montserrat',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif`;
-  const ink = "#101828", grey = "#667085", canvas = "#eef3f1";
-  const shadow = "box-shadow:0 1px 2px rgba(11,107,79,.06),0 12px 32px -12px rgba(11,107,79,.22)";
+  const ink = "#101828", grey = "#667085", line = "#e6e9ed";
+  const work = d.side === "work";
+  const T = work
+    ? { band: `background:${C.lime};background-image:linear-gradient(135deg,#e2ef6a 0%,${C.lime} 55%,#bccf2e 100%)`, on: ink, sub: "#3f4a12",
+        btnBg: C.emerald, btnInk: "#ffffff", btn: "See jobs near you", tint: "#f8fbe6", dot: C.lime, dotInk: ink, label: "DO WORK",
+        photo: "hero/delivery.jpg", head: "Work you can offer",
+        kinds: [["hero/moving.jpg", "Moving"], ["hero/barber.jpg", "Barbering"], ["hero/training.jpg", "Training"], ["work/dogtraining.jpg", "Pets"], ["work/hospitality.jpg", "Hospitality"], ["work/tutoring.jpg", "Tutoring"]] }
+    : { band: `background:${C.emerald};background-image:radial-gradient(120% 120% at 85% 0%,${C.hi} 0%,${C.emerald} 50%,${C.deep} 100%)`, on: "#ffffff", sub: "rgba(255,255,255,.82)",
+        btnBg: C.lime, btnInk: ink, btn: "Get help", tint: "#eef7f2", dot: C.emerald, dotInk: "#ffffff", label: "GET HELP",
+        photo: "hero/home-help.jpg", head: "Help for almost anything",
+        kinds: [["hero/barber.jpg", "Barbers"], ["hero/training.jpg", "Trainers"], ["work/dogtraining.jpg", "Pets"], ["work/tutoring.jpg", "Tutors"], ["hero/cleaning.jpg", "Cleaning"], ["hero/moving.jpg", "Moving"]] };
   const items: string[] = (Array.isArray(d.items) ? d.items : []).filter((t: string) => t?.trim()).slice(0, 3);
-  // Section heading: capitals, 800 (BRAND.md 6). No bars or rules beside it.
-  const head = (t: string) => `<div style="margin:0 0 6px;font-size:16px;line-height:24px;font-weight:800;letter-spacing:0.7px;text-transform:uppercase;color:${ink}">${t}</div>`;
-  const card = (bg: string, body: string, pad = "22px 22px 8px") => `<tr><td style="padding:0 0 14px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="${bg};${shadow};border-top:1px solid #ffffff"><tr><td class="cp" style="padding:${pad}">${body}</td></tr></table></td></tr>`;
-  // Each update: "Title: one short line". Its number in an emerald circle, the title, the line under it.
+  const head = (t: string) => `<div style="margin:0 0 4px;font-size:18px;line-height:24px;font-weight:800;letter-spacing:0.7px;text-transform:uppercase;color:${ink}">${t}</div>`;
   const row = (t: string, i: number) => { const c = t.indexOf(":"); const ti = c > 0 ? t.slice(0, c).trim() : t.trim(), sub = c > 0 ? t.slice(c + 1).trim() : "";
-    return `<tr><td valign="top" width="40" style="padding:14px 0;${i ? "border-top:1px solid rgba(11,107,79,.12);" : ""}">
-<div style="width:28px;height:28px;border-radius:14px;background:${C.emerald};color:#ffffff;font-size:13px;line-height:28px;font-weight:700;text-align:center">${i + 1}</div></td>
-<td valign="top" style="padding:14px 0;${i ? "border-top:1px solid rgba(11,107,79,.12);" : ""}">
-<div style="font-size:16px;line-height:24px;font-weight:600;color:${ink}">${esc(ti)}</div>
+    const top = i ? `border-top:1px solid ${line};` : "";
+    return `<tr><td valign="top" width="44" style="padding:16px 0;${top}"><div style="width:30px;height:30px;border-radius:15px;background:${T.dot};color:${T.dotInk};font-size:14px;line-height:30px;font-weight:700;text-align:center">${i + 1}</div></td>
+<td valign="top" style="padding:16px 0;${top}"><div style="font-size:16px;line-height:24px;font-weight:600;color:${ink}">${esc(ti)}</div>
 ${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${esc(sub)}</div>` : ""}</td></tr>`; };
-  const kinds: [string, string][] = [["hero/barber.jpg", "Barbers"], ["hero/training.jpg", "Trainers"], ["work/dogtraining.jpg", "Pets"],
-    ["work/tutoring.jpg", "Tutors"], ["work/music.jpg", "Music"], ["work/bakers.jpg", "Cakes"]];
-  const tile = ([img, label]: [string, string]) => `<td valign="top" width="33%" style="padding:0 5px 14px">
-<a href="${site}/" style="text-decoration:none"><img src="${site}/${img}" width="160" alt="${label}" style="display:block;border:0;width:100%;height:auto">
+  const tile = ([img, label]: string[]) => `<td valign="top" width="33%" style="padding:0 4px 16px"><a href="${site}/" style="text-decoration:none">
+<img src="${site}/${img}" width="170" alt="${label}" style="display:block;border:0;width:100%;height:auto">
 <div style="margin-top:8px;font-size:14px;line-height:20px;font-weight:600;color:${ink}">${label}</div></a></td>`;
   const social = ([["Facebook", d.facebook], ["Instagram", d.instagram], ["TikTok", d.tiktok]] as [string, string][]).filter(([, u]) => /^https:\/\//.test(u ?? ""));
   const unsub = d.token ? `${site}/unsubscribe?t=${encodeURIComponent(d.token)}` : `${site}/`;
   const apple = ctx.appStore ? { href: ctx.appStore, img: "app-store", w: 128 } : ctx.testflight ? { href: ctx.testflight, img: "testflight", w: 116 } : null;
   const badge = (b: { href: string; img: string; w: number }) => `<td style="padding:0 5px"><a href="${esc(b.href)}"><img src="${site}/email/${b.img}.png" width="${b.w}" height="38" alt="" style="display:block;border:0"></a></td>`;
   const badges = [apple && badge(apple), ctx.play && badge({ href: ctx.play, img: "google-play", w: 130 })].filter(Boolean).join("");
-  const title = esc(d.title || "What's new this week");
-
-  const hero = `<tr><td style="padding:0 0 14px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#101828;background-image:linear-gradient(160deg,#1d2939 0%,#101828 70%);${shadow}">
-<tr><td style="padding:0"><img src="${site}/hero/home-help.jpg" width="520" alt="" style="display:block;border:0;width:100%;height:auto"></td></tr>
-<tr><td class="cp" style="padding:22px 24px 26px">
-<div class="h1" style="font-size:28px;line-height:36px;font-weight:800;letter-spacing:-0.4px;color:#ffffff">${title}</div>
-<div style="margin:6px 0 20px;font-size:16px;line-height:24px;font-weight:400;color:#c5ccd6">Hi ${esc(d.first || "there")}, here's what's new.</div>
-<a href="${site}/" style="display:inline-block;padding:13px 24px;background:${C.lime};font-size:16px;line-height:20px;font-weight:600;color:${ink};text-decoration:none">Open Mahi Man</a>
-</td></tr></table></td></tr>`;
-  const week = items.length ? card(`background:#f3f9f6;background-image:linear-gradient(180deg,#e8f4ee 0%,#f7fbf9 100%)`,
-    head("This week") + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items.map(row).join("")}</table>`, "22px 22px 10px") : "";
-  const help = card(`background:#ffffff;background-image:linear-gradient(180deg,#ffffff 0%,#f7f9f8 100%)`,
-    `<div style="padding:0 0 12px">${head("Help for almost anything")}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -5px;width:calc(100% + 10px)"><tr>${kinds.slice(0, 3).map(tile).join("")}</tr><tr>${kinds.slice(3).map(tile).join("")}</tr></table>`, "22px 22px 8px");
-  const band = `<tr><td style="padding:0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.emerald};background-image:radial-gradient(120% 120% at 85% 0%,${C.hi} 0%,${C.emerald} 50%,${C.deep} 100%);${shadow}"><tr><td class="cp" align="center" style="padding:24px 20px 22px">
-<div style="font-size:18px;line-height:24px;font-weight:800;color:#ffffff">Get Help On Demand</div>
-<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:rgba(255,255,255,.82)">Make your life easier</div>
-${badges ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px auto 0"><tr>${badges}</tr></table>` : ""}
-${social.length ? `<div style="margin-top:16px;font-size:14px;line-height:20px;font-weight:600">${social.map(([n, u]) => `<a href="${esc(u)}" style="color:${C.lime};text-decoration:none;padding:0 9px">${n}</a>`).join("")}</div>` : ""}
-</td></tr></table></td></tr>`;
+  const st = work ? (d.title_work || "New work near you this week") : (d.title || "What's new this week");
+  const title = esc(st);
+  const px = `class="px" style="padding-left:32px;padding-right:32px`;
 
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>@media (max-width:520px){ .cp{padding-left:18px!important;padding-right:18px!important} .h1{font-size:26px!important;line-height:34px!important} }</style></head>
-<body style="margin:0;padding:0;background:${canvas};font-family:${M};color:${ink};-webkit-font-smoothing:antialiased">
+<style>@media (max-width:520px){ .px{padding-left:20px!important;padding-right:20px!important} .h1{font-size:28px!important;line-height:36px!important} }</style></head>
+<body style="margin:0;padding:0;background:#eef2f6;font-family:${M};color:${ink};-webkit-font-smoothing:antialiased">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(items[0] ?? "What's new on Mahi Man this week.")}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${canvas}"><tr><td align="center" style="padding:20px 12px 28px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
-<tr><td style="padding:2px 6px 14px">
-<table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="30" height="30" alt="" style="display:block;border:0"></td>
-<td valign="middle" style="padding-left:8px;font-size:19px;font-weight:800;letter-spacing:-0.25px;color:${ink}">Mahi Man</td></tr></table></td></tr>
-${hero}${week}${help}${band}
-<tr><td align="center" style="padding:16px 0 0;font-size:13px;line-height:20px;font-weight:400;color:${grey}"><a href="${esc(unsub)}" style="color:${grey}">Stop weekly emails</a></td></tr>
-</table></td></tr></table></body></html>`;
-  return { subject: d.title ? `Mahi Man: ${d.title}` : "What's new on Mahi Man this week", html };
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f6"><tr><td align="center" style="padding:0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff">
+<tr><td ${px};${T.band};padding-top:24px;padding-bottom:32px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td valign="middle"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="32" height="32" alt="" style="display:block;border:0"></td>
+<td valign="middle" style="padding-left:9px;font-size:20px;font-weight:800;letter-spacing:-0.26px;color:${T.on}">Mahi Man</td></tr></table></td>
+<td valign="middle" align="right" style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${T.sub}">WEEKLY UPDATE</td></tr></table>
+<div class="h1" style="margin-top:36px;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:${T.on}">${title}</div>
+<div style="margin:8px 0 24px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">Hi ${esc(d.first || "there")}, here's what's new.</div>
+<a href="${site}/" style="display:inline-block;padding:14px 26px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a>
+</td></tr>
+<tr><td style="padding:0;line-height:0"><img src="${site}/${T.photo}" width="600" alt="" style="display:block;border:0;width:100%;height:auto"></td></tr>
+${items.length ? `<tr><td ${px};background:${T.tint};padding-top:32px;padding-bottom:16px">${head("This week")}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items.map(row).join("")}</table></td></tr>` : ""}
+<tr><td ${px};padding-top:32px;padding-bottom:8px"><div style="padding:0 0 16px">${head(T.head)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -4px;width:calc(100% + 8px)"><tr>${T.kinds.slice(0, 3).map(tile).join("")}</tr><tr>${T.kinds.slice(3).map(tile).join("")}</tr></table></td></tr>
+<tr><td ${px};background:${ink};padding-top:32px;padding-bottom:28px" align="center">
+<div style="font-size:18px;line-height:24px;font-weight:800;color:#ffffff">Get Help On Demand</div>
+<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:#c5ccd6">Make your life easier</div>
+${badges ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px auto 0"><tr>${badges}</tr></table>` : ""}
+${social.length ? `<div style="margin-top:20px;font-size:14px;line-height:20px;font-weight:600">${social.map(([n, u]) => `<a href="${esc(u)}" style="color:${C.lime};text-decoration:none;padding:0 10px">${n}</a>`).join("")}</div>` : ""}
+<div style="margin-top:20px;font-size:13px;line-height:20px;font-weight:400"><a href="${esc(unsub)}" style="color:#98a2b3">Stop weekly emails</a></div>
+</td></tr></table></td></tr></table></body></html>`;
+  return { subject: `Mahi Man: ${st}`, html };
 }
