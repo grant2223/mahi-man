@@ -82,3 +82,13 @@ end $function$;
 
 revoke all on function public.weekly_data(uuid) from public, anon, authenticated;
 revoke all on function public.weekly_update_run() from public, anon, authenticated;
+
+-- Plus and Premium on every email: who already has it, and the figures for the pitch.
+do $$ declare f text; begin
+  f := pg_get_functiondef('public.weekly_data(uuid)'::regprocedure);
+  if position('plus_from' in f) = 0 then
+    f := replace(f, E'  from me, side\n', E'  || jsonb_build_object(''plus'', public.is_plus(me.id), ''premium'', public.is_premium(me.id),\n    ''plus_from'', public.setting_text(''plus_from_cents''), ''plus_year'', public.setting_text(''plus_year_cents''), ''plus_on'', public.setting_text(''plus_rule_on''),\n    ''premium_month'', public.setting_text(''premium_month_cents''), ''premium_over'', public.setting_text(''premium_only_over_cents''))\n  from me, side\n');
+    execute f;
+  end if;
+end $$;
+revoke all on function public.weekly_data(uuid) from public, anon, authenticated;

@@ -180,9 +180,9 @@ ${ctx.play ? `<td class="stack" valign="top" width="50%" style="padding-left:6px
 
 // The Monday update (29 Dec, to BRAND.md 5 and 6). Three sides, each in its own colours: people getting help (emerald band,
 // lime button), workers (lime band, emerald button) and tradies, who work in Mahi Man for Business (dark band, lime button).
-// Full-width bands, square corners. The band (lockup, headline, line, open the app, store badges), a photo, what matters to
-// that side (people and an offer near them, or what's left on their profile), how Mahi Man is growing and how to help it
-// grow, any news, the kinds of help or work as photos, and a dark footer. Montserrat only, on the BRAND.md scale.
+// Short and about what they want: the band (lockup, headline, line, open the app, store badges), a photo, then for people
+// getting help the people and the offer near them; for workers and tradies the Plus or Premium offer and their one next step.
+// Plus or Premium is on every email unless they have it. Social links are icons. Montserrat only, on the BRAND.md scale.
 // deno-lint-ignore no-explicit-any
 function weekly(d: Record<string, any>, ctx: Ctx): { subject: string; html: string } {
   const site = ctx.site, M = `'Montserrat',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif`;
@@ -269,26 +269,23 @@ ${go(`${site}/${o.plus ? "offers" : "plus"}`, o.plus ? "See offers" : "Go Plus")
     : `<div style="width:26px;height:26px;border-radius:14px;border:1px solid #98a2b3;background:#ffffff;font-size:0;line-height:0">&nbsp;</div>`}</td>
 <td valign="top" style="padding:14px 0;${sep(i)}"><div style="font-size:16px;line-height:24px;font-weight:600;color:${ink}">${esc(t)}</div>
 <div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${esc(l)}</div></td></tr>`;
-  const basics = steps.length ? sec(T.tint, `${head("Get more from Mahi Man")}<div style="margin:0 0 4px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${todo ? `${todo} thing${todo === 1 ? "" : "s"} left to do.` : "You're all set."}</div>`
-    + rowsOf(steps.map(step)) + (todo ? go(`${site}/work`, "Finish your profile") : "")) : "";
+  // Just the one next thing to do, not a list.
+  const next = steps.find((x) => !x[0]);
+  const basics = next ? sec("", `<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">YOUR NEXT STEP</div>
+<div style="margin-top:6px;font-size:18px;line-height:24px;font-weight:800;color:${ink}">${esc(next[1])}</div>
+<div style="margin-top:4px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${esc(next[2])}</div>${go(`${site}/${biz && !b?.biz_app ? "get?app=business" : "work"}`, "Do it now")}`) : "";
 
-  // How Mahi Man is growing (only figures worth showing), and how they can help it grow.
-  const g = d.grow ?? {};
-  const facts = ([["People who joined this month", g.joined], ["Workers ready to go", g.ready], ["Jobs booked this week", g.jobs], ...(biz ? [["Trade jobs this month", g.trade_jobs]] : [])] as [string, number][])
-    .filter(([, v]) => Number(v) >= 5);
-  const fact = ([k, v]: [string, number], i: number) => `<tr><td style="padding:12px 0;${sep(i)}font-size:14px;line-height:20px;font-weight:400;color:${grey}">${k}</td>
-<td align="right" style="padding:12px 0;${sep(i)}font-size:16px;line-height:24px;font-weight:700;color:${ink}">${esc(v)}</td></tr>`;
-  const say = encodeURIComponent(biz ? "I get trade leads on Mahi Man for Business. Have a look: https://mahiman.app/business"
-    : work ? "I pick up work on Mahi Man. Get help or find work near you: https://mahiman.app/get"
-    : "I use Mahi Man to get a hand with things. Get help or find work near you: https://mahiman.app/get");
-  const link = (href: string, label: string) => `<a href="${href}" style="display:inline-block;margin:16px 0 0 20px;font-size:14px;line-height:20px;font-weight:600;color:${C.emerald};text-decoration:none">${label}</a>`;
-  const ask = work
-    ? (d.card ? `Share your card with people you've worked for. They can book you straight from it.` : `Make your card in the app (Profile, Your card) and share it. Customers can book you straight from it.`)
-    : `Know someone who needs a hand, or wants work? Send them Mahi Man.`;
-  const grow = sec(work ? "" : T.tint, `${head("Help Mahi Man grow")}<div style="margin:0 0 4px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">We're new and growing every week. ${esc(ask)}</div>
-${facts.length ? rowsOf(facts.map(fact)) : ""}
-${work ? go(d.card ? esc(d.card) : `${site}/get`, d.card ? "Share your card" : "Make your card") + link(`sms:?&body=${say}`, biz ? "Text a mate" : "Text a mate who wants work")
-       : go(`sms:?&body=${say}`, "Text a friend") + link(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent("https://mahiman.app")}`, "Share on Facebook")}`);
+  // Plus (customers and workers) or Premium (tradies), on every email unless they already have it.
+  const dol = (c: unknown) => `$${Math.round(Number(c) / 100).toLocaleString("en-AU")}`;
+  const plusOn = d.plus_on === "on" && Number(d.plus_from) > 0;
+  const up = biz ? (d.premium ? null : { t: "Win the big jobs", l: `Jobs of ${dol(Number(d.premium_over) + 1)} and up are for Premium members, with no lead fees.${Number(d.premium_month) ? ` ${dol(d.premium_month)} a month.` : ""}`, b: "Go Premium", h: `${site}/business`, k: "PREMIUM" })
+    : d.plus || (!work && o && !o.plus) ? null
+    : { t: work ? "Take the bigger jobs" : "Book the bigger jobs", l: `${plusOn ? `Jobs of ${dol(d.plus_from)} and more are for Plus members.` : "Get the best. Go Plus."}${Number(d.plus_year) ? ` ${dol(d.plus_year)} a year.` : ""}`, b: "Go Plus", h: `${site}/plus`, k: "PLUS" };
+  const upgrade = up ? `<tr><td ${px};background:#f5c518;background-image:linear-gradient(135deg,#fde68a 0%,#f5c518 60%,#d9a520 100%);padding-top:28px;padding-bottom:28px">
+<div style="font-size:12px;line-height:16px;font-weight:700;letter-spacing:0.6px;color:#5c4400">${up.k}</div>
+<div style="margin-top:6px;font-size:24px;line-height:32px;font-weight:800;color:${ink}">${up.t}</div>
+<div style="margin-top:4px;font-size:15px;line-height:22px;font-weight:400;color:#3d2f00">${esc(up.l)}</div>
+<a href="${up.h}" style="display:inline-block;margin-top:16px;padding:12px 22px;background:${ink};font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${up.b}</a></td></tr>` : "";
 
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
@@ -309,13 +306,12 @@ ${subline ? `<div style="margin-top:8px;font-size:16px;line-height:24px;font-wei
 ${badges ? `<div style="margin-top:16px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${T.sub}">NOT ON YOUR PHONE YET?</div><table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0 -5px"><tr>${badges}</tr></table>` : ""}
 </td></tr>
 <tr><td style="padding:0;line-height:0"><img src="${site}/${T.photo}" width="600" alt="" style="display:block;border:0;width:100%;height:auto"></td></tr>
-${work ? basics : meet + offer}
-${grow}
-${items.length ? sec(work ? T.tint : "", head(biz ? "New for tradies" : work ? "New for workers" : "New on Mahi Man") + rowsOf(items.map(row)), 32, 16) : ""}
-<tr><td ${px};padding-top:32px;padding-bottom:8px"><div style="padding:0 0 16px">${head(T.head)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -4px;width:calc(100% + 8px)"><tr>${T.kinds.slice(0, 3).map(tile).join("")}</tr><tr>${T.kinds.slice(3).map(tile).join("")}</tr></table></td></tr>
+${work ? upgrade + basics : meet + offer + upgrade}
+${items.length ? sec(work ? "" : T.tint, head(biz ? "New for tradies" : work ? "New for workers" : "New on Mahi Man") + rowsOf(items.map(row)), 32, 16) : ""}
+${work ? "" : `<tr><td ${px};padding-top:32px;padding-bottom:8px"><div style="padding:0 0 16px">${head(T.head)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -4px;width:calc(100% + 8px)"><tr>${T.kinds.slice(0, 3).map(tile).join("")}</tr><tr>${T.kinds.slice(3).map(tile).join("")}</tr></table></td></tr>`}
 <tr><td ${px};background:${ink};padding-top:28px;padding-bottom:28px" align="center">
-${social.length ? `<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:#c5ccd6">FOLLOW MAHI MAN</div><div style="margin-top:8px;font-size:14px;line-height:20px;font-weight:600">${social.map(([n, u]) => `<a href="${esc(u)}" style="color:${C.lime};text-decoration:none;padding:0 10px">${n}</a>`).join("")}</div>` : ""}
+${social.length ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto"><tr>${social.map(([n, u]) => `<td style="padding:0 8px"><a href="${esc(u)}"><img src="${site}/email/${n.toLowerCase()}.png" width="32" height="32" alt="${n}" style="display:block;border:0"></a></td>`).join("")}</tr></table>` : ""}
 <div style="margin-top:${social.length ? 20 : 0}px;font-size:13px;line-height:20px;font-weight:400"><a href="${esc(unsub)}" style="color:#98a2b3">Stop weekly emails</a></div>
 </td></tr></table></td></tr></table></body></html>`;
   // The subject leads with the first piece of news, so it says what is actually new.
