@@ -215,9 +215,9 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
       <div className="wk-head">
         <div className="wk-auth-top">
           <button className="wk-auth-back" onClick={back} aria-label="Back">{Icon.back("var(--ink)")}</button>
-          {password && mode === "in" ? <div style={{ flex: 1 }} /> : <div className="wk-prog" style={{ gridTemplateColumns: "repeat(3, 1fr)" }} aria-label={`Sign up, step ${stepNo} of 3`}>
+          <div className="wk-prog" style={{ gridTemplateColumns: "repeat(3, 1fr)" }} aria-label={`Sign up, step ${stepNo} of 3`}>
             {[1, 2, 3].map((i) => <i key={i} className={i <= stepNo ? "on" : ""} />)}
-          </div>}
+          </div>
           <button className="wk-auth-back" onClick={() => go("/support")} aria-label="Help">{Icon.help("var(--ink)", 22)}</button>
         </div>
         <h1>{heading}</h1>
