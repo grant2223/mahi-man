@@ -870,7 +870,7 @@ dl.cx-sum { align-items: baseline; }
 .su3-in h1 { font-size: 32px; letter-spacing: -0.6px; margin-bottom: 8px; }
 .su3-why { font-size: 15px; margin-bottom: 26px; }
 .su3 .field .k { font-size: 11px; }
-.su3 .field input, .su3 .field select, .su3 .bz-phone1 input { font-size: 15px !important; }
+.su3 .field input, .su3 .field select, .su3 .bz-phone1 input { font-size: 16px !important; }
 .su3 .bz-seg button { font-size: 14px; height: 40px; }
 .su3-foot { padding: 0 32px 14px; }
 .su3-bar > span { height: 4px; }
@@ -3145,4 +3145,9 @@ html.biz body::after { background: #101828 !important; }
   .sp-final-in > div { min-width: 0; }
   .ld.sp-page .sp-final h2 { font-size: 24px; overflow-wrap: anywhere; }
   .sp-final-in .btn { white-space: normal; max-width: 100%; }
+}
+/* iPhones zoom the whole app in when you tap a text box with writing under 16px, and it stays zoomed (Aimi's iPhone 13,
+   29 Dec). The viewport no longer allows that zoom, and on phones every text box writes at 16px or more. */
+@media (max-width: 760px) {
+  .cx-search input { font-size: 16px; }
 }

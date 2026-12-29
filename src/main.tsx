@@ -60,8 +60,8 @@ if (import.meta.env.DEV && location.pathname === "/dev/workerjob") {
 } else
 // Dev server only: /dev/screens?s=offline|payments|offers|past|done shows that real screen with sample data (nothing is read or saved).
 if (import.meta.env.DEV && location.pathname === "/dev/screens") {
-  Promise.all([import("./lib/supabase"), import("./lib/session"), import("./ui/kit"), import("./worker/Offline"), import("./ui/Payments"), import("./ui/LocalOffers"), import("./worker/PastJobs"), import("./ui/Chat")])
-    .then(([{ sb }, { SessionCtx }, { ToastProvider }, { Offline }, { PaymentsPage }, { OffersPage }, { WorkPastJobs: PastJobs }, { ChatScreen }]) => {
+  Promise.all([import("./lib/supabase"), import("./lib/session"), import("./ui/kit"), import("./worker/Offline"), import("./ui/Payments"), import("./ui/LocalOffers"), import("./worker/PastJobs"), import("./ui/Chat"), import("./customer/Book"), import("./customer/Track")])
+    .then(([{ sb }, { SessionCtx }, { ToastProvider }, { Offline }, { PaymentsPage }, { OffersPage }, { WorkPastJobs: PastJobs }, { ChatScreen }, { Book }, { Track }]) => {
     const d = (n: number) => new Date(Date.now() + n * 86400e3).toISOString();
     const rows: Record<string, unknown> = {
       worker_offline_summary: { missed_count: 0, missed_cents: 0, missed: [], days: [6, 2, 1, 2, 3, 4, 1], busy_day: 1, busy_part: "evening", last_paid_cents: 5000, alarm_at: null, week_cents: 5000, week_jobs: 1, month_cents: 27000, month_jobs: 4 },
@@ -74,7 +74,7 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
       areas: [{ id: 1, name: "Cairns", active: true }],
       jobs: [{ id: "j1", title: "Child-proof cabinet and mirror", status: "confirmed", price_cents: 5000, extra_cents: 0, start_at: d(0), job_media: [{ path: "/hero/electrical.jpg", kind: "photo", sort: 0 }], worker_id: "w" }],
     };
-    const chain = (table: string): unknown => { const r = table === "jobs" && q === "done" ? { worker_id: "w", status: "confirmed" } : rows[table] ?? null;
+    const chain = (table: string): unknown => { const r = table === "jobs" && q === "done" ? { worker_id: "w", status: "confirmed" } : table === "jobs" && q === "track" ? { id: "j1", title: "Child-proof cabinet and mirror", status: "confirmed", customer_id: "w", worker_id: "x", price_cents: 5000, accepted_at: d(0), on_way_at: d(0), start_at: d(0), asap: true, address: "4 Lake Street, Cairns City", lat: -16.92, lng: 145.77, profiles: { first_name: "Grant", full_name: "Grant G" } } : rows[table] ?? null;
       const c: Record<string, unknown> = {}; for (const m of ["select", "eq", "in", "or", "order", "limit", "neq", "gte", "lte", "is", "not", "update", "insert", "match", "filter"]) c[m] = () => c;
       c.single = () => c; c.maybeSingle = () => c; c.then = (f: (x: unknown) => unknown) => Promise.resolve({ data: r, error: null }).then(f); return c; };
     const q = new URLSearchParams(location.search).get("s") ?? "offline";
@@ -84,10 +84,10 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
     (sb.storage as unknown as { from: unknown }).from = (b: string) => b === "job-media" ? { createSignedUrls: (ps: string[]) => Promise.resolve({ data: ps.map((p) => ({ path: p, signedUrl: p })) }) } : realStorage(b);
     const session = { user: { id: "w", email: "dev@example.com" } };
     const profile = { id: "w", first_name: "Grant", plus_until: "2027-11-22T23:49:18Z" };
-    const body = q === "payments" ? <PaymentsPage /> : q === "offers" ? <OffersPage /> : q === "past" ? <div className="screen-body p5"><PastJobs /></div>
+    const body = q === "home" ? <Book /> : q === "track" ? <Track id="j1" /> : q === "payments" ? <PaymentsPage /> : q === "offers" ? <OffersPage /> : q === "past" ? <div className="screen-body p5"><PastJobs /></div>
       : q === "done" ? <ChatScreen jobId="00000000-0000-0000-0000-000000000000" me="w" otherName="Aimi S." sub="Child-proof cabinet and mirror" quick={[]} onBack={() => {}} onViewJob={() => {}} />
       : <div className="screen-body"><Offline /></div>;
-    createRoot(document.getElementById("root")!).render(<SessionCtx.Provider value={{ session, profile, ready: true, reload: async () => {} } as never}><ToastProvider>{q === "payments" || q === "offers" ? body : <div className="app">{body}</div>}</ToastProvider></SessionCtx.Provider>);
+    createRoot(document.getElementById("root")!).render(<SessionCtx.Provider value={{ session, profile, ready: true, reload: async () => {} } as never}><ToastProvider>{q === "payments" || q === "offers" || q === "home" || q === "track" ? body : <div className="app">{body}</div>}</ToastProvider></SessionCtx.Provider>);
   });
 } else
 // Dev server only: /dev/chat shows the real message screen (nothing is sent: there is no job behind it).
