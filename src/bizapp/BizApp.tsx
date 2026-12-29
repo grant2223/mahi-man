@@ -116,7 +116,7 @@ function Front({ onStart }: { onStart: (m: "in" | "up") => void }) {
         <img className="mark" src="/mascot.png" alt="" />
         <small>Mahi Man for Business</small>
         <h1>Get Work On Demand</h1>
-        <p>For tradies and businesses.</p>
+        <p>For sole traders and businesses.</p>
         <button className="btn primary block" onClick={() => onStart("up")}>Create account</button>
         <button className="btn bf-in block" onClick={() => onStart("in")}>Sign in</button>
       </div>
