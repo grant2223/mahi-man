@@ -8,8 +8,10 @@ import { loadAssets, makePdf, type Assets, type DocData, type Line } from "./pdf
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const KEY = Deno.env.get("RESEND_API_KEY");
-const FROM = Deno.env.get("EMAIL_FROM") ?? "Mahi Man <hello@mahiman.app>";
-const REPLY_TO = Deno.env.get("EMAIL_REPLY_TO") ?? "";
+// Sent from an address that is not part of the Find Fit People Google account, so Gmail doesn't put the FFP picture
+// beside it (hello@mahiman.app lives in that account). Replies still go to hello@mahiman.app.
+const FROM = "Mahi Man <app@mahiman.app>";
+const REPLY_TO = Deno.env.get("EMAIL_REPLY_TO") || "hello@mahiman.app";
 const SITE = Deno.env.get("SITE_URL") ?? "https://mahiman.app";
 const TZ = "Australia/Brisbane";
 
