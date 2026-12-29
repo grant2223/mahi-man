@@ -70,7 +70,7 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
         balance: 0, gift_balance: 0, gift_from: null, plan: "now", payday: 1, anchor: null, plus_until: "2027-11-22T23:49:18Z", plus_renew: false, plus_order: null, auto_topup: false, card: null,
         pay: {}, next: { total: 0, lines: [] }, invoices: [], log: [], topups: [], gifts: [] },
       payment_history: [{ kind: "plus", title: "Mahi Man Plus", amount: 9900, at: "2026-11-22T23:49:18Z", via: "bank", note: "1 year" }],
-      partner_offers: [{ id: 8, title: "10% off any canyoning trip", business: "Cairns Canyoning", type: "Tours", km: 2, photo: "/hero/plumbing.jpg", featured: true }],
+      partner_offers: [{ id: 8, title: "10% off any canyoning trip", business: "Cairns Canyoning", type: "Tours", km: 2, photo: "partner-8-1796971231807.jpg", featured: true }],
       areas: [{ id: 1, name: "Cairns", active: true }],
       jobs: [{ id: "j1", title: "Child-proof cabinet and mirror", status: "confirmed", price_cents: 5000, extra_cents: 0, start_at: d(0), job_media: [{ path: "/hero/electrical.jpg", kind: "photo", sort: 0 }], worker_id: "w" }],
     };
@@ -80,6 +80,8 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
     const q = new URLSearchParams(location.search).get("s") ?? "offline";
     (sb as unknown as { rpc: unknown }).rpc = (fn: string) => Promise.resolve({ data: rows[fn] ?? null, error: null });
     (sb as unknown as { from: unknown }).from = chain;
+    const realStorage = sb.storage.from.bind(sb.storage);
+    (sb.storage as unknown as { from: unknown }).from = (b: string) => b === "job-media" ? { createSignedUrls: (ps: string[]) => Promise.resolve({ data: ps.map((p) => ({ path: p, signedUrl: p })) }) } : realStorage(b);
     const session = { user: { id: "w", email: "dev@example.com" } };
     const profile = { id: "w", first_name: "Grant", plus_until: "2027-11-22T23:49:18Z" };
     const body = q === "payments" ? <PaymentsPage /> : q === "offers" ? <OffersPage /> : q === "past" ? <div className="screen-body p5"><PastJobs /></div>
