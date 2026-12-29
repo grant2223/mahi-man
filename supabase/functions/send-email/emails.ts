@@ -259,12 +259,6 @@ ${go(`${site}/offers`, "See the offer")}`) : "";
     [!!b.insured, b.insured ? "You're insured" : "Add your insurance", b.insured ? "Your public liability is on file." : "Add public liability. Customers see you're covered."],
     [cards.length > 0, cards.length ? `Your cards: ${cards.join(", ")}` : "Add your cards", cards.length ? "Add any others you hold." : "White Card, Blue Card, first aid, driver licence: add the ones you hold."],
   ].sort((x, y) => Number(x[0]) - Number(y[0])) as [boolean, string, string][] : [];
-  const todo = steps.filter((x) => !x[0]).length;
-  const step = ([done, t, l]: [boolean, string, string], i: number) => `<tr><td valign="top" width="44" style="padding:14px 0;${sep(i)}">${done
-    ? `<div style="width:28px;height:28px;border-radius:14px;background:${C.emerald};color:#ffffff;font-size:15px;line-height:28px;font-weight:700;text-align:center">&#10003;</div>`
-    : `<div style="width:26px;height:26px;border-radius:14px;border:1px solid #98a2b3;background:#ffffff;font-size:0;line-height:0">&nbsp;</div>`}</td>
-<td valign="top" style="padding:14px 0;${sep(i)}"><div style="font-size:16px;line-height:24px;font-weight:600;color:${ink}">${esc(t)}</div>
-<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${esc(l)}</div></td></tr>`;
   // Just the one next thing to do, not a list.
   const next = steps.find((x) => !x[0]);
   const basics = next ? sec("", `<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">YOUR NEXT STEP</div>
