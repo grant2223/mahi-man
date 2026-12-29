@@ -23,6 +23,13 @@
   .ld-nav .ld-badges.small { gap: 6px; }
   .ld-links a.ld-tr { font-size: 13px; }
 }
+/* 340px and under (small Androids, iPhones with Display Zoom): the logo word goes so the store buttons still fit. */
+@media (max-width: 340px) {
+  .ld-nav-in { gap: 8px; }
+  .ld-nav .ld-badges.small .ld-badge { width: 36px; height: 36px; }
+  .ld-nav .brand { font-size: 17px; gap: 6px; }
+  .ld-links a.ld-tr { font-size: 12px; }
+}
 /* Buttons inside a tinted block are white so they stay visible (the block is #f1f5f3). */
 .p5-panel .ax-kinds button:not(.on), .seg .ax-kinds button:not(.on) { background: #fff; }
 .p5-step .p5-soft, .p5-panel .p5-soft, .seg .p5-soft { background: #fff; color: var(--emerald); }
@@ -3126,3 +3133,16 @@ html.biz body::after { background: #101828 !important; }
 .jl2-strap + .p5-past .li:first-child { border-top: 0 !important; }
 .lo-h.lo-top { margin-top: 22px !important; }
 .lo-feat .lo-how { display: block; margin-top: 6px; font-size: 15px; color: #667085; }
+/* "Why Mahi Man" stays on the screen at 340px and under. */
+@media (max-width: 340px) {
+  .ld .ld-why h2 { font-size: 22px; letter-spacing: .02em; }
+  .ld .ld-why h2 img { width: 32px; height: 32px; }
+}
+/* For business and For tradies closing band on phones up to 400px: the mascot shrinks and the words and button wrap inside the screen. */
+@media (max-width: 400px) {
+  .sp-final-in { grid-template-columns: 84px minmax(0, 1fr); gap: 14px; }
+  .sp-final-in img { width: 84px; }
+  .sp-final-in > div { min-width: 0; }
+  .ld.sp-page .sp-final h2 { font-size: 24px; overflow-wrap: anywhere; }
+  .sp-final-in .btn { white-space: normal; max-width: 100%; }
+}
