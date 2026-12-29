@@ -6,7 +6,7 @@ export type Pay = { gst?: string; trading_name?: string; legal_name?: string; ab
 export type Ctx = { site: string; pay: Pay; testflight?: string; play?: string; appStore?: string };
 
 const C = { emerald: "#0b6b4f", deep: "#064230", hi: "#1a9c72", lime: "#d2e34a", ink: "#2a2d32", body: "#4a4f4c", muted: "#6f7873", ground: "#edf1ef", line: "#e1e8e4" };
-const FONT = `'Bricolage Grotesque',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif`;
+const FONT = `'Montserrat',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif`;
 
 export const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
 export const money = (c: number) => `$${(c / 100).toFixed(2)}`;
@@ -25,7 +25,7 @@ function layout(ctx: Ctx, preheader: string, hero: Hero, body: string) {
     .map((h) => `<td style="padding:0 10px 0 0">${h}</td>`).join("");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,300;12..96,400;12..96,500;12..96,600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 @media (max-width:520px){ .px{padding-left:22px!important;padding-right:22px!important} .h1{font-size:30px!important} .mas{width:112px!important} .stack{display:block!important;width:100%!important;padding-left:0!important;padding-right:0!important} .stack + .stack{padding-top:12px!important} }
 a{color:${C.emerald}}
@@ -53,6 +53,26 @@ ${hero.mascot ? `<td valign="bottom" align="right" width="150" style="padding:18
 ${badges ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr>${badges}</tr></table>` : ""}
 </td></tr>
 </table></td></tr></table></body></html>`;
+}
+
+// The footer on every Mahi Man email (Grant, 29 Dec: "where's the social media and the links?"): the lockup and the
+// locked line, the store badges, the ways into the website, the socials as icons, and why they get it with email settings.
+export function footer(site: string, o: { badges?: string; social?: [string, string][]; unsub?: string; why?: string; biz?: boolean }) {
+  const link = (href: string, t: string) => `<td style="padding:0 18px 10px 0"><a href="${href}" style="font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${t}</a></td>`;
+  const small = `font-size:12px;line-height:18px;font-weight:400;color:#9fb5aa`;
+  return `<tr><td class="px" style="padding:36px 32px 32px;background:#0a2a1e;background-image:radial-gradient(110% 120% at 100% 0%,#13704f 0%,#0a2a1e 55%,#061a12 100%)">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="36" height="36" alt="" style="display:block;border:0"></td>
+<td valign="middle" style="padding-left:10px;font-size:22px;font-weight:800;letter-spacing:-0.3px;color:#ffffff">Mahi Man</td></tr></table>
+<div style="margin-top:14px;font-size:18px;line-height:24px;font-weight:800;color:#ffffff">${o.biz ? "Get Work On Demand" : "Get Help On Demand"}</div>
+<div style="font-size:15px;line-height:22px;font-weight:600;color:${C.lime}">${o.biz ? "For sole traders and businesses" : "Make your life easier"}</div>
+${o.badges ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 0 -5px"><tr>${o.badges}</tr></table>` : ""}
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr>${link(`${site}/`, "Get help")}${link(`${site}/work`, "Do work")}${link(`${site}/offers`, "Offers")}${link(`${site}/plus`, "Plus")}</tr>
+<tr>${link(`${site}/business`, "For business")}${link(`${site}/help`, "Help")}</tr></table>
+${o.social?.length ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:14px 0 0 -6px"><tr>${o.social.map(([n, u]) => `<td style="padding:0 6px"><a href="${esc(u)}"><img src="${site}/email/${n.toLowerCase()}.png" width="32" height="32" alt="${n}" style="display:block;border:0"></a></td>`).join("")}</tr></table>` : ""}
+<div style="margin-top:24px;${small}">${o.why ?? "You get this email because you use Mahi Man."}</div>
+<div style="margin-top:6px;${small}">${o.unsub ? `<a href="${esc(o.unsub)}" style="color:#d9e6df;text-decoration:underline">Email settings</a>&nbsp;&nbsp;&nbsp;` : ""}<a href="${site}/privacy" style="color:#d9e6df;text-decoration:underline">Privacy</a>&nbsp;&nbsp;&nbsp;<a href="${site}/terms" style="color:#d9e6df;text-decoration:underline">Terms</a></div>
+<div style="margin-top:6px;${small}">Mahi Man, Cairns, Queensland</div>
+</td></tr>`;
 }
 
 // Pieces
@@ -288,13 +308,13 @@ ${Number(d.premium_year) ? `<div style="margin-top:2px;font-size:14px;line-heigh
 <span style="display:inline-block;margin-top:10px;padding:8px 14px;background:#3b2a00;font-size:14px;line-height:20px;font-weight:600;color:#ffffff">See Premium</span></td>
 </tr></table></a></td></tr>`;
   // The update email: each new thing with a picture of that screen, then the fixes, so people know why to update.
-  const feat = (x: { t: string; s: string; img?: string }, i: number) => `<tr>${x.img ? `<td valign="top" width="112" style="padding:16px 0;${sep(i)}"><img src="${site}/${esc(x.img)}" width="96" height="96" alt="" style="display:block;border:0;width:96px;height:96px"></td>` : ""}
-<td valign="middle" style="padding:16px 0;${sep(i)}"><div style="font-size:17px;line-height:24px;font-weight:700;color:${ink}">${esc(x.t)}</div>
+  const feat = (x: { t: string; s: string; img?: string }, i: number) => `<tr>${x.img ? `<td valign="middle" width="136" style="padding:18px 0;${sep(i)}"><img src="${site}/${esc(x.img)}" width="120" height="120" alt="" style="display:block;border:0;width:120px;height:120px;border-radius:18px;box-shadow:0 6px 16px rgba(11,107,79,.18)"></td>` : ""}
+<td valign="middle" style="padding:18px 0;${sep(i)}"><div style="font-size:17px;line-height:24px;font-weight:700;color:${ink}">${esc(x.t)}</div>
 <div style="margin-top:4px;font-size:15px;line-height:22px;font-weight:400;color:${grey}">${esc(x.s)}</div></td></tr>`;
   const whatsNew = up && news.length ? sec("", head(`What's new in ${esc(up.version ?? "this version")}`) + rowsOf(news.map(feat))
     + (fixes.length ? `<div style="margin-top:20px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">FIXED</div>
-${fixes.map((f) => `<div style="margin-top:8px;font-size:15px;line-height:22px;font-weight:400;color:${ink}"><span style="color:${C.emerald};font-weight:700">&#10003;</span>&nbsp;&nbsp;${esc(f)}</div>`).join("")}` : "")
-    + `<div style="margin-top:24px"><a href="${esc(up.url)}" style="display:inline-block;padding:14px 26px;background:${C.emerald};font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">Update now</a></div>`, 32, 32) : "";
+<table role="presentation" cellpadding="0" cellspacing="0">${fixes.map((f) => `<tr><td valign="top" width="26" style="padding-top:8px;font-size:15px;line-height:22px;font-weight:700;color:${C.emerald}">&#10003;</td><td valign="top" style="padding-top:8px;font-size:15px;line-height:22px;font-weight:400;color:${ink}">${esc(f)}</td></tr>`).join("")}</table>` : "")
+    , 32, 32) : "";
   const upgrade = biz ? (d.premium ? "" : premiumBand)
     : d.plus ? "" : plusBand(work ? (plusOn ? "Bigger jobs<br>come with Plus." : "Get the best.<br>Go Plus.") : "Get the best.<br>Go Plus.");
 
@@ -306,26 +326,37 @@ ${fixes.map((f) => `<div style="margin-top:8px;font-size:15px;line-height:22px;f
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(up ? (news.length ? news.map((x) => x.t).join(", ") + "." : `The new version of ${appName} is ready.`) : items[0] ?? "What's new on Mahi Man this week.")}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f6"><tr><td align="center" style="padding:0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff">
-<tr><td ${px};${T.band};padding-top:24px;padding-bottom:${up ? 0 : 32}px">
+${up ? `<tr><td ${px};padding-top:24px;padding-bottom:20px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td valign="middle"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="32" height="32" alt="" style="display:block;border:0"></td>
+<td valign="middle" style="padding-left:9px;font-size:20px;font-weight:800;letter-spacing:-0.26px;color:${ink}">Mahi Man</td></tr></table></td>
+<td valign="middle" align="right" style="font-size:14px;line-height:20px;font-weight:600;color:${grey}">Hi ${esc(d.first || "there")}</td></tr></table></td></tr>
+<tr><td class="px" style="padding:0 20px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:24px;overflow:hidden;background:#0b6b4f;background-image:radial-gradient(120% 100% at 85% 0%,#1fa77a 0%,#0b6b4f 45%,#063a2a 100%);border-top:2px solid #7fd3a9;box-shadow:0 14px 30px rgba(11,107,79,.28)"><tr>
+<td style="padding:30px 26px 0">
+<div style="font-size:12px;line-height:16px;font-weight:800;letter-spacing:0.96px;color:${C.lime}">VERSION ${esc(up.version ?? "")}</div>
+<div class="h1" style="margin-top:8px;font-size:30px;line-height:36px;font-weight:800;letter-spacing:-0.5px;color:#ffffff">${esc(appName)} just got better</div>
+<div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:rgba(255,255,255,.85)">It's in ${esc(up.store)} now.</div>
+<div style="margin-top:22px"><a href="${esc(up.url)}" style="display:inline-block;padding:14px 28px;border-radius:14px;background:${C.lime};font-size:16px;line-height:20px;font-weight:700;color:${ink};text-decoration:none">Update now</a></div>
+<div style="margin-top:28px;line-height:0;text-align:center"><img src="${site}/email/app-${biz ? "biz" : work ? "work" : "help"}.png" width="260" alt="The new ${esc(appName)} app" style="display:inline-block;border:0;width:260px;max-width:78%;height:auto"></div>
+</td></tr></table></td></tr>` : `<tr><td ${px};${T.band};padding-top:24px;padding-bottom:32px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td valign="middle"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="32" height="32" alt="" style="display:block;border:0"></td>
 <td valign="middle" style="padding-left:9px;font-size:20px;font-weight:800;letter-spacing:-0.26px;color:${T.on}">Mahi Man</td></tr></table></td>
 <td valign="middle" align="right" style="font-size:14px;line-height:20px;font-weight:600;color:${T.sub}">Hi ${esc(d.first || "there")}</td></tr></table>
 <div class="h1" style="margin-top:36px;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:${T.on}">${title}</div>
 ${subline ? `<div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${esc(subline)}</div>` : ""}
-<div style="margin-top:24px"><a href="${up ? esc(up.url) : `${site}/get${biz ? "?app=business" : ""}`}" style="display:inline-block;padding:14px 26px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${up ? "Update now" : T.btn}</a></div>
+<div style="margin-top:24px"><a href="${up ? esc(up.url) : `${site}/get${biz ? "?app=business" : ""}`}" style="display:inline-block;padding:14px 26px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a></div>
 ${badges && !up ? `<div style="margin-top:16px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${T.sub}">NOT ON YOUR PHONE YET?</div><table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0 -5px"><tr>${badges}</tr></table>` : ""}
-${up ? `<div style="margin-top:32px;line-height:0;text-align:center"><img src="${site}/email/app-${biz ? "biz" : work ? "work" : "help"}.png" width="300" alt="The new ${esc(appName)} app" style="display:inline-block;border:0;width:300px;max-width:80%;height:auto"></div>` : ""}
 </td></tr>
+`}
 ${up ? "" : `<tr><td style="padding:0;line-height:0"><img src="${site}/${T.photo}" width="600" alt="" style="display:block;border:0;width:100%;height:auto"></td></tr>`}
 ${up ? whatsNew + upgrade : work ? upgrade + basics : meet + offer + upgrade}
 ${items.length ? sec(work ? "" : T.tint, head(biz ? "New for tradies" : work ? "New for workers" : "New on Mahi Man") + rowsOf(items.map(row)), 32, 16) : ""}
 ${work || up ? "" : `<tr><td ${px};padding-top:32px;padding-bottom:8px"><div style="padding:0 0 16px">${head(T.head)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -4px;width:calc(100% + 8px)"><tr>${T.kinds.slice(0, 3).map(tile).join("")}</tr><tr>${T.kinds.slice(3).map(tile).join("")}</tr></table></td></tr>`}
-<tr><td ${px};background:${ink};padding-top:28px;padding-bottom:28px" align="center">
-${social.length ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto"><tr>${social.map(([n, u]) => `<td style="padding:0 8px"><a href="${esc(u)}"><img src="${site}/email/${n.toLowerCase()}.png" width="32" height="32" alt="${n}" style="display:block;border:0"></a></td>`).join("")}</tr></table>` : ""}
-${up ? (social.length ? "" : `<div style="font-size:13px;line-height:20px;font-weight:400;color:#98a2b3">Get Help On Demand. Make your life easier.</div>`) : `<div style="margin-top:${social.length ? 20 : 0}px;font-size:13px;line-height:20px;font-weight:400"><a href="${esc(unsub)}" style="color:#98a2b3">Stop weekly emails</a></div>`}
-</td></tr></table></td></tr></table></body></html>`;
+${footer(site, { biz, badges, social, unsub, why: up ? "You get this email because you use Mahi Man." : "You get this weekly email because you use Mahi Man." })}
+</table></td></tr></table></body></html>`;
   // The subject leads with the first piece of news, so it says what is actually new.
   const lead = items[0] ? items[0].split(":")[0].trim() : "";
   return { subject: up ? (news[0] ? `Update ${appName}: ${news[0].t.charAt(0).toLowerCase()}${news[0].t.slice(1)}` : `Update ${appName}: the new version is ready`) : lead ? `New on Mahi Man: ${lead}` : `Mahi Man: ${st}`, html };
@@ -362,7 +393,7 @@ ${badges ? `<table role="presentation" cellpadding="0" cellspacing="0" style="ma
 <tr><td ${px};padding-top:28px;padding-bottom:28px">
 <div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">KEEP MAHI MAN TOO</div>
 <div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:400;color:${ink}">Everyday jobs near you still come in there.</div></td></tr>
-<tr><td ${px};background:${ink};padding-top:24px;padding-bottom:24px" align="center"><div style="font-size:13px;line-height:20px;font-weight:400;color:#98a2b3">Get Help On Demand. Make your life easier.</div></td></tr>
+${footer(site, { badges, biz: true })}
 </table></td></tr></table></body></html>`;
   return { subject: "Get Mahi Man for Business", html };
 }
