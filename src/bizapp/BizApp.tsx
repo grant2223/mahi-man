@@ -216,7 +216,7 @@ function QuotesTab({ mine, covers, onChanged }: { mine: MyOffer[]; covers: Recor
       <BizHero label="Quotes" photo="/work/tiling.jpg" figure={`${live.length} waiting`}
         line={live.length ? `Worth ${"$" + Math.round(live.reduce((a, x) => a + x.pay_cents, 0) / 100).toLocaleString("en-AU")} if they pick you` : "Customers choose within the time shown"} />
       {mine.length ? <Band tone="em" title="Your quotes" grow><TradeQuotes quotes={mine} covers={covers} onOpen={setWaiting} /></Band>
-        : <Empty title="No quotes yet" line="Send one from Leads and it shows here." ><button className="btn primary" onClick={() => go("/leads", true)}>See leads</button></Empty>}
+        : <Empty title="No quotes yet" line="Send one from Leads and it shows here."><button className="btn primary mm-empty-go" onClick={() => go("/leads", true)}>See leads</button></Empty>}
       {m && <TradeWaiting o={m} onWithdraw={async () => { await rpc("withdraw_offer", { p_job: m.job_id }); setWaiting(null); onChanged(); }} onClose={() => setWaiting(null)} />}
       <TabBar on="quotes" />
     </div>

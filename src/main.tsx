@@ -35,6 +35,9 @@ if (Capacitor.isNativePlatform()) {
   import("@capacitor/keyboard").then(({ Keyboard }) => { Keyboard.addListener("keyboardDidShow", () => setTimeout(fieldInView, 30)); }).catch(() => {});
 }
 document.addEventListener("focusin", () => setTimeout(fieldInView, 350));
+// The app shrinks above the keyboard after the field is focused (native resize): bring the field back into view then too.
+window.addEventListener("resize", () => setTimeout(fieldInView, 50));
+window.visualViewport?.addEventListener("resize", () => setTimeout(fieldInView, 50));
 
 // iPhone: follow the phone's own text size (Settings, Accessibility, Larger Text), like Android already does.
 // Capped so the biggest sizes still fit the screens; re-read when the app comes back to the front.
@@ -55,6 +58,12 @@ if (import.meta.env.DEV && location.pathname === "/dev/workerjob") {
     createRoot(document.getElementById("root")!).render(<SessionProvider><ToastProvider><div className="app wk-job"><WorkerJob job={job as never} onChanged={() => {}} onLeave={() => location.reload()} /></div></ToastProvider></SessionProvider>);
   });
 } else
+// Dev server only: /dev/chat shows the real message screen (nothing is sent: there is no job behind it).
+if (import.meta.env.DEV && location.pathname === "/dev/chat") {
+  Promise.all([import("./ui/Chat"), import("./lib/session"), import("./ui/kit")]).then(([{ ChatScreen }, { SessionProvider }, { ToastProvider }]) => {
+    createRoot(document.getElementById("root")!).render(<SessionProvider><ToastProvider><div className="app"><ChatScreen jobId="00000000-0000-0000-0000-000000000000" me="dev" otherName="Aimi" sub="Fix a leaking kitchen tap" quick={["I'm on my way", "Running 10 minutes late"]} onBack={() => {}} /></div></ToastProvider></SessionProvider>);
+  });
+} else
 // Dev server only: /dev/customers shows Mahi Man for Business, Customers, with sample customers (read only).
 if (import.meta.env.DEV && location.pathname === "/dev/customers") {
   Promise.all([import("./bizapp/Lead"), import("./lib/session"), import("./ui/kit")]).then(([{ CustomersTab }, { SessionProvider }, { ToastProvider }]) => {
@@ -65,7 +74,7 @@ if (import.meta.env.DEV && location.pathname === "/dev/customers") {
       L("c", "Hot water system not heating", "Sam Tukino", "c2", "Manunda", 5, false, "/work/gas.jpg"), L("d", "New outdoor tap", "Nina Hart", "c3", "Whitfield", 50, true, "")];
     const pics = Object.fromEntries(leads.filter((l) => l.photos[0]).map((l) => [l.photos[0], l.photos[0]]));
     document.body.classList.add("biz");
-    createRoot(document.getElementById("root")!).render(<SessionProvider><ToastProvider><div className="app biz-app"><CustomersTab leads={leads} pics={pics} onOpen={() => {}} /></div></ToastProvider></SessionProvider>);
+    createRoot(document.getElementById("root")!).render(<SessionProvider><ToastProvider><div className="app biz-app"><CustomersTab leads={location.search.includes("empty") ? [] : leads} pics={pics} onOpen={() => {}} /></div></ToastProvider></SessionProvider>);
   });
 } else
 // Dev server only: /dev/job?plus=1 shows the Mahi Man app's You got the job on its own.

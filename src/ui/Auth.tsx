@@ -254,7 +254,8 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
             </button>
           </> : password ? <>
             <label className={emailErr ? "field bad" : "field"}><span className="k">Email</span>
-              <input type="email" aria-invalid={!!emailErr} value={email} onChange={(e) => { setEmail(e.target.value); setEmailErr(""); setErr(""); }} autoComplete="username" inputMode="email" autoCapitalize="none"
+              <input type="email" aria-invalid={!!emailErr} value={email} onChange={(e) => { setEmail(e.target.value); setEmailErr(""); setErr(""); }} autoComplete="username" inputMode="email" autoCapitalize="none" enterKeyHint="next"
+                onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (e.currentTarget.closest(".screen-body")?.querySelector("input[autocomplete=current-password]") as HTMLInputElement | null)?.focus(); } }}
                 placeholder="For example, sam@business.com.au" /></label>
             {emailErr && <p className="err">{emailErr}</p>}
             <PasswordField label="Password" value={pw} onChange={(v) => { setPw(v); setPwErr(""); }} err={pwErr} autoComplete="current-password" onEnter={() => { if (!busy) signInPw(); }} />

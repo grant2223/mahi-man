@@ -110,7 +110,7 @@ export function CustomersTab({ leads, pics, onOpen }: { leads: LeadJob[] | null;
           </div>
         ))}
       </div>
-    ) : leads ? <Empty title="No customers yet" line="Leads you get show here."><button className="btn primary" onClick={() => go("/leads", true)}>See leads</button></Empty> : null}
+    ) : leads ? <Empty title="No customers yet" line="Leads you get show here."><button className="btn primary mm-empty-go" onClick={() => go("/leads", true)}>See leads</button></Empty> : null}
   </>;
 }
 
