@@ -44,6 +44,15 @@ export async function turnOnAlerts(): Promise<State> {
 export const askedFor = (role: "post" | "work") => { try { return localStorage.getItem(`mm-alerts-${role}`) === "1"; } catch { return true; } };
 export const markAsked = (role: "post" | "work") => { try { localStorage.setItem(`mm-alerts-${role}`, "1"); } catch { /* ignore */ } };
 
+// The installed app's version and build number (null on the website).
+async function appInfo(): Promise<{ version: string | null; build: number | null }> {
+  try {
+    const { App } = await import("@capacitor/app");
+    const i = await App.getInfo();
+    return { version: i.version || null, build: Number(i.build) || null };
+  } catch { return { version: null, build: null }; }
+}
+
 let started = false;
 // Runs once at start-up: saves this phone against the signed-in account and opens the right screen when an alert is tapped.
 export async function startPush() {
@@ -54,7 +63,9 @@ export async function startPush() {
     try { localStorage.setItem(KEY, value); } catch { /* ignore */ }
     const { data } = await sb.auth.getUser();
     // Each token says which app it came from (Mahi Man or Mahi Man for Business), so send-push routes alerts to the right app.
-    if (data.user) await sb.from("push_tokens").upsert({ token: value, user_id: data.user.id, platform: platform(), app: APP, updated_at: new Date().toISOString() }, { onConflict: "token" });
+    // It also says which version it runs, so only phones behind the newest store release are told to update.
+    const v = await appInfo();
+    if (data.user) await sb.from("push_tokens").upsert({ token: value, user_id: data.user.id, platform: platform(), app: APP, app_version: v.version, app_build: v.build, updated_at: new Date().toISOString() }, { onConflict: "token" });
   });
   await P.addListener("pushNotificationActionPerformed", async ({ actionId, notification }) => {
     const d = (notification.data ?? {}) as { url?: string; job?: string; worker?: string; broadcast?: string };
@@ -67,6 +78,7 @@ export async function startPush() {
     }
     // "Can't make it" and "Ignore" open the job instead of acting straight away: both ask "Are you sure?" in the app first.
     if (d.url && d.url.startsWith("/")) go(d.url);
+    else if (d.url && d.url.startsWith("https://")) window.open(d.url, "_blank");
   });
   // Already allowed: make sure this phone is registered to whoever is signed in.
   if ((await P.checkPermissions()).receive === "granted") { await androidChannel(); await P.register(); }

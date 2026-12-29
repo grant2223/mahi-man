@@ -163,5 +163,158 @@ ${ctx.play ? `<td class="stack" valign="top" width="50%" style="padding-left:6px
     return { subject: "You've been added to the Mahi Man admin", html: layout(ctx, `${d.from ?? "Mahi Man"} added you as ${d.role ?? "staff"}.`, { eyebrow: "Mahi Man admin", title: "You're on the team" }, body) };
   }
 
+  if (kind === "biz_app") {
+    // A sole trader or business: their trade work (leads, quotes, billing) lives in Mahi Man for Business.
+    const b = [d.android && btn(d.android, "Get it on Android"), d.ios && btn(d.ios, "Get it on iPhone", d.android ? "quiet" : "primary")].filter(Boolean);
+    const body = p(`Hi ${first}, your trade work now has its own app. Leads near you, quotes and billing are all in Mahi Man for Business, and it's free to get.`)
+      + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:6px 0 6px"><tr>${b.map((h, i) => `<td class="stack" valign="top" width="50%" style="padding-${i ? "left" : "right"}:6px">${h}</td>`).join("")}</tr></table>`
+      + rule
+      + p("Keep Mahi Man on your phone too. It's still where everyday jobs near you come in.", `font-size:15px;margin:0`);
+    return { subject: "Get Mahi Man for Business", html: layout(ctx, "Your trade jobs, leads and quotes now have their own app.", { eyebrow: "For sole traders and businesses", title: "Get Mahi Man for Business", mascot: true }, body) };
+  }
+
+  if (kind === "weekly_update") return weekly(d, ctx);
+
   throw new Error(`Unknown email: ${kind}`);
+}
+
+// The Monday update (29 Dec, to BRAND.md 5 and 6). Three sides, each in its own colours: people getting help (emerald band,
+// lime button), workers (lime band, emerald button) and tradies, who work in Mahi Man for Business (dark band, lime button).
+// Short and about what they want: the band (lockup, headline, line, open the app, store badges), a photo, then for people
+// getting help the people and the offer near them; for workers and tradies the Plus or Premium offer and their one next step.
+// Plus or Premium is on every email unless they have it. Social links are icons. Montserrat only, on the BRAND.md scale.
+// deno-lint-ignore no-explicit-any
+function weekly(d: Record<string, any>, ctx: Ctx): { subject: string; html: string } {
+  const site = ctx.site, M = `'Montserrat',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif`;
+  const ink = "#101828", grey = "#667085", line = "#e6e9ed";
+  const biz = d.side === "biz", work = d.side === "work" || biz;
+  const T = biz
+    ? { band: `background:${ink};background-image:radial-gradient(120% 120% at 85% 0%,#24343a 0%,${ink} 60%)`, on: "#ffffff", sub: "#c5ccd6",
+        btnBg: C.lime, btnInk: ink, btn: "Open Mahi Man for Business", tint: "#f8fbe6", dot: C.lime, dotInk: ink, label: "",
+        photo: "hero/plumbing.jpg", head: "Trade work you can quote",
+        kinds: [["hero/electrical.jpg", "Electrical"], ["work/painting.jpg", "Painting"], ["work/fencing.jpg", "Fencing"], ["work/tiling.jpg", "Tiling"], ["work/trees.jpg", "Trees"], ["work/aircon.jpg", "Air con"]] }
+    : d.side === "work"
+    ? { band: `background:${C.lime};background-image:linear-gradient(135deg,#e2ef6a 0%,${C.lime} 55%,#bccf2e 100%)`, on: ink, sub: "#3f4a12",
+        btnBg: C.emerald, btnInk: "#ffffff", btn: "Open the app", tint: "#f8fbe6", dot: C.lime, dotInk: ink, label: "DO WORK",
+        photo: "hero/delivery.jpg", head: "Work you can offer",
+        kinds: [["hero/moving.jpg", "Moving"], ["hero/barber.jpg", "Barbering"], ["hero/training.jpg", "Training"], ["work/dogtraining.jpg", "Pets"], ["work/hospitality.jpg", "Hospitality"], ["work/tutoring.jpg", "Tutoring"]] }
+    : { band: `background:${C.emerald};background-image:radial-gradient(120% 120% at 85% 0%,${C.hi} 0%,${C.emerald} 50%,${C.deep} 100%)`, on: "#ffffff", sub: "rgba(255,255,255,.82)",
+        btnBg: C.lime, btnInk: ink, btn: "Open the app", tint: "#eef7f2", dot: C.emerald, dotInk: "#ffffff", label: "GET HELP",
+        photo: "hero/home-help.jpg", head: "Ideas to book",
+        kinds: [["hero/barber.jpg", "Barbers"], ["hero/training.jpg", "Trainers"], ["work/dogtraining.jpg", "Pets"], ["work/tutoring.jpg", "Tutors"], ["hero/cleaning.jpg", "Cleaning"], ["hero/moving.jpg", "Moving"]] };
+  const items: string[] = (Array.isArray(d.items) ? d.items : []).filter((t: string) => t?.trim()).slice(0, 3);
+  const head = (t: string) => `<div style="margin:0 0 4px;font-size:18px;line-height:24px;font-weight:800;letter-spacing:0.7px;text-transform:uppercase;color:${ink}">${t}</div>`;
+  const row = (t: string, i: number) => { const c = t.indexOf(":"); const ti = c > 0 ? t.slice(0, c).trim() : t.trim(), sub = c > 0 ? t.slice(c + 1).trim() : "";
+    const top = i ? `border-top:1px solid ${line};` : "";
+    return `<tr><td valign="top" width="44" style="padding:16px 0;${top}"><div style="width:30px;height:30px;border-radius:15px;background:${T.dot};color:${T.dotInk};font-size:14px;line-height:30px;font-weight:700;text-align:center">${i + 1}</div></td>
+<td valign="top" style="padding:16px 0;${top}"><div style="font-size:16px;line-height:24px;font-weight:600;color:${ink}">${esc(ti)}</div>
+${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${esc(sub)}</div>` : ""}</td></tr>`; };
+  const tile = ([img, label]: string[]) => `<td valign="top" width="33%" style="padding:0 4px 16px"><a href="${site}/" style="text-decoration:none">
+<img src="${site}/${img}" width="170" alt="${label}" style="display:block;border:0;width:100%;height:auto">
+<div style="margin-top:8px;font-size:14px;line-height:20px;font-weight:600;color:${ink}">${label}</div></a></td>`;
+  const social = ([["Facebook", d.facebook], ["Instagram", d.instagram], ["TikTok", d.tiktok]] as [string, string][]).filter(([, u]) => /^https:\/\//.test(u ?? ""));
+  const unsub = d.token ? `${site}/unsubscribe?t=${encodeURIComponent(d.token)}` : `${site}/`;
+  const apple = ctx.appStore ? { href: ctx.appStore, img: "app-store", w: 128 } : ctx.testflight ? { href: ctx.testflight, img: "testflight", w: 116 } : null;
+  const badge = (b: { href: string; img: string; w: number }) => `<td style="padding:0 5px"><a href="${esc(b.href)}"><img src="${site}/email/${b.img}.png" width="${b.w}" height="38" alt="" style="display:block;border:0"></a></td>`;
+  const badges = (biz
+    ? [d.biz_ios && badge({ href: d.biz_ios, img: "app-store", w: 128 }), d.biz_android && badge({ href: d.biz_android, img: "google-play", w: 130 })]
+    : [apple && badge(apple), ctx.play && badge({ href: ctx.play, img: "google-play", w: 130 })]).filter(Boolean).join("");
+  const st = biz ? (d.title_biz || "Get trade leads near you") : work ? (d.title_work || "Pick up work near you") : (d.title || "Get Help On Demand");
+  const title = esc(st);
+  // The locked line: "Get Help On Demand" always has "Make your life easier" under it.
+  const subline = biz ? (d.title_biz ? "" : "Leads, quotes and billing, all in Mahi Man for Business.") : work ? (d.title_work ? "" : "Jobs near you come straight to your phone.") : (d.title ? "" : "Make your life easier");
+  const px = `class="px" style="padding-left:32px;padding-right:32px`;
+  const sec = (bg: string, inner: string, pt = 32, pb = 24) => `<tr><td ${px};${bg ? `background:${bg};` : ""}padding-top:${pt}px;padding-bottom:${pb}px">${inner}</td></tr>`;
+  const go = (href: string, label: string) => `<a href="${href}" style="display:inline-block;margin-top:8px;padding:12px 22px;background:${C.emerald};font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${label}</a>`;
+  const rowsOf = (r: string[]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${r.join("")}</table>`;
+  const sep = (i: number) => i ? `border-top:1px solid ${line};` : "";
+
+  // People getting help: new people near them, the newest local offer.
+  const people: any[] = Array.isArray(d.spotlight) ? d.spotlight : [];
+  const person = (w: any, i: number) => `<tr><td valign="middle" width="72" style="padding:14px 0;${sep(i)}"><img src="${esc(w.photo)}" width="56" height="56" alt="" style="display:block;border:0;width:56px;height:56px;border-radius:28px;object-fit:cover"></td>
+<td valign="middle" style="padding:14px 0;${sep(i)}"><div style="font-size:16px;line-height:24px;font-weight:600;color:${ink}">${esc(w.name)}</div>
+<div style="font-size:14px;line-height:20px;font-weight:400;color:${grey}">${esc([w.does, w.suburb].filter(Boolean).join(", "))}</div></td>
+<td valign="middle" align="right" style="padding:14px 0;${sep(i)};font-size:14px;line-height:20px;font-weight:600;color:${ink};white-space:nowrap">${Number(w.reviews) > 0 ? `&#9733; ${esc(w.rating)} <span style="font-weight:400;color:${grey}">(${esc(w.reviews)})</span>` : `<span style="color:${C.emerald}">New</span>`}</td></tr>`;
+  const meet = !work && people.length ? sec("", head("New near you") + rowsOf(people.map(person)) + go(`${site}/find`, "Find people near you")) : "";
+  const o = !work && d.offer ? d.offer : null;
+  const offer = o ? sec("#fff8db", `${head("Local offer")}
+${o.photo ? `<img src="${esc(o.photo)}" width="536" alt="" style="display:block;border:0;width:100%;height:auto;margin:8px 0 16px">` : ""}
+<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;text-transform:uppercase;color:${grey}">${esc(o.business)}${o.suburb ? `, ${esc(o.suburb)}` : ""}</div>
+<div style="margin-top:4px;font-size:20px;line-height:28px;font-weight:800;color:${ink}">${esc(o.title)}</div>
+<div style="margin-top:4px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${o.plus ? "Show your Plus pass when you go." : "For Plus members. Get the best. Go Plus."}</div>
+${go(`${site}/${o.plus ? "offers" : "plus"}`, o.plus ? "See offers" : "Go Plus")}`) : "";
+
+  // Workers: the basics, from their own profile. What still needs doing comes first.
+  const b = work && d.basics ? d.basics : null;
+  const gear: string[] = b && Array.isArray(b.gear) ? b.gear : [], cards: string[] = b && Array.isArray(b.cards) ? b.cards : [];
+  const lic: string[] = b && Array.isArray(b.licences) ? b.licences : [];
+  const steps: [boolean, string, string][] = b && biz ? [
+    [!!b.biz_app, b.biz_app ? "You have Mahi Man for Business" : "Get Mahi Man for Business", b.biz_app ? "Leads near you come straight to it." : "Leads near you, quotes and billing, in one app. Free to get."],
+    [Number(b.trades) > 0, Number(b.trades) > 0 ? `${b.trades} trade${Number(b.trades) === 1 ? "" : "s"} listed` : "Add your trades", "You get leads for the trades you list."],
+    [!!b.abn, b.abn ? "Your ABN is on file" : "Add your ABN", b.abn ? "Customers see you're a real business." : "Customers pick traders with an ABN."],
+    [!!b.insured, b.insured ? "You're insured" : "Add your insurance", b.insured ? "Your public liability is on file." : "Add public liability. Customers see you're covered."],
+    [lic.length > 0, lic.length ? `Your licences: ${lic.join(", ")}` : "Add your licences", lic.length ? "Add any others you hold." : "QBCC, electrical, plumbing, gas: add the ones you hold."],
+    [!!b.hours, b.hours ? "Your hours are set" : "Set your hours", b.hours ? "Leads reach you in the hours you work." : "Pick the days and times you work."],
+  ].sort((x, y) => Number(x[0]) - Number(y[0])) as [boolean, string, string][] : b ? [
+    [!!b.hours, b.hours ? "Your hours are set" : "Set your hours", b.hours ? "Jobs reach you in the hours you work." : "Pick the days and times you work. Jobs reach you then."],
+    [Number(b.skills) >= 3, Number(b.skills) >= 3 ? `${b.skills} skills listed` : "Add more skills", "The more you list, the more jobs you see."],
+    [gear.length > 0, gear.length ? `You bring: ${gear.join(", ")}` : "Add what you bring", gear.length ? "Customers see it on your profile." : "A trailer, a ute, your own tools or kit. Customers pick people who come ready."],
+    [!!b.insured, b.insured ? "You're insured" : "Add your insurance", b.insured ? "Your public liability is on file." : "Add public liability. Customers see you're covered."],
+    [cards.length > 0, cards.length ? `Your cards: ${cards.join(", ")}` : "Add your cards", cards.length ? "Add any others you hold." : "White Card, Blue Card, first aid, driver licence: add the ones you hold."],
+    [!!b.plus, b.plus ? "You're on Plus" : "Get the best. Go Plus.", b.plus ? "Thanks for being a Plus member." : "See what Plus brings you."],
+  ].sort((x, y) => Number(x[0]) - Number(y[0])) as [boolean, string, string][] : [];
+  const todo = steps.filter((x) => !x[0]).length;
+  const step = ([done, t, l]: [boolean, string, string], i: number) => `<tr><td valign="top" width="44" style="padding:14px 0;${sep(i)}">${done
+    ? `<div style="width:28px;height:28px;border-radius:14px;background:${C.emerald};color:#ffffff;font-size:15px;line-height:28px;font-weight:700;text-align:center">&#10003;</div>`
+    : `<div style="width:26px;height:26px;border-radius:14px;border:1px solid #98a2b3;background:#ffffff;font-size:0;line-height:0">&nbsp;</div>`}</td>
+<td valign="top" style="padding:14px 0;${sep(i)}"><div style="font-size:16px;line-height:24px;font-weight:600;color:${ink}">${esc(t)}</div>
+<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${esc(l)}</div></td></tr>`;
+  // Just the one next thing to do, not a list.
+  const next = steps.find((x) => !x[0]);
+  const basics = next ? sec("", `<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">YOUR NEXT STEP</div>
+<div style="margin-top:6px;font-size:18px;line-height:24px;font-weight:800;color:${ink}">${esc(next[1])}</div>
+<div style="margin-top:4px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${esc(next[2])}</div>${go(`${site}/${biz && !b?.biz_app ? "get?app=business" : "work"}`, "Do it now")}`) : "";
+
+  // Plus (customers and workers) or Premium (tradies), on every email unless they already have it.
+  const dol = (c: unknown) => `$${Math.round(Number(c) / 100).toLocaleString("en-AU")}`;
+  const plusOn = d.plus_on === "on" && Number(d.plus_from) > 0;
+  const up = biz ? (d.premium ? null : { t: "Win the big jobs", l: `Jobs of ${dol(Number(d.premium_over) + 1)} and up are for Premium members, with no lead fees.${Number(d.premium_month) ? ` ${dol(d.premium_month)} a month.` : ""}`, b: "Go Premium", h: `${site}/business`, k: "PREMIUM" })
+    : d.plus || (!work && o && !o.plus) ? null
+    : { t: work ? "Take the bigger jobs" : "Book the bigger jobs", l: `${plusOn ? `Jobs of ${dol(d.plus_from)} and more are for Plus members.` : "Get the best. Go Plus."}${Number(d.plus_year) ? ` ${dol(d.plus_year)} a year.` : ""}`, b: "Go Plus", h: `${site}/plus`, k: "PLUS" };
+  const upgrade = up ? `<tr><td ${px};background:#f5c518;background-image:linear-gradient(135deg,#fde68a 0%,#f5c518 60%,#d9a520 100%);padding-top:28px;padding-bottom:28px">
+<div style="font-size:12px;line-height:16px;font-weight:700;letter-spacing:0.6px;color:#5c4400">${up.k}</div>
+<div style="margin-top:6px;font-size:24px;line-height:32px;font-weight:800;color:${ink}">${up.t}</div>
+<div style="margin-top:4px;font-size:15px;line-height:22px;font-weight:400;color:#3d2f00">${esc(up.l)}</div>
+<a href="${up.h}" style="display:inline-block;margin-top:16px;padding:12px 22px;background:${ink};font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${up.b}</a></td></tr>` : "";
+
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>@media (max-width:520px){ .px{padding-left:20px!important;padding-right:20px!important} .h1{font-size:28px!important;line-height:36px!important} }</style></head>
+<body style="margin:0;padding:0;background:#eef2f6;font-family:${M};color:${ink};-webkit-font-smoothing:antialiased">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(items[0] ?? "What's new on Mahi Man this week.")}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f6"><tr><td align="center" style="padding:0">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff">
+<tr><td ${px};${T.band};padding-top:24px;padding-bottom:32px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td valign="middle"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="32" height="32" alt="" style="display:block;border:0"></td>
+<td valign="middle" style="padding-left:9px;font-size:20px;font-weight:800;letter-spacing:-0.26px;color:${T.on}">Mahi Man</td></tr></table></td>
+<td valign="middle" align="right" style="font-size:14px;line-height:20px;font-weight:600;color:${T.sub}">Hi ${esc(d.first || "there")}</td></tr></table>
+<div class="h1" style="margin-top:36px;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:${T.on}">${title}</div>
+${subline ? `<div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${esc(subline)}</div>` : ""}
+<div style="margin-top:24px"><a href="${site}/get${biz ? "?app=business" : ""}" style="display:inline-block;padding:14px 26px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a></div>
+${badges ? `<div style="margin-top:16px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${T.sub}">NOT ON YOUR PHONE YET?</div><table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0 -5px"><tr>${badges}</tr></table>` : ""}
+</td></tr>
+<tr><td style="padding:0;line-height:0"><img src="${site}/${T.photo}" width="600" alt="" style="display:block;border:0;width:100%;height:auto"></td></tr>
+${work ? upgrade + basics : meet + offer + upgrade}
+${items.length ? sec(work ? "" : T.tint, head(biz ? "New for tradies" : work ? "New for workers" : "New on Mahi Man") + rowsOf(items.map(row)), 32, 16) : ""}
+${work ? "" : `<tr><td ${px};padding-top:32px;padding-bottom:8px"><div style="padding:0 0 16px">${head(T.head)}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -4px;width:calc(100% + 8px)"><tr>${T.kinds.slice(0, 3).map(tile).join("")}</tr><tr>${T.kinds.slice(3).map(tile).join("")}</tr></table></td></tr>`}
+<tr><td ${px};background:${ink};padding-top:28px;padding-bottom:28px" align="center">
+${social.length ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 auto"><tr>${social.map(([n, u]) => `<td style="padding:0 8px"><a href="${esc(u)}"><img src="${site}/email/${n.toLowerCase()}.png" width="32" height="32" alt="${n}" style="display:block;border:0"></a></td>`).join("")}</tr></table>` : ""}
+<div style="margin-top:${social.length ? 20 : 0}px;font-size:13px;line-height:20px;font-weight:400"><a href="${esc(unsub)}" style="color:#98a2b3">Stop weekly emails</a></div>
+</td></tr></table></td></tr></table></body></html>`;
+  // The subject leads with the first piece of news, so it says what is actually new.
+  const lead = items[0] ? items[0].split(":")[0].trim() : "";
+  return { subject: lead ? `New on Mahi Man: ${lead}` : `Mahi Man: ${st}`, html };
 }

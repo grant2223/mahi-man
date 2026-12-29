@@ -28,7 +28,7 @@ import { Door, MoneyPage, P, Step, TradieHub, WorkPage, ln, Ring } from "./Profi
 
 // kinds: which jobs a worker is alerted to, Best price jobs, Best quality jobs, or both.
 // womenOnly: a woman worker (ID checked) only gets jobs from women customers.
-type Prefs = { jobs: boolean; messages: boolean; offers: boolean; kinds?: "both" | "price" | "quality"; womenOnly?: boolean };
+type Prefs = { jobs: boolean; messages: boolean; offers: boolean; weekly?: boolean; kinds?: "both" | "price" | "quality"; womenOnly?: boolean };
 interface HubJob { id: string; title: string; status: string; worker: string | null; keen: number; cover: string | null; on_way: boolean; arrived: boolean; total: number }
 interface Hub {
   balance: number; gift_balance: number; jobs_total: number; jobs: HubJob[]; prefs: Prefs | null;
@@ -273,10 +273,10 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
   const [showBlocked, setShowBlocked] = useState(false);
   const [alerts, setAlerts] = useState(false);
   const [blocked, setBlocked] = useState<{ id: string; name: string }[] | null>(null);
-  const [on, setOn] = useState<Prefs>({ jobs: true, messages: true, offers: false, kinds: "both", ...(prefs ?? {}) });
+  const [on, setOn] = useState<Prefs>({ jobs: true, messages: true, offers: false, weekly: true, kinds: "both", ...(prefs ?? {}) });
   // Fresh each time it opens: an ID sent a minute ago, or a retake asked for since, must show as it is now.
   useEffect(() => { reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const saved = useMemo(() => ({ jobs: true, messages: true, offers: false, ...(prefs ?? {}) }), [prefs]);
+  const saved = useMemo(() => ({ jobs: true, messages: true, offers: false, weekly: true, ...(prefs ?? {}) }), [prefs]);
   const [busy, setBusy] = useState(false);
   const [outBusy, setOutBusy] = useState(false);
   const [unblocking, setUnblocking] = useState<string | null>(null);
@@ -299,7 +299,7 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
   }, [me.home_suburb_id]);
   if (!session || !profile) return null;
   const worker = !!profile.is_worker;
-  const changed = on.jobs !== saved.jobs || on.messages !== saved.messages || on.offers !== saved.offers || (on.kinds ?? "both") !== (saved.kinds ?? "both") || !!on.womenOnly !== !!saved.womenOnly;
+  const changed = on.jobs !== saved.jobs || on.messages !== saved.messages || on.offers !== saved.offers || (on.weekly ?? true) !== (saved.weekly ?? true) || (on.kinds ?? "both") !== (saved.kinds ?? "both") || !!on.womenOnly !== !!saved.womenOnly;
   // Women customers only: offered to women workers whose ID check is done (the check confirms it, not the profile alone).
   const woman = worker && me.gender === "woman" && profile.id_status === "verified";
 
@@ -321,7 +321,7 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
   };
   const rows: [keyof Prefs, string][] = [
     ...(worker ? [["jobs", "New jobs near you"] as [keyof Prefs, string]] : []),
-    ["messages", "Messages"], ["offers", "Offers from local businesses"],
+    ["messages", "Messages"], ["offers", "Offers from local businesses"], ["weekly", "Weekly update email"],
   ];
   const settingsName = Capacitor.getPlatform() === "android" ? "your phone's Settings, Apps" : "iPhone Settings";
   const bday = me.birth_date ? new Date(me.birth_date + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -392,7 +392,7 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
         </Screen>
       )}
       {alerts && (
-        <Screen title="Alerts" onBack={() => { setAlerts(false); setOn({ jobs: true, messages: true, offers: false, kinds: "both", ...(prefs ?? {}) }); }}>
+        <Screen title="Alerts" onBack={() => { setAlerts(false); setOn({ jobs: true, messages: true, offers: false, weekly: true, kinds: "both", ...(prefs ?? {}) }); }}>
           <div className="screen-body p5">
             {phone !== "granted" && (
               <section className="p5-panel"><div className="p5-li"><span>{phone === "denied" ? `Alerts are off in ${settingsName}` : phone === "unsupported" ? "Alerts only work in the app on your phone" : "Alerts are off on this phone"}</span>

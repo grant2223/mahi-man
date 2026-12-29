@@ -6744,3 +6744,6 @@ button.tm-face { border: 0; background: none; padding: 0; font: inherit; cursor:
   background-color: #fff !important; border: 1px solid #d0d5dd !important; box-shadow: 0 1px 2px rgba(16,24,40,.05) !important; }
 .admin .adm-main .set-num input, .admin .adm-main .pg-top .search input, .admin .adm-main .mu-drop select { border: 0 !important; box-shadow: none !important; background: transparent !important; }
 .admin .adm-main :is(.set-num, .search, .mu-drop, .cx-search, .mu-search) :is(input:not([type=checkbox]):not([type=radio]):not([type=range]), select) { border: 0 !important; box-shadow: none !important; background: transparent !important; }
+
+/* Admin Settings: a longer text, like the weekly email's news (one update per line). */
+.admin .adm-main textarea.set-text.set-area { height: auto; min-height: 112px; padding: 10px 12px; line-height: 1.5; resize: vertical; font: inherit; font-size: 15px; }

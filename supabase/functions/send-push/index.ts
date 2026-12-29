@@ -116,8 +116,10 @@ Deno.serve(async () => {
     const { data: all } = await db.from("push_tokens").select("*").eq("user_id", q.user_id);
     const target = await appFor(q);
     // The right app's phones; if they don't have that app yet, the app they do have.
-    const mine = (all ?? []).filter((p) => (p.app ?? "mahiman") === target);
-    const phones = mine.length ? mine : (all ?? []);
+    // A store alert (update this app, get the business app) names its platform and goes only to those phones.
+    const d = (q.data ?? {}) as { platform?: string; only?: boolean };
+    const mine = (all ?? []).filter((p) => (p.app ?? "mahiman") === target && (!d.platform || p.platform === d.platform));
+    const phones = mine.length || d.only ? mine : (all ?? []);
     const results: string[] = [];
     for (const p of phones) {
       const app: App = p.app === "business" ? "business" : "mahiman";
