@@ -190,11 +190,11 @@ function weekly(d: Record<string, any>, ctx: Ctx): { subject: string; html: stri
   const work = d.side === "work";
   const T = work
     ? { band: `background:${C.lime};background-image:linear-gradient(135deg,#e2ef6a 0%,${C.lime} 55%,#bccf2e 100%)`, on: ink, sub: "#3f4a12",
-        btnBg: C.emerald, btnInk: "#ffffff", btn: "See jobs near you", tint: "#f8fbe6", dot: C.lime, dotInk: ink, label: "DO WORK",
+        btnBg: C.emerald, btnInk: "#ffffff", btn: "Open the app", tint: "#f8fbe6", dot: C.lime, dotInk: ink, label: "DO WORK",
         photo: "hero/delivery.jpg", head: "Work you can offer",
         kinds: [["hero/moving.jpg", "Moving"], ["hero/barber.jpg", "Barbering"], ["hero/training.jpg", "Training"], ["work/dogtraining.jpg", "Pets"], ["work/hospitality.jpg", "Hospitality"], ["work/tutoring.jpg", "Tutoring"]] }
     : { band: `background:${C.emerald};background-image:radial-gradient(120% 120% at 85% 0%,${C.hi} 0%,${C.emerald} 50%,${C.deep} 100%)`, on: "#ffffff", sub: "rgba(255,255,255,.82)",
-        btnBg: C.lime, btnInk: ink, btn: "Get help", tint: "#eef7f2", dot: C.emerald, dotInk: "#ffffff", label: "GET HELP",
+        btnBg: C.lime, btnInk: ink, btn: "Open the app", tint: "#eef7f2", dot: C.emerald, dotInk: "#ffffff", label: "GET HELP",
         photo: "hero/home-help.jpg", head: "Ideas to book",
         kinds: [["hero/barber.jpg", "Barbers"], ["hero/training.jpg", "Trainers"], ["work/dogtraining.jpg", "Pets"], ["work/tutoring.jpg", "Tutors"], ["hero/cleaning.jpg", "Cleaning"], ["hero/moving.jpg", "Moving"]] };
   const items: string[] = (Array.isArray(d.items) ? d.items : []).filter((t: string) => t?.trim()).slice(0, 3);
@@ -212,8 +212,10 @@ ${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:
   const apple = ctx.appStore ? { href: ctx.appStore, img: "app-store", w: 128 } : ctx.testflight ? { href: ctx.testflight, img: "testflight", w: 116 } : null;
   const badge = (b: { href: string; img: string; w: number }) => `<td style="padding:0 5px"><a href="${esc(b.href)}"><img src="${site}/email/${b.img}.png" width="${b.w}" height="38" alt="" style="display:block;border:0"></a></td>`;
   const badges = [apple && badge(apple), ctx.play && badge({ href: ctx.play, img: "google-play", w: 130 })].filter(Boolean).join("");
-  const st = work ? (d.title_work || "New work near you this week") : (d.title || "What's new this week");
+  const st = work ? (d.title_work || "Pick up work near you") : (d.title || "Get Help On Demand");
   const title = esc(st);
+  // The locked line: "Get Help On Demand" always has "Make your life easier" under it.
+  const subline = work ? (d.title_work ? "" : "Jobs near you come straight to your phone.") : (d.title ? "" : "Make your life easier");
   const px = `class="px" style="padding-left:32px;padding-right:32px`;
   const sec = (bg: string, inner: string, pt = 32, pb = 24) => `<tr><td ${px};${bg ? `background:${bg};` : ""}padding-top:${pt}px;padding-bottom:${pb}px">${inner}</td></tr>`;
   const go = (href: string, label: string) => `<a href="${href}" style="display:inline-block;margin-top:8px;padding:12px 22px;background:${C.emerald};font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${label}</a>`;
@@ -267,22 +269,22 @@ ${go(`${site}/${o.plus ? "offers" : "plus"}`, o.plus ? "See offers" : "Go Plus")
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td valign="middle"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="32" height="32" alt="" style="display:block;border:0"></td>
 <td valign="middle" style="padding-left:9px;font-size:20px;font-weight:800;letter-spacing:-0.26px;color:${T.on}">Mahi Man</td></tr></table></td>
-<td valign="middle" align="right" style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${T.sub}">WEEKLY UPDATE</td></tr></table>
+<td valign="middle" align="right" style="font-size:14px;line-height:20px;font-weight:600;color:${T.sub}">Hi ${esc(d.first || "there")}</td></tr></table>
 <div class="h1" style="margin-top:36px;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:${T.on}">${title}</div>
-<div style="margin:8px 0 24px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">Hi ${esc(d.first || "there")}, here's what's new.</div>
-<a href="${site}/" style="display:inline-block;padding:14px 26px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a>
+${subline ? `<div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${esc(subline)}</div>` : ""}
+<div style="margin-top:24px"><a href="${site}/get" style="display:inline-block;padding:14px 26px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a></div>
+${badges ? `<div style="margin-top:16px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${T.sub}">NOT ON YOUR PHONE YET?</div><table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0 -5px"><tr>${badges}</tr></table>` : ""}
 </td></tr>
 <tr><td style="padding:0;line-height:0"><img src="${site}/${T.photo}" width="600" alt="" style="display:block;border:0;width:100%;height:auto"></td></tr>
 ${work ? basics : meet + offer}
-${items.length ? sec(work ? "" : T.tint, head("This week") + rowsOf(items.map(row)), 32, 16) : ""}
+${items.length ? sec(work ? "" : T.tint, head(work ? "New for workers" : "New on Mahi Man") + rowsOf(items.map(row)), 32, 16) : ""}
 <tr><td ${px};padding-top:32px;padding-bottom:8px"><div style="padding:0 0 16px">${head(T.head)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -4px;width:calc(100% + 8px)"><tr>${T.kinds.slice(0, 3).map(tile).join("")}</tr><tr>${T.kinds.slice(3).map(tile).join("")}</tr></table></td></tr>
-<tr><td ${px};background:${ink};padding-top:32px;padding-bottom:28px" align="center">
-<div style="font-size:18px;line-height:24px;font-weight:800;color:#ffffff">Get Help On Demand</div>
-<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:#c5ccd6">Make your life easier</div>
-${badges ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px auto 0"><tr>${badges}</tr></table>` : ""}
-${social.length ? `<div style="margin-top:20px;font-size:14px;line-height:20px;font-weight:600">${social.map(([n, u]) => `<a href="${esc(u)}" style="color:${C.lime};text-decoration:none;padding:0 10px">${n}</a>`).join("")}</div>` : ""}
-<div style="margin-top:20px;font-size:13px;line-height:20px;font-weight:400"><a href="${esc(unsub)}" style="color:#98a2b3">Stop weekly emails</a></div>
+<tr><td ${px};background:${ink};padding-top:28px;padding-bottom:28px" align="center">
+${social.length ? `<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:#c5ccd6">FOLLOW MAHI MAN</div><div style="margin-top:8px;font-size:14px;line-height:20px;font-weight:600">${social.map(([n, u]) => `<a href="${esc(u)}" style="color:${C.lime};text-decoration:none;padding:0 10px">${n}</a>`).join("")}</div>` : ""}
+<div style="margin-top:${social.length ? 20 : 0}px;font-size:13px;line-height:20px;font-weight:400"><a href="${esc(unsub)}" style="color:#98a2b3">Stop weekly emails</a></div>
 </td></tr></table></td></tr></table></body></html>`;
-  return { subject: `Mahi Man: ${st}`, html };
+  // The subject leads with the first piece of news, so it says what is actually new.
+  const lead = items[0] ? items[0].split(":")[0].trim() : "";
+  return { subject: lead ? `New on Mahi Man: ${lead}` : `Mahi Man: ${st}`, html };
 }
