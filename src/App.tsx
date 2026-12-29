@@ -62,11 +62,14 @@ if (Capacitor.isNativePlatform() && typeof MutationObserver !== "undefined") {
 function GetRedirect() {
   useEffect(() => {
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent);
-    sb.from("settings").select("key,value").in("key", ["app_store_url", "play_store_url", "testflight_url"]).then(({ data }) => {
+    // /get?app=business: Mahi Man for Business instead (the weekly email for tradies links here).
+    const biz = new URLSearchParams(location.search).get("app") === "business";
+    sb.from("settings").select("key,value").in("key", ["app_store_url", "play_store_url", "testflight_url", "biz_app_store_url", "biz_play_store_url"]).then(({ data }) => {
       const v = (k: string) => data?.find((r) => r.key === k)?.value || "";
       // Until Mahi Man is in the App Store, iPhones go to the TestFlight pilot.
-      const url = ios ? v("app_store_url") || v("testflight_url") : android ? v("play_store_url") : "";
-      if (url) location.replace(url); else location.replace("/#app");
+      const url = biz ? (ios ? v("biz_app_store_url") : android ? v("biz_play_store_url") : "")
+        : ios ? v("app_store_url") || v("testflight_url") : android ? v("play_store_url") : "";
+      if (url) location.replace(url); else location.replace(biz ? "/business" : "/#app");
     });
   }, []);
   return null;

@@ -178,17 +178,22 @@ ${ctx.play ? `<td class="stack" valign="top" width="50%" style="padding-left:6px
   throw new Error(`Unknown email: ${kind}`);
 }
 
-// The Monday update (29 Dec, to BRAND.md 5 and 6). Each person gets their side's colours: people getting help get the
-// emerald hero with a lime button (Get help), workers get the lime header with ink words and an emerald button (Do work).
-// Full-width bands, square corners. The brand band (lockup, small label, title, line, one button), the photo, This week on
-// the side's light tint, the kinds of help or work as photos, and a dark footer with the locked line and the stores.
-// Montserrat only, on the BRAND.md scale.
+// The Monday update (29 Dec, to BRAND.md 5 and 6). Three sides, each in its own colours: people getting help (emerald band,
+// lime button), workers (lime band, emerald button) and tradies, who work in Mahi Man for Business (dark band, lime button).
+// Full-width bands, square corners. The band (lockup, headline, line, open the app, store badges), a photo, what matters to
+// that side (people and an offer near them, or what's left on their profile), how Mahi Man is growing and how to help it
+// grow, any news, the kinds of help or work as photos, and a dark footer. Montserrat only, on the BRAND.md scale.
 // deno-lint-ignore no-explicit-any
 function weekly(d: Record<string, any>, ctx: Ctx): { subject: string; html: string } {
   const site = ctx.site, M = `'Montserrat',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif`;
   const ink = "#101828", grey = "#667085", line = "#e6e9ed";
-  const work = d.side === "work";
-  const T = work
+  const biz = d.side === "biz", work = d.side === "work" || biz;
+  const T = biz
+    ? { band: `background:${ink};background-image:radial-gradient(120% 120% at 85% 0%,#24343a 0%,${ink} 60%)`, on: "#ffffff", sub: "#c5ccd6",
+        btnBg: C.lime, btnInk: ink, btn: "Open Mahi Man for Business", tint: "#f8fbe6", dot: C.lime, dotInk: ink, label: "",
+        photo: "hero/plumbing.jpg", head: "Trade work you can quote",
+        kinds: [["hero/electrical.jpg", "Electrical"], ["work/painting.jpg", "Painting"], ["work/fencing.jpg", "Fencing"], ["work/tiling.jpg", "Tiling"], ["work/trees.jpg", "Trees"], ["work/aircon.jpg", "Air con"]] }
+    : d.side === "work"
     ? { band: `background:${C.lime};background-image:linear-gradient(135deg,#e2ef6a 0%,${C.lime} 55%,#bccf2e 100%)`, on: ink, sub: "#3f4a12",
         btnBg: C.emerald, btnInk: "#ffffff", btn: "Open the app", tint: "#f8fbe6", dot: C.lime, dotInk: ink, label: "DO WORK",
         photo: "hero/delivery.jpg", head: "Work you can offer",
@@ -211,11 +216,13 @@ ${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:
   const unsub = d.token ? `${site}/unsubscribe?t=${encodeURIComponent(d.token)}` : `${site}/`;
   const apple = ctx.appStore ? { href: ctx.appStore, img: "app-store", w: 128 } : ctx.testflight ? { href: ctx.testflight, img: "testflight", w: 116 } : null;
   const badge = (b: { href: string; img: string; w: number }) => `<td style="padding:0 5px"><a href="${esc(b.href)}"><img src="${site}/email/${b.img}.png" width="${b.w}" height="38" alt="" style="display:block;border:0"></a></td>`;
-  const badges = [apple && badge(apple), ctx.play && badge({ href: ctx.play, img: "google-play", w: 130 })].filter(Boolean).join("");
-  const st = work ? (d.title_work || "Pick up work near you") : (d.title || "Get Help On Demand");
+  const badges = (biz
+    ? [d.biz_ios && badge({ href: d.biz_ios, img: "app-store", w: 128 }), d.biz_android && badge({ href: d.biz_android, img: "google-play", w: 130 })]
+    : [apple && badge(apple), ctx.play && badge({ href: ctx.play, img: "google-play", w: 130 })]).filter(Boolean).join("");
+  const st = biz ? (d.title_biz || "Get trade leads near you") : work ? (d.title_work || "Pick up work near you") : (d.title || "Get Help On Demand");
   const title = esc(st);
   // The locked line: "Get Help On Demand" always has "Make your life easier" under it.
-  const subline = work ? (d.title_work ? "" : "Jobs near you come straight to your phone.") : (d.title ? "" : "Make your life easier");
+  const subline = biz ? (d.title_biz ? "" : "Leads, quotes and billing, all in Mahi Man for Business.") : work ? (d.title_work ? "" : "Jobs near you come straight to your phone.") : (d.title ? "" : "Make your life easier");
   const px = `class="px" style="padding-left:32px;padding-right:32px`;
   const sec = (bg: string, inner: string, pt = 32, pb = 24) => `<tr><td ${px};${bg ? `background:${bg};` : ""}padding-top:${pt}px;padding-bottom:${pb}px">${inner}</td></tr>`;
   const go = (href: string, label: string) => `<a href="${href}" style="display:inline-block;margin-top:8px;padding:12px 22px;background:${C.emerald};font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${label}</a>`;
@@ -240,7 +247,15 @@ ${go(`${site}/${o.plus ? "offers" : "plus"}`, o.plus ? "See offers" : "Go Plus")
   // Workers: the basics, from their own profile. What still needs doing comes first.
   const b = work && d.basics ? d.basics : null;
   const gear: string[] = b && Array.isArray(b.gear) ? b.gear : [], cards: string[] = b && Array.isArray(b.cards) ? b.cards : [];
-  const steps: [boolean, string, string][] = b ? [
+  const lic: string[] = b && Array.isArray(b.licences) ? b.licences : [];
+  const steps: [boolean, string, string][] = b && biz ? [
+    [!!b.biz_app, b.biz_app ? "You have Mahi Man for Business" : "Get Mahi Man for Business", b.biz_app ? "Leads near you come straight to it." : "Leads near you, quotes and billing, in one app. Free to get."],
+    [Number(b.trades) > 0, Number(b.trades) > 0 ? `${b.trades} trade${Number(b.trades) === 1 ? "" : "s"} listed` : "Add your trades", "You get leads for the trades you list."],
+    [!!b.abn, b.abn ? "Your ABN is on file" : "Add your ABN", b.abn ? "Customers see you're a real business." : "Customers pick traders with an ABN."],
+    [!!b.insured, b.insured ? "You're insured" : "Add your insurance", b.insured ? "Your public liability is on file." : "Add public liability. Customers see you're covered."],
+    [lic.length > 0, lic.length ? `Your licences: ${lic.join(", ")}` : "Add your licences", lic.length ? "Add any others you hold." : "QBCC, electrical, plumbing, gas: add the ones you hold."],
+    [!!b.hours, b.hours ? "Your hours are set" : "Set your hours", b.hours ? "Leads reach you in the hours you work." : "Pick the days and times you work."],
+  ].sort((x, y) => Number(x[0]) - Number(y[0])) as [boolean, string, string][] : b ? [
     [!!b.hours, b.hours ? "Your hours are set" : "Set your hours", b.hours ? "Jobs reach you in the hours you work." : "Pick the days and times you work. Jobs reach you then."],
     [Number(b.skills) >= 3, Number(b.skills) >= 3 ? `${b.skills} skills listed` : "Add more skills", "The more you list, the more jobs you see."],
     [gear.length > 0, gear.length ? `You bring: ${gear.join(", ")}` : "Add what you bring", gear.length ? "Customers see it on your profile." : "A trailer, a ute, your own tools or kit. Customers pick people who come ready."],
@@ -257,6 +272,24 @@ ${go(`${site}/${o.plus ? "offers" : "plus"}`, o.plus ? "See offers" : "Go Plus")
   const basics = steps.length ? sec(T.tint, `${head("Get more from Mahi Man")}<div style="margin:0 0 4px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${todo ? `${todo} thing${todo === 1 ? "" : "s"} left to do.` : "You're all set."}</div>`
     + rowsOf(steps.map(step)) + (todo ? go(`${site}/work`, "Finish your profile") : "")) : "";
 
+  // How Mahi Man is growing (only figures worth showing), and how they can help it grow.
+  const g = d.grow ?? {};
+  const facts = ([["People who joined this month", g.joined], ["Workers ready to go", g.ready], ["Jobs booked this week", g.jobs], ...(biz ? [["Trade jobs this month", g.trade_jobs]] : [])] as [string, number][])
+    .filter(([, v]) => Number(v) >= 5);
+  const fact = ([k, v]: [string, number], i: number) => `<tr><td style="padding:12px 0;${sep(i)}font-size:14px;line-height:20px;font-weight:400;color:${grey}">${k}</td>
+<td align="right" style="padding:12px 0;${sep(i)}font-size:16px;line-height:24px;font-weight:700;color:${ink}">${esc(v)}</td></tr>`;
+  const say = encodeURIComponent(biz ? "I get trade leads on Mahi Man for Business. Have a look: https://mahiman.app/business"
+    : work ? "I pick up work on Mahi Man. Get help or find work near you: https://mahiman.app/get"
+    : "I use Mahi Man to get a hand with things. Get help or find work near you: https://mahiman.app/get");
+  const link = (href: string, label: string) => `<a href="${href}" style="display:inline-block;margin:16px 0 0 20px;font-size:14px;line-height:20px;font-weight:600;color:${C.emerald};text-decoration:none">${label}</a>`;
+  const ask = work
+    ? (d.card ? `Share your card with people you've worked for. They can book you straight from it.` : `Make your card in the app (Profile, Your card) and share it. Customers can book you straight from it.`)
+    : `Know someone who needs a hand, or wants work? Send them Mahi Man.`;
+  const grow = sec(work ? "" : T.tint, `${head("Help Mahi Man grow")}<div style="margin:0 0 4px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">We're new and growing every week. ${esc(ask)}</div>
+${facts.length ? rowsOf(facts.map(fact)) : ""}
+${work ? go(d.card ? esc(d.card) : `${site}/get`, d.card ? "Share your card" : "Make your card") + link(`sms:?&body=${say}`, biz ? "Text a mate" : "Text a mate who wants work")
+       : go(`sms:?&body=${say}`, "Text a friend") + link(`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent("https://mahiman.app")}`, "Share on Facebook")}`);
+
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -272,12 +305,13 @@ ${go(`${site}/${o.plus ? "offers" : "plus"}`, o.plus ? "See offers" : "Go Plus")
 <td valign="middle" align="right" style="font-size:14px;line-height:20px;font-weight:600;color:${T.sub}">Hi ${esc(d.first || "there")}</td></tr></table>
 <div class="h1" style="margin-top:36px;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:${T.on}">${title}</div>
 ${subline ? `<div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${esc(subline)}</div>` : ""}
-<div style="margin-top:24px"><a href="${site}/get" style="display:inline-block;padding:14px 26px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a></div>
+<div style="margin-top:24px"><a href="${site}/get${biz ? "?app=business" : ""}" style="display:inline-block;padding:14px 26px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a></div>
 ${badges ? `<div style="margin-top:16px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${T.sub}">NOT ON YOUR PHONE YET?</div><table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0 -5px"><tr>${badges}</tr></table>` : ""}
 </td></tr>
 <tr><td style="padding:0;line-height:0"><img src="${site}/${T.photo}" width="600" alt="" style="display:block;border:0;width:100%;height:auto"></td></tr>
 ${work ? basics : meet + offer}
-${items.length ? sec(work ? "" : T.tint, head(work ? "New for workers" : "New on Mahi Man") + rowsOf(items.map(row)), 32, 16) : ""}
+${grow}
+${items.length ? sec(work ? T.tint : "", head(biz ? "New for tradies" : work ? "New for workers" : "New on Mahi Man") + rowsOf(items.map(row)), 32, 16) : ""}
 <tr><td ${px};padding-top:32px;padding-bottom:8px"><div style="padding:0 0 16px">${head(T.head)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -4px;width:calc(100% + 8px)"><tr>${T.kinds.slice(0, 3).map(tile).join("")}</tr><tr>${T.kinds.slice(3).map(tile).join("")}</tr></table></td></tr>
 <tr><td ${px};background:${ink};padding-top:28px;padding-bottom:28px" align="center">
