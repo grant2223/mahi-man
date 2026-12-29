@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import { useSession } from "../lib/session";
 import { DeleteAccount } from "./Settings";
 import { go } from "../lib/router";
+import { rpc } from "../lib/supabase";
 import { StepHero } from "./kit";
 import { money } from "../lib/format";
 import { useSiteFees, WebDoc } from "./Landing";
@@ -215,6 +216,23 @@ export function PayoutsDone() {
     <Page title="Payouts set up" dated={false}>
       <p>Thanks, your payout details are saved with Stripe.</p>
       <p>Go back to the Mahi Man app to continue. If anything else needs doing, the app will show you.</p>
+    </Page>
+  );
+}
+
+// The "Stop these emails" link in the weekly update. Works without signing in.
+export function Unsubscribe() {
+  const t = new URLSearchParams(location.search).get("t") ?? "";
+  const [state, setState] = useState<"busy" | "done" | "bad">("busy");
+  useEffect(() => {
+    if (!/^[0-9a-f-]{36}$/i.test(t)) { setState("bad"); return; }
+    rpc<boolean>("email_unsubscribe", { p_token: t }).then((ok) => setState(ok ? "done" : "bad")).catch(() => setState("bad"));
+  }, [t]);
+  return (
+    <Page title={state === "bad" ? "That link didn't work" : "You won't get the weekly update"} dated={false}>
+      {state === "busy" && <p>One moment.</p>}
+      {state === "done" && <p>We've stopped the weekly update email. You'll still get emails about your own jobs and payments. To turn it back on, open Mahi Man, Profile, Alerts.</p>}
+      {state === "bad" && <p>The link may be old. Open Mahi Man, Profile, Alerts, and turn off Weekly update there.</p>}
     </Page>
   );
 }

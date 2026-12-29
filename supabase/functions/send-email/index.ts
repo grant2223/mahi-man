@@ -86,7 +86,9 @@ Deno.serve(async () => {
       const r = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { authorization: `Bearer ${KEY}`, "content-type": "application/json" },
-        body: JSON.stringify({ from: FROM, to: [q.to_email], ...(REPLY_TO ? { reply_to: REPLY_TO } : {}), subject, html, attachments }),
+        body: JSON.stringify({ from: FROM, to: [q.to_email], ...(REPLY_TO ? { reply_to: REPLY_TO } : {}), subject, html, attachments,
+          // The weekly email carries a one-tap unsubscribe that mail apps show next to the sender.
+          ...(q.kind === "weekly_update" && d.token ? { headers: { "List-Unsubscribe": `<${SITE}/unsubscribe?t=${d.token}>` } } : {}) }),
       });
       const text = await r.text();
       if (!r.ok) throw new Error(`${r.status} ${text}`.slice(0, 300));

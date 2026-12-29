@@ -1550,7 +1550,7 @@ function Types() {
 const FEE_LABEL: Record<string, string> = { paid: "paid", refunded: "refunded", due: "due", invoice: "when a worker's selected", invoiced: "invoiced", void: "given back" };
 
 // Settings in groups, each with a plain explanation. Money is shown in dollars; nothing saves until Save.
-type SetField = { k: string; label: string; hint?: string } & ({ t: "toggle"; on: string; off: string } | { t: "num"; unit: "%" | "$" | "hours" | "minutes" | "days" | "strikes" | "cancels" | "jobs" | "tradies" | "km" | "seats" | "years" | "stars" | "reviews" | "photos" | "customers" | "leads" } | { t: "text"; ph: string } | { t: "steps" });
+type SetField = { k: string; label: string; hint?: string } & ({ t: "toggle"; on: string; off: string } | { t: "num"; unit: "%" | "$" | "hours" | "minutes" | "days" | "strikes" | "cancels" | "jobs" | "tradies" | "km" | "seats" | "years" | "stars" | "reviews" | "photos" | "customers" | "leads" } | { t: "text"; ph: string } | { t: "area"; ph: string } | { t: "steps" });
 const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
   { title: "Payments", text: "Customers pay workers directly. The booking fee is billed when the customer selects a worker, with the rate the job was posted with, and paid by bank transfer on an invoice or from their balance. It's given back if the job doesn't go ahead.", fields: [
     { k: "pilot_mode", label: "Pilot mode", hint: "Customers pay workers directly by bank transfer or cash, and Mahi Man fees are invoiced. Turn off to hold the full price on a card.", t: "toggle", on: "true", off: "false" },
@@ -1644,6 +1644,14 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "biz_app_store_url", label: "Mahi Man Biz, App Store link", hint: "Mahi Man sends tradies and businesses here. Empty until it's in the App Store; until then they go to the business website.", t: "text", ph: "https://apps.apple.com/…" },
     { k: "biz_play_store_url", label: "Mahi Man Biz, Google Play link", t: "text", ph: "https://play.google.com/…" },
   ] },
+  { title: "Weekly update email", text: "Goes to everyone every Monday at 9am, unless they turned it off. Write one update per line. Nothing sends until it's on, and the same news never sends twice.", fields: [
+    { k: "weekly_update_on", label: "Send every Monday", t: "toggle", on: "true", off: "false" },
+    { k: "weekly_update_title", label: "Headline", t: "text", ph: "Book a barber, a trainer or a dog walker" },
+    { k: "weekly_update_text", label: "This week's news", hint: "One update per line.", t: "area", ph: "Workers can now say what they bring, from clippers to a trailer." },
+    { k: "social_facebook", label: "Facebook page", hint: "Shows as Follow us in the email once it's added.", t: "text", ph: "https://facebook.com/…" },
+    { k: "social_instagram", label: "Instagram", t: "text", ph: "https://instagram.com/…" },
+    { k: "social_tiktok", label: "TikTok", t: "text", ph: "https://tiktok.com/@…" },
+  ] },
   { title: "Customers", text: "Checks a customer needs before they can book.", fields: [
     { k: "verify_within_hours", label: "Time to verify ID after signing up", hint: "Customers can post jobs until then without a verified ID. After it, they verify first. Workers always verify before taking work.", t: "num", unit: "hours" },
   ] },
@@ -1730,6 +1738,7 @@ function Settings({ payDetails }: { payDetails: boolean }) {
     if (vals.pay_bsb?.trim() && !/^\d{3}-?\d{3}$/.test(vals.pay_bsb.trim())) return toast("A BSB is 6 digits", "err");
     if (changed.includes("lead_prices")) { const bad = stepsProblem(vals.lead_prices); if (bad) return toast(bad, "err"); }
     if (vals.biz_app_store_url?.trim() && !/^https:\/\/apps\.apple\.com\//.test(vals.biz_app_store_url.trim())) return toast("The App Store link starts with https://apps.apple.com/", "err");
+    for (const k of ["social_facebook", "social_instagram", "social_tiktok"]) if (vals[k]?.trim() && !/^https:\/\//.test(vals[k].trim())) return toast("Social links start with https://", "err");
     if (vals.biz_play_store_url?.trim() && !/^https:\/\/play\.google\.com\//.test(vals.biz_play_store_url.trim())) return toast("The Google Play link starts with https://play.google.com/", "err");
     if (saving) return;
     setSaving(true);
@@ -1764,11 +1773,24 @@ function Settings({ payDetails }: { payDetails: boolean }) {
                     <input inputMode="decimal" value={shown(f.k)} onChange={(e) => set(f.k, e.target.value.replace(/[^\d.]/g, ""))} />
                     {f.unit !== "$" && <span>{f.unit}</span>}
                   </label>
+                ) : f.t === "area" ? (
+                  <textarea className="set-text set-area" rows={4} value={vals[f.k] ?? ""} placeholder={f.ph} onChange={(e) => setVals({ ...vals, [f.k]: e.target.value })} />
                 ) : (
                   <input className="set-text" value={vals[f.k] ?? ""} placeholder={f.ph} onChange={(e) => setVals({ ...vals, [f.k]: e.target.value })} />
                 )}
               </div>
             ))}
+            {g.title === "Weekly update email" && (
+              <div className="set-row">
+                <span className="stack" style={{ gap: 3, flex: 1, minWidth: 0 }}>
+                  <span className="set-label">See it first</span>
+                  <span className="set-hint">Sends this week's email to you only. Save your changes first.</span>
+                </span>
+                <button className="btn stone small" disabled={changed.length > 0} onClick={async () => {
+                  try { const em = await rpc<string>("admin_weekly_preview"); toast(`Sent to ${em}`); } catch (e) { toast(errText(e, "We couldn't send the preview."), "err"); }
+                }}>Send me a preview</button>
+              </div>
+            )}
           </div>
         </section>
       ))}

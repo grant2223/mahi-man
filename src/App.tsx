@@ -21,7 +21,7 @@ import { Console, SetupPreview, OverviewPreview, SignupPreview } from "./busines
 import { BusinessAccountPage, sellsBusiness } from "./ui/BusinessAccount";
 import { AuthScreen, signingIn } from "./ui/Auth";
 import { VerifyPage } from "./ui/Verify";
-import { PayoutsDone, Privacy, Support, Terms } from "./ui/Legal";
+import { PayoutsDone, Privacy, Support, Terms, Unsubscribe } from "./ui/Legal";
 import { AddCodePage, ClaimPage, GiftPage, GiveHelpPage } from "./ui/Gifts";
 import { TrackLinkPage } from "./ui/Delivery";
 import { HistoryPage, ReceiptPage } from "./ui/History";
@@ -98,6 +98,7 @@ function Routes() {
   if (path === "/terms") return <Terms />;
   if (path === "/support") return <Support />;
   if (path === "/payouts-done") return <PayoutsDone />;
+  if (path === "/unsubscribe") return <Unsubscribe />;
   // Gift cards work on the website too: buy one, or open the link it came in.
   if (path === "/gift") return Capacitor.isNativePlatform() ? <GiveHelpPage /> : <WebShell><GiveHelpPage /></WebShell>;
   // A live delivery map, texted to the person at the pickup or drop-off. No sign-in.

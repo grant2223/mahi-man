@@ -86,7 +86,8 @@ export function AlertsScreen({ onClose }: { onClose: () => void }) {
   const open = (a: Alert) => {
     if (!a.read_at) rpc("alerts_read", { p_id: a.id }).then(ping).catch(() => {});
     onClose();
-    if (a.url) go(a.url);
+    // A store page (update the app, get Mahi Man for Business) opens in the store; everything else is a screen here.
+    if (a.url) { if (/^https:\/\//.test(a.url)) window.open(a.url, "_blank"); else go(a.url); }
   };
   const groups: [string, Alert[]][] = [];
   for (const a of list ?? []) {
