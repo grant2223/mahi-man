@@ -3,7 +3,7 @@ import type { Session } from "@supabase/supabase-js";
 import { sb, type Profile } from "./supabase";
 
 interface Ctx { session: Session | null; profile: Profile | null; ready: boolean; reload: () => Promise<void> }
-const SessionCtx = createContext<Ctx>({ session: null, profile: null, ready: false, reload: async () => {} });
+export const SessionCtx = createContext<Ctx>({ session: null, profile: null, ready: false, reload: async () => {} });
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);

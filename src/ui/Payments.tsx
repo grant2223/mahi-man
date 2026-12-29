@@ -32,6 +32,8 @@ export interface MyPayments {
 const TZ = "Australia/Brisbane";
 const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const dayLong = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "short", timeZone: TZ });
+// Plus end dates are a year out, so they always carry the year (Grant, 29 Dec: "Tue 23 Nov. When?").
+export const dayYear = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: TZ });
 export const dayShort = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: TZ }).replace(",", "");
 const isPlus = (p: MyPayments) => !!p.plus_until && new Date(p.plus_until) > new Date();
 const back = (to: string) => () => (history.length > 1 ? history.back() : go(to));
@@ -195,10 +197,10 @@ export function PaymentsPage() {
   // Plus renews only from credit (plus_renewals on the server). Without enough credit it simply ends, so say that instead.
   const renews = plus && !p.senior && p.plus_renew && p.balance >= p.rates.plus_year;
   const line = pr.on ? (p.senior ? "You have Plus free because you're 60 or over."
-      : plus ? `You have Plus until ${dayShort(p.plus_until!)}. You can post jobs of any size.`
+      : plus ? `You have Plus until ${dayYear(p.plus_until!)}.`
       : `Jobs under ${money(pr.from)} are free. Plus lets you post jobs of ${money(pr.from)} or more.`)
     : p.senior ? "You have Plus because you're 60 or over, so you don't pay booking fees."
-    : plus ? (renews ? `You have Plus. It renews on ${dayShort(p.plus_until!)}, paid from your credit.` : `You have Plus. Plus lasts until ${dayShort(p.plus_until!)}.`)
+    : plus ? (renews ? `You have Plus. It renews on ${dayYear(p.plus_until!)}, paid from your credit.` : `You have Plus until ${dayYear(p.plus_until!)}.`)
     : p.balance > 0 ? "Booking fees are taken from your credit first." : `You pay as you go. Each booking fee is ${money(p.rates.payg_min)} to ${money(p.rates.payg_max ?? 1000)}.`;
   // Fortnightly needs to know which week: the next two of that weekday.
   const anchorOpts = [7, 14].map((n) => { const t = brisDate(); const d = new Date(t.getTime() + 86400_000 * (((payday - t.getUTCDay() + 7) % 7) || 7)); return new Date(d.getTime() + (n - 7) * 86400_000); });
@@ -227,7 +229,7 @@ export function PaymentsPage() {
   ];
   const stopPlus = async () => {
     setAskStop(false); setStopping(true);
-    try { await rpc("plus_stop"); toast(`Plus won't renew. It lasts until ${dayShort(p.plus_until!)}.`); reload(); } catch (e) { toast(errText(e), "err"); } finally { setStopping(false); }
+    try { await rpc("plus_stop"); toast(`Plus won't renew. It lasts until ${dayYear(p.plus_until!)}.`); reload(); } catch (e) { toast(errText(e), "err"); } finally { setStopping(false); }
   };
 
   return (
@@ -280,7 +282,7 @@ export function PaymentsPage() {
           <div className="screen-body" style={{ background: "var(--card)", display: "flex", flexDirection: "column" }}>
             <div className="seg seg-pad" style={{ marginTop: 16 }}>
               <h2 className="sh">Stop Plus renewing?</h2>
-              <span className="t16 light" style={{ lineHeight: 1.5, paddingBottom: 10 }}>{`Plus stays on until ${dayShort(p.plus_until!)}. After that, it ends${pr.on ? `, and jobs of ${money(pr.from)} or more need Plus again` : " and you pay the booking fee on each job"}.`}</span>
+              <span className="t16 light" style={{ lineHeight: 1.5, paddingBottom: 10 }}>{`Plus stays on until ${dayYear(p.plus_until!)}. After that, it ends${pr.on ? `, and jobs of ${money(pr.from)} or more need Plus again` : " and you pay the booking fee on each job"}.`}</span>
             </div>
             <div style={{ flex: 1 }} />
             <ActionBar>

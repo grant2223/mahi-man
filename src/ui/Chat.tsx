@@ -54,8 +54,8 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
     sb.from("jobs").select("worker_id,status").eq("id", jobId).single().then(({ data }) => {
       if (!workerId) setThread((data?.worker_id as string | null) ?? null);
       const st = String(data?.status ?? "");
-      setClosed(["confirmed", "refunded"].includes(st) ? "This job is done, so messages are closed."
-        : ["cancelled", "expired"].includes(st) ? "This job was called off, so messages are closed." : null);
+      setClosed(["confirmed", "refunded"].includes(st) ? "Job done"
+        : ["cancelled", "expired"].includes(st) ? "Job called off" : null);
     });
     if (workerId) setThread(workerId);
   }, [jobId, workerId]);
@@ -154,12 +154,12 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
         <button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button>
         {face("chat2-face")}
         <span className="chat2-who"><b>{otherName}</b>{sub && <span>{sub}</span>}</span>
-        {onViewJob && <button className="chat2-job" onClick={onViewJob}>View job</button>}
+        {onViewJob && !closed && <button className="chat2-job" onClick={onViewJob}>View job</button>}
       </div>
       <div className="chat-body chat2-body">
         <p className="chat2-safe">{Icon.lock("#98a2b3")}Your number is never shared.</p>
         {loadFailed && msgs.length === 0 && <Loading failed onRetry={() => setTries((n) => n + 1)} />}
-        {!loadFailed && msgs.length === 0 && (
+        {!loadFailed && !closed && msgs.length === 0 && (
           <div className="chat2-empty">{face("chat2-face big")}<b>Say hi to {first}</b><span>Ask anything about the job.</span></div>
         )}
         {msgs.map((m, i) => {
@@ -190,7 +190,13 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
         <div ref={end} />
       </div>
       {err && <p className="err" style={{ margin: 0, padding: "8px 16px 0" }}>{err}</p>}
-      {closed ? <p className="chat-closed">{closed}</p> : <div className="chat2-foot">
+      {/* A closed chat ends on a clear panel, not a grey line (Grant, 29 Dec): what happened, then the job. */}
+      {closed ? <div className="chat-closed">
+        <span className="chat-closed-i" aria-hidden="true">{closed === "Job done" ? Icon.tick("#0f6b4f") : Icon.cancel("#667085")}</span>
+        <b>{closed}</b>
+        <span>Messages are closed.</span>
+        {onViewJob && <button className="btn primary" onClick={onViewJob}>View job</button>}
+      </div> : <div className="chat2-foot">
         {!!quick?.length && <div className="chat2-quick">{quick.map((q) => <button key={q} disabled={busy} onClick={() => void send(undefined, q)}>{q}</button>)}</div>}
         <div className="chat-compose chat2-compose">
           {rec ? <>

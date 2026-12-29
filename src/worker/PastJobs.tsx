@@ -17,7 +17,7 @@ export function WorkPastJobs() {
   if (!jobs.length) return null;
   return (
     <>
-      <h2 className="p5-h sh">Past jobs</h2>
+      <h2 className="p5-h sh jl2-strap">Past jobs</h2>
       <section className="p5-panel p5-past">
         {jobs.map((j) => (
           <div key={j.id} className="li" style={{ cursor: "default", paddingLeft: 0, paddingRight: 0 }}>

@@ -1217,7 +1217,7 @@ button.gf-f { font: inherit; color: var(--ink); cursor: pointer; }
 .of-stats { display: flex; gap: 32px; margin-bottom: 14px; }
 .of-stats div { display: flex; flex-direction: column; }
 .of-stats .k { font-size: 16px; color: var(--muted); }
-.of-stats b { font-size: 44px; font-weight: 800; letter-spacing: -0.42px; line-height: 1.1; color: var(--ink); }
+.of-stats b { font-size: 28px; margin: 4px 0 2px; font-weight: 800; letter-spacing: -0.42px; line-height: 1.1; color: var(--ink); }
 .of-stats b.em { color: var(--emerald); }
 .of-stats span:last-child:not(.k) { font-size: 15px; color: var(--muted); }
 .of-strip { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 0 20px 6px; }

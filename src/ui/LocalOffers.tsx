@@ -3,10 +3,9 @@ import { Capacitor } from "@capacitor/core";
 import { brandUrl, rpc, errText, avatarUrl } from "../lib/supabase";
 import { go } from "../lib/router";
 import { useArea } from "../lib/area";
-import { Empty, Icon, Loading, useToast } from "./kit";
+import { Empty, Icon, Loading } from "./kit";
 import { useSession } from "../lib/session";
 import { MemberCard } from "./MemberCard";
-import { inviteText, shareLink, SITE } from "../lib/share";
 import { TabBar } from "./TabBar";
 import { ActionBar } from "./Completion";
 
@@ -40,7 +39,6 @@ export function OffersPage() {
   const { profile } = useSession();
   const plus = !!profile?.plus_until && new Date(profile.plus_until) > new Date();
   const locked = !plus;
-  const toast = useToast();
   const { area } = useArea();
   const [list, setList] = useState<PartnerOffer[] | null>(null);
   const [q, setQ] = useState("");
@@ -54,7 +52,6 @@ export function OffersPage() {
   const shown = (list ?? []).filter((o) => !q || `${o.title} ${o.business} ${o.type}`.toLowerCase().includes(q.toLowerCase()));
   const featured = shown.find((o) => o.featured) ?? (q ? undefined : shown[0]);
   const rest = shown.filter((o) => o !== featured);
-  const invite = async () => { try { const r = await shareLink(inviteText, SITE); if (r === "copied") toast("Link copied. Paste it in a message."); } catch (e) { toast(errText(e), "err"); } };
   return (
     <div className="app lo-page">
       <header className="tab-head"><h1>Local offers</h1></header>
@@ -70,11 +67,14 @@ export function OffersPage() {
       ) : (
         <>
           {list.length > 4 && <div className="lo-search"><label className="search"><span>{Icon.search("var(--muted)")}</span><input aria-label="Search offers" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Search offers" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>}
+          {/* The page is offers and nothing else (Grant, 29 Dec): a title saying where, then each offer with its own photo. */}
+          {shown.length > 0 && <h2 className="lo-h lo-top">{shown.length === 1 ? "Offer" : `${shown.length} offers`} near you{area?.name ? ` in ${area.name}` : ""}</h2>}
           {featured && (
             <button className="lo-feat" onClick={() => go(`/offers/${featured.id}`)}>
               <Pic o={featured} w="100%" h={210} />
               <span className="lo-feat-t">{featured.title}</span>
               <span className="lo-where">{Icon.pin("var(--emerald)")}{where(featured)}</span>
+              <span className="lo-how">Show your Plus pass to save.</span>
             </button>
           )}
           {/* More offers: a sideways row of photo cards (Airbnb's listing rows), each with its own photo, never a list of text rows. */}
@@ -91,19 +91,8 @@ export function OffersPage() {
             </div>
           )}
           {!shown.length && <p className="lo-none">No offers match your search.</p>}
-          <h2 className="lo-h">How it works</h2>
-          <ol className="lo-steps">
-            <li><i>1</i><span>Pick an offer</span></li>
-            <li><i>2</i><span>Show your Plus pass</span></li>
-            <li><i>3</i><span>Save on the spot</span></li>
-          </ol>
         </>
       )}
-      <button className="lo-invite" onClick={invite}>
-        {Icon.share("var(--emerald)")}
-        <span className="lo-row2-t"><b>Invite a mate</b><span>Send a friend the link to Mahi Man</span></span>
-        {Icon.chevron("var(--faint)")}
-      </button>
       <TabBar on="offers" />
     </div>
   );

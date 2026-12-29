@@ -58,6 +58,36 @@ if (import.meta.env.DEV && location.pathname === "/dev/workerjob") {
     createRoot(document.getElementById("root")!).render(<SessionProvider><ToastProvider><div className="app wk-job"><WorkerJob job={job as never} onChanged={() => {}} onLeave={() => location.reload()} /></div></ToastProvider></SessionProvider>);
   });
 } else
+// Dev server only: /dev/screens?s=offline|payments|offers|past|done shows that real screen with sample data (nothing is read or saved).
+if (import.meta.env.DEV && location.pathname === "/dev/screens") {
+  Promise.all([import("./lib/supabase"), import("./lib/session"), import("./ui/kit"), import("./worker/Offline"), import("./ui/Payments"), import("./ui/LocalOffers"), import("./worker/PastJobs"), import("./ui/Chat")])
+    .then(([{ sb }, { SessionCtx }, { ToastProvider }, { Offline }, { PaymentsPage }, { OffersPage }, { WorkPastJobs: PastJobs }, { ChatScreen }]) => {
+    const d = (n: number) => new Date(Date.now() + n * 86400e3).toISOString();
+    const rows: Record<string, unknown> = {
+      worker_offline_summary: { missed_count: 0, missed_cents: 0, missed: [], days: [6, 2, 1, 2, 3, 4, 1], busy_day: 1, busy_part: "evening", last_paid_cents: 5000, alarm_at: null, week_cents: 5000, week_jobs: 1, month_cents: 27000, month_jobs: 4 },
+      jobs_if_online: [], my_work_hours: null, gift_autoclaim: 0, plus_rule: { on: true, from: 10000, year: 9900 },
+      my_payments: { mode: "bank", card_live: false, rates: { payg: 0, payg_min: 0, topup: 0, topup_min: 0, plus: 9900, plus_min: 9900, plus_cents: 9900, plus_year: 9900, auto_topup: 0, auto_below: 0 },
+        balance: 0, gift_balance: 0, gift_from: null, plan: "now", payday: 1, anchor: null, plus_until: "2027-11-22T23:49:18Z", plus_renew: false, plus_order: null, auto_topup: false, card: null,
+        pay: {}, next: { total: 0, lines: [] }, invoices: [], log: [], topups: [], gifts: [] },
+      payment_history: [{ kind: "plus", title: "Mahi Man Plus", amount: 9900, at: "2026-11-22T23:49:18Z", via: "bank", note: "1 year" }],
+      partner_offers: [{ id: 8, title: "10% off any canyoning trip", business: "Cairns Canyoning", type: "Tours", km: 2, photo: "/hero/plumbing.jpg", featured: true }],
+      areas: [{ id: 1, name: "Cairns", active: true }],
+      jobs: [{ id: "j1", title: "Child-proof cabinet and mirror", status: "confirmed", price_cents: 5000, extra_cents: 0, start_at: d(0), job_media: [{ path: "/hero/electrical.jpg", kind: "photo", sort: 0 }], worker_id: "w" }],
+    };
+    const chain = (table: string): unknown => { const r = table === "jobs" && q === "done" ? { worker_id: "w", status: "confirmed" } : rows[table] ?? null;
+      const c: Record<string, unknown> = {}; for (const m of ["select", "eq", "in", "or", "order", "limit", "neq", "gte", "lte", "is", "not", "update", "insert", "match", "filter"]) c[m] = () => c;
+      c.single = () => c; c.maybeSingle = () => c; c.then = (f: (x: unknown) => unknown) => Promise.resolve({ data: r, error: null }).then(f); return c; };
+    const q = new URLSearchParams(location.search).get("s") ?? "offline";
+    (sb as unknown as { rpc: unknown }).rpc = (fn: string) => Promise.resolve({ data: rows[fn] ?? null, error: null });
+    (sb as unknown as { from: unknown }).from = chain;
+    const session = { user: { id: "w", email: "dev@example.com" } };
+    const profile = { id: "w", first_name: "Grant", plus_until: "2027-11-22T23:49:18Z" };
+    const body = q === "payments" ? <PaymentsPage /> : q === "offers" ? <OffersPage /> : q === "past" ? <div className="screen-body p5"><PastJobs /></div>
+      : q === "done" ? <ChatScreen jobId="00000000-0000-0000-0000-000000000000" me="w" otherName="Aimi S." sub="Child-proof cabinet and mirror" quick={[]} onBack={() => {}} onViewJob={() => {}} />
+      : <div className="screen-body"><Offline /></div>;
+    createRoot(document.getElementById("root")!).render(<SessionCtx.Provider value={{ session, profile, ready: true, reload: async () => {} } as never}><ToastProvider><div className="app">{body}</div></ToastProvider></SessionCtx.Provider>);
+  });
+} else
 // Dev server only: /dev/chat shows the real message screen (nothing is sent: there is no job behind it).
 if (import.meta.env.DEV && location.pathname === "/dev/chat") {
   Promise.all([import("./ui/Chat"), import("./lib/session"), import("./ui/kit")]).then(([{ ChatScreen }, { SessionProvider }, { ToastProvider }]) => {

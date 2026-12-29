@@ -12,6 +12,7 @@ type Summary = {
   missed: { id: string; name: string; suburb: string; pay_cents: number; cover_path: string | null }[];
   days: number[]; busy_day: number | null; busy_part: "morning" | "afternoon" | "evening" | null;
   last_paid_cents: number | null; alarm_at: string | null;
+  week_cents?: number; week_jobs?: number; month_cents?: number; month_jobs?: number;
 };
 
 const DAY = ["", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
@@ -91,7 +92,7 @@ export function Offline({ onOpen }: { onOpen?: (quote: boolean) => void } = {}) 
   const max = Math.max(...s.days, 1);
   return (
     <>
-      {(s.missed_count > 0 || s.last_paid_cents) && (
+      {(s.missed_count > 0 || (s.month_jobs ?? 0) > 0) && (
         <section className="of-sec">
           <div className="of-stats">
             {/* Quote jobs have no set price, so with nothing priced say how many jobs, not "$0". */}
@@ -99,7 +100,9 @@ export function Offline({ onOpen }: { onOpen?: (quote: boolean) => void } = {}) 
               ? <div><span className="k">Missed today</span><b className="em">{money(s.missed_cents)}</b><span>from {s.missed_count} job{s.missed_count === 1 ? "" : "s"} near you</span></div>
               // Quote jobs stay open for days and can be quoted offline, so they aren't missed: say they're waiting.
               : <div><span className="k">Waiting for quotes</span><b className="em">{s.missed_count}</b><span>job{s.missed_count === 1 ? "" : "s"} near you</span></div>)}
-            {s.last_paid_cents ? <div><span className="k">Your last job paid</span><b>{money(s.last_paid_cents)}</b></div> : null}
+            {/* What you've earned, not one job's price (Grant, 29 Dec). */}
+            {(s.month_jobs ?? 0) > 0 && <div><span className="k">Earned this week</span><b>{money(s.week_cents ?? 0)}</b><span>{s.week_jobs ? `from ${s.week_jobs} job${s.week_jobs === 1 ? "" : "s"}` : "No jobs yet this week"}</span></div>}
+            {(s.month_jobs ?? 0) > 0 && <div><span className="k">This month</span><b>{money(s.month_cents ?? 0)}</b><span>from {s.month_jobs} job{s.month_jobs === 1 ? "" : "s"}</span></div>}
           </div>
           {s.missed_count > 0 && (
             <div className="of-strip">
