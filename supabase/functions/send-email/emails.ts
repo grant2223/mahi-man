@@ -195,7 +195,7 @@ function weekly(d: Record<string, any>, ctx: Ctx): { subject: string; html: stri
         kinds: [["hero/moving.jpg", "Moving"], ["hero/barber.jpg", "Barbering"], ["hero/training.jpg", "Training"], ["work/dogtraining.jpg", "Pets"], ["work/hospitality.jpg", "Hospitality"], ["work/tutoring.jpg", "Tutoring"]] }
     : { band: `background:${C.emerald};background-image:radial-gradient(120% 120% at 85% 0%,${C.hi} 0%,${C.emerald} 50%,${C.deep} 100%)`, on: "#ffffff", sub: "rgba(255,255,255,.82)",
         btnBg: C.lime, btnInk: ink, btn: "Get help", tint: "#eef7f2", dot: C.emerald, dotInk: "#ffffff", label: "GET HELP",
-        photo: "hero/home-help.jpg", head: "Help for almost anything",
+        photo: "hero/home-help.jpg", head: "Ideas to book",
         kinds: [["hero/barber.jpg", "Barbers"], ["hero/training.jpg", "Trainers"], ["work/dogtraining.jpg", "Pets"], ["work/tutoring.jpg", "Tutors"], ["hero/cleaning.jpg", "Cleaning"], ["hero/moving.jpg", "Moving"]] };
   const items: string[] = (Array.isArray(d.items) ? d.items : []).filter((t: string) => t?.trim()).slice(0, 3);
   const head = (t: string) => `<div style="margin:0 0 4px;font-size:18px;line-height:24px;font-weight:800;letter-spacing:0.7px;text-transform:uppercase;color:${ink}">${t}</div>`;
@@ -215,6 +215,45 @@ ${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:
   const st = work ? (d.title_work || "New work near you this week") : (d.title || "What's new this week");
   const title = esc(st);
   const px = `class="px" style="padding-left:32px;padding-right:32px`;
+  const sec = (bg: string, inner: string, pt = 32, pb = 24) => `<tr><td ${px};${bg ? `background:${bg};` : ""}padding-top:${pt}px;padding-bottom:${pb}px">${inner}</td></tr>`;
+  const go = (href: string, label: string) => `<a href="${href}" style="display:inline-block;margin-top:8px;padding:12px 22px;background:${C.emerald};font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${label}</a>`;
+  const rowsOf = (r: string[]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${r.join("")}</table>`;
+  const sep = (i: number) => i ? `border-top:1px solid ${line};` : "";
+
+  // People getting help: new people near them, the newest local offer.
+  const people: any[] = Array.isArray(d.spotlight) ? d.spotlight : [];
+  const person = (w: any, i: number) => `<tr><td valign="middle" width="72" style="padding:14px 0;${sep(i)}"><img src="${esc(w.photo)}" width="56" height="56" alt="" style="display:block;border:0;width:56px;height:56px;border-radius:28px;object-fit:cover"></td>
+<td valign="middle" style="padding:14px 0;${sep(i)}"><div style="font-size:16px;line-height:24px;font-weight:600;color:${ink}">${esc(w.name)}</div>
+<div style="font-size:14px;line-height:20px;font-weight:400;color:${grey}">${esc([w.does, w.suburb].filter(Boolean).join(", "))}</div></td>
+<td valign="middle" align="right" style="padding:14px 0;${sep(i)};font-size:14px;line-height:20px;font-weight:600;color:${ink};white-space:nowrap">${Number(w.reviews) > 0 ? `&#9733; ${esc(w.rating)} <span style="font-weight:400;color:${grey}">(${esc(w.reviews)})</span>` : `<span style="color:${C.emerald}">New</span>`}</td></tr>`;
+  const meet = !work && people.length ? sec("", head("New near you") + rowsOf(people.map(person)) + go(`${site}/find`, "Find people near you")) : "";
+  const o = !work && d.offer ? d.offer : null;
+  const offer = o ? sec("#fff8db", `${head("Local offer")}
+${o.photo ? `<img src="${esc(o.photo)}" width="536" alt="" style="display:block;border:0;width:100%;height:auto;margin:8px 0 16px">` : ""}
+<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;text-transform:uppercase;color:${grey}">${esc(o.business)}${o.suburb ? `, ${esc(o.suburb)}` : ""}</div>
+<div style="margin-top:4px;font-size:20px;line-height:28px;font-weight:800;color:${ink}">${esc(o.title)}</div>
+<div style="margin-top:4px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${o.plus ? "Show your Plus pass when you go." : "For Plus members. Get the best. Go Plus."}</div>
+${go(`${site}/${o.plus ? "offers" : "plus"}`, o.plus ? "See offers" : "Go Plus")}`) : "";
+
+  // Workers: the basics, from their own profile. What still needs doing comes first.
+  const b = work && d.basics ? d.basics : null;
+  const gear: string[] = b && Array.isArray(b.gear) ? b.gear : [], cards: string[] = b && Array.isArray(b.cards) ? b.cards : [];
+  const steps: [boolean, string, string][] = b ? [
+    [!!b.hours, b.hours ? "Your hours are set" : "Set your hours", b.hours ? "Jobs reach you in the hours you work." : "Pick the days and times you work. Jobs reach you then."],
+    [Number(b.skills) >= 3, Number(b.skills) >= 3 ? `${b.skills} skills listed` : "Add more skills", "The more you list, the more jobs you see."],
+    [gear.length > 0, gear.length ? `You bring: ${gear.join(", ")}` : "Add what you bring", gear.length ? "Customers see it on your profile." : "A trailer, a ute, your own tools or kit. Customers pick people who come ready."],
+    [!!b.insured, b.insured ? "You're insured" : "Add your insurance", b.insured ? "Your public liability is on file." : "Add public liability. Customers see you're covered."],
+    [cards.length > 0, cards.length ? `Your cards: ${cards.join(", ")}` : "Add your cards", cards.length ? "Add any others you hold." : "White Card, Blue Card, first aid, driver licence: add the ones you hold."],
+    [!!b.plus, b.plus ? "You're on Plus" : "Get the best. Go Plus.", b.plus ? "Thanks for being a Plus member." : "See what Plus brings you."],
+  ].sort((x, y) => Number(x[0]) - Number(y[0])) as [boolean, string, string][] : [];
+  const todo = steps.filter((x) => !x[0]).length;
+  const step = ([done, t, l]: [boolean, string, string], i: number) => `<tr><td valign="top" width="44" style="padding:14px 0;${sep(i)}">${done
+    ? `<div style="width:28px;height:28px;border-radius:14px;background:${C.emerald};color:#ffffff;font-size:15px;line-height:28px;font-weight:700;text-align:center">&#10003;</div>`
+    : `<div style="width:26px;height:26px;border-radius:14px;border:1px solid #98a2b3;background:#ffffff;font-size:0;line-height:0">&nbsp;</div>`}</td>
+<td valign="top" style="padding:14px 0;${sep(i)}"><div style="font-size:16px;line-height:24px;font-weight:600;color:${ink}">${esc(t)}</div>
+<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${esc(l)}</div></td></tr>`;
+  const basics = steps.length ? sec(T.tint, `${head("Get more from Mahi Man")}<div style="margin:0 0 4px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${todo ? `${todo} thing${todo === 1 ? "" : "s"} left to do.` : "You're all set."}</div>`
+    + rowsOf(steps.map(step)) + (todo ? go(`${site}/work`, "Finish your profile") : "")) : "";
 
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
@@ -234,8 +273,8 @@ ${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:
 <a href="${site}/" style="display:inline-block;padding:14px 26px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a>
 </td></tr>
 <tr><td style="padding:0;line-height:0"><img src="${site}/${T.photo}" width="600" alt="" style="display:block;border:0;width:100%;height:auto"></td></tr>
-${items.length ? `<tr><td ${px};background:${T.tint};padding-top:32px;padding-bottom:16px">${head("This week")}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items.map(row).join("")}</table></td></tr>` : ""}
+${work ? basics : meet + offer}
+${items.length ? sec(work ? "" : T.tint, head("This week") + rowsOf(items.map(row)), 32, 16) : ""}
 <tr><td ${px};padding-top:32px;padding-bottom:8px"><div style="padding:0 0 16px">${head(T.head)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -4px;width:calc(100% + 8px)"><tr>${T.kinds.slice(0, 3).map(tile).join("")}</tr><tr>${T.kinds.slice(3).map(tile).join("")}</tr></table></td></tr>
 <tr><td ${px};background:${ink};padding-top:32px;padding-bottom:28px" align="center">
