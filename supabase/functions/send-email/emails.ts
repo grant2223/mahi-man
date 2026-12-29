@@ -173,29 +173,63 @@ ${ctx.play ? `<td class="stack" valign="top" width="50%" style="padding-left:6px
     return { subject: "Get Mahi Man for Business", html: layout(ctx, "Your trade jobs, leads and quotes now have their own app.", { eyebrow: "For sole traders and businesses", title: "Get Mahi Man for Business", mascot: true }, body) };
   }
 
-  if (kind === "weekly_update") {
-    // Every Monday: this week's news, the kinds of help people get on Mahi Man (not only labour), and where to follow us.
-    const items: string[] = Array.isArray(d.items) ? d.items : [];
-    const news = items.map((t) => `<tr><td valign="top" width="22" style="padding:3px 0 14px"><div style="width:8px;height:8px;border-radius:4px;background:${C.hi};margin-top:7px"></div></td>
-<td valign="top" style="padding:0 0 14px;font-size:16px;line-height:1.55;font-weight:300;color:${C.body}">${esc(t)}</td></tr>`).join("");
-    const kinds: [string, string][] = [["hero/barber.jpg", "Barbers"], ["hero/training.jpg", "Personal trainers"], ["work/dogtraining.jpg", "Dog walking and grooming"],
-      ["work/tutoring.jpg", "Tutors"], ["work/music.jpg", "Music lessons"], ["work/bakers.jpg", "Cakes and baking"]];
-    const tile = ([img, label]: [string, string]) => `<td class="stack" valign="top" width="33%" style="padding:0 5px 14px">
-<a href="${site}/" style="text-decoration:none;color:${C.ink}"><img src="${site}/${img}" width="152" alt="" style="display:block;border:0;width:100%;height:auto;border-radius:14px">
-<div style="margin-top:8px;font-size:14px;font-weight:500;color:${C.ink}">${label}</div></a></td>`;
-    const grid = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -5px"><tr>${kinds.slice(0, 3).map(tile).join("")}</tr><tr>${kinds.slice(3).map(tile).join("")}</tr></table>`;
-    const social = ([["Facebook", d.facebook], ["Instagram", d.instagram], ["TikTok", d.tiktok]] as [string, string][]).filter(([, u]) => /^https:\/\//.test(u ?? ""));
-    const follow = social.length ? rule + h2("Follow us") + p("Real jobs, new kinds of help and tips, every week.", "font-size:15px;margin:0 0 14px")
-      + `<table role="presentation" cellpadding="0" cellspacing="0"><tr>${social.map(([n, u]) => `<td style="padding:0 8px 0 0"><a href="${esc(u)}" style="display:inline-block;padding:10px 16px;border:1px solid ${C.line};border-radius:999px;font-size:14px;font-weight:500;color:${C.emerald};text-decoration:none">${n}</a></td>`).join("")}</tr></table>` : "";
-    const unsub = d.token ? `${site}/unsubscribe?t=${encodeURIComponent(d.token)}` : `${site}/`;
-    const body = (news ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${news}</table>` : "")
-      + `<div style="margin:8px 0 0">${btn(`${site}/`, "Open Mahi Man")}</div>`
-      + rule + h2("Help for almost anything") + p("Not just jobs around the house. Find people near you for all of this and 100 more kinds of help.", "font-size:15px;margin:0 0 16px") + grid
-      + follow
-      + `<p style="margin:26px 0 0;font-size:13px;line-height:1.5;font-weight:300;color:${C.muted}">You get this weekly update because you have a Mahi Man account. <a href="${esc(unsub)}" style="color:${C.muted}">Stop these emails</a></p>`;
-    const title = esc(d.title || "What's new this week");
-    return { subject: d.title ? `Mahi Man: ${d.title}` : "What's new on Mahi Man this week", html: layout(ctx, items[0] ?? "What's new on Mahi Man this week.", { eyebrow: `Hi ${d.first || "there"}`.trim(), title }, body) };
-  }
+  if (kind === "weekly_update") return weekly(d, ctx);
 
   throw new Error(`Unknown email: ${kind}`);
 }
+
+// The Monday update (29 Dec, to BRAND.md): white like Airbnb's and Uber's emails, Montserrat only, the Mahi Man mark, one
+// real photo, the headline and one button; this week's news as a title with one line under it; then real photos of the kinds of help
+// people get. Few words. Social links and the unsubscribe sit quietly in the footer.
+// deno-lint-ignore no-explicit-any
+function weekly(d: Record<string, any>, ctx: Ctx): { subject: string; html: string } {
+  const site = ctx.site, M = `'Montserrat',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif`;
+  const ink = "#101828", grey = "#667085", line = "#e6e9ed";
+  const items: string[] = (Array.isArray(d.items) ? d.items : []).filter((t: string) => t?.trim()).slice(0, 3);
+  // BRAND.md 6: section heading 18/24 capitals 800; card title 16/24 600; its line 14/20 400 grey. Nothing else.
+  const head = (t: string) => `<div style="margin:0 0 8px;font-size:18px;line-height:24px;font-weight:800;letter-spacing:0.7px;text-transform:uppercase;color:${ink}">${t}</div>`;
+  // Each update is "Title: one short line": the title, the line under it, a thin line between updates.
+  const row = (t: string, i: number) => { const c = t.indexOf(":"); const ti = c > 0 ? t.slice(0, c).trim() : t.trim(), sub = c > 0 ? t.slice(c + 1).trim() : "";
+    return `<tr><td style="padding:16px 0;${i ? `border-top:1px solid ${line};` : ""}">
+<div style="font-size:16px;line-height:24px;font-weight:600;color:${ink}">${esc(ti)}</div>
+${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${esc(sub)}</div>` : ""}</td></tr>`; };
+  const kinds: [string, string][] = [["hero/barber.jpg", "Barbers"], ["hero/training.jpg", "Trainers"], ["work/dogtraining.jpg", "Pets"],
+    ["work/tutoring.jpg", "Tutors"], ["work/music.jpg", "Music"], ["work/bakers.jpg", "Cakes"]];
+  const tile = ([img, label]: [string, string]) => `<td class="w3" valign="top" width="33%" style="padding:0 5px 16px">
+<a href="${site}/" style="text-decoration:none"><img src="${site}/${img}" width="160" alt="${label}" style="display:block;border:0;width:100%;height:auto;border-radius:16px">
+<div style="margin-top:10px;font-size:16px;line-height:24px;font-weight:600;color:${ink}">${label}</div></a></td>`;
+  const social = ([["Facebook", d.facebook], ["Instagram", d.instagram], ["TikTok", d.tiktok]] as [string, string][]).filter(([, u]) => /^https:\/\//.test(u ?? ""));
+  const unsub = d.token ? `${site}/unsubscribe?t=${encodeURIComponent(d.token)}` : `${site}/`;
+  const apple = ctx.appStore ? { href: ctx.appStore, img: "app-store", w: 136 } : ctx.testflight ? { href: ctx.testflight, img: "testflight", w: 123 } : null;
+  const badge = (b: { href: string; img: string; w: number }) => `<td style="padding:0 8px"><a href="${esc(b.href)}"><img src="${site}/email/${b.img}.png" width="${b.w}" height="40" alt="" style="display:block;border:0"></a></td>`;
+  const badges = [apple && badge(apple), ctx.play && badge({ href: ctx.play, img: "google-play", w: 138 })].filter(Boolean).join("");
+  const title = esc(d.title || "What's new this week");
+  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>@media (max-width:520px){ .px{padding-left:22px!important;padding-right:22px!important} .h1{font-size:28px!important;line-height:36px!important} }</style></head>
+<body style="margin:0;padding:0;background:#ffffff;font-family:${M};color:${ink};-webkit-font-smoothing:antialiased">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(items[0] ?? "What's new on Mahi Man this week.")}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:28px 12px 40px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px">
+<tr><td class="px" style="padding:0 24px 24px">
+<table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="32" height="32" alt="" style="display:block;border:0"></td>
+<td valign="middle" style="padding-left:9px;font-size:20px;font-weight:800;letter-spacing:-0.26px;color:${ink}">Mahi Man</td></tr></table></td></tr>
+<tr><td class="px" style="padding:0 24px"><img src="${site}/hero/home-help.jpg" width="512" alt="" style="display:block;border:0;width:100%;height:auto;border-radius:20px"></td></tr>
+<tr><td class="px" style="padding:28px 24px 8px">
+<div class="h1" style="font-size:32px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:${ink}">${title}</div>
+<div style="margin:8px 0 24px;font-size:16px;line-height:24px;font-weight:400;color:${grey}">Hi ${esc(d.first || "there")}, here's what's new.</div>
+<a href="${site}/" style="display:inline-block;padding:14px 26px;border-radius:12px;background:${C.emerald};font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">Open Mahi Man</a>
+</td></tr>
+${items.length ? `<tr><td class="px" style="padding:44px 24px 8px">${head("This week")}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items.map(row).join("")}</table></td></tr>` : ""}
+<tr><td class="px" style="padding:36px 19px 12px"><div style="padding:0 5px 12px">${head("Help for almost anything")}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${kinds.slice(0, 3).map(tile).join("")}</tr><tr>${kinds.slice(3).map(tile).join("")}</tr></table></td></tr>
+<tr><td class="px" align="center" style="padding:20px 24px 0;border-top:1px solid ${line}">
+<div style="padding-top:32px;font-size:16px;line-height:24px;font-weight:600;color:${ink}">Get Help On Demand</div><div style="font-size:14px;line-height:20px;font-weight:400;color:${grey}">Make your life easier</div>
+${badges ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:18px auto 0"><tr>${badges}</tr></table>` : ""}
+${social.length ? `<div style="margin-top:22px;font-size:14px;line-height:20px;font-weight:600">${social.map(([n, u]) => `<a href="${esc(u)}" style="color:${C.emerald};text-decoration:none;padding:0 10px">${n}</a>`).join("")}</div>` : ""}
+<div style="margin-top:22px;font-size:13px;line-height:20px;font-weight:400;color:${grey}"><a href="${esc(unsub)}" style="color:${grey}">Stop weekly emails</a></div>
+</td></tr></table></td></tr></table></body></html>`;
+  return { subject: d.title ? `Mahi Man: ${d.title}` : "What's new on Mahi Man this week", html };
+}
+
