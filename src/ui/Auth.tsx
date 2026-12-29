@@ -215,9 +215,10 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
       <div className="wk-head">
         <div className="wk-auth-top">
           <button className="wk-auth-back" onClick={back} aria-label="Back">{Icon.back("var(--ink)")}</button>
-          <div className="wk-prog" style={{ gridTemplateColumns: "repeat(3, 1fr)" }} aria-label={`Sign up, step ${stepNo} of 3`}>
+          {/* Signing in is not a set of steps: no step bar (Grant, 29 Dec). Creating an account keeps it. */}
+          {password && mode === "in" ? <div /> : <div className="wk-prog" style={{ gridTemplateColumns: "repeat(3, 1fr)" }} aria-label={`Sign up, step ${stepNo} of 3`}>
             {[1, 2, 3].map((i) => <i key={i} className={i <= stepNo ? "on" : ""} />)}
-          </div>
+          </div>}
           <button className="wk-auth-back" onClick={() => go("/support")} aria-label="Help">{Icon.help("var(--ink)", 22)}</button>
         </div>
         <h1>{heading}</h1>
