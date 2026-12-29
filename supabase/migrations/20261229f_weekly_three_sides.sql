@@ -92,3 +92,13 @@ do $$ declare f text; begin
   end if;
 end $$;
 revoke all on function public.weekly_data(uuid) from public, anon, authenticated;
+
+-- The Premium band shows the yearly price, as the Business app does.
+do $$ declare f text; begin
+  f := pg_get_functiondef('public.weekly_data(uuid)'::regprocedure);
+  if position('premium_year' in f) = 0 then
+    f := replace(f, $r$'premium_month', public.setting_text('premium_month_cents'),$r$, $r$'premium_month', public.setting_text('premium_month_cents'), 'premium_year', public.setting_text('premium_year_cents'),$r$);
+    execute f;
+  end if;
+end $$;
+revoke all on function public.weekly_data(uuid) from public, anon, authenticated;

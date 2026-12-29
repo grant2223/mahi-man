@@ -241,8 +241,8 @@ ${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:
 ${o.photo ? `<img src="${esc(o.photo)}" width="536" alt="" style="display:block;border:0;width:100%;height:auto;margin:8px 0 16px">` : ""}
 <div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;text-transform:uppercase;color:${grey}">${esc(o.business)}${o.suburb ? `, ${esc(o.suburb)}` : ""}</div>
 <div style="margin-top:4px;font-size:20px;line-height:28px;font-weight:800;color:${ink}">${esc(o.title)}</div>
-<div style="margin-top:4px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${o.plus ? "Show your Plus pass when you go." : "For Plus members. Get the best. Go Plus."}</div>
-${go(`${site}/${o.plus ? "offers" : "plus"}`, o.plus ? "See offers" : "Go Plus")}`) : "";
+<div style="margin-top:4px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${o.plus ? "Show your Plus pass when you go." : "For Plus members."}</div>
+${go(`${site}/offers`, "See the offer")}`) : "";
 
   // Workers: the basics, from their own profile. What still needs doing comes first.
   const b = work && d.basics ? d.basics : null;
@@ -261,7 +261,6 @@ ${go(`${site}/${o.plus ? "offers" : "plus"}`, o.plus ? "See offers" : "Go Plus")
     [gear.length > 0, gear.length ? `You bring: ${gear.join(", ")}` : "Add what you bring", gear.length ? "Customers see it on your profile." : "A trailer, a ute, your own tools or kit. Customers pick people who come ready."],
     [!!b.insured, b.insured ? "You're insured" : "Add your insurance", b.insured ? "Your public liability is on file." : "Add public liability. Customers see you're covered."],
     [cards.length > 0, cards.length ? `Your cards: ${cards.join(", ")}` : "Add your cards", cards.length ? "Add any others you hold." : "White Card, Blue Card, first aid, driver licence: add the ones you hold."],
-    [!!b.plus, b.plus ? "You're on Plus" : "Get the best. Go Plus.", b.plus ? "Thanks for being a Plus member." : "See what Plus brings you."],
   ].sort((x, y) => Number(x[0]) - Number(y[0])) as [boolean, string, string][] : [];
   const todo = steps.filter((x) => !x[0]).length;
   const step = ([done, t, l]: [boolean, string, string], i: number) => `<tr><td valign="top" width="44" style="padding:14px 0;${sep(i)}">${done
@@ -275,22 +274,33 @@ ${go(`${site}/${o.plus ? "offers" : "plus"}`, o.plus ? "See offers" : "Go Plus")
 <div style="margin-top:6px;font-size:18px;line-height:24px;font-weight:800;color:${ink}">${esc(next[1])}</div>
 <div style="margin-top:4px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${esc(next[2])}</div>${go(`${site}/${biz && !b?.biz_app ? "get?app=business" : "work"}`, "Do it now")}`) : "";
 
-  // Plus (customers and workers) or Premium (tradies), on every email unless they already have it.
+  // Plus (customers and workers) or Premium (tradies), on every email unless they already have it, in the app's own
+  // designs: the Plus band (deep emerald, the gold member card, Join Plus) and the Premium band (gold, a trade photo).
   const dol = (c: unknown) => `$${Math.round(Number(c) / 100).toLocaleString("en-AU")}`;
   const plusOn = d.plus_on === "on" && Number(d.plus_from) > 0;
-  const up = biz ? (d.premium ? null : { t: "Win the big jobs", l: `Jobs of ${dol(Number(d.premium_over) + 1)} and up are for Premium members, with no lead fees.${Number(d.premium_month) ? ` ${dol(d.premium_month)} a month.` : ""}`, b: "Go Premium", h: `${site}/business`, k: "PREMIUM" })
-    : d.plus || (!work && o && !o.plus) ? null
-    : { t: work ? "Take the bigger jobs" : "Book the bigger jobs", l: `${plusOn ? `Jobs of ${dol(d.plus_from)} and more are for Plus members.` : "Get the best. Go Plus."}${Number(d.plus_year) ? ` ${dol(d.plus_year)} a year.` : ""}`, b: "Go Plus", h: `${site}/plus`, k: "PLUS" };
-  const upgrade = up ? `<tr><td ${px};background:#f5c518;background-image:linear-gradient(135deg,#fde68a 0%,#f5c518 60%,#d9a520 100%);padding-top:28px;padding-bottom:28px">
-<div style="font-size:12px;line-height:16px;font-weight:700;letter-spacing:0.6px;color:#5c4400">${up.k}</div>
-<div style="margin-top:6px;font-size:24px;line-height:32px;font-weight:800;color:${ink}">${up.t}</div>
-<div style="margin-top:4px;font-size:15px;line-height:22px;font-weight:400;color:#3d2f00">${esc(up.l)}</div>
-<a href="${up.h}" style="display:inline-block;margin-top:16px;padding:12px 22px;background:${ink};font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${up.b}</a></td></tr>` : "";
+  const plusBand = (t: string) => `<tr><td bgcolor="#063a2a" style="padding:0;background:#063a2a;background-image:radial-gradient(90% 140% at 100% 0%,#0f7a57 0%,#063a2a 50%,#021a12 100%)">
+<a href="${site}/plus" style="display:block;text-decoration:none"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td ${px.replace("padding-right:32px", "padding-right:0")};padding-top:28px;padding-bottom:28px" valign="middle">
+<div class="pbt" style="font-size:26px;line-height:31px;font-weight:700;letter-spacing:-0.3px;color:#ffffff">${t.split("<br>").map((l) => `<span style="white-space:nowrap">${l}</span>`).join("<br>")}</div>
+${Number(d.plus_year) ? `<div style="margin:4px 0 0;font-size:15px;line-height:20px;font-weight:600;color:rgba(255,255,255,.82)">${dol(d.plus_year)} a year</div>` : ""}
+<span style="display:inline-block;margin-top:16px;padding:10px 16px;background:#f5c518;font-size:15px;line-height:20px;font-weight:600;color:#14211c">Join Plus</span></td>
+<td valign="middle" align="right" width="40%" style="padding:12px 0 12px 0"><img src="${site}/email/plus-card.png" width="250" alt="Mahi Man Plus member card" style="display:block;border:0;width:100%;max-width:250px;height:auto"></td>
+</tr></table></a></td></tr>`;
+  const premiumBand = `<tr><td bgcolor="#f6d98a" ${px};padding-top:24px;padding-bottom:24px;background:#f6d98a;background-image:linear-gradient(140deg,#fff3cf,#f6d98a)">
+<a href="${site}/business" style="display:block;text-decoration:none"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
+<td valign="middle" width="90" style="padding-right:14px"><img src="${site}/hero/electrical.jpg" width="76" height="76" alt="" style="display:block;border:0;width:76px;height:76px;border-radius:18px;object-fit:cover"></td>
+<td valign="middle"><div style="font-size:12px;line-height:16px;font-weight:800;letter-spacing:0.96px;color:#8a5a00">PREMIUM</div>
+<div style="margin-top:2px;font-size:17px;line-height:22px;font-weight:800;color:#3b2a00">No lead fees, and jobs of ${dol(Number(d.premium_over) + 1)} and up</div>
+${Number(d.premium_year) ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:#6b4e10">${dol(d.premium_year)} a year</div>` : ""}
+<span style="display:inline-block;margin-top:10px;padding:8px 14px;background:#3b2a00;font-size:14px;line-height:20px;font-weight:600;color:#ffffff">See Premium</span></td>
+</tr></table></a></td></tr>`;
+  const upgrade = biz ? (d.premium ? "" : premiumBand)
+    : d.plus ? "" : plusBand(work ? (plusOn ? "Bigger jobs<br>come with Plus." : "Get the best.<br>Go Plus.") : "Get the best.<br>Go Plus.");
 
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
-<style>@media (max-width:520px){ .px{padding-left:20px!important;padding-right:20px!important} .h1{font-size:28px!important;line-height:36px!important} }</style></head>
+<style>@media (max-width:520px){ .px{padding-left:20px!important;padding-right:20px!important} .h1{font-size:28px!important;line-height:36px!important} .pbt{font-size:21px!important;line-height:26px!important} }</style></head>
 <body style="margin:0;padding:0;background:#eef2f6;font-family:${M};color:${ink};-webkit-font-smoothing:antialiased">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(items[0] ?? "What's new on Mahi Man this week.")}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f6"><tr><td align="center" style="padding:0">
