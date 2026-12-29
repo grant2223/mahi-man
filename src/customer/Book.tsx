@@ -1,3 +1,4 @@
+import { web } from "../lib/webAsset";
 import { tradePhoto } from "../lib/catPhotos";
 import { connFee, pctLabel } from "../lib/fee";
 import { Sym } from "../ui/Sym";
@@ -1319,8 +1320,8 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
           <section className="hw2" aria-label="How it works">
             <h2 className="hw2-h">How it works</h2>
             <ol className="hw2-steps">
-              <li><img src="/site/biz-step-post.jpg" alt="" loading="lazy" /><span className="hw2-n">Step 1</span><b>Show the job</b></li>
-              <li><img src="/how/price.jpg" alt="" loading="lazy" /><span className="hw2-n">Step 2</span><b>Set your price</b></li>
+              <li><img src={web("/site/biz-step-post.jpg")} alt="" loading="lazy" /><span className="hw2-n">Step 1</span><b>Show the job</b></li>
+              <li><img src={web("/how/price.jpg")} alt="" loading="lazy" /><span className="hw2-n">Step 2</span><b>Set your price</b></li>
               <li><img className="hw2-worker" src="/hero/errands.jpg" alt="" loading="lazy" /><span className="hw2-n">Step 3</span><b>Select who does it</b></li>
             </ol>
           </section>

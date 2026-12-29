@@ -3151,3 +3151,15 @@ html.biz body::after { background: #101828 !important; }
 @media (max-width: 760px) {
   .cx-search input { font-size: 16px; }
 }
+/* Signed-out home: the mascot sits beside the headline, under the Get help / Do work switch, never on top of it. */
+.hero.home-top:has(.path-switch) .mascot { top: calc(var(--safe-top) + 178px); height: 112px; }
+/* Narrow phones (320 to 380 wide: iPhone SE, an iPhone 13 with Display Zoom, small Androids): the gold Plus card gets
+   smaller and moves further off the right edge, so it never sits on "Get the best. Go Plus." or the Join button. */
+@media (max-width: 380px) {
+  .plus-band .pb-card { zoom: .74; right: -46px; }
+  .plus-band .pb-t .go { font-size: 14px; }
+}
+@media (max-width: 340px) {
+  .plus-band .pb-card { zoom: .64; right: -60px; }
+  .plus-band .pb-t b { font-size: 24px; }
+}

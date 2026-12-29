@@ -72,9 +72,11 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
       payment_history: [{ kind: "plus", title: "Mahi Man Plus", amount: 9900, at: "2026-11-22T23:49:18Z", via: "bank", note: "1 year" }],
       partner_offers: [{ id: 8, title: "10% off any canyoning trip", business: "Cairns Canyoning", type: "Tours", km: 2, photo: "partner-8-1796971231807.jpg", featured: true }],
       areas: [{ id: 1, name: "Cairns", active: true }],
+      job_types: [{ id: 1, name: "Handy jobs", slug: "handy", active: true }], suburbs: { name: "Cairns City", lat: -16.92, lng: 145.77, areas: { state: "QLD", country: "AU" } },
+      person_card: [{ id: "x", full_name: "Grant Goes", avatar_url: null, rating: 5, jobs_done: 12 }], job_photos: [], extra_requests: [], reviews: null,
       jobs: [{ id: "j1", title: "Child-proof cabinet and mirror", status: "confirmed", price_cents: 5000, extra_cents: 0, start_at: d(0), job_media: [{ path: "/hero/electrical.jpg", kind: "photo", sort: 0 }], worker_id: "w" }],
     };
-    const chain = (table: string): unknown => { const r = table === "jobs" && q === "done" ? { worker_id: "w", status: "confirmed" } : table === "jobs" && q === "track" ? { id: "j1", title: "Child-proof cabinet and mirror", status: "confirmed", customer_id: "w", worker_id: "x", price_cents: 5000, accepted_at: d(0), on_way_at: d(0), start_at: d(0), asap: true, address: "4 Lake Street, Cairns City", lat: -16.92, lng: 145.77, profiles: { first_name: "Grant", full_name: "Grant G" } } : rows[table] ?? null;
+    const chain = (table: string): unknown => { const r = table === "job_types" && q === "track" ? (rows.job_types as unknown[])[0] : table === "jobs" && q === "home" ? [{ ...(rows.jobs as Record<string, unknown>[])[0], status: "accepted", customer_id: "w", on_way_at: d(0) }] : table === "jobs" && q === "done" ? { worker_id: "w", status: "confirmed" } : table === "jobs" && q === "track" ? { id: "j1", title: "Child-proof cabinet and mirror", status: "accepted", customer_id: "w", worker_id: "x", job_type_id: 1, suburb_id: 1, price_cents: 5000, extra_cents: 0, fee_cents: 0, accepted_at: d(0), on_way_at: d(0), start_at: d(0), asap: true, address: "4 Lake Street, Cairns City", lat: -16.92, lng: 145.77, profiles: { first_name: "Grant", full_name: "Grant G" } } : rows[table] ?? null;
       const c: Record<string, unknown> = {}; for (const m of ["select", "eq", "in", "or", "order", "limit", "neq", "gte", "lte", "is", "not", "update", "insert", "match", "filter"]) c[m] = () => c;
       c.single = () => c; c.maybeSingle = () => c; c.then = (f: (x: unknown) => unknown) => Promise.resolve({ data: r, error: null }).then(f); return c; };
     const q = new URLSearchParams(location.search).get("s") ?? "offline";
@@ -83,7 +85,7 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
     const realStorage = sb.storage.from.bind(sb.storage);
     (sb.storage as unknown as { from: unknown }).from = (b: string) => b === "job-media" ? { createSignedUrls: (ps: string[]) => Promise.resolve({ data: ps.map((p) => ({ path: p, signedUrl: p })) }) } : realStorage(b);
     const session = { user: { id: "w", email: "dev@example.com" } };
-    const profile = { id: "w", first_name: "Grant", plus_until: "2027-11-22T23:49:18Z" };
+    const profile = { id: "w", first_name: "Grant", plus_until: q === "home" ? null : "2027-11-22T23:49:18Z" };
     const body = q === "home" ? <Book /> : q === "track" ? <Track id="j1" /> : q === "payments" ? <PaymentsPage /> : q === "offers" ? <OffersPage /> : q === "past" ? <div className="screen-body p5"><PastJobs /></div>
       : q === "done" ? <ChatScreen jobId="00000000-0000-0000-0000-000000000000" me="w" otherName="Aimi S." sub="Child-proof cabinet and mirror" quick={[]} onBack={() => {}} onViewJob={() => {}} />
       : <div className="screen-body"><Offline /></div>;
