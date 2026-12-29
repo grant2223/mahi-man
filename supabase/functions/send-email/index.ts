@@ -64,7 +64,8 @@ Deno.serve(async () => {
   const s = await settings();
   const pay: Pay = Object.fromEntries(Object.entries(s).filter(([k]) => k.startsWith("pay_")).map(([k, v]) => [k.slice(4), v]));
   const ctx: Ctx = { site: SITE, pay, testflight: s.testflight_url || undefined, appStore: s.app_store_url || undefined,
-    play: (await playLive(s.play_store_url)) ? s.play_store_url : undefined };
+    play: (await playLive(s.play_store_url)) ? s.play_store_url : undefined,
+    social: { facebook: s.social_facebook, instagram: s.social_instagram, tiktok: s.social_tiktok, group: s.social_group } };
   let assets: Assets | null = null;
 
   let sent = 0;

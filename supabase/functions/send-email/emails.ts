@@ -3,7 +3,7 @@
 // email; the email itself only says what's attached, what's owed and how to pay.
 
 export type Pay = { gst?: string; trading_name?: string; legal_name?: string; abn?: string; payid?: string; bsb?: string; account?: string; account_name?: string };
-export type Ctx = { site: string; pay: Pay; testflight?: string; play?: string; appStore?: string };
+export type Ctx = { site: string; pay: Pay; testflight?: string; play?: string; appStore?: string; social?: { facebook?: string; instagram?: string; tiktok?: string; group?: string } };
 
 const C = { emerald: "#0b6b4f", deep: "#064230", hi: "#1a9c72", lime: "#d2e34a", ink: "#2a2d32", body: "#4a4f4c", muted: "#6f7873", ground: "#edf1ef", line: "#e1e8e4" };
 const FONT = `'Montserrat',-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif`;
@@ -57,22 +57,29 @@ ${badges ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr>${bad
 
 // The footer on every Mahi Man email (Grant, 29 Dec: "where's the social media and the links?"): the lockup and the
 // locked line, the store badges, the ways into the website, the socials as icons, and why they get it with email settings.
-export function footer(site: string, o: { badges?: string; social?: [string, string][]; unsub?: string; why?: string; biz?: boolean }) {
-  const link = (href: string, t: string) => `<td style="padding:0 18px 10px 0"><a href="${href}" style="font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${t}</a></td>`;
+export function footer(site: string, o: { badges?: string; social?: [string, string][]; group?: string; unsub?: string; why?: string; biz?: boolean }) {
+  const link = (href: string, t: string) => `<a href="${href}" style="display:inline-block;margin:0 20px 10px 0;font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${t}</a>`;
   const small = `font-size:12px;line-height:18px;font-weight:400;color:#9fb5aa`;
   return `<tr><td class="px" style="padding:36px 32px 32px;background:#0a2a1e;background-image:radial-gradient(110% 120% at 100% 0%,#13704f 0%,#0a2a1e 55%,#061a12 100%)">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="36" height="36" alt="" style="display:block;border:0"></td>
 <td valign="middle" style="padding-left:10px;font-size:22px;font-weight:800;letter-spacing:-0.3px;color:#ffffff">Mahi Man</td></tr></table>
 <div style="margin-top:14px;font-size:18px;line-height:24px;font-weight:800;color:#ffffff">${o.biz ? "Get Work On Demand" : "Get Help On Demand"}</div>
 <div style="font-size:15px;line-height:22px;font-weight:600;color:${C.lime}">${o.biz ? "For sole traders and businesses" : "Make your life easier"}</div>
+${o.social?.length ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 0 -6px"><tr>${o.social.map(([n, u]) => `<td style="padding:0 6px"><a href="${esc(u)}"><img src="${site}/email/${n.toLowerCase()}.png" width="36" height="36" alt="Mahi Man on ${n}" style="display:block;border:0"></a></td>`).join("")}
+${o.group ? `<td valign="middle" style="padding:0 6px 0 10px"><a href="${esc(o.group)}" style="font-size:14px;line-height:20px;font-weight:600;color:${C.lime};text-decoration:none">Join our Cairns jobs group</a></td>` : ""}</tr></table>` : ""}
 ${o.badges ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 0 -5px"><tr>${o.badges}</tr></table>` : ""}
-<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px"><tr>${link(`${site}/`, "Get help")}${link(`${site}/work`, "Do work")}${link(`${site}/offers`, "Offers")}${link(`${site}/plus`, "Plus")}</tr>
-<tr>${link(`${site}/business`, "For business")}${link(`${site}/help`, "Help")}</tr></table>
-${o.social?.length ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:14px 0 0 -6px"><tr>${o.social.map(([n, u]) => `<td style="padding:0 6px"><a href="${esc(u)}"><img src="${site}/email/${n.toLowerCase()}.png" width="32" height="32" alt="${n}" style="display:block;border:0"></a></td>`).join("")}</tr></table>` : ""}
+<div style="margin-top:24px">${link(`${site}/`, "Get help")}${link(`${site}/work`, "Do work")}${link(`${site}/offers`, "Offers")}${link(`${site}/plus`, "Plus")}${link(`${site}/business`, "For business")}${link(`${site}/help`, "Help")}</div>
 <div style="margin-top:24px;${small}">${o.why ?? "You get this email because you use Mahi Man."}</div>
 <div style="margin-top:6px;${small}">${o.unsub ? `<a href="${esc(o.unsub)}" style="color:#d9e6df;text-decoration:underline">Email settings</a>&nbsp;&nbsp;&nbsp;` : ""}<a href="${site}/privacy" style="color:#d9e6df;text-decoration:underline">Privacy</a>&nbsp;&nbsp;&nbsp;<a href="${site}/terms" style="color:#d9e6df;text-decoration:underline">Terms</a></div>
 <div style="margin-top:6px;${small}">Mahi Man, Cairns, Queensland</div>
 </td></tr>`;
+}
+
+// The Mahi Man social pages, from settings (social_facebook, social_instagram, social_tiktok), shown as icons.
+// deno-lint-ignore no-explicit-any
+function socials(ctx: Ctx, d: Record<string, any>): [string, string][] {
+  return ([["Facebook", ctx.social?.facebook || d.facebook], ["Instagram", ctx.social?.instagram || d.instagram], ["TikTok", ctx.social?.tiktok || d.tiktok]] as [string, string][])
+    .filter(([, u]) => /^https:\/\//.test(u ?? ""));
 }
 
 // Pieces
@@ -231,7 +238,7 @@ ${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:
   const tile = ([img, label]: string[]) => `<td valign="top" width="33%" style="padding:0 4px 16px"><a href="${site}/" style="text-decoration:none">
 <img src="${site}/${img}" width="170" alt="${label}" style="display:block;border:0;width:100%;height:auto">
 <div style="margin-top:8px;font-size:14px;line-height:20px;font-weight:600;color:${ink}">${label}</div></a></td>`;
-  const social = ([["Facebook", d.facebook], ["Instagram", d.instagram], ["TikTok", d.tiktok]] as [string, string][]).filter(([, u]) => /^https:\/\//.test(u ?? ""));
+  const social = socials(ctx, d);
   const unsub = d.token ? `${site}/unsubscribe?t=${encodeURIComponent(d.token)}` : `${site}/`;
   const apple = ctx.appStore ? { href: ctx.appStore, img: "app-store", w: 128 } : ctx.testflight ? { href: ctx.testflight, img: "testflight", w: 116 } : null;
   const badge = (b: { href: string; img: string; w: number }) => `<td style="padding:0 5px"><a href="${esc(b.href)}"><img src="${site}/email/${b.img}.png" width="${b.w}" height="38" alt="" style="display:block;border:0"></a></td>`;
@@ -312,7 +319,7 @@ ${Number(d.premium_year) ? `<div style="margin-top:2px;font-size:14px;line-heigh
 <td valign="middle" style="padding:18px 0;${sep(i)}"><div style="font-size:17px;line-height:24px;font-weight:700;color:${ink}">${esc(x.t)}</div>
 <div style="margin-top:4px;font-size:15px;line-height:22px;font-weight:400;color:${grey}">${esc(x.s)}</div></td></tr>`;
   const whatsNew = up && news.length ? sec("", head(`What's new in ${esc(up.version ?? "this version")}`) + rowsOf(news.map(feat))
-    + (fixes.length ? `<div style="margin-top:20px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">FIXED</div>
+    + (fixes.length ? `<div style="margin-top:20px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">SMALL FIXES</div>
 <table role="presentation" cellpadding="0" cellspacing="0">${fixes.map((f) => `<tr><td valign="top" width="26" style="padding-top:8px;font-size:15px;line-height:22px;font-weight:700;color:${C.emerald}">&#10003;</td><td valign="top" style="padding-top:8px;font-size:15px;line-height:22px;font-weight:400;color:${ink}">${esc(f)}</td></tr>`).join("")}</table>` : "")
     , 32, 32) : "";
   const upgrade = biz ? (d.premium ? "" : premiumBand)
@@ -355,7 +362,7 @@ ${up ? whatsNew + upgrade : work ? upgrade + basics : meet + offer + upgrade}
 ${items.length ? sec(work ? "" : T.tint, head(biz ? "New for tradies" : work ? "New for workers" : "New on Mahi Man") + rowsOf(items.map(row)), 32, 16) : ""}
 ${work || up ? "" : `<tr><td ${px};padding-top:32px;padding-bottom:8px"><div style="padding:0 0 16px">${head(T.head)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -4px;width:calc(100% + 8px)"><tr>${T.kinds.slice(0, 3).map(tile).join("")}</tr><tr>${T.kinds.slice(3).map(tile).join("")}</tr></table></td></tr>`}
-${footer(site, { biz, badges, social, unsub, why: up ? "You get this email because you use Mahi Man." : "You get this weekly email because you use Mahi Man." })}
+${footer(site, { biz, badges, social, group: ctx.social?.group, unsub, why: up ? "You get this email because you use Mahi Man." : "You get this weekly email because you use Mahi Man." })}
 </table></td></tr></table></body></html>`;
   // The subject leads with the first piece of news, so it says what is actually new.
   const lead = items[0] ? items[0].split(":")[0].trim() : "";
@@ -393,7 +400,7 @@ ${badges ? `<table role="presentation" cellpadding="0" cellspacing="0" style="ma
 <tr><td ${px};padding-top:28px;padding-bottom:28px">
 <div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">KEEP MAHI MAN TOO</div>
 <div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:400;color:${ink}">Everyday jobs near you still come in there.</div></td></tr>
-${footer(site, { badges, biz: true })}
+${footer(site, { badges, biz: true, social: socials(ctx, d), group: ctx.social?.group })}
 </table></td></tr></table></body></html>`;
   return { subject: "Get Mahi Man for Business", html };
 }
