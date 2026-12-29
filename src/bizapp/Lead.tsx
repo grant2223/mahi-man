@@ -7,14 +7,15 @@ import { Empty, Icon, Logo } from "../ui/kit";
 import { ln } from "../ui/ProfileV5";
 import { LeadFacts, MediaStrip, WRENCH, initials, type LeadContact } from "../worker/Trade";
 import { TabBar, type Tab } from "../ui/TabBar";
-import { Band, BizHero } from "./parts";
+import { BizHero } from "./parts";
 
 /* Leads (Grant, 16 Dec): a tradie pays for a lead and gets the customer's name, phone and address straight away. They
    call or text to arrange a visit and quote however they like. Up to 5 tradies can get each lead, and leads can't be
    refunded. The customer sees who has their job and that they'll be in touch. */
 
 export interface LeadJob { id: string; title: string; details: string | null; customer: string; suburb: string | null; postcode: string | null; got_at: string; cents: number;
-  status: string; asap: boolean; start_at: string | null; band: [number, number] | null; types: string[]; photos: string[]; won: boolean }
+  status: string; asap: boolean; start_at: string | null; band: [number, number] | null; types: string[]; photos: string[]; won: boolean;
+  customer_id?: string; customer_photo?: string | null }
 
 // Whether leads are switched on (Admin setting leads_on). Off, the app keeps the quote form. The dev sample data is always on.
 let leadsCache: boolean | null = null;
@@ -70,25 +71,45 @@ const showPhone = (p: string) => { const d = p.replace(/\s/g, ""); const m = d.m
 const money = (c: number) => "$" + Math.round(c / 100).toLocaleString("en-AU");
 
 // The Customers tab: everyone whose lead they've got, newest first.
+// Customers (29 Dec, Grant: "segmented and show their profile or the job"): one block per customer, their face and name,
+// then each of their jobs as a listing with the job's photo and where it's at. Booked with you first, then the rest.
 export function CustomersTab({ leads, pics, onOpen }: { leads: LeadJob[] | null; pics: Record<string, string>; onOpen: (j: LeadJob) => void }) {
-  return <>
-    <BizHero label="Customers" />
-    {leads && leads.length ? (
-      <Band tone="em" grow>
-        <div className="tq">
-          {leads.map((j) => (
-            <button key={j.id} className="job-row tq-row cu-row" onClick={() => onOpen(j)}>
-              <span className="pic" style={pics[j.photos[0]] ? { backgroundImage: `url("${pics[j.photos[0]]}")` } : undefined} />
-              <span className="t">
-                <b>{j.customer}</b>
-                <span className="cu-job">{j.title}{j.suburb ? `, ${j.suburb}` : ""}</span>
-                <span className={`tq-st ${j.won ? "won" : "wait"}`}>{j.won ? "Booked with you" : `Got ${gotWord(j.got_at)}`}</span>
-              </span>
-              {Icon.chevron("var(--faint)")}
+  const people = new Map<string, LeadJob[]>();
+  for (const j of leads ?? []) { const k = j.customer_id ?? j.customer; people.set(k, [...(people.get(k) ?? []), j]); }
+  const all = [...people.values()];
+  const groups: [string, LeadJob[][]][] = [["Booked with you", all.filter((js) => js.some((j) => j.won))], ["Waiting to hear", all.filter((js) => !js.some((j) => j.won))]];
+  const person = (js: LeadJob[]) => {
+    const c = js[0], face = avatarUrl(c.customer_photo ?? null);
+    const where = [...new Set(js.map((j) => j.suburb).filter(Boolean))].join(", ");
+    return (
+      <section key={c.customer_id ?? c.customer} className="cu2">
+        <div className="cu2-who">
+          {face ? <img className="cu2-face" src={face} alt="" /> : <span className="cu2-face none">{initials(c.customer)}</span>}
+          <span><b>{c.customer}</b><small>{js.length} job{js.length === 1 ? "" : "s"}{where ? `, ${where}` : ""}</small></span>
+        </div>
+        <div className="cu2-jobs">
+          {js.map((j) => (
+            <button key={j.id} className="jl2-job" onClick={() => onOpen(j)}>
+              {pics[j.photos[0]] ? <span className="jl2-pic" style={{ backgroundImage: `url("${pics[j.photos[0]]}")` }} /> : <span className="jl2-pic none"><img src="/mascot.png" alt="" /></span>}
+              <span className="jl2-top"><b>{j.title}</b></span>
+              <span className="jl2-sub"><strong className={j.won ? "cu2-won" : "cu2-wait"}>{j.won ? "Booked with you" : "Lead"}</strong>Got {gotWord(j.got_at)}</span>
             </button>
           ))}
         </div>
-      </Band>
+      </section>
+    );
+  };
+  return <>
+    <BizHero label="Customers" />
+    {leads && leads.length ? (
+      <div className="cu2-list">
+        {groups.filter(([, g]) => g.length).map(([name, g]) => (
+          <div key={name} className="cu2-seg">
+            <h2 className="cu2-h">{name}</h2>
+            {g.map(person)}
+          </div>
+        ))}
+      </div>
     ) : leads ? <Empty title="No customers yet" line="Leads you get show here."><button className="btn primary" onClick={() => go("/leads", true)}>See leads</button></Empty> : null}
   </>;
 }

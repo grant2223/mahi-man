@@ -22,6 +22,20 @@ if (Capacitor.getPlatform() === "android") {
   }));
 }
 
+// Typing never happens behind the keyboard: once the keyboard is up, the field being typed in scrolls into the middle of
+// what's left of the screen (sign in, sign up, every form, in both apps). On the web it runs when a field is tapped.
+const fieldInView = () => {
+  const el = document.activeElement as HTMLElement | null;
+  if (!el || !el.matches("input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea, select, [contenteditable=true]")) return;
+  // The chat box sits on the keyboard already; scrolling would only move the conversation.
+  if (el.closest(".chat-compose")) return;
+  el.scrollIntoView({ block: "center", behavior: "smooth" });
+};
+if (Capacitor.isNativePlatform()) {
+  import("@capacitor/keyboard").then(({ Keyboard }) => { Keyboard.addListener("keyboardDidShow", () => setTimeout(fieldInView, 30)); }).catch(() => {});
+}
+document.addEventListener("focusin", () => setTimeout(fieldInView, 350));
+
 // iPhone: follow the phone's own text size (Settings, Accessibility, Larger Text), like Android already does.
 // Capped so the biggest sizes still fit the screens; re-read when the app comes back to the front.
 if (Capacitor.getPlatform() === "ios") {
@@ -39,6 +53,19 @@ if (import.meta.env.DEV && location.pathname === "/dev/workerjob") {
       title: "Mow the lawn", address: "27 Pease Street", price_cents: 12000, extra_cents: 0, asap: false, eta_at: null, on_way_at: null, arrived_at: null,
       start_at: new Date(Date.now() + 2 * 3600000).toISOString(), done_items: [] };
     createRoot(document.getElementById("root")!).render(<SessionProvider><ToastProvider><div className="app wk-job"><WorkerJob job={job as never} onChanged={() => {}} onLeave={() => location.reload()} /></div></ToastProvider></SessionProvider>);
+  });
+} else
+// Dev server only: /dev/customers shows Mahi Man for Business, Customers, with sample customers (read only).
+if (import.meta.env.DEV && location.pathname === "/dev/customers") {
+  Promise.all([import("./bizapp/Lead"), import("./lib/session"), import("./ui/kit")]).then(([{ CustomersTab }, { SessionProvider }, { ToastProvider }]) => {
+    const t = (h: number) => new Date(Date.now() - h * 3600e3).toISOString();
+    const L = (id: string, title: string, customer: string, cid: string, suburb: string, h: number, won: boolean, photo: string) => ({ id, title, details: null, customer, customer_id: cid, customer_photo: null,
+      suburb, postcode: "4870", got_at: t(h), cents: 2000, status: won ? "accepted" : "searching", asap: false, start_at: null, band: null, types: [], photos: [photo], won });
+    const leads = [L("a", "Fix a leaking kitchen tap", "Aroha Ngata", "c1", "Edge Hill", 2, true, "/hero/plumbing.jpg"), L("b", "Blocked shower drain", "Aroha Ngata", "c1", "Edge Hill", 30, false, "/work/waterproofing.jpg"),
+      L("c", "Hot water system not heating", "Sam Tukino", "c2", "Manunda", 5, false, "/work/gas.jpg"), L("d", "New outdoor tap", "Nina Hart", "c3", "Whitfield", 50, true, "")];
+    const pics = Object.fromEntries(leads.filter((l) => l.photos[0]).map((l) => [l.photos[0], l.photos[0]]));
+    document.body.classList.add("biz");
+    createRoot(document.getElementById("root")!).render(<SessionProvider><ToastProvider><div className="app biz-app"><CustomersTab leads={leads} pics={pics} onOpen={() => {}} /></div></ToastProvider></SessionProvider>);
   });
 } else
 // Dev server only: /dev/job?plus=1 shows the Mahi Man app's You got the job on its own.

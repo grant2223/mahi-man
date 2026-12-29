@@ -7,10 +7,10 @@ const bizSplash = (): Plugin => ({
   transformIndexHtml(html) {
     if (process.env.VITE_APP !== 'business') return html
     return html
-      .replace('<b>Mahi Man</b><span>Get Help On Demand</span>', '<b>Mahi Man</b><span>Biz</span>')
+      .replace('<b>Mahi Man</b><span>Get Help On Demand</span>', '<b>Mahi Man</b><span>for Business</span>')
       .replace(/radial-gradient\(120% 90% at 85% 0%?,#1a9c72 0%,#0b6b4f 50%,#064230 100%\)/, 'radial-gradient(120% 90% at 85% 0%,#2a3a50 0%,#101828 55%,#0a0f1a 100%)')
       .replace('<meta name="theme-color" content="#0B6B4F" />', '<meta name="theme-color" content="#101828" />')
-      .replace('<title>Mahi Man</title>', '<title>Mahi Man Biz</title>')
+      .replace('<title>Mahi Man</title>', '<title>Mahi Man for Business</title>')
   },
 })
 

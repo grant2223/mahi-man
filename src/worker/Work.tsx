@@ -194,6 +194,20 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
   // $$$$ jobs a business could quote on once it is a Top tradie: shown locked with Apply.
   const [locked, setLocked] = useState<Offer[]>([]);
   const [covers, setCovers] = useState<Record<string, string>>({});
+  // Your jobs: each job's first photo (job id to its path), loaded with the other covers.
+  const [jobPics, setJobPics] = useState<Record<string, string>>({});
+  useEffect(() => {
+    const ids = wrapups.map((j) => j.id).filter((id) => !(id in jobPics));
+    if (!ids.length) return;
+    void (async () => {
+      const { data } = await sb.from("job_media").select("job_id,path").in("job_id", ids).eq("kind", "photo").order("sort");
+      const first: Record<string, string> = {};
+      for (const m of (data ?? []) as { job_id: string; path: string }[]) first[m.job_id] ??= m.path;
+      setJobPics((p) => ({ ...p, ...Object.fromEntries(ids.map((id) => [id, first[id] ?? ""])) }));
+      const need = Object.values(first).filter((x) => !covers[x]);
+      if (need.length) { const urls = await mediaUrls(need); setCovers((c) => ({ ...c, ...urls })); }
+    })();
+  }, [wrapups]); // eslint-disable-line react-hooks/exhaustive-deps
   const [open, setOpen] = useState<Offer | null>(null);
   const plus = usePlusRule();
   const [mine, setMine] = useState<MyOffer[]>([]);
@@ -319,15 +333,26 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
         </div>
       ) : trade && <FeeDue trade={trade} onPay={() => setTradeScreen("fees")} />}
       {wrapups.length > 0 && (
-        <div className="seg seg-pad wrap-list">
-          <h2 className="sh">Your jobs</h2>
-          {wrapups.map((j) => (
-            <button key={j.id} className="wrap-row" onClick={() => onOpen(j)}>
-              <span className="t"><b>{WRAP_LABEL[j.status] ?? "Open"}</b><span>{j.title || (j as Job & { job_types?: { name: string } }).job_types?.name || "Job"}, {money(j.price_cents + (j.extra_cents ?? 0))}, {new Date(j.finished_at ?? (j.status === "accepted" ? j.start_at : null) ?? j.created_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}</span></span>
-              {Icon.chevron("var(--faint)")}
-            </button>
-          ))}
-        </div>
+        <>
+          {/* Your jobs as the job itself (29 Dec, Grant: "should actually show the job, not text"): the job's photo, its name
+              and pay, then where it's at and when, in the same listing layout as Jobs near you. */}
+          <h2 className="jl2-h">Your jobs</h2>
+          <div className="jl2 yj">
+            {wrapups.map((j) => {
+              const pic = jobPics[j.id] && covers[jobPics[j.id]];
+              const when = j.status === "accepted" || j.status === "in_progress"
+                ? (j.asap && !j.start_at ? "As soon as they can" : new Date(j.start_at ?? j.created_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))
+                : new Date(j.finished_at ?? j.created_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
+              return (
+                <button key={j.id} className="jl2-job" onClick={() => onOpen(j)}>
+                  {pic ? <span className="jl2-pic" style={{ backgroundImage: `url("${pic}")` }} /> : <span className="jl2-pic none"><img src="/mascot.png" alt="" /></span>}
+                  <span className="jl2-top"><b>{j.title || (j as Job & { job_types?: { name: string } }).job_types?.name || "Job"}</b><span className="jl2-p">{money(j.price_cents + (j.extra_cents ?? 0))}</span></span>
+                  <span className="jl2-sub"><strong className="yj-st">{WRAP_LABEL[j.status] ?? "Open"}</strong>{when}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
       )}
 
       {/* Pending jobs (28 Dec, Grant: "it's pending jobs", its own thing, never blended into the list). The screen's one
@@ -678,7 +703,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
         {o.can_reply === false && o.cant_reason && <span className="of-cant">{o.cant_reason}</span>}
         <div className="of-btns">
           <button className="btn of-pass" onClick={onPass}>Pass</button>
-          {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => (isBizApp ? go("/work/trade") : void openBizApp())}>{full ? "Full" : o.can_reply === false ? "Closed" : isBizApp ? "Quote on this job" : "Open Mahi Man Biz"}</button> :
+          {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => (isBizApp ? go("/work/trade") : void openBizApp())}>{full ? "Full" : o.can_reply === false ? "Closed" : isBizApp ? "Quote on this job" : "Open Mahi Man for Business"}</button> :
           needPlus && !full && o.can_reply !== false
             ? <button className="btn of-gold" onClick={() => go("/plus")}><span>Join Plus to accept</span><small>{money(rule.year)} a year</small></button>
             : o.ask_price && !full && o.can_reply !== false ? <button className="btn primary" disabled={busy} onClick={sendPrice}>{busy ? "Sending…" : "Send my price"}</button>

@@ -114,7 +114,7 @@ function Front({ onStart }: { onStart: (m: "in" | "up") => void }) {
       <div className="bf-ph" />
       <div className="bf-tx">
         <img className="mark" src="/mascot.png" alt="" />
-        <small>Mahi Man Biz</small>
+        <small>Mahi Man for Business</small>
         <h1>Win more jobs from your phone.</h1>
         <p>Jobs near you, with the customer's name, phone and address to call and quote.</p>
         <button className="btn primary block" onClick={() => onStart("up")}>Create account</button>
@@ -135,7 +135,7 @@ function Welcome({ name, onStart }: { name: string; onStart: () => void }) {
       <section className="bw-top">
         <span className="bw-ph" aria-hidden="true" />
         <img className="mark" src="/mascot.png" alt="" />
-        <small>Mahi Man Biz</small>
+        <small>Mahi Man for Business</small>
         <h1>{name ? `Welcome, ${name}` : "Welcome"}</h1>
         <p>Complete your business setup to start getting leads. Do it now, or any time from here or the console.</p>
       </section>

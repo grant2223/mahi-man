@@ -1641,8 +1641,8 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "testflight_url", label: "TestFlight public link", hint: "App Store Connect, TestFlight, your external group, Public Link.", t: "text", ph: "https://testflight.apple.com/join/…" },
     { k: "app_store_url", label: "App Store link", hint: "Once Mahi Man is in the App Store. The website then shows Get the app instead of Join the launch.", t: "text", ph: "https://apps.apple.com/…" },
     { k: "play_store_url", label: "Google Play link", t: "text", ph: "https://play.google.com/…" },
-    { k: "biz_app_store_url", label: "Mahi Man Biz, App Store link", hint: "Mahi Man sends tradies and businesses here. Empty until it's in the App Store; until then they go to the business website.", t: "text", ph: "https://apps.apple.com/…" },
-    { k: "biz_play_store_url", label: "Mahi Man Biz, Google Play link", t: "text", ph: "https://play.google.com/…" },
+    { k: "biz_app_store_url", label: "Mahi Man for Business, App Store link", hint: "Mahi Man sends tradies and businesses here. Empty until it's in the App Store; until then they go to the business website.", t: "text", ph: "https://apps.apple.com/…" },
+    { k: "biz_play_store_url", label: "Mahi Man for Business, Google Play link", t: "text", ph: "https://play.google.com/…" },
   ] },
   { title: "Weekly update email", text: "Goes to everyone on Monday at 9am, unless they turned it off. Workers get the lime email, tradies the dark Mahi Man for Business one, each with what to finish on their profile; everyone else gets the green one with new people and offers near them. All three show how Mahi Man is growing and ask people to share it. Nothing sends until it's on, and the same news never sends twice.", fields: [
     { k: "weekly_update_on", label: "Send every Monday", t: "toggle", on: "true", off: "false" },
