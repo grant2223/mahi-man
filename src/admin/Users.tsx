@@ -69,12 +69,6 @@ export function Delta({ cur, prev, pct, good = "up" }: { cur: number | null; pre
   return <span className="mu-dl"><b className={ok ? "up" : "down"}>{diff >= 0 ? "▲" : "▼"} {Math.abs(diff)}{pct ? " pts" : "%"}</b> vs {vs}</span>;
 }
 // On a phone: just the change, +2 or −3, next to the number.
-function DeltaShort({ cur, prev, good = "up" }: { cur: number | null; prev: number | null | undefined; good?: "up" | "down" }) {
-  if (prev === undefined) return null;
-  const diff = cur == null || prev == null ? 0 : Math.round((cur - prev) * 10) / 10;
-  if (!diff) return <span className="mu-dlx z">—</span>;
-  return <span className={(diff > 0) === (good === "up") ? "mu-dlx" : "mu-dlx dn"}>{diff > 0 ? "+" : "−"}{fmt(Math.abs(diff))}</span>;
-}
 type Row = { l: string; n: number };
 export function BarList({ rows, empty = "Nothing yet" }: { rows: Row[]; empty?: string }) {
   const shown = rows.filter((r) => r.n > 0);
@@ -144,7 +138,7 @@ export function UsersPage({ detail }: { detail: (row: UserRow, back: () => void,
   }, [range, cmp, toast]);
   const pLabel = period === "custom" ? "Custom dates" : PERIODS.find(([k]) => k === period)![1];
   return (
-    <div className="ov">
+    <div className="ov ov2 uu">
       <div className="ov-top"><h1>Users</h1>
         {tab !== "all" && <div className="mu-when">
           <button className="mu-drop" onClick={() => setPick("period")}><span className="k">Showing</span><span className="v">{pLabel}<span className="rg">, {rangeLabel(range)}</span></span></button>
@@ -198,63 +192,79 @@ function Summary({ rep, pLabel, cmpOn, cmpLabel }: { rep: Report | null; pLabel:
   const c = rep.cur, p = cmpOn ? rep.cmp ?? undefined : undefined, n = rep.now;
   const k = (key: keyof Kpis) => (p ? (p[key] as number | null) : undefined);
   const f = rep.funnel;
+  const fig = (t: string, v: string, cur: number | null, key: keyof Kpis, sub: string, good: "up" | "down" = "up") =>
+    <div key={t} className="ov2-kpi"><small>{t}</small><b>{v}</b><span className="sub">{sub}</span><Chg cur={cur} prev={k(key)} good={good} /></div>;
   return (
     <>
-      <section className="ov-now">
-        <div className="ov-h"><h2><i className="ov-live" />Right now</h2><span>Live</span></div>
-        <div className="cx-kfig">
+      <section className="ov2-hero">
+        <div className="ov2-hh"><span><i className="ov-live" />Right now</span><small>Live</small></div>
+        <div className="ov2-live">
           <div><small>Workers online</small><b>{n.online}</b><span>of {n.approved} approved</span></div>
-          <div><small>Customers in the app</small><b>{n.in_app}</b><span>Opened in the last 15 min</span></div>
-          <div><small>Jobs waiting for a worker</small><b className={n.waiting ? "hot" : ""}>{n.waiting}</b><span>{n.waiting ? `Longest ${n.longest} min` : "No one waiting"}</span></div>
+          <div><small>Customers in the app</small><b>{n.in_app}</b><span>In the last 15 minutes</span></div>
+          <div><small>Jobs waiting</small><b className={n.waiting ? "hot" : ""}>{n.waiting}</b><span>{n.waiting && n.longest != null ? `Longest ${hrsMins(n.longest)}` : "No one waiting"}</span></div>
           <div><small>Signed up today</small><b>{n.today_c + n.today_w}</b><span>{nw(n.today_c, "customer")}, {nw(n.today_w, "worker")}</span></div>
         </div>
       </section>
 
-      <section className="ov-sec ov-first">
-        <div className="ov-h"><h2>{pLabel}</h2><span>{cmpOn ? `Compared to ${cmpLabel}` : ""}</span></div>
-        <div className="mu-kpis">
-          <div className="mu-kpi"><span className="t">Sign-ups</span><b>{fmt(c.signups)}</b><Delta cur={c.signups} prev={k("signups")} /><DeltaShort cur={c.signups} prev={k("signups")} /><small>{nw(c.signups_c, "customer")}, {nw(c.signups_w, "worker")}</small></div>
-          <div className="mu-kpi"><span className="t">Opened the app</span><b>{fmt(c.opened)}</b><Delta cur={c.opened} prev={k("opened")} /><DeltaShort cur={c.opened} prev={k("opened")} /><small>Each person counted once</small></div>
-          <div className="mu-kpi"><span className="t">Opened it most days</span><b>{c.most_days == null ? "—" : `${c.most_days}%`}</b><Delta cur={c.most_days} prev={k("most_days")} pct /><DeltaShort cur={c.most_days} prev={k("most_days")} /><small>Daily users out of all users</small></div>
-          <div className="mu-kpi"><span className="t">Booked a job</span><b>{fmt(c.booked)}</b><Delta cur={c.booked} prev={k("booked")} /><DeltaShort cur={c.booked} prev={k("booked")} /><small>Customers who posted and got a worker</small></div>
-          <div className="mu-kpi"><span className="t">Booked again</span><b>{c.repeat == null ? "—" : `${c.repeat}%`}</b><Delta cur={c.repeat} prev={k("repeat")} pct /><DeltaShort cur={c.repeat} prev={k("repeat")} /><small>Share of those who had booked before</small></div>
-          <div className="mu-kpi"><span className="t">Workers who took a job</span><b>{fmt(c.took)}</b><Delta cur={c.took} prev={k("took")} /><DeltaShort cur={c.took} prev={k("took")} /><small>Of {c.approved} approved</small></div>
-          <div className="mu-kpi"><span className="t">Hours workers were online</span><b>{fmt(c.online_hours)}</b><Delta cur={c.online_hours} prev={k("online_hours")} /><DeltaShort cur={c.online_hours} prev={k("online_hours")} /><small>{c.online_workers ? `${Math.round(c.online_hours / c.online_workers)} hours each on average` : "No one online yet"}</small></div>
-          <div className="mu-kpi"><span className="t">Stopped using it</span><b>{fmt(c.stopped)}</b><Delta cur={c.stopped} prev={k("stopped")} good="down" /><DeltaShort cur={c.stopped} prev={k("stopped")} good="down" /><small>Not opened in 30 days</small></div>
+      <section className="ov2-card">
+        <div className="ov2-h"><h2>{pLabel}</h2><span>{cmpOn ? `Compared to ${cmpLabel}` : ""}</span></div>
+        <div className="ov2-kpis">
+          {fig("Sign-ups", fmt(c.signups), c.signups, "signups", `${nw(c.signups_c, "customer")}, ${nw(c.signups_w, "worker")}`)}
+          {fig("Booked a job", fmt(c.booked), c.booked, "booked", "Customers who got a worker")}
+          {fig("Workers who took a job", fmt(c.took), c.took, "took", `Of ${c.approved} approved`)}
+          {fig("Open it most days", c.most_days == null ? "None yet" : `${c.most_days}%`, c.most_days, "most_days", "Daily users out of all")}
+        </div>
+        <div className="ov2-figs uu-figs">
+          <div><small>Opened the app</small><b>{fmt(c.opened)}</b><Chg cur={c.opened} prev={k("opened")} /></div>
+          <div><small>Booked again</small><b>{c.repeat == null ? "None yet" : `${c.repeat}%`}</b><Chg cur={c.repeat} prev={k("repeat")} /></div>
+          <div><small>Hours workers online</small><b>{fmt(c.online_hours)}</b><Chg cur={c.online_hours} prev={k("online_hours")} /></div>
+          <div><small>Stopped using it</small><b>{fmt(c.stopped)}</b><Chg cur={c.stopped} prev={k("stopped")} good="down" /></div>
         </div>
       </section>
 
-      <section className="ov-sec">
-        <div className="ov-h"><h2 className="sh">Growth</h2><span>Everyone with an account, since launch</span></div>
-        <Growth g={rep.growth} bucket={rep.growth_bucket} />
-        {rep.growth.length > 1 && <div className="ov-key"><span><i style={{ background: "#0b6b4f" }} />Customers</span><span><i style={{ background: "#d9e04f" }} />Workers</span></div>}
-      </section>
+      <div className="ov2-two">
+        <section className="ov2-card">
+          <div className="ov2-h"><h2>Growth</h2><span>Since launch</span></div>
+          <Growth g={rep.growth} bucket={rep.growth_bucket} />
+          {rep.growth.length > 1 && <div className="ov-key"><span><i style={{ background: "#0b6b4f" }} />Customers</span><span><i style={{ background: "#d2e34a" }} />Workers</span></div>}
+        </section>
+        <section className="ov2-card">
+          <div className="ov2-h"><h2>Sign-ups {rep.bucket === "hour" ? "each hour" : rep.bucket === "day" ? "each day" : rep.bucket === "week" ? "each week" : "each month"}</h2>
+            <Seg value={who} onChange={setWho} options={[["all", "Everyone"], ["c", "Customers"], ["w", "Workers"]]} /></div>
+          <SignupChart s={rep.series} prev={cmpOn ? rep.series_cmp : []} bucket={rep.bucket} who={who} />
+          <div className="ov-key">
+            {who !== "w" && <span><i style={{ background: "#0b6b4f" }} />Customers</span>}
+            {who !== "c" && <span><i style={{ background: "#d2e34a" }} />Workers</span>}
+            {cmpOn && who === "all" && <span><i className="dash" />The period before</span>}
+          </div>
+        </section>
+      </div>
 
-      <section className="ov-sec">
-        <div className="ov-h"><h2 className="sh">Sign-ups {rep.bucket === "hour" ? "each hour" : rep.bucket === "day" ? "each day" : rep.bucket === "week" ? "each week" : "each month"}</h2>
-          <Seg value={who} onChange={setWho} options={[["all", "Everyone"], ["c", "Customers"], ["w", "Workers"]]} /></div>
-        <SignupChart s={rep.series} prev={cmpOn ? rep.series_cmp : []} bucket={rep.bucket} who={who} />
-        <div className="ov-key">
-          {who !== "w" && <span><i style={{ background: "#0b6b4f" }} />Customers</span>}
-          {who !== "c" && <span><i style={{ background: "#d9e04f" }} />Workers</span>}
-          {cmpOn && who === "all" && <span><i className="dash" />The period before</span>}
-        </div>
-      </section>
-
-      <section className="ov-sec">
-        <div className="ov-h"><h2 className="sh">From download to first job</h2><span>{pLabel}</span></div>
-        <div className="mu-fun">
-          {([["Opened the app", f.opened, f.opened >= f.signed && f.opened ? `${f.ios} iPhone, ${f.android} Android` : "App opens are only counted from this update on"],
-             ["Signed up", f.signed, f.opened >= f.signed && f.opened ? `${Math.round((f.signed / f.opened) * 100)}% of people who opened it` : ""],
-             ["Account complete", f.complete, f.signed ? `Photo and ID done, ${Math.round((f.complete / f.signed) * 100)}%` : "Photo and ID done"],
-             ["Booked or worked a job", f.used, f.complete ? `${Math.round((f.used / f.complete) * 100)}% of complete accounts` : ""]] as [string, number, string][]).map(([l, v, s2]) => {
+      <section className="ov2-card">
+        <div className="ov2-h"><h2>From download to first job</h2><span>{pLabel}</span></div>
+        <div className="uu-fun">
+          {([["Opened the app", f.opened, f.opened ? `${f.ios} iPhone, ${f.android} Android` : ""],
+             ["Signed up", f.signed, f.opened >= f.signed && f.opened ? `${Math.round((f.signed / f.opened) * 100)}% of them` : ""],
+             ["Photo and ID done", f.complete, f.signed ? `${Math.round((f.complete / f.signed) * 100)}% of sign-ups` : ""],
+             ["Booked or worked a job", f.used, f.complete ? `${Math.round((f.used / f.complete) * 100)}% of those` : ""]] as [string, number, string][]).map(([l, v, s2], i) => {
             const top = Math.max(f.opened, f.signed, 1);
-            return <div key={l} className="mu-fr"><span className="l">{l}</span><span className="track"><i style={{ width: `${Math.max((v / top) * 100, v ? 4 : 0)}%`, padding: v ? undefined : 0 }}>{v > 0 && <b>{v}</b>}</i>{v === 0 && <b className="zero">0</b>}</span><small>{s2}</small></div>;
+            return <div key={l} className={`uu-step s${i}`}><small>{l}</small><b>{fmt(v)}</b><span className="bar"><i style={{ width: `${Math.max((v / top) * 100, v ? 3 : 0)}%` }} /></span><span className="sub">{s2}</span></div>;
           })}
         </div>
       </section>
     </>
   );
+}
+
+const hrsMins = (m: number) => (m < 60 ? `${m} min` : m < 48 * 60 ? `${Math.round(m / 60)} hours` : `${Math.round(m / 1440)} days`);
+// The change against the period before, short: "+36 on 2" for small numbers, "+52%" once there is enough to compare.
+function Chg({ cur, prev, good = "up" }: { cur: number | null; prev: number | null | undefined; good?: "up" | "down" }) {
+  if (cur == null || prev == null) return null;
+  const d = cur - prev;
+  if (d === 0) return <span className="uu-chg">Same as before</span>;
+  const ok = good === "up" ? d > 0 : d < 0;
+  const txt = prev >= 10 ? `${d > 0 ? "+" : "−"}${Math.abs(Math.round((d / prev) * 100))}%` : `${d > 0 ? "+" : "−"}${fmt(Math.abs(d))}`;
+  return <span className={`uu-chg ${ok ? "up" : "down"}`}>{txt} <em>vs {fmt(prev)}</em></span>;
 }
 
 function Growth({ g, bucket }: { g: { at: string; c: number; w: number }[]; bucket: string }) {
@@ -343,39 +353,35 @@ function UsageTab({ range }: { range: Range }) {
     ?? s.replace(/^profile\//, "Profile: ").replace(/-/g, " ").replace(/\/id/g, "").replace(/^./, (c) => c.toUpperCase());
   const bh = (u?.by_hour ?? []).filter((x) => x.h >= 6 && x.h <= 22);
   const bmax = Math.max(1, ...bh.map((x) => Math.max(x.jobs, x.workers)));
+  const svRows = (k: "worker_views" | "customer_views") => (sv ?? []).filter((x) => x[k] > 0).sort((a, b) => b[k] - a[k]).slice(0, 10).map((x) => ({ l: svName(x.screen), n: x[k] }));
+  const load = <p className="mu-none">Loading…</p>;
   return (
     <>
-      <section className="ov-sec ov-first">
-        <div className="ov-h"><h2 className="sh">Most booked</h2><span>Jobs posted in this period</span></div>
-        <div className="mu-demo two">
-          <div className="mu-panel"><h3 className="sh">Jobs</h3>{u ? <BarList rows={u.skills} empty="No jobs posted yet" /> : <p className="mu-none">Loading…</p>}</div>
-          <div className="mu-panel"><h3 className="sh">Suburbs posting jobs</h3>{u ? <BarList rows={u.suburbs} empty="No jobs posted yet" /> : <p className="mu-none">Loading…</p>}</div>
-        </div>
-      </section>
-      <section className="ov-sec">
-        <div className="ov-h"><h2 className="sh">Screens people open</h2><span>Times opened in this period</span></div>
-        <div className="mu-demo two">
-          <div className="mu-panel"><h3 className="sh">Workers</h3>{sv ? <BarList rows={sv.filter((x) => x.worker_views > 0).sort((a, b) => b.worker_views - a.worker_views).slice(0, 12).map((x) => ({ l: svName(x.screen), n: x.worker_views }))} empty="No screens opened yet" /> : <p className="mu-none">Loading…</p>}</div>
-          <div className="mu-panel"><h3 className="sh">Customers</h3>{sv ? <BarList rows={sv.filter((x) => x.customer_views > 0).sort((a, b) => b.customer_views - a.customer_views).slice(0, 12).map((x) => ({ l: svName(x.screen), n: x.customer_views }))} empty="No screens opened yet" /> : <p className="mu-none">Loading…</p>}</div>
-        </div>
-      </section>
-      <section className="ov-sec">
-        <div className="ov-h"><h2 className="sh">Busiest times</h2><Seg value={heat} onChange={setHeat} options={[["jobs", "Jobs posted"], ["online", "Workers online"], ["opens", "App opened"]]} /></div>
-        <div className="mu-heat">
+      <div className="ov2-two">
+        <section className="ov2-card"><div className="ov2-h"><h2>Jobs posted</h2><span>By type</span></div>{u ? <BarList rows={u.skills} empty="No jobs posted yet" /> : load}</section>
+        <section className="ov2-card"><div className="ov2-h"><h2>Where jobs are</h2><span>By suburb</span></div>{u ? <BarList rows={u.suburbs} empty="No jobs posted yet" /> : load}</section>
+      </div>
+      <div className="ov2-two">
+        <section className="ov2-card uu-w"><div className="ov2-h"><h2>Screens workers open</h2><span>Times opened</span></div>{sv ? <BarList rows={svRows("worker_views")} empty="No screens opened yet" /> : load}</section>
+        <section className="ov2-card uu-c"><div className="ov2-h"><h2>Screens customers open</h2><span>Times opened</span></div>{sv ? <BarList rows={svRows("customer_views")} empty="No screens opened yet" /> : load}</section>
+      </div>
+      <section className="ov2-card">
+        <div className="ov2-h"><h2>Busiest times</h2><Seg value={heat} onChange={setHeat} options={[["jobs", "Jobs posted"], ["online", "Workers online"], ["opens", "App opened"]]} /></div>
+        <div className="mu-heat uu-heat">
           <span />{hrs.map((h) => <span key={h} className="hm-x">{h % 3 === 0 ? hourLbl(h) : ""}</span>)}
-          {DAYS.map((d, di) => [<span key={d} className="dy">{d}</span>, ...hrs.map((h) => { const v = Number(cell(di + 1, h)); return <i key={d + h} title={`${d} ${hourLbl(h)}: ${v}`} style={{ background: v ? `rgba(11,107,79,${0.12 + (v / max) * 0.88})` : "#eef2f0" }} />; })])}
+          {DAYS.map((d, di) => [<span key={d} className="dy">{d}</span>, ...hrs.map((h) => { const v = Number(cell(di + 1, h)); return <i key={d + h} title={`${d} ${hourLbl(h)}: ${v}`} style={{ background: v ? `rgba(11,107,79,${0.18 + (v / max) * 0.82})` : undefined }} />; })])}
         </div>
-        <p className="mu-cap">{busiest || "Nothing yet for this period."}</p>
+        {busiest && <p className="uu-note">{busiest}</p>}
       </section>
-      <section className="ov-sec">
-        <div className="ov-h"><h2 className="sh">Jobs vs workers by hour</h2><span>Average day in this period</span></div>
-        <div className="mu-sd">
+      <section className="ov2-card">
+        <div className="ov2-h"><h2>Jobs and workers by hour</h2><span>An average day</span></div>
+        <div className="mu-sd uu-sd">
           {bh.map((x) => (
-            <div key={x.h}><span className="bars"><i className="j" style={{ height: (x.jobs / bmax) * 130 }} /><i className="w" style={{ height: (x.workers / bmax) * 130 }} /></span><small>{x.h % 3 === 0 ? hourLbl(x.h) : ""}</small></div>
+            <div key={x.h}><span className="bars"><i className="j" style={{ height: (x.jobs / bmax) * 140 }} /><i className="w" style={{ height: (x.workers / bmax) * 140 }} /></span><small>{x.h % 3 === 0 ? hourLbl(x.h) : ""}</small></div>
           ))}
         </div>
-        <div className="ov-key"><span><i style={{ background: "#0b6b4f" }} />Jobs posted</span><span><i style={{ background: "#d9e04f" }} />Workers online</span></div>
-        {gap && <p className="mu-cap">{gap}</p>}
+        <div className="ov-key"><span><i style={{ background: "#0b6b4f" }} />Jobs posted</span><span><i style={{ background: "#d2e34a" }} />Workers online</span></div>
+        {gap && <p className="uu-note">{gap}</p>}
       </section>
     </>
   );
@@ -389,11 +395,11 @@ function WhoTab({ range }: { range: Range }) {
   useEffect(() => { setW(null); rpc<Who>("admin_users_who", { p_to: range.to.toISOString(), p_who: who }).then(setW).catch((e) => toast((e as Error).message, "err")); }, [range, who, toast]);
   const panels: [string, keyof Who][] = [["Age", "age"], ["Gender", "gender"], ["Nationality", "nationality"], ["City", "city"], ["Suburb", "suburb"], ["How they heard about us", "heard"], ["Phone", "phone"], ["Coming back", "back"]];
   return (
-    <section className="ov-sec ov-first">
-      <div className="ov-h"><h2 className="sh">Who they are</h2><Seg value={who} onChange={setWho} options={[["customers", "Customers"], ["workers", "Workers"], ["everyone", "Everyone"]]} /></div>
-      <p className="mu-sub">{w ? `${who === "everyone" ? nw(w.total, "person", "people") : who === "customers" ? nw(w.total, "customer") : nw(w.total, "worker")} with an account on ${dmy(new Date(Math.min(range.to.getTime(), Date.now()) - 1))}` : "Loading…"}</p>
-      <div className="mu-demo">
-        {panels.map(([t, k]) => <div key={k} className="mu-panel"><h3 className="sh">{t}</h3>{w ? <BarList rows={(w[k] as Row[]) ?? []} /> : null}</div>)}
+    <section className="ov2-card">
+      <div className="ov2-h"><h2>{w ? (who === "everyone" ? nw(w.total, "person", "people") : who === "customers" ? nw(w.total, "customer") : nw(w.total, "worker")) : "Who they are"}</h2>
+        <Seg value={who} onChange={setWho} options={[["customers", "Customers"], ["workers", "Workers"], ["everyone", "Everyone"]]} /></div>
+      <div className="uu-who">
+        {panels.map(([t, k]) => <div key={k} className="uu-panel"><h3>{t}</h3>{w ? <BarList rows={(w[k] as Row[]) ?? []} /> : null}</div>)}
       </div>
     </section>
   );
