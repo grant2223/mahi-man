@@ -24,10 +24,12 @@ export function BizHelp({ onBack }: { onBack: () => void }) {
         {leads && <>
           <h2 className="sh">Lead credit</h2>
           <p>Each lead shows its price, and it comes off your lead credit when you get it. Billing shows your credit and everything it's been spent on.</p>
-          {!sellsBusiness && <p>Credit is added from the Mahi Man website.</p>}
         </>}
-        <h2 className="sh">Premium</h2>
-        <p>{leads ? `On Premium, every lead is free, and you can get jobs of ${big} and up.` : `On Premium, you can quote on jobs of ${big} and up.`}</p>
+        {/* iPhone (Apple 3.1.3): no Premium here; the app never sells it or sends anyone elsewhere to buy. */}
+        {sellsBusiness && <>
+          <h2 className="sh">Premium</h2>
+          <p>{leads ? `On Premium, every lead is free, and you can get jobs of ${big} and up.` : `On Premium, you can quote on jobs of ${big} and up.`}</p>
+        </>}
         <h2 className="sh">Delete your account</h2>
         <p>Go to Profile, Delete account. Your account is deleted straight away.</p>
         <h2 className="sh">Contact us</h2>

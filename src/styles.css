@@ -2954,7 +2954,8 @@ html:has(.ticket), body:has(.ticket), .app:has(.ticket), html:has(.cp-hero), bod
 .of-prev { padding: 16px 18px; gap: 6px; }
 .of-prev .of-big { font-size: 36px; }
 .of-big small { display: inline !important; margin-left: 8px; }
-.of-info p { padding: 20px; margin: 0; font-size: 17px; font-weight: 400; line-height: 1.5; }
+.of-info p { padding: 8px 20px 12px; margin: 0; font-size: 17px; font-weight: 400; line-height: 1.5; }
+.of-info .sh { padding: 0 20px; margin: 24px 0 4px; } /* headings line up with the text, never on the screen edge */
 .of-alt { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 14px; }
 .of-alt .of-k { color: var(--ink); font-weight: 400; }
 .hx-off { display: inline-flex; align-items: center; }

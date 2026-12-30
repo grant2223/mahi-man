@@ -358,7 +358,7 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
     return from === 0 ? `${money(s.cents)} for jobs under ${money(to + 1)}` : `${money(s.cents)} for jobs from ${money(from)} to ${money(Math.floor(to / 100) * 100)}`;
   }).join(", ");
   const cheapest = tiers.length ? Math.min(...tiers.map((s) => s.cents)) : null, dearest = tiers.length ? Math.max(...tiers.map((s) => s.cents)) : null;
-  const perLead = tierText ? `Pay only for the leads you want: ${tierText}. ${sellsBusiness ? "Top up your credit by bank transfer and each lead comes off it." : "Each lead comes off your credit, which is added from the Mahi Man website."} Jobs of ${money(over + 1)} or more are for Premium members.` : undefined;
+  const perLead = tierText ? `Pay only for the leads you want: ${tierText}. ${sellsBusiness ? `Top up your credit by bank transfer and each lead comes off it. Jobs of ${money(over + 1)} or more are for Premium members.` : "Each lead comes off your credit."}` : undefined;
   return (
     <div className="app biz-app">
       {/* Old invoices first if any are still owed; otherwise the figure that matters now is their lead credit. */}

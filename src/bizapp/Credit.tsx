@@ -8,7 +8,7 @@ import { useLeads } from "../lib/leads";
 
 /* Lead credit (16 Dec, approved by Grant): tradies top up first and each lead comes off their credit, so nothing is
    billed afterwards. Packs come from Admin (setting trade_topup_packs). Lead prices come from Admin (lead_prices).
-   iPhone (Apple 3.1.3(c)): no packs, prices to buy or Top up; the balance and history only, and credit is added on the website. */
+   iPhone (Apple 3.1.3(c)): no packs, prices to buy or Top up; the balance and history only; the app never sends anyone elsewhere to buy. */
 
 export interface Pack { pay: number; credit: number }
 export interface TradeCredit {
@@ -65,7 +65,7 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
         ) : (
           <section className="crs-top">
             <h1>{sell ? "Top up" : "Lead credit"}</h1>
-            <p>{need ? `This lead is ${dollars(need)}. ` : ""}You have <b>{dollars(credit.balance)}</b> in credit{LEAD && credit.balance >= LEAD ? `, about ${leads(credit.balance)} leads` : ""}.{sell ? "" : " Credit is added from the Mahi Man website."}</p>
+            <p>{need ? `This lead is ${dollars(need)}. ` : ""}You have <b>{dollars(credit.balance)}</b> in credit{LEAD && credit.balance >= LEAD ? `, about ${leads(credit.balance)} leads` : ""}.</p>
           </section>
         )}
 
