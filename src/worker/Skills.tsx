@@ -514,15 +514,15 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
           </div>
         </div>
         <div className="cs-tips">
-          <span>{Icon.frame("var(--emerald)")}Fit the whole {insurance ? "page" : "card"} in</span>
+          <span>{Icon.frame("var(--emerald)")}Whole {insurance ? "page" : "card"} in view</span>
           <span>{Icon.sun("var(--emerald)")}Avoid glare</span>
           <span>{Icon.layers("var(--emerald)")}Lay it flat on a table</span>
         </div>
         <div className="cs-go">
           {/* On a computer there's no camera to open: one button picks a photo or a PDF. */}
-          {desk ? <button className="cs-take" onClick={() => pdf.current?.click()}>{Icon.doc("#14211c")}Upload a photo or PDF</button> : <>
+          {desk ? <button className="cs-take" onClick={() => pdf.current?.click()}>{Icon.doc("#fff")}Upload a photo or PDF</button> : <>
           <button className="cs-take" onClick={() => camera.current?.click()}>
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#14211c" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>Take photo</button>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></svg>Take photo</button>
           <button className="btn stone cs-pdf" onClick={() => pdf.current?.click()}>{Icon.doc("var(--emerald)")}Choose a photo or PDF</button></>}
         </div>
       </div>

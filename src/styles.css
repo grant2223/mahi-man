@@ -2107,7 +2107,7 @@ img.mb-img.mm { object-fit: contain; background: var(--card); }
 .cs-tips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 26px; text-align: center; }
 .cs-tips span { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 14px; line-height: 1.2; }
 .cs-go { margin-top: auto; padding-top: 28px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
-.cs-take { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 58px; border: 0; border-radius: var(--r-control); background: #f5c518; color: #14211c; font-size: 18px; font-weight: 600; cursor: pointer; }
+.cs-take { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 52px; border: 0; border-radius: var(--r-control); background: var(--emerald); color: #fff; font-size: 18px; font-weight: 600; cursor: pointer; } /* main button is emerald (BRAND.md 7a); gold is only for Plus */
 .cs-pdf { display: flex; gap: 8px; align-items: center; font-size: 16px; font-weight: 500; }
 .cs-read { position: fixed; inset: 0; z-index: 60; background: #151816; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; max-width: 480px; margin: 0 auto; padding: 0 20px; }
 .cs-read > .back { position: absolute; top: calc(var(--safe-top) + 6px); left: 8px; margin: 0; }
