@@ -626,7 +626,7 @@ export function Book() {
     const shot = (k: number) => levelShots[k] ?? null;
     if (isTrade) return (
       <WalkShell n={4} of={steps} title="Do you prefer a lower price or better quality?" onBack={() => history.back()}>
-        {pickedType && <p className="lv4-for">{pickedType.name}{bands ? `, usually ${money(r![0])} to ${money(r![2])}` : ""}</p>}
+        {pickedType && <p className="lv4-for">{pickedType.name}{bands ? `, usually ${money(r5(r![0]))} to ${money(r5(r![2]))}` : ""}</p>}
         <div className="lv4">
           {TRADE_LEVELS.map((x, k) => {
             const off = none(x.id);
@@ -645,9 +645,9 @@ export function Book() {
                   {bands && <span className="lv4-p">{money(r5(bands[k][0]))}<i>to {money(r5(bands[k][1]))}</i></span>}
                 </span>
                 <span className="lv4-bar" aria-hidden="true"><span style={{ left: `${left}%`, width: `${width}%` }} /></span>
-                {(locked || n !== null) && (
+                {(locked || (n !== null && !off)) && (
                   <span className="lv4-foot">
-                    {n !== null && <span>{n} {n === 1 ? "tradie does" : "tradies do"} this</span>}
+                    {n !== null && !off && <span>{n} {n === 1 ? "tradie does" : "tradies do"} this</span>}
                     {locked && <em className="lv4-plus">{Icon.star("#7a5c00")}For Plus members. Tap to join.</em>}
                   </span>
                 )}
@@ -855,7 +855,7 @@ export function Book() {
         </>}
         {isDelivery && <p className="ww-private">{Icon.share("var(--emerald)")}<span>You'll see your worker on a map all the way, from the pickup to the drop-off. Anyone you add can follow on a live map you text them. No app needed.</span></p>}
         {/* Privacy, said where they type it: people looking at the job see only the suburb. */}
-        <p className="ww-private">{Icon.lock("var(--emerald)")}<span>Workers looking at your job only see your suburb. Your street address and how to get in are shared only with the person you choose.</span></p>
+        <p className="ww-private">{Icon.lock("var(--emerald)")}<span>{isTrade ? "Tradies" : "Workers"} looking at your job only see your suburb. Your street address and how to get in are shared only with the person you choose.</span></p>
 
         {pickDropSuburb && <SearchPicker title="Drop-off suburb" value={d.dropSuburbId ? [d.dropSuburbId] : []} options={suburbs.map((x) => ({ id: x.id, label: x.name }))}
           onClose={() => setPickDropSuburb(false)} onChange={(v) => { setPickDropSuburb(false); setD({ ...d, dropSuburbId: Number(v[0]) }); setErr(""); }} />}
