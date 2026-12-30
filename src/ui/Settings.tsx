@@ -1,5 +1,6 @@
 import { PasswordPage } from "./Auth";
-import { ProfileFront, HelpCentre, type Must } from "./ProfileNext";
+import { ProfileFront, type Must } from "./ProfileNext";
+import { HelpCentre } from "./HelpCentre";
 import { WorkHours } from "../worker/WorkHours";
 import { WorkerProfile } from "./WorkerProfile";
 import { WorkPastJobs } from "../worker/PastJobs";
@@ -149,7 +150,7 @@ export function Settings() {
   const subs = (<>
       {sub === "hours" && <WorkHours onBack={close} onSaved={() => { close(); loadWorker(); }} />}
       {sub === "public" && <WorkerProfile workerId={profile.id} onBack={close} />}
-      {sub === "help" && <HelpCentre worker={worker} onBack={close} open={(x) => open(x as Sub)} />}
+      {sub === "help" && <HelpCentre worker={worker} onBack={close} open={(x: string) => (x.startsWith("/") ? go(x) : open(x as Sub))} />}
       {sub === "history" && <Screen title="History" onBack={close}><div className="pn-hist"><WorkPastJobs /></div></Screen>}
       {sub === "setup" && <Screen title="Get paid" onBack={close}>
         <p className="pn-lead">Finish these and you can be paid for every job.</p>
@@ -161,7 +162,7 @@ export function Settings() {
       <ProfileFront variant={pv ?? ""} photo={profile.photo_path} name={card?.full_name ?? profile.full_name ?? ""} age={card?.age ?? null} verified={profile.id_status === "verified"}
         place={[place.suburb, place.area].filter(Boolean).join(", ")} worker={worker} plus={plus} plusPrice={plusPrices.year} wh={wh} recPct={recPct} credit={bal}
         jobsPosted={hub?.jobs_total ?? 0} must={must} open={(x) => open(x)}
-        reviewed={card?.reviewed ?? 0} joined={profile.created_at} payday={hub?.worker?.payday ?? null} online={!!wh?.online} onlineBusy={onlineBusy}
+        reviewed={card?.reviewed ?? 0} birthday={(profile as { birth_date?: string | null }).birth_date ?? null} phone={profile.phone ?? null} email={session.user.email ?? null} joined={profile.created_at} payday={hub?.worker?.payday ?? null} online={!!wh?.online} onlineBusy={onlineBusy}
         onOnline={async (on) => { if (on) return goOnline(); setOnlineBusy(true); try { await rpc("set_online", { p_online: false }); toast("You're offline"); loadWorker(); } catch (e) { toast(errText(e)); } setOnlineBusy(false); }} end={<>{!isBizApp && <GetBizApp />}<div className="p5-end" /></>} />
       <TabBar on="you" />
       {(sub === "account" || sub === "edit") && <Account edit={sub === "edit"} prefs={hub?.prefs ?? null} onPrefs={(p) => setHub((h) => (h ? { ...h, prefs: p } : h))}

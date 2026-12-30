@@ -2,15 +2,15 @@ import { useEffect, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
 import { avatarUrl, firstPhoto, mediaUrls, rpc, sb } from "../lib/supabase";
 import { useSession } from "../lib/session";
+import { showPhone } from "../lib/people";
 import { money } from "../lib/format";
 import { go } from "../lib/router";
-import { Screen } from "./kit";
-import { LEVELS, type WorkerHomeData } from "./ProfileHome";
+import { type WorkerHomeData } from "./ProfileHome";
+import { WORKER_KEYS, type Scores } from "./Ratings";
 import { VerifiedTick } from "../customer/Offers";
 import { usePeople } from "../customer/People";
 import { hoursLine, type Hours } from "../worker/WorkHours";
 import { PlusPass } from "./LocalOffers";
-import { SUPPORT_EMAIL } from "./Legal";
 
 /* The Profile tab, rebuilt (Grant, 30 Dec). A worker's own dashboard, built from the work apps, not a guest app:
    Uber Driver (online switch, earnings, level), DoorDash Dasher (ratings), Fiverr seller and Uber documents (to-dos),
@@ -18,7 +18,7 @@ import { SUPPORT_EMAIL } from "./Legal";
    carried by a figure, a picture or a real button, with as few words as possible. Dev server only until Grant okays it. */
 
 export type Must = { key: "id" | "tax" | "pay"; name: string; done: boolean; line: string; open: () => void };
-type Open = "money" | "work" | "skills" | "card" | "account" | "edit" | "history" | "people" | "setup" | "creds" | "hours" | "public" | "help";
+type Open = "money" | "work" | "skills" | "card" | "account" | "edit" | "history" | "people" | "setup" | "creds" | "hours" | "public" | "help" | "password" | "verify" | "tax";
 export type FrontProps = {
   variant: string;
   photo: string | null; name: string; age: number | null; verified: boolean; place: string;
@@ -27,6 +27,7 @@ export type FrontProps = {
   payday: { on: string | null; cents: number | null } | null;
   online: boolean; onOnline: (on: boolean) => void; onlineBusy: boolean;
   must: Must[];
+  birthday: string | null; phone: string | null; email: string | null;
   open: (x: Open) => void;
   end: ReactNode;
 };
@@ -38,7 +39,7 @@ type Past = { title: string; at: string; pic: string | null };
 // Everything the dashboard reads about the worker's own work, in one go.
 function useDash(on: boolean) {
   const { session } = useSession();
-  const [d, setD] = useState<{ past: Past[]; pastN: number; weeks: number[]; paid: { v: number; t: number }[]; lastMonth: number; pending: number; direct: number; qr: string; hours: Hours | null; review: { comment: string; who: string } | null } | null>(null);
+  const [d, setD] = useState<{ past: Past[]; pastN: number; weeks: number[]; paid: { v: number; t: number }[]; lastMonth: number; pending: number; direct: number; qr: string; hours: Hours | null; review: { comment: string; who: string } | null; scores: Scores | null } | null>(null);
   useEffect(() => {
     if (!on || !session) return;
     const me = session.user.id;
@@ -50,7 +51,7 @@ function useDash(on: boolean) {
       sb.from("jobs").select("id", { count: "exact", head: true }).contains("invited", [me]),
       rpc<string>("my_share_slug").then((s) => QRCode.toString(`https://${SHARE_HOST}/w/${s}`, { type: "svg", margin: 0, color: { dark: "#073f2f", light: "#ffffff00" } })).catch(() => ""),
       rpc<Hours | null>("my_work_hours").catch(() => null),
-      rpc<{ sections: { reviews: { comment: string; who: string; at: string }[] }[] } | null>("worker_portfolio_v2", { p_worker: me, p_category: null }).catch(() => null),
+      rpc<{ scores: Scores | null; sections: { reviews: { comment: string; who: string; at: string }[] }[] } | null>("worker_portfolio_v2", { p_worker: me, p_category: null }).catch(() => null),
     ]).then(async ([p, c, f, inv, qr, hours, port]) => {
       const rows = (p.data ?? []) as unknown as { title: string | null; start_at: string; job_types: { name: string } | null; job_media: { path: string; kind: string; sort: number }[] }[];
       const paths = rows.map((r) => firstPhoto(r.job_media)).filter(Boolean) as string[];
@@ -66,20 +67,10 @@ function useDash(on: boolean) {
       }
       const pending = ((f.data ?? []) as { price_cents: number; extra_cents: number | null }[]).reduce((a, j) => a + j.price_cents + (j.extra_cents ?? 0), 0);
       const review = (port?.sections ?? []).flatMap((s) => s.reviews ?? []).filter((r) => r.comment).sort((a, b) => b.at.localeCompare(a.at))[0] ?? null;
-      setD({ past, pastN: p.count ?? past.length, weeks, paid, lastMonth, pending, direct: inv.count ?? 0, qr, hours, review });
+      setD({ past, pastN: p.count ?? past.length, weeks, paid, lastMonth, pending, direct: inv.count ?? 0, qr, hours, review, scores: port?.scores ?? null });
     });
   }, [on, session]);
   return d;
-}
-
-// A ring that fills to the score, the figure in the middle. "New" until there's a score.
-function Gauge({ v }: { v: number | null }) {
-  const c = 2 * Math.PI * 30, f = v == null ? 0 : (v / 100) * c;
-  return (
-    <span className="gauge"><svg viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="30" fill="none" stroke="#e4ebe8" strokeWidth="7" />
-      {v != null && <circle cx="36" cy="36" r="30" fill="none" stroke="#12a26f" strokeWidth="7" strokeLinecap="round" strokeDasharray={`${f} ${c}`} transform="rotate(-90 36 36)" />}</svg>
-      <i>{v == null ? "New" : `${v}%`}</i></span>
-  );
 }
 
 const chev = (c = "#98a2b3") => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>;
@@ -89,6 +80,10 @@ export function ProfileFront(p: FrontProps) {
   const d = useDash(p.worker);
   const { list: people } = usePeople();
   const [pass, setPass] = useState(false);
+  // Mobile lives in profile_contact, the same place the Account page reads it.
+  const { session } = useSession();
+  const [mob, setMob] = useState<string | null | undefined>(undefined);
+  useEffect(() => { if (session) sb.from("profile_contact").select("phone,dial").eq("id", session.user.id).maybeSingle().then(({ data }) => setMob(data?.phone ? showPhone(data.phone, data.dial) : null)); }, [session]);
   const pic = avatarUrl(p.photo);
   const first = p.name.split(" ")[0] || "You";
   const w = p.wh;
@@ -114,19 +109,13 @@ export function ProfileFront(p: FrontProps) {
     return { now: cur, before, label, bars, top: Math.max(1, ...bars.map((x) => x.v)) };
   })();
 
-  // Level, the Uber Pro way: where you are and how many jobs to the next one.
-  const li = Math.max(0, LEVELS.findLastIndex(([n]) => done >= n));
-  const level = done >= LEVELS[0][0] ? LEVELS[li][1] : "New";
-  const nextLv = LEVELS.find(([n]) => done < n);
-  const lvPct = nextLv ? Math.round((done / nextLv[0]) * 100) : 100;
-
   // To-dos, Fiverr and Uber documents: what stops them getting paid or getting jobs, in order. One button for the next one.
   const lic = (w?.badges ?? []).filter((b) => b.status === "verified").length;
   const todos = p.worker ? [
-    ...p.must.map((m) => ({ k: m.key, name: m.key === "id" ? "ID" : m.key === "tax" ? "Tax" : "Payment", done: m.done, open: m.open, act: m.key === "id" ? "Check your ID" : m.key === "tax" ? "Add your tax details" : "Add your payment details" })),
+    ...p.must.map((m) => ({ k: m.key, name: m.key === "id" ? "ID check" : m.key === "tax" ? "Tax details" : "Payment details", done: m.done, open: m.open, act: m.key === "id" ? "Check your ID" : m.key === "tax" ? "Add your tax details" : "Add your payment details" })),
     { k: "photo", name: "Photo", done: !!p.photo, open: () => p.open("edit"), act: "Add your photo" },
     { k: "skills", name: "Skills", done: !!w?.does.length, open: () => p.open("skills"), act: "Add your skills" },
-    { k: "hours", name: "Hours", done: !!d?.hours?.on, open: () => p.open("hours"), act: "Set your work hours" },
+    { k: "hours", name: "Work hours", done: !!d?.hours?.on, open: () => p.open("hours"), act: "Set your work hours" },
   ] : [];
   const left = todos.filter((t) => !t.done);
   const next = left[0];
@@ -137,13 +126,12 @@ export function ProfileFront(p: FrontProps) {
   const days = new Set((d?.hours?.on ? d.hours.days : []).map((x) => x.day));
 
   return (<>
-    {/* Who you are: photo, name, level. Settings behind the gear. */}
+    {/* Who you are: photo, name, where. Settings behind the gear. */}
     <header className="pw-head">
       <button className="ava" onClick={() => p.open("edit")} aria-label="Edit your profile">{pic ? <img src={pic} alt="" /> : <i>{first[0]}</i>}</button>
       <span className="who">
         <b>{first}{p.verified && <VerifiedTick s={22} />}</b>
-        {p.worker ? <span className="lv"><em>{level}</em>{nextLv && <span className="bar"><i style={{ width: `${Math.max(6, lvPct)}%` }} /></span>}{nextLv && <small>{nextLv[0] - done} to {nextLv[1]}</small>}</span>
-          : p.place && <small>{p.place.split(",")[0]}</small>}
+        {p.place && <small>{p.place}</small>}
       </span>
       <button className="gear" onClick={() => p.open("account")} aria-label="Settings">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#101828" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
@@ -152,13 +140,16 @@ export function ProfileFront(p: FrontProps) {
 
     {p.worker && (<>
 
-      {/* Getting set up: room to breathe. How far along as a bar, the next thing big, one full-width button. */}
+      {/* Getting set up, Uber's documents list: every item by name, ticked or with Add. Gone once it's all done. */}
       {next && (
         <section className="pw-todo">
-          <span className="top"><small>Get set up for work</small><em>{todos.length - left.length} of {todos.length} done</em></span>
-          <span className="seg" aria-hidden="true">{todos.map((t) => <i key={t.k} className={t.done ? "ok" : ""} />)}</span>
-          <b>{next.act}</b>
-          <button className="btn primary pw-go" onClick={next.open}>{next.k === "id" ? "Start" : "Add now"}</button>
+          <span className="top"><b>{left.length === 1 ? "1 thing left to set up" : `${left.length} things left to set up`}</b><small>Finish these to get jobs and be paid</small></span>
+          <span className="list">
+            {left.map((t) => (
+              <span key={t.k} className="left"><i aria-hidden="true" /><b>{t.name}</b><button className="btn primary small" onClick={t.open}>Add</button></span>
+            ))}
+          </span>
+          {todos.length > left.length && <span className="done"><i aria-hidden="true">✓</i>{todos.filter((t) => t.done).map((t) => t.name).join(", ")}</span>}
         </section>
       )}
 
@@ -172,6 +163,7 @@ export function ProfileFront(p: FrontProps) {
         {earn.bars.length > 1 && (
           <span className="bars" aria-hidden="true">{earn.bars.map((c, i) => <span key={i}><em>{c.v ? `$${Math.round(c.v / 100)}` : ""}</em><i className={i === earn.bars.length - 1 ? "on" : ""} style={{ height: `${c.v ? Math.max(10, (c.v / earn.top) * 100) : 4}%` }} /><small>{c.l}</small></span>)}</span>
         )}
+        <span className="all"><button onClick={() => p.open("money")}>All earnings</button><button onClick={() => go("/payments")}>Payments and receipts</button></span>
         {(d?.pending || p.payday?.on || p.credit > 0) ? (
           <span className="row2">
             {d && d.pending > 0 && <span><small>On its way</small><b>{money(d.pending)}</b></span>}
@@ -181,12 +173,17 @@ export function ProfileFront(p: FrontProps) {
         ) : null}
       </section>
 
-      {/* Ratings, DoorDash: two gauges customers judge you on, how many reviews, then what the last customer said. */}
-      <h2 className="pw-h">Your ratings</h2>
+      {/* Ratings: what customers rated you on after each job, one bar each, out of 5, then Recommend and Turns up. */}
+      <h2 className="pw-h pw-hl">Your ratings<button onClick={() => p.open("public")}>{p.reviewed} review{p.reviewed === 1 ? "" : "s"}</button></h2>
       <section className="pw-rate">
-        <span className="gauges">
-          <button onClick={() => p.open("public")}><Gauge v={p.recPct} /><b>Recommend you</b><small>{p.reviewed} review{p.reviewed === 1 ? "" : "s"}</small></button>
-          <button onClick={() => p.open("work")}><Gauge v={done >= 3 ? w?.turns_up ?? null : null} /><b>Turn up on time</b><small>{done >= 3 ? `Last ${Math.min(done, 20)} jobs` : "After 3 jobs"}</small></button>
+        <span className="cats">
+          {WORKER_KEYS.map((k) => { const v = d?.scores?.avg?.[k.k] != null ? Number(d.scores.avg[k.k]) : null; return (
+            <span key={k.k} className="cat"><span className="l">{k.label}</span><span className="bar"><i style={{ width: `${v ? (v / 5) * 100 : 0}%` }} /></span><b>{v != null ? v.toFixed(1) : "New"}</b></span>
+          ); })}
+        </span>
+        <span className="two">
+          <span><b>{p.recPct == null ? "New" : `${p.recPct}%`}</b><small>Would book you again</small></span>
+          <span><b>{done >= 3 && w?.turns_up != null ? `${w.turns_up}%` : "New"}</b><small>{done >= 3 ? "Turn up on time" : "Turn up, after 3 jobs"}</small></span>
         </span>
         {d?.review && <button className="quote" onClick={() => p.open("public")}><q>{d.review.comment}</q><small>{d.review.who}</small></button>}
       </section>
@@ -244,6 +241,19 @@ export function ProfileFront(p: FrontProps) {
       <button className="pw-start" onClick={() => go("/work")}><img src="/hero/home-help.jpg" alt="" /><span><b>Earn with Mahi Man</b><small>Jobs near you, keep 100%</small></span>{chev()}</button>
     )}
 
+    {/* Your details, where people look for them: each one shows what's saved and opens to change it. */}
+      <h2 className="pw-h pw-hl">Your details<button onClick={() => p.open("account")}>Settings</button></h2>
+      <section className="pw-det">
+        <button onClick={() => p.open("edit")}><small>Name</small><b>{p.name || "Add"}</b></button>
+        <button onClick={() => p.open("edit")}><small>Birthday</small><b>{p.birthday ? new Date(p.birthday + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "Add"}</b></button>
+        <button onClick={() => p.open("edit")}><small>Mobile</small><b>{mob === undefined ? "" : mob || "Add"}</b></button>
+        <button onClick={() => p.open("edit")}><small>Email</small><b>{p.email || "Add"}</b></button>
+        <button onClick={() => p.open("password")}><small>Password</small><b>Change</b></button>
+        <button onClick={() => p.open(p.verified ? "account" : "verify")}><small>ID</small><b className={p.verified ? "ok" : "red"}>{p.verified ? "Checked" : "Check now"}</b></button>
+        {p.worker && <button onClick={() => p.open("creds")}><small>Licences</small><b>{lic ? `${lic} checked` : "Add"}</b></button>}
+        {p.worker && <button onClick={() => p.open("tax")}><small>Tax details</small><b className={p.must.find((m) => m.key === "tax")?.done ? "ok" : "red"}>{p.must.find((m) => m.key === "tax")?.done ? "Done" : "Add"}</b></button>}
+      </section>
+
     {/* Plus: members get their pass, everyone else the gold band. */}
     {p.plus ? (
       <button className="plus-band p5-plus pw-plus" onClick={() => setPass(true)}>
@@ -275,49 +285,4 @@ export function ProfileFront(p: FrontProps) {
     {p.end}
     {pass && <PlusPass onClose={() => setPass(false)} />}
   </>);
-}
-
-/* The Help centre. Two sets of short guides, each a photo and three steps with a button that does it,
-   then Message us and the urgent line. Workers see Get more work first; customers see Get better help first. */
-type Guide = { title: string; pic: string; steps: string[]; act?: { label: string; to: Open | string } };
-const WORK: Guide[] = [
-  { title: "A photo customers trust", pic: "/hero/home-help.jpg", steps: ["Face the camera and smile.", "Good light, no sunglasses or hat.", "Just you, nobody else in it."], act: { label: "Change your photo", to: "edit" } },
-  { title: "Add every skill you have", pic: "/hero/assembly.jpg", steps: ["Jobs only reach you for skills you add.", "Add the small ones too, like moving a couch.", "Busy skills near you show on your Profile."], act: { label: "Add skills", to: "skills" } },
-  { title: "Set your work hours", pic: "/hero/errands.jpg", steps: ["Pick the days and times you can work.", "You go online on time, every time.", "Jobs find you while you're on."], act: { label: "Set hours", to: "hours" } },
-  { title: "Turn up on time", pic: "/hero/moving.jpg", steps: ["Your Turns up score is the first thing customers see.", "Tap On my way when you leave.", "Running late? Message before the start time."] },
-  { title: "Share your QR card", pic: "/hero/cleaning.jpg", steps: ["Print it or save it to your phone.", "Customers who scan it book you direct.", "Leave it with every job you finish."], act: { label: "Your QR card", to: "card" } },
-  { title: "Get great reviews", pic: "/how/done.jpg", steps: ["Add after photos when you finish.", "Ask the customer to confirm the job.", "Thank them in a message."] },
-];
-const HELP: Guide[] = [
-  { title: "Post a job that gets keen workers", pic: "/how/post.jpg", steps: ["Add photos of the job.", "Say what done looks like.", "Pick a time that suits you."], act: { label: "Post a job", to: "/" } },
-  { title: "Choose the right person", pic: "/how/choose.jpg", steps: ["Look at Turns up and reviews first.", "Check their ID tick.", "Open their profile to see past work."] },
-  { title: "Pay safely", pic: "/how/paid.jpg", steps: ["Pay when the job is finished, never before.", "Bank transfer or cash, straight to the worker.", "Extra work only if you approve it."] },
-  { title: "Book your favourites again", pic: "/how/keen.jpg", steps: ["Save people you liked.", "They show first next time.", "Book them again in one tap."], act: { label: "Your people", to: "people" } },
-];
-
-export function HelpCentre({ worker, onBack, open }: { worker: boolean; onBack: () => void; open: (x: Open) => void }) {
-  const [tab, setTab] = useState<"work" | "help">(worker ? "work" : "help");
-  const [g, setG] = useState<Guide | null>(null);
-  const list = tab === "work" ? WORK : HELP;
-  const doIt = (to: string) => { if (to.startsWith("/")) go(to); else { setG(null); open(to as Open); } };
-  return (
-    <Screen title="Help centre" onBack={onBack}>
-      <div className="hc-tabs" role="tablist">
-        <button role="tab" aria-selected={tab === "work"} className={tab === "work" ? "on" : ""} onClick={() => setTab("work")}>Get more work</button>
-        <button role="tab" aria-selected={tab === "help"} className={tab === "help" ? "on" : ""} onClick={() => setTab("help")}>Get better help</button>
-      </div>
-      <div className="hc-list">
-        {list.map((x) => <button key={x.title} onClick={() => setG(x)}><img src={x.pic} alt="" /><b>{x.title}</b></button>)}
-      </div>
-      <a className="btn primary hc-msg" href={`mailto:${SUPPORT_EMAIL}?subject=Mahi%20Man%20help`}>Message us</a>
-      <p className="hc-urgent">Urgent or unsafe? Call 000, then tap Report on the job.</p>
-      {g && (
-        <Screen title={g.title} onBack={() => setG(null)}>
-          <img className="hc-hero" src={g.pic} alt="" />
-          <ol className="hc-steps">{g.steps.map((s) => <li key={s}>{s}</li>)}</ol>
-          {g.act && <div className="hc-act"><button className="btn primary" onClick={() => doIt(g.act!.to)}>{g.act.label}</button></div>}
-        </Screen>
-      )}
-    </Screen>
-  );
 }
