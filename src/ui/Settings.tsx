@@ -1,6 +1,7 @@
 import { PasswordPage } from "./Auth";
 import { ProfileFront, type Must } from "./ProfileNext";
 import { HelpCentre } from "./HelpCentre";
+import { track } from "../lib/track";
 import { WorkHours } from "../worker/WorkHours";
 import { WorkerProfile } from "./WorkerProfile";
 import { WorkPastJobs } from "../worker/PastJobs";
@@ -60,8 +61,8 @@ export function Settings() {
   const [sub, setSub] = useState<Sub>(() => { const q = new URLSearchParams(location.search); return q.has("tax") ? "tax" : q.has("skills") ? "skills" : q.has("money") ? "money" : q.has("work") ? "work" : null; });
   // One level of memory: a screen opened from Money, Work or Account goes back there, not to the Profile tab.
   const [from, setFrom] = useState<Sub>(null);
-  const open = (x: Sub) => { setFrom(sub); setSub(x); };
-  const close = () => { setSub(from); setFrom(null); };
+  const open = (x: Sub) => { setFrom(sub); setSub(x); if (x) track(`profile/${x}`); };
+  const close = () => { setSub(from); setFrom(null); track(from ? `profile/${from}` : "profile"); };
   const [radius, setRadius] = useState<number | null>(null);
   useEffect(() => { const f = () => setSub("tax"); window.addEventListener("mm-open-tax", f); return () => window.removeEventListener("mm-open-tax", f); }, []);
   const [wh, setWh] = useState<WorkerHomeData | null>(null);

@@ -3655,3 +3655,27 @@ html.biz body::after { background: #101828 !important; }
 .pw-ways b { font-size: 14px; font-weight: 800; color: #101828; }
 .pw-ways small { font-size: 12px; font-weight: 600; color: #667085; line-height: 15px; }
 .pw-ways small.red { color: #d92d20; }
+/* Profile v9 (30 Dec): every tap is a real button; no icon + title + line of text. */
+.pw-ways:is(*, .x) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; grid-auto-columns: auto; gap: 10px; margin: 18px 16px 0; }
+.pw-ways.c { grid-template-columns: repeat(3, 1fr); }
+.pw-ways button:is(*, .x) { flex-direction: row; justify-content: flex-start; gap: 10px; height: 56px; padding: 0 14px; border-radius: 16px; box-shadow: 0 6px 16px -10px rgba(16,24,40,.35); }
+.pw-ways.c button { flex-direction: column; justify-content: center; height: 76px; gap: 4px; padding: 0 6px; }
+.pw-ways.w button { background: linear-gradient(160deg, #eef5b5, #e3ef7a); }
+.pw-ways.c button { background: linear-gradient(160deg, #e7f6ef, #cfeedf); }
+.pw-ways svg:is(*, .x) { margin: 0; flex: none; width: 24px; height: 24px; }
+.pw-ways.w svg { color: #101828 !important; }
+.pw-ways b { font-size: 15px !important; }
+.pw .pw-hl button:is(*, .x) { height: 34px; padding: 0 14px; border-radius: 999px; font-size: 14px !important; font-weight: 800 !important; text-decoration: none !important; }
+.pw .pw-hl.w button { background: #e9f2a0; color: #101828 !important; }
+.pw .pw-hl.c button { background: #dff3ea; color: #0b6b4f !important; }
+.pw .pw-money .all:is(*, .x) { gap: 10px; }
+.pw .pw-money .all button:is(*, .x) { height: 38px; padding: 0 16px; border-radius: 999px; background: rgba(210,227,74,.16); color: #d2e34a !important; border: 1px solid rgba(210,227,74,.5); }
+/* Face ID sign-in (30 Dec) */
+.au-face { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.au-faceid { display: flex; flex-direction: column; align-items: center; gap: 12px; padding-top: 24px; text-align: center; }
+.au-faceid .ic svg { width: 72px; height: 72px; color: var(--emerald); stroke-width: 1.4; }
+.au-faceid h2 { margin: 8px 0 18px; font-size: 24px; line-height: 30px; font-weight: 800; color: #101828; }
+.au-faceid .btn { width: 100%; }
+.au-bio { display: flex; align-items: center; gap: 12px; margin-top: 28px; padding: 16px 0; border-top: 1px solid #eaecf0; }
+.au-bio .ic svg { color: var(--emerald); }
+.au-bio b { flex: 1; font-size: 16px; font-weight: 700; color: #101828; }

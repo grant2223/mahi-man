@@ -336,6 +336,11 @@ function UsageTab({ range }: { range: Range }) {
     const top = runs.sort((a, b) => b[1] - b[0] - (a[1] - a[0])).slice(0, 2).sort((a, b) => a[0] - b[0]);
     return `${top.map(([a, b]) => `${hourLbl(a)} to ${hourLbl((b + 1) % 24)}`).join(" and ")}: more jobs posted than workers online. Worth a broadcast to workers.`;
   })();
+  // Which screens people open, workers and customers apart (screen_views, test accounts and admins left out).
+  const [sv, setSv] = useState<{ screen: string; views: number; people: number; worker_views: number; customer_views: number }[] | null>(null);
+  useEffect(() => { setSv(null); rpc<typeof sv>("admin_screen_usage", { p_from: range.from.toISOString(), p_to: range.to.toISOString() }).then(setSv).catch(() => setSv([])); }, [range]);
+  const svName = (s: string) => ({ home: "Get help home", "do-work": "Do work", profile: "Profile", messages: "Messages", offers: "Offers", jobs: "Your jobs" } as Record<string, string>)[s]
+    ?? s.replace(/^profile\//, "Profile: ").replace(/-/g, " ").replace(/\/id/g, "").replace(/^./, (c) => c.toUpperCase());
   const bh = (u?.by_hour ?? []).filter((x) => x.h >= 6 && x.h <= 22);
   const bmax = Math.max(1, ...bh.map((x) => Math.max(x.jobs, x.workers)));
   return (
@@ -345,6 +350,13 @@ function UsageTab({ range }: { range: Range }) {
         <div className="mu-demo two">
           <div className="mu-panel"><h3 className="sh">Jobs</h3>{u ? <BarList rows={u.skills} empty="No jobs posted yet" /> : <p className="mu-none">Loading…</p>}</div>
           <div className="mu-panel"><h3 className="sh">Suburbs posting jobs</h3>{u ? <BarList rows={u.suburbs} empty="No jobs posted yet" /> : <p className="mu-none">Loading…</p>}</div>
+        </div>
+      </section>
+      <section className="ov-sec">
+        <div className="ov-h"><h2 className="sh">Screens people open</h2><span>Times opened in this period</span></div>
+        <div className="mu-demo two">
+          <div className="mu-panel"><h3 className="sh">Workers</h3>{sv ? <BarList rows={sv.filter((x) => x.worker_views > 0).sort((a, b) => b.worker_views - a.worker_views).slice(0, 12).map((x) => ({ l: svName(x.screen), n: x.worker_views }))} empty="No screens opened yet" /> : <p className="mu-none">Loading…</p>}</div>
+          <div className="mu-panel"><h3 className="sh">Customers</h3>{sv ? <BarList rows={sv.filter((x) => x.customer_views > 0).sort((a, b) => b.customer_views - a.customer_views).slice(0, 12).map((x) => ({ l: svName(x.screen), n: x.customer_views }))} empty="No screens opened yet" /> : <p className="mu-none">Loading…</p>}</div>
         </div>
       </section>
       <section className="ov-sec">

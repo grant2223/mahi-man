@@ -1,5 +1,7 @@
 import { WorkerPage } from "./ui/WorkerPage";
 import { startOpens } from "./lib/opens";
+import { startScreens } from "./lib/track";
+import { startFaceId } from "./lib/faceid";
 import { OfferDetail, OffersPage } from "./ui/LocalOffers";
 import { Capacitor, SystemBars, SystemBarsStyle, SystemBarType } from "@capacitor/core";
 import { usePath, go } from "./lib/router";
@@ -49,6 +51,8 @@ const SignupPreview = APP_BUILD ? Nothing : lazy(() => import("./business/Consol
 
 void startPush();
 startOpens();
+startScreens();
+startFaceId();
 
 // Dev server only: localStorage "mm-dev-app" = "1" shows the phone app's screens in a desktop browser, for checking designs.
 const devApp = import.meta.env.DEV && (() => { try { return localStorage.getItem("mm-dev-app") === "1"; } catch { return false; } })();

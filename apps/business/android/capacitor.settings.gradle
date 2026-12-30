@@ -25,3 +25,6 @@ project(':capacitor-share').projectDir = new File('../../../node_modules/@capaci
 
 include ':capacitor-text-zoom'
 project(':capacitor-text-zoom').projectDir = new File('../../../node_modules/@capacitor/text-zoom/android')
+
+include ':capgo-capacitor-native-biometric'
+project(':capgo-capacitor-native-biometric').projectDir = new File('../../../node_modules/@capgo/capacitor-native-biometric/android')

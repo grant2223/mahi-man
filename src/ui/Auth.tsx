@@ -1,3 +1,4 @@
+import { bioAsked, bioInfo, bioOff, bioOn, bioSaved, bioSetAsked, bioSignIn, type Bio } from "../lib/faceid";
 import { go } from "../lib/router";
 import { isBizApp } from "../lib/app";
 import { useEffect, useRef, useState } from "react";
@@ -79,13 +80,18 @@ let openAuth = 0;
 const authOpen = (d: number) => { openAuth += d; window.dispatchEvent(new CustomEvent("mm-auth", { detail: openAuth })); };
 export const signingIn = () => openAuth > 0;
 
+const faceIcon = <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 3H5a2 2 0 0 0-2 2v2M17 3h2a2 2 0 0 1 2 2v2M7 21H5a2 2 0 0 1-2-2v-2M17 21h2a2 2 0 0 0 2-2v-2M9 9v1.5M15 9v1.5M12 9v4.5h-1M9.5 16.5a4 4 0 0 0 5 0" /></svg>;
+
 export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle, password = true, start = "in" }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker" | "business"; nameTitle?: string;
   /* Mahi Man for Business and the business console: email and password first, with an emailed code as the other way in.
      Mahi Man customers and workers keep the emailed code only. */
   password?: boolean;
   /** Business sign-in: open on Sign in or on Create account. Each is its own screen, with one link to swap. */
   start?: "in" | "up" }) {
-  const [step, setStep] = useState<"start" | "code" | "name" | "forgot" | "setpw">("start");
+  const [step, setStep] = useState<"start" | "code" | "name" | "forgot" | "setpw" | "faceid">("start");
+  // Face ID: what this phone has (Face ID, Touch ID, fingerprint) and whether a sign-in is saved on it.
+  const [bio, setBio] = useState<Bio>({ ok: false, name: "" });
+  useEffect(() => { bioInfo().then(setBio); }, []);
   // Business sign-in has two ways in, side by side: Sign in (email and password) and Sign up (email, code, then a password).
   const [mode, setMode] = useState<"in" | "up">(start);
   const [email, setEmail] = useState("");
@@ -119,7 +125,17 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
   };
   // Missing only the photo (the rest of the profile is done): the short form, with their name and mobile already in.
   const [photoOnly, setPhotoOnly] = useState(false);
+  // Once, after their first sign-in on this phone: "Use Face ID next time?" (Grant, 30 Dec).
   const finish = async () => {
+    if (bio.ok && !bioSaved() && !bioAsked()) { setStep("faceid"); return; }
+    await finish0();
+  };
+  const faceSignIn = () => { setDoing("check"); return run(async () => {
+    const r = await bioSignIn(bio.name);
+    if (r === "gone") throw new Error(`${bio.name} sign-in has ended. Sign in with your email, then turn it on again.`);
+    if (r === "ok") await finish0();
+  }); };
+  const finish0 = async () => {
     if (!askProfile || (await hasProfile(quick))) return onDone();
     if (!quick) { const { data: u } = await sb.auth.getUser(); const { data: p } = await sb.from("profiles").select("*").eq("id", u.user?.id ?? "").maybeSingle(); setPhotoOnly(profileComplete(p as Profile | null)); }
     setStep("name");
@@ -205,9 +221,9 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     await afterCode();
   }); };
 
-  const back = step === "start" ? onBack : step === "name" ? onBack : step === "setpw" ? leavePw : () => { setStep("start"); setErr(""); setNote(""); setEmailErr(""); setPwErr(""); };
+  const back = step === "faceid" ? () => run(async () => { bioSetAsked(); await finish0(); }) : step === "start" ? onBack : step === "name" ? onBack : step === "setpw" ? leavePw : () => { setStep("start"); setErr(""); setNote(""); setEmailErr(""); setPwErr(""); };
 
-  const heading = step === "start" && password ? (mode === "up" ? "Create account" : "Sign in") : step === "code" ? "Enter the code" : step === "name" ? (nameTitle ?? "Your profile") : step === "forgot" ? "Reset your password" : step === "setpw" ? (resetting ? "Choose a new password" : "Set a password") : title;
+  const heading = step === "faceid" ? "Faster sign-in" : step === "start" && password ? (mode === "up" ? "Create account" : "Sign in") : step === "code" ? "Enter the code" : step === "name" ? (nameTitle ?? "Your profile") : step === "forgot" ? "Reset your password" : step === "setpw" ? (resetting ? "Choose a new password" : "Set a password") : title;
   const stepNo = step === "start" ? 1 : step === "code" || step === "forgot" ? 2 : 3;
   // The short sign-up looks like the posting steps that follow it: white, progress bars, the question as the title.
   const frame = quick ? (children: React.ReactNode) => (
@@ -240,6 +256,10 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
               {need.map((n) => <div key={n} className="row" style={{ gap: 10, alignItems: "flex-start" }}><span style={{ flexShrink: 0, display: "flex", paddingTop: 1 }}>{Icon.tick("var(--emerald)", 20)}</span><span className="t15">{n}</span></div>)}
             </div>
           )}
+          {bio.ok && bioSaved() && mode === "in" && <>
+            <button className="btn primary block au-face" disabled={busy} onClick={faceSignIn}>{faceIcon}{busy && doing === "check" ? "Signing in…" : `Sign in with ${bio.name}`}</button>
+            <div className="or-line"><span>or</span></div>
+          </>}
           {appleReady() && <>
             <button className="btn apple block" disabled={busy} onClick={apple}><img className="apple-logo" src="/apple-logo.png" alt="" /> Continue with Apple</button>
             <div className="or-line"><span>or</span></div>
@@ -283,6 +303,13 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
             <a className="au-legal" href="/terms" onClick={(e) => { e.preventDefault(); go("/terms"); }}>Terms</a> and{" "}
             <a className="au-legal" href="/privacy" onClick={(e) => { e.preventDefault(); go("/privacy"); }}>Privacy policy</a>.</p>
         </>}
+
+        {step === "faceid" && <div className="au-faceid">
+          <span className="ic" aria-hidden="true">{faceIcon}</span>
+          <h2>Sign in with {bio.name} next time?</h2>
+          <button className="btn primary block" disabled={busy} onClick={() => run(async () => { await bioOn(); await finish0(); })}>Use {bio.name}</button>
+          <button className="btn ghost block" disabled={busy} onClick={() => run(async () => { bioSetAsked(); await finish0(); })}>Not now</button>
+        </div>}
 
         {step === "code" && <>
           <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>We sent a 6-digit code to <b>{cleanEmail(email)}</b>.</p>
@@ -371,6 +398,10 @@ export function PasswordPage({ onBack }: { onBack: () => void }) {
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState("");
+  // Face ID sign-in on this phone: on or off.
+  const [bio, setBio] = useState<Bio>({ ok: false, name: "" });
+  const [bioOnNow, setBioOnNow] = useState(bioSaved());
+  useEffect(() => { bioInfo().then(setBio); }, []);
   useEffect(() => { sb.auth.getUser().then(({ data }) => { setHas(!!data.user?.user_metadata?.has_password); setEmail(data.user?.email ?? ""); }); }, []);
   const save = async () => {
     const bad = pwProblem(pw) || (pw2 !== pw ? "The two passwords don't match" : "");
@@ -388,6 +419,14 @@ export function PasswordPage({ onBack }: { onBack: () => void }) {
           <PasswordField label={has ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setErr(""); setDone(""); }} autoComplete="new-password" hint="At least 8 characters" />
           <PasswordField label="Confirm password" value={pw2} onChange={(v) => { setPw2(v); setErr(""); setDone(""); }} err={err} autoComplete="new-password" onEnter={() => { if (!busy) void save(); }} />
           <button className="btn primary block" disabled={busy || !pw || !pw2} onClick={save}>{busy ? "Saving…" : has ? "Change password" : "Save password"}</button>
+          {bio.ok && (
+            <div className="au-bio">
+              <span className="ic" aria-hidden="true">{faceIcon}</span>
+              <b>Sign in with {bio.name}</b>
+              <button role="switch" aria-checked={bioOnNow} aria-label={`Sign in with ${bio.name}`} className={`ax-sw${bioOnNow ? " on" : ""}`}
+                onClick={async () => { if (bioOnNow) { await bioOff(); setBioOnNow(false); } else setBioOnNow(await bioOn()); }}><i /></button>
+            </div>
+          )}
         </>}
       </div>
     </Screen>

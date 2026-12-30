@@ -13,6 +13,7 @@ import { type Hours } from "../worker/WorkHours";
 import { PlusPass } from "./LocalOffers";
 import { MemberCard } from "./MemberCard";
 import { P } from "./ProfileV5";
+import { track } from "../lib/track";
 
 /* The Profile tab, rebuilt (Grant, 30 Dec). A worker's own dashboard, built from the work apps, not a guest app:
    Uber Driver (online switch, earnings, level), DoorDash Dasher (ratings), Fiverr seller and Uber documents (to-dos),
@@ -86,6 +87,7 @@ export function ProfileFront(p: FrontProps) {
   const both = p.worker && p.jobsPosted > 0;
   const [side, setSide] = useState<"w" | "c">(p.worker && p.jobsPosted === 0 ? "w" : "c");
   const W = side === "w";
+  useEffect(() => { track("profile", side); }, [side]);
   // How workers rated them as a customer: the categories customers are rated on.
   const [cs, setCs] = useState<Scores | null>(null);
   // Mobile lives in profile_contact, the same place the Account page reads it.
@@ -199,10 +201,10 @@ export function ProfileFront(p: FrontProps) {
 
       {/* Ways in: the four places a worker goes from here. Each shows where it's at. */}
       <nav className="pw-ways w">
-        <button onClick={() => p.open("money")}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P.iWallet}</svg><b>Money</b><small className={p.must.find((m) => m.key === "tax" && !m.done) && p.plus ? "red" : ""}>{p.must.find((m) => m.key === "tax" && !m.done) && p.plus ? "Tax needed" : money(p.credit)}</small></button>
-        <button onClick={() => p.open("work")}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P.iWork}</svg><b>Your work</b><small>{w?.does.length ?? 0} skills</small></button>
-        <button onClick={() => p.open("card")}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" /></svg><b>QR card</b><small>{d?.direct ? `${d.direct} booked` : "Share it"}</small></button>
-        <button onClick={() => p.open("public")}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P.iPage}</svg><b>Your page</b><small>Public</small></button>
+        <button onClick={() => p.open("money")}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P.iWallet}</svg><b>Money</b></button>
+        <button onClick={() => p.open("work")}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P.iWork}</svg><b>Your work</b></button>
+        <button onClick={() => p.open("card")}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5" /><rect x="14" y="3" width="7" height="7" rx="1.5" /><rect x="3" y="14" width="7" height="7" rx="1.5" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3" /></svg><b>QR card</b></button>
+        <button onClick={() => p.open("public")}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P.iPage}</svg><b>Your page</b></button>
       </nav>
 
       {/* Earnings, Uber and DoorDash: pick the time, see what you made against the time before, as bars. */}
@@ -215,7 +217,7 @@ export function ProfileFront(p: FrontProps) {
         {earn.bars.length > 1 && (
           <span className="bars" aria-hidden="true">{earn.bars.map((c, i) => <span key={i}><em>{c.v ? `$${Math.round(c.v / 100)}` : ""}</em><i className={i === earn.bars.length - 1 ? "on" : ""} style={{ height: `${c.v ? Math.max(10, (c.v / earn.top) * 100) : 4}%` }} /><small>{c.l}</small></span>)}</span>
         )}
-        <span className="all"><button onClick={() => p.open("money")}>All earnings</button><button onClick={() => go("/payments")}>Payments and receipts</button></span>
+        <span className="all"><button onClick={() => p.open("money")}>All earnings</button><button onClick={() => go("/payments")}>Receipts</button></span>
         {(d?.pending || p.payday?.on || p.credit > 0) ? (
           <span className="row2">
             {d && d.pending > 0 && <span><small>On its way</small><b>{money(d.pending)}</b></span>}
@@ -226,7 +228,7 @@ export function ProfileFront(p: FrontProps) {
       </section>
 
       {/* Ratings: what customers rated you on after each job, one bar each, out of 5, and the latest review. */}
-      <h2 className="pw-h pw-hl">Your ratings<button onClick={() => p.open("public")}>{p.reviewed} review{p.reviewed === 1 ? "" : "s"}</button></h2>
+      <h2 className={`pw-h pw-hl ${W ? "w" : "c"}`}>Your ratings<button onClick={() => p.open("public")}>Reviews</button></h2>
       <section className="pw-rate">
         <span className="cats">
           {WORKER_KEYS.map((k) => { const v = d?.scores?.avg?.[k.k] != null ? Number(d.scores.avg[k.k]) : null; return (
@@ -238,7 +240,7 @@ export function ProfileFront(p: FrontProps) {
 
       {/* Past jobs, Uber trips: the last ones as photos, newest first. */}
       {d && d.past.length > 0 && (<>
-        <h2 className="pw-h pw-hl">Past jobs<button onClick={() => p.open("history")}>See all {d.pastN}</button></h2>
+        <h2 className={`pw-h pw-hl ${W ? "w" : "c"}`}>Past jobs<button onClick={() => p.open("history")}>See all</button></h2>
         <div className="pw-past">
           {d.past.map((j, i) => <button key={i} onClick={() => p.open("history")}><span className="ph" style={j.pic ? { backgroundImage: `url("${j.pic}")` } : undefined} /><b>{j.title}</b><small>{short(j.at)}</small></button>)}
         </div>
@@ -249,13 +251,13 @@ export function ProfileFront(p: FrontProps) {
     {!W && (<>
       {/* Ways in for a customer: their jobs, their money, their people. */}
       <nav className="pw-ways c">
-        <button onClick={() => go("/jobs")}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P.iJobs}</svg><b>Your jobs</b><small>{p.jobsPosted} posted</small></button>
-        <button onClick={() => p.open("money")}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P.iWallet}</svg><b>Money</b><small>{p.credit > 0 ? `${money(p.credit)} credit` : "Payments"}</small></button>
-        <button onClick={() => p.open("people")}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P.iUser}</svg><b>Your people</b><small>{people?.length ?? 0} saved</small></button>
+        <button onClick={() => go("/jobs")}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P.iJobs}</svg><b>Your jobs</b></button>
+        <button onClick={() => p.open("money")}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P.iWallet}</svg><b>Money</b></button>
+        <button onClick={() => p.open("people")}><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{P.iUser}</svg><b>Your people</b></button>
       </nav>
       {/* Your people: the ones you've booked, faces first, to book again. */}
       {(people?.length ?? 0) > 0 && (<>
-        <h2 className="pw-h pw-hl">Your people<button onClick={() => p.open("people")}>See all</button></h2>
+        <h2 className={`pw-h pw-hl ${W ? "w" : "c"}`}>Your people<button onClick={() => p.open("people")}>See all</button></h2>
         <div className="pw-faces">
           {(people ?? []).slice(0, 8).map((x) => { const u = avatarUrl(x.photo_path); return (
             <button key={x.worker_id} onClick={() => p.open("people")}>{u ? <img src={u} alt="" /> : <i>{x.first[0]}</i>}<b>{x.first}</b></button>
@@ -265,7 +267,7 @@ export function ProfileFront(p: FrontProps) {
 
       {/* How workers rate you: the four things they rate customers on. */}
       {cs && cs.reviewed > 0 && (<>
-        <h2 className="pw-h pw-hl">Your ratings<button onClick={() => go("/jobs")}>{cs.reviewed} review{cs.reviewed === 1 ? "" : "s"}</button></h2>
+        <h2 className={`pw-h pw-hl ${W ? "w" : "c"}`}>Your ratings<button onClick={() => go("/jobs")}>Reviews</button></h2>
         <section className="pw-rate c">
           <span className="cats">
             {CUSTOMER_KEYS.map((k) => { const v = cs.avg?.[k.k] != null ? Number(cs.avg[k.k]) : null; return (

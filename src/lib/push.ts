@@ -1,3 +1,4 @@
+import { signOutScope } from "./faceid";
 import { Capacitor } from "@capacitor/core";
 import { rpc, sb } from "./supabase";
 import { go } from "./router";
@@ -97,5 +98,5 @@ export async function forgetThisPhone() {
 
 export async function signOut() {
   await forgetThisPhone().catch(() => {});
-  await sb.auth.signOut();
+  await sb.auth.signOut({ scope: signOutScope() });
 }
