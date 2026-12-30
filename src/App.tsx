@@ -52,6 +52,8 @@ startOpens();
 
 // Dev server only: localStorage "mm-dev-app" = "1" shows the phone app's screens in a desktop browser, for checking designs.
 const devApp = import.meta.env.DEV && (() => { try { return localStorage.getItem("mm-dev-app") === "1"; } catch { return false; } })();
+// The phone app, or the dev server showing app screens: every route checks this one thing, so testing matches the phone.
+const inApp = Capacitor.isNativePlatform() || devApp;
 
 // Phone app: the status bar clock and battery turn dark on the lime Do work page (white is unreadable on lime),
 // and white everywhere else (emerald strip). Follows the page as screens open and close.
@@ -123,12 +125,12 @@ function Routes() {
   if (isBizApp && (path === "/" || /^\/(leads|quotes|profile|billing|credit)$/.test(path) || path === "/messages" || path.startsWith("/messages/"))) return <BizApp path={path === "/" ? "/leads" : path} />;
   const biz = isBizApp ? bizTarget(path) : null;
   if (biz) return <Redirect to={biz} />;
-  if (path === "/reset") return Capacitor.isNativePlatform() ? <div className="app"><ResetPassword onDone={() => go("/", true)} /></div> : <WebShell><div className="app"><ResetPassword onDone={() => go("/", true)} /></div></WebShell>;
+  if (path === "/reset") return inApp ? <div className="app"><ResetPassword onDone={() => go("/", true)} /></div> : <WebShell><div className="app"><ResetPassword onDone={() => go("/", true)} /></div></WebShell>;
   // Admin lives ONLY on admin.mahiman.app, and that address shows only admin (30 Dec: Grant). The phone apps never show
   // admin or the business console, whatever link, alert or Back press asks for it: they go home instead. The public
   // website never shows admin: /admin there goes to admin.mahiman.app.
   if (location.hostname.startsWith("admin.")) return <Admin />;
-  if (Capacitor.isNativePlatform() && (/^\/(admin|console)(\/|$)/.test(path) || /^\/(business|tradies|services|partners|get)(\/account)?$/.test(path))) return <GoHome />;
+  if (inApp && (/^\/(admin|console)(\/|$)/.test(path) || /^\/(business|tradies|services|partners|get)(\/account)?$/.test(path))) return <GoHome />;
   if (path.startsWith("/admin") && import.meta.env.DEV) return <Admin />;
   if (path.startsWith("/admin")) { location.replace("https://admin.mahiman.app" + path.replace(/^\/admin/, "") + location.search); return null; }
   // The business console: leads, billing and the business profile on a desktop, for businesses that take tradie leads.
@@ -138,7 +140,7 @@ function Routes() {
   if (location.hostname.startsWith("business.") || path.startsWith("/console")) return <Console />;
   // Signed in on the app with a profile from before these details were asked: finish it first, once.
   // Workers use the app: in a browser, /work is the get-the-app page for workers (phone = app, computer = console).
-  if (path.startsWith("/work")) return Capacitor.isNativePlatform() || devApp ? <Work /> : <GetAppPage />;
+  if (path.startsWith("/work")) return inApp ? <Work /> : <GetAppPage />;
   // The scanned code: phones go to the store when the app is listed there, otherwise straight into Mahi Man.
   if (path === "/get") return <GetRedirect />;
   if (path === "/privacy") return <Privacy />;
@@ -147,7 +149,7 @@ function Routes() {
   if (path === "/payouts-done") return <PayoutsDone />;
   if (path === "/unsubscribe") return <Unsubscribe />;
   // Gift cards work on the website too: buy one, or open the link it came in.
-  if (path === "/gift") return Capacitor.isNativePlatform() ? <GiveHelpPage /> : <WebShell><GiveHelpPage /></WebShell>;
+  if (path === "/gift") return inApp ? <GiveHelpPage /> : <WebShell><GiveHelpPage /></WebShell>;
   // A live delivery map, texted to the person at the pickup or drop-off. No sign-in.
   const tk = path.match(/^\/t\/([a-f0-9]{40,80})$/);
   if (tk) return <TrackLinkPage code={tk[1]} />;
@@ -174,23 +176,23 @@ function Routes() {
   // A worker's card or link. Mahi Man is app only: with the app installed the link opens their page in the app
   // (Book starts a job sent to them); in a browser it goes straight to the App Store or Google Play.
   const wk = path.match(/^\/w\/([A-Za-z0-9-]{2,60})$/);
-  if (wk) return Capacitor.isNativePlatform() ? <WorkerPage id={wk[1]} /> : <GetRedirect />;
+  if (wk) return inApp ? <WorkerPage id={wk[1]} /> : <GetRedirect />;
   // A business on a computer opens its jobs from the console: the job page (replies, select who, messages, pay) works in
   // the browser too, in a phone-width column with a way back to the console. Signed out, it goes to the console sign-in.
   const wj = path.match(/^\/job\/([0-9a-f-]{36})$/);
-  if (wj && !Capacitor.isNativePlatform() && !devApp) {
+  if (wj && !inApp) {
     if (ready && !session) { go("/console", true); return null; }
     if (!session) return null;
     return <div className="web-job"><a className="web-job-back" href="/console">{Icon.back("currentColor")}Back to console</a><div className="web-job-in"><Track id={wj[1]} /></div></div>;
   }
   // The ID check works in a browser too (webcam, or a photo from the computer), for businesses setting up in the console.
-  if (path === "/verify" && !Capacitor.isNativePlatform()) {
+  if (path === "/verify" && !inApp) {
     if (ready && !session) { go("/console", true); return null; }
     if (!session) return null;
     return <div className="web-job"><a className="web-job-back" href="/console">{Icon.back("currentColor")}Back to console</a><div className="web-job-in"><VerifyPage onClose={() => go("/console")} /></div></div>;
   }
   // Mahi Man is an app. The website is the landing page only; any app screen opened in a browser points to the app.
-  if (!Capacitor.isNativePlatform() && !devApp) return path === "/" ? <Landing /> : <GetAppPage />;
+  if (!inApp) return path === "/" ? <Landing /> : <GetAppPage />;
   // Signed in without a name or a photo (they left sign-up early, or the account is from before the photo was asked):
   // the short profile comes first, every time, until both are there (Grant, 24 Dec). Never in the middle of signing in,
   // where the sign-in screen asks for it itself.

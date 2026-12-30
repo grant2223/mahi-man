@@ -3163,3 +3163,7 @@ html.biz body::after { background: #101828 !important; }
   .plus-band .pb-card { zoom: .64; right: -60px; }
   .plus-band .pb-t b { font-size: 24px; }
 }
+
+/* Gift card: a missing name or number turns that field red, the problem under it (BRAND.md 7a). */
+:is(.gf2-note, .gf2-ph).bad:is(*, .x.x.x.x.x.x.x) { box-shadow: inset 0 0 0 2px #f04438 !important; }
+.gf2-bad { margin: 8px 2px 0 !important; }

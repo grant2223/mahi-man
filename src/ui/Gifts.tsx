@@ -78,6 +78,7 @@ export function GiveHelpPage() {
   const [pick, setPick] = useState<"amount" | "occasion" | "by" | "on" | "via" | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [badAt, setBadAt] = useState<"" | "to" | "dest">(""); // the field whose problem shows under it (BRAND.md 7a)
   useEffect(() => { if (profile?.full_name && !from) setFrom(profile.full_name.split(" ")[0]); }, [profile?.full_name]); // eslint-disable-line react-hooks/exhaustive-deps
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
@@ -100,13 +101,13 @@ export function GiveHelpPage() {
 
   const buy = async () => {
     // Missing name or number: take them straight to the field, not just a line at the bottom.
-    const need = !to.trim() ? [".gf2-tf input", "Who is it for?"] : !dest.trim() ? [".gf2-ph input", sendBy === "text" ? "Add their mobile number" : "Add their email"] : null;
+    const need = !to.trim() ? [".gf2-tf input", "Add who it's for", "to"] : !dest.trim() ? [".gf2-ph input", sendBy === "text" ? "Add their mobile number" : "Add their email", "dest"] : null;
     if (need) {
       const el = document.querySelector<HTMLInputElement>(need[0]);
       el?.scrollIntoView({ block: "center", behavior: "smooth" }); el?.focus();
-      setErr(need[1]); return;
+      setErr(need[1]); setBadAt(need[2] as "to" | "dest"); return;
     }
-    setErr(""); setBusy(true);
+    setErr(""); setBadAt(""); setBusy(true);
     try {
       const r = await rpc<{ id: number }>("gift_buy", { p_amount: amount, p_occasion: occasion, p_to: to, p_from: from, p_message: msg,
         p_send_by: sendBy, p_send_to: sendBy === "text" ? `+61${dest.replace(/\D/g, "").replace(/^0/, "")}` : dest, p_send_on: sendOn, p_via: how });
@@ -153,21 +154,23 @@ export function GiveHelpPage() {
 
         <section className="seg gf2-seg">
           <h2 className="sh gf2-h">Your message</h2>
-          <div className="gf2-note">
+          <div className={badAt === "to" && !to.trim() ? "gf2-note bad" : "gf2-note"}>
             <label className="gf2-tf"><span>To</span><input value={to} maxLength={40} placeholder="Their name" onChange={(e) => setTo(e.target.value)} /></label>
             <label className="gf2-tf"><span>From</span><input value={from} maxLength={40} placeholder="Your name" onChange={(e) => setFrom(e.target.value)} /></label>
             <textarea className="gf2-msg" value={msg} maxLength={200} rows={2} placeholder="Add a message" onChange={(e) => setMsg(e.target.value)} />
           </div>
+          {badAt === "to" && !to.trim() && <p className="pf-badmsg gf2-bad" role="alert">{err}</p>}
         </section>
 
         <section className="seg gf2-seg">
           <h2 className="sh gf2-h">{sendBy === "text" ? "Their mobile" : "Their email"}</h2>
           {sendBy === "text" ? (
-            <label className="gf2-ph"><span className="cc">🇦🇺 +61</span>
+            <label className={badAt === "dest" && !dest.trim() ? "gf2-ph bad" : "gf2-ph"}><span className="cc">🇦🇺 +61</span>
               <input value={dest} inputMode="tel" type="tel" autoComplete="off" placeholder="Their mobile number" onChange={(e) => setDest(e.target.value)} /></label>
           ) : (
-            <label className="gf2-ph"><input value={dest} inputMode="email" type="email" autoComplete="off" placeholder="Their email" onChange={(e) => setDest(e.target.value)} /></label>
+            <label className={badAt === "dest" && !dest.trim() ? "gf2-ph bad" : "gf2-ph"}><input value={dest} inputMode="email" type="email" autoComplete="off" placeholder="Their email" onChange={(e) => setDest(e.target.value)} /></label>
           )}
+          {badAt === "dest" && !dest.trim() && <p className="pf-badmsg gf2-bad" role="alert">{err}</p>}
           <button className="arrow-link gf2-alt" onClick={() => { setSendBy(sendBy === "text" ? "email" : "text"); setDest(""); }}>{sendBy === "text" ? "Email it instead" : "Text it instead"}</button>
         </section>
 
@@ -178,7 +181,7 @@ export function GiveHelpPage() {
           <button onClick={() => setPick("via")}>{ROW_IC.card}<span className="k">Pay with</span><span className="v">{how === "card" ? p?.card : "Bank transfer"}</span>{chev}</button>
           <p className="gf2-fine">The gift card pays for any job on Mahi Man. It lasts for 3 years.</p>
         </section>
-        {err && <p className="err" style={{ margin: 0 }}>{err}</p>}
+        {err && !badAt && <p className="err" style={{ margin: 0 }}>{err}</p>}
       </div>
 
       <div className="gf2-bar"><button className="gf2-pay" disabled={busy} onClick={buy}>{busy ? "Paying…" : `Pay ${money(amount)}`}</button></div>
