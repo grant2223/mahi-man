@@ -179,7 +179,7 @@ export function PaymentsPage() {
       : `Jobs under ${money(pr.from)} are free. Plus lets you post jobs of ${money(pr.from)} or more.`)
     : p.senior ? "You have Plus free because you're 60 or over."
     : plus ? (renews ? `You have Plus. It renews on ${dayYear(p.plus_until!)}, paid from your credit.` : `You have Plus until ${dayYear(p.plus_until!)}.`)
-    : p.balance > 0 ? "Booking fees are taken from your credit first." : `You pay as you go. Each booking fee is ${money(p.rates.payg_min)} to ${money(p.rates.payg_max ?? 1000)}.`;
+    : p.balance > 0 ? "Your credit pays for Plus first." : "You pay your worker directly for each job.";
   // Fortnightly needs to know which week: the next two of that weekday.
   const anchorOpts = [7, 14].map((n) => { const t = brisDate(); const d = new Date(t.getTime() + 86400_000 * (((payday - t.getUTCDay() + 7) % 7) || 7)); return new Date(d.getTime() + (n - 7) * 86400_000); });
   const dirty = plan !== p.plan || (plan !== "now" && payday !== p.payday) || (plan === "fortnightly" && anchor !== p.anchor);
@@ -248,7 +248,7 @@ export function PaymentsPage() {
 
       {pr.on ? <div style={{ height: "calc(var(--safe-bottom) + 28px)" }} /> : <div className="seg seg-pad" style={{ gap: 8, marginBottom: "calc(var(--safe-bottom) + 28px)" }}>
         <h2 className="sh">How you get invoiced</h2>
-        <span className="t14 light muted" style={{ marginBottom: 4 }}>We invoice your booking fees, and you pay them by bank transfer. One transfer covers all the jobs on an invoice.</span>
+        <span className="t14 light muted" style={{ marginBottom: 4 }}>We send you an invoice, and you pay it by bank transfer.</span>
         <button className="cp-select" onClick={() => setPick("plan")}><span>{PLAN_OPTS.find((o) => o.id === plan)?.label}</span>{Icon.chevron("var(--muted)")}</button>
         {plan !== "now" && <button className="cp-select" onClick={() => setPick("payday")}><span>Payday: {DAYS[payday]}</span>{Icon.chevron("var(--muted)")}</button>}
         {plan === "fortnightly" && <button className="cp-select" onClick={() => setPick("anchor")}><span className={anchorOpts.some((d) => isoDay(d) === anchor) ? "" : "ph"}>{anchor && anchorOpts.some((d) => isoDay(d) === anchor) ? `Next payday: ${dayLong(noonIso(new Date(`${anchor}T00:00:00Z`)))}` : "Select your next payday"}</span>{Icon.chevron("var(--muted)")}</button>}
@@ -305,14 +305,14 @@ export function InvoicePage({ id }: { id: number }) {
   if (thanks) return (
     <div className="app pq">
       <button className="back pq-back" onClick={() => setThanks(null)} aria-label="Back">{Icon.back("#101828")}</button>
-      <PaidThanks first={profile?.full_name?.split(" ")[0]} amount={inv.total} reference={inv.number} what={`${n} booking fee${n === 1 ? "" : "s"}`} last="We mark the invoice as paid" claim={thanks} />
+      <PaidThanks first={profile?.full_name?.split(" ")[0]} amount={inv.total} reference={inv.number} what={`Invoice ${inv.number}`} last="We mark the invoice as paid" claim={thanks} />
       <div className="pq-foot"><button className="pq-gold" onClick={() => go("/payments", true)}><span>Done</span></button></div>
     </div>
   );
   if ((st === "due" || st === "late") && !showInv) return (
     <div className="app pq">
       <button className="back pq-back" onClick={back("/payments")} aria-label="Back">{Icon.back("#101828")}</button>
-      <BankPay title={`Invoice ${inv.number}`} sub={`${n} booking fee${n === 1 ? "" : "s"}, ${st === "late" ? "was due" : "due"} ${dayShort(inv.due_at)}`} amount={inv.total} pay={pay} reference={inv.number}
+      <BankPay title={`Invoice ${inv.number}`} sub={`${n} item${n === 1 ? "" : "s"}, ${st === "late" ? "was due" : "due"} ${dayShort(inv.due_at)}`} amount={inv.total} pay={pay} reference={inv.number}
         note="We confirm your payment within 24 hours, usually faster."
         onConfirm={async (c) => { await rpc("invoice_claim_paid", { p_id: inv.id, ...claimArgs(c) }); setThanks(c); await load(); }}
         onCancel={() => setShowInv(true)} cancelLabel="See the invoice" />
