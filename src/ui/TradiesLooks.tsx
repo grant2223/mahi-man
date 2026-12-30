@@ -58,7 +58,7 @@ export function faqGroups(t: T, l: Leads | null): [string, [string, string][]][]
     ["Money", [
       ["How do I get paid?", "The customer pays you directly, by bank transfer or cash, when the job's done. Mahi Man never holds your money."],
       ["What does a lead cost?", `You see every job in your trades for free. To get the customer's details and quote, you pay for the lead: ${leadLine(l!.tiers)}. Top up your credit by bank transfer and each lead comes off it. Jobs of $2,000 or more are for Premium members. Mahi Man takes nothing from the job itself.`],
-      ["How much is Premium?", lo ? `Premium costs ${money(t.pyear)} a year. Every lead is free, and jobs of $2,000 or more are Premium only.` : `Premium costs ${money(t.pyear)} a year, and you keep 100% of every job.`],
+      ["How much is Premium?", `Premium costs ${money(t.pyear)} a year. Every lead is free, and jobs of $2,000 or more are Premium only.`],
       ["How do I pay for Premium?", "You pay by bank transfer for now. Premium starts once your first payment arrives."],
       ["Can I cancel Premium?", `Yes, you can cancel at any time. There's no contract. Premium runs until the end of the period you've paid for. If a renewal isn't paid within 7 days, you go back to paying per ${lo ? "lead" : "job"}.`],
     ]],

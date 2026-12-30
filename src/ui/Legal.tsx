@@ -132,17 +132,7 @@ export function Terms() {
         <li>Every job alerts everyone available nearby the moment it's posted, whoever posted it.</li>
         <li>Credit: you may get credit, for example when a worker cancels late. Gift cards work differently (see below). Credit pays for Plus. It can't be used to pay workers, transferred, exchanged for cash or refunded, except where Australian Consumer Law requires it.</li>
         <li>By saving a card you allow us to charge the purchases you agree to. You can remove a saved card at any time in the app, under Profile, Money, Card.</li>
-      </ul> : <ul>
-        <li>Customers pay Mahi Man a booking fee on each job that goes ahead: {f.pct}% of the job price, minimum {money(f.min)} and never more than {money(f.max)}. There's no booking fee on tradie jobs. The fee is shown before you post.</li>
-        <li>The fee is charged when you select someone. If you cancel once your worker is on the way, the fee stays. If your worker cancels, or you cancel before they're on the way, it comes off your invoice, or back as credit if you've already paid it.</li>
-        <li>Plus: {money(f.plusYear)} a year, with no booking fees on any job, and Best quality tradies. While we're in beta it's paid by bank transfer. Once you confirm you've paid, Plus is on for 24 hours while we check, and for the year from the day your payment is confirmed. If the payment doesn't arrive, Plus is switched off. A false or misleading confirmation may lead to your Plus membership being cancelled and your account being suspended. Plus doesn't renew by itself.</li>
-        <li>Customers aged 60 and over pay no booking fees and get Plus at no cost. It switches on automatically once your ID confirms your age.</li>
-        <li>Every job alerts everyone available nearby the moment it's posted, whoever posted it.</li>
-        <li>Pay as you go: the fee is invoiced and paid by bank transfer, using the invoice number as the reference. You choose to be invoiced after each job (due in 3 days), weekly or every 2 weeks (made the evening before your payday and due on your payday). No fee waits more than about 2 weeks to be invoiced.</li>
-        <li>If an invoice is not paid by its due date we send one reminder. If it is still unpaid 3 days after the due date, you can't post new jobs until it is paid.</li>
-        <li>Credit: you may get credit, for example when a worker cancels late. Gift cards work differently (see below). Booking fees are taken from your credit while it covers them. Credit only pays Mahi Man booking fees. It can't be used to pay workers, transferred, exchanged for cash or refunded, except where Australian Consumer Law requires it.</li>
-        <li>By saving a card you allow us to charge the booking fees and purchases you agree to. You can remove a saved card at any time in the app, under Profile, Money, Card.</li>
-      </ul>}
+      </ul> : null}
       <h2 className="sh">Fees for workers and businesses</h2>
       <ul>
         {pr.on && <li>Helping-hand workers: Mahi Man takes nothing from your pay. Jobs under {money(pr.from)} are free to take. Taking a job of {money(pr.from)} or more needs Mahi Man Plus, {money(pr.year)} a year, on the same terms as for customers above.</li>}

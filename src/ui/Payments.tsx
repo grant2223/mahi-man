@@ -126,26 +126,6 @@ export function HowYouPay() {
           <div className="hp-a"><Sym name="account_balance_wallet" /><p>If you have credit with Mahi Man, it pays for Plus first.</p></div>
         </section>
       </>}
-      {!pr.on && <>
-      <section className="hp-q seg seg-pad">
-        <h2 className="sh">Is there a booking fee?</h2>
-        <div className="hp-a"><Sym name="percent" /><p>Every helping-hand job has a booking fee of {pctLabel(r.pct)} of the job price. The fee is at least {dollars(r.min)} and no more than {dollars(r.max)}. Tradie jobs have no booking fee.</p></div>
-      </section>
-      <section className="hp-q seg seg-pad">
-        <h2 className="sh">How do I pay the booking fee?</h2>
-        <div className="hp-a"><Sym name="receipt_long" /><p>You pay the booking fee by invoice. The fee is added when you select a worker. You pay it by bank transfer, either on an invoice for that job or on your weekly or fortnightly payday.</p></div>
-        <div className="hp-a"><Sym name="account_balance_wallet" /><p>If you have credit with Mahi Man, we take the booking fee from your credit first.</p></div>
-      </section>
-      <section className="hp-q seg seg-pad">
-        <h2 className="sh">Who doesn't pay the booking fee?</h2>
-        <div className="hp-a"><Sym name="verified_user" /><p>Plus members don't pay it. Plus costs {dollars(r.year)} a year. It is free if you are 60 or over.</p></div>
-      </section>
-      <section className="hp-q seg seg-pad">
-        <h2 className="sh">Is the booking fee refunded if the job is cancelled?</h2>
-        <div className="hp-a"><Sym name="undo" /><p>Your booking fee is refunded in full if you cancel before your worker is on the way, or if your worker cancels.</p></div>
-        <div className="hp-a"><Sym name="schedule" /><p>Your booking fee is not refunded if you cancel after your worker is on the way.</p></div>
-      </section>
-      </>}
       <div style={{ height: Capacitor.isNativePlatform() ? 18 : "calc(var(--safe-bottom) + 32px)" }} />
     </>
   );
@@ -282,7 +262,7 @@ export function PaymentsPage() {
           <div className="screen-body" style={{ background: "var(--card)", display: "flex", flexDirection: "column" }}>
             <div className="seg seg-pad" style={{ marginTop: 16 }}>
               <h2 className="sh">Stop Plus renewing?</h2>
-              <span className="t16 light" style={{ lineHeight: 1.5, paddingBottom: 10 }}>{`Plus stays on until ${dayYear(p.plus_until!)}. After that, it ends${pr.on ? `, and jobs of ${money(pr.from)} or more need Plus again` : " and you pay the booking fee on each job"}.`}</span>
+              <span className="t16 light" style={{ lineHeight: 1.5, paddingBottom: 10 }}>{`Plus stays on until ${dayYear(p.plus_until!)}. After that, it ends, and jobs of ${money(pr.from)} or more need Plus again.`}</span>
             </div>
             <div style={{ flex: 1 }} />
             <ActionBar>
