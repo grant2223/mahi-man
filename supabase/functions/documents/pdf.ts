@@ -178,8 +178,12 @@ export async function loadAssets(site: string): Promise<Assets> {
     return new Uint8Array(await r.arrayBuffer());
   };
   const head = await get("/mahi-head.png");
-  try {
-    const [a, b, c, e] = await Promise.all(["300", "400", "500", "600"].map((w) => get(`/fonts/bricolage-${w}.ttf`)));
-    return { fonts: { "300": a, "400": b, "500": c, "600": e }, head };
-  } catch { return { fonts: null, head }; }
+  // Montserrat, the one brand font; the older font only until the website serves the Montserrat files.
+  for (const f of ["montserrat-{w}.woff", "bricolage-{w}.ttf"]) {
+    try {
+      const [a, b, c, e] = await Promise.all(["300", "400", "500", "600"].map((w) => get(`/fonts/${f.replace("{w}", w)}`)));
+      return { fonts: { "300": a, "400": b, "500": c, "600": e }, head };
+    } catch { /* try the next */ }
+  }
+  return { fonts: null, head };
 }

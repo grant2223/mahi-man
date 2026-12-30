@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
       const number = r.ref ?? `MM-${String(body.kind).toUpperCase()}-${body.id}`;
       const pending = r.status === "checking" ? "checking" as const : r.status === "waiting" ? "waiting" as const : undefined;
       doc = { ...base, kind: "payment", number, pending, issued: dayY(r.at), paid_on: dayY(r.confirmed_at ?? r.at), method: VIA[r.via] ?? "Bank transfer", title: r.title,
-        heads: { job: "What", who: "Paid by" }, lines: [{ date: dayY(r.at), job: r.title, who: VIA[r.via] ?? "", cents: r.amount }], total_cents: r.amount,
+        heads: { job: "What", who: "Paid by" }, lines: [{ date: dayY(r.confirmed_at ?? r.at), job: r.title, who: VIA[r.via] ?? "", cents: r.amount }], total_cents: r.amount,
         rows: (r.lines ?? []).map((l: { k: string; v: string }) => [l.k, l.v] as [string, string]) };
       name = `Mahi-Man-receipt-${number}.pdf`;
     } else if (body.doc === "statement") {
