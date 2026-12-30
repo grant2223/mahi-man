@@ -9,7 +9,7 @@ import { type WorkerHomeData } from "./ProfileHome";
 import { CUSTOMER_KEYS, WORKER_KEYS, type Scores } from "./Ratings";
 import { VerifiedTick } from "../customer/Offers";
 import { usePeople } from "../customer/People";
-import { hoursLine, type Hours } from "../worker/WorkHours";
+import { type Hours } from "../worker/WorkHours";
 import { PlusPass } from "./LocalOffers";
 import { MemberCard } from "./MemberCard";
 
@@ -83,7 +83,7 @@ export function ProfileFront(p: FrontProps) {
   const [pass, setPass] = useState(false);
   const isCust = p.jobsPosted > 0 || !p.worker;
   const both = p.worker && p.jobsPosted > 0;
-  const [side, setSide] = useState<"w" | "c">(p.worker ? "w" : "c");
+  const [side, setSide] = useState<"w" | "c">(p.worker && p.jobsPosted === 0 ? "w" : "c");
   const W = side === "w";
   // How workers rated them as a customer: the categories customers are rated on.
   const [cs, setCs] = useState<Scores | null>(null);
@@ -117,7 +117,6 @@ export function ProfileFront(p: FrontProps) {
   })();
 
   // To-dos, Fiverr and Uber documents: what stops them getting paid or getting jobs, in order. One button for the next one.
-  const lic = (w?.badges ?? []).filter((b) => b.status === "verified").length;
   const mustOf = (k: Must["key"]) => p.must.find((m) => m.key === k);
   const wTodos = [
     { k: "id", name: "ID check", done: !!mustOf("id")?.done, open: () => mustOf("id")?.open() },
@@ -146,10 +145,6 @@ export function ProfileFront(p: FrontProps) {
   const { profile: me } = useSession();
   const pp = me as { plus_until?: string | null; created_at?: string; id?: string; full_name?: string; nationality?: string | null; id_status?: string | null } | null;
 
-  const pop = (w?.popular ?? []).filter((x) => !x.mine).sort((a, b) => b.n - a.n)[0];
-  const nearN = w?.near.length ?? 0;
-  const hrs = hoursLine(d?.hours ?? null);
-  const days = new Set((d?.hours?.on ? d.hours.days : []).map((x) => x.day));
 
   return (<>
     {/* Who you are: photo, name, where. Settings behind the gear. */}
@@ -157,7 +152,7 @@ export function ProfileFront(p: FrontProps) {
       <button className="gear" onClick={() => p.open("account")} aria-label="Settings">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
       </button>
-      <button className="ava" onClick={() => p.open("edit")} aria-label="Change your photo">{pic ? <img src={pic} alt="" /> : <i>{first[0]}</i>}</button>
+      <button className="ava" onClick={() => p.open("edit")} aria-label="Change your photo">{pic ? <img src={pic} alt="" /> : <i>{first[0]}</i>}<span className="pen" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg></span></button>
       <h1>{first}{p.verified && <VerifiedTick s={24} />}</h1>
       {p.place && <span className="where">{p.place}</span>}
       {W ? (
@@ -173,10 +168,11 @@ export function ProfileFront(p: FrontProps) {
           <button onClick={() => p.open("people")}><b>{people?.length ?? 0}</b><small>People</small></button>
         </span>
       )}
+      <button className="edit" onClick={() => p.open("edit")}>Edit profile</button>
       {both && (
-        <span className="side" role="tablist">
-          <button role="tab" aria-selected={W} className={W ? "on" : ""} onClick={() => setSide("w")}>Worker</button>
+        <span className="seg2" role="tablist" onClick={(e) => { if (e.target === e.currentTarget) setSide(W ? "c" : "w"); }}>
           <button role="tab" aria-selected={!W} className={!W ? "on" : ""} onClick={() => setSide("c")}>Customer</button>
+          <button role="tab" aria-selected={W} className={W ? "on" : ""} onClick={() => setSide("w")}>Worker</button>
         </span>
       )}
     </header>
@@ -232,40 +228,6 @@ export function ProfileFront(p: FrontProps) {
         {d?.review && <button className="quote" onClick={() => p.open("public")}><q>{d.review.comment}</q><small>{d.review.who}</small></button>}
       </section>
 
-      {/* Where the work is, Airtasker and hipages: jobs near you now, and the skill you're missing that's busy. */}
-      {(nearN > 0 || pop) && (<>
-        <h2 className="pw-h">Work near you</h2>
-        <div className="pw-near">
-          <span className="map" aria-hidden="true">{(() => { const me = w?.me, pts = (w?.near ?? []).slice(0, 14); const far = me ? Math.max(0.005, ...pts.map((n) => Math.max(Math.abs(n.lat - me.lat), Math.abs(n.lng - me.lng)))) : 1;
-            return pts.map((n, i) => { const x = me ? 50 + ((n.lng - me.lng) / far) * 40 : 20 + (i * 37) % 60; const y = me ? 50 - ((n.lat - me.lat) / far) * 40 : 20 + (i * 53) % 60; return <i key={i} style={{ left: `${x}%`, top: `${y}%` }} />; }); })()}<b className="me" /></span>
-          <span className="t">
-            <button onClick={() => go("/work")}><b>{nearN} job{nearN === 1 ? "" : "s"}</b><small>{w?.suburbs[0]?.name ? `Most in ${w.suburbs[0].name}` : "Open now"}</small></button>
-            {pop && <button onClick={() => p.open("skills")}><b>{pop.name}</b><small>{pop.n} this week, add it</small></button>}
-          </span>
-        </div>
-      </>)}
-
-      {/* Your work setup, TaskRabbit: each tile shows its own state, so nobody has to open it to know. */}
-      <h2 className="pw-h">Your setup</h2>
-      <div className="pw-tiles">
-        <button onClick={() => p.open("skills")}>
-          <span className="art names">{(w?.does ?? []).slice(0, 3).map((s) => <i key={s.name}>{s.name}</i>)}{(w?.does.length ?? 0) > 3 && <i className="more">+{(w?.does.length ?? 0) - 3}</i>}{!w?.does.length && <i className="more">None yet</i>}</span>
-          <b>Skills</b>
-        </button>
-        <button onClick={() => p.open("hours")}>
-          <span className="art week">{["M", "T", "W", "T", "F", "S", "S"].map((l, i) => <i key={i} className={days.has(i + 1) ? "on" : ""}>{l}</i>)}</span>
-          <b>{hrs ? "Work hours" : "Set hours"}</b>
-        </button>
-        <button onClick={() => p.open("card")}>
-          <span className="art qr">{d?.qr ? <span dangerouslySetInnerHTML={{ __html: d.qr }} /> : null}</span>
-          <b>{d?.direct ? `${d.direct} booked you` : "QR card"}</b>
-        </button>
-        <button onClick={() => p.open("creds")}>
-          <span className="art lic"><b>{lic}</b></span>
-          <b>{lic === 1 ? "Licence" : "Licences"}</b>
-        </button>
-      </div>
-
       {/* Past jobs, Uber trips: the last ones as photos, newest first. */}
       {d && d.past.length > 0 && (<>
         <h2 className="pw-h pw-hl">Past jobs<button onClick={() => p.open("history")}>See all {d.pastN}</button></h2>
@@ -308,19 +270,6 @@ export function ProfileFront(p: FrontProps) {
         <button className="pw-start" onClick={() => go("/work")}><img src="/hero/home-help.jpg" alt="" /><span><b>Earn with Mahi Man</b><small>Jobs near you, keep 100%</small></span>{chev()}</button>
       )}
     </>)}
-
-    {/* Your details, where people look for them: each one shows what's saved and opens to change it. */}
-      <h2 className="pw-h pw-hl">Your details<button onClick={() => p.open("account")}>Settings</button></h2>
-      <section className={`pw-det ${W ? "w" : "c"}`}>
-        <button onClick={() => p.open("edit")}><small>Name</small><b>{p.name || "Add"}</b></button>
-        <button onClick={() => p.open("edit")}><small>Birthday</small><b>{p.birthday ? new Date(p.birthday + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "Add"}</b></button>
-        <button onClick={() => p.open("contact")}><small>Mobile</small><b>{mob === undefined ? "" : mob || "Add"}</b></button>
-        <button onClick={() => p.open("edit")}><small>Email</small><b>{p.email || "Add"}</b></button>
-        <button onClick={() => p.open("password")}><small>Password</small><b>Change</b></button>
-        <button onClick={() => p.open(p.verified ? "account" : "verify")}><small>ID</small><b className={p.verified ? "ok" : "red"}>{p.verified ? "Checked" : "Check now"}</b></button>
-        {W && <button onClick={() => p.open("creds")}><small>Licences</small><b>{lic ? `${lic} checked` : "Add"}</b></button>}
-        {W && p.plus && <button onClick={() => p.open("tax")}><small>Tax details</small><b className={p.must.find((m) => m.key === "tax")?.done ? "ok" : "red"}>{p.must.find((m) => m.key === "tax")?.done ? "Done" : "Add"}</b></button>}
-      </section>
 
     {/* Plus: members see their own card, like a wallet card; everyone else the gold band that sells it. */}
     {p.plus ? (

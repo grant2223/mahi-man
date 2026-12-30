@@ -3625,3 +3625,21 @@ html.biz body::after { background: #101828 !important; }
 .pw-set .grid button { height: 40px !important; }
 .pw .pw-det.c b.ok::before { color: var(--emerald); }
 .pw .pw-near .map { background: radial-gradient(circle at 50% 50%, #f6fadb, #e3ef7a) !important; } .pw .pw-near .map .me { background: #101828 !important; box-shadow: 0 0 0 6px rgba(16,24,40,.15) !important; border-color: #fff !important; } .pw .pw-near .map i { background: #8ea31a !important; }
+/* Profile v7 (30 Dec): pencil on the photo, Edit profile, a real Customer/Worker switch, titles that lead. */
+.pw-hero .ava { position: relative; overflow: visible !important; }
+.pw-hero .ava img { border-radius: 50%; }
+.pw-hero .pen { position: absolute; right: -2px; bottom: 2px; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #101828; color: #fff; border: 3px solid #fff; box-sizing: border-box; }
+.pw-hero.c .pen { background: #fff; color: #0b6b4f; border-color: #0b6b4f; }
+.pw-hero .edit { margin-top: 14px; height: 40px; padding: 0 22px; border-radius: 999px; border: 0; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer; }
+.pw-hero.w .edit { background: #101828; color: #fff; }
+.pw-hero.c .edit { background: #fff; color: #0b6b4f; }
+.pw-hero .seg2 { display: grid; grid-template-columns: 1fr 1fr; width: 100%; max-width: 300px; margin-top: 18px; padding: 4px; border-radius: 14px; box-sizing: border-box; }
+.pw-hero.w .seg2 { background: rgba(16,24,40,.1); }
+.pw-hero.c .seg2 { background: rgba(0,0,0,.18); }
+.pw-hero .seg2 button { height: 38px; border: 0; border-radius: 11px; background: none; font: inherit; font-size: 15px; font-weight: 700; color: inherit; opacity: .8; cursor: pointer; }
+.pw-hero .seg2 button.on { opacity: 1; font-weight: 800; background: #fff; color: #101828; box-shadow: 0 4px 12px -6px rgba(16,24,40,.4); }
+.pw-hero.c .seg2 button.on { color: #0b6b4f; }
+.pw .pw-h:is(*, .x) { margin: 30px 20px 12px; font-size: 23px; line-height: 28px; font-weight: 800; letter-spacing: -.01em; }
+.pw .pw-set h2 { font-size: 21px !important; }
+.pw .pw-rate .cat .l, .pw .pw-set .grid span { color: #475467 !important; font-weight: 600 !important; }
+.pw-hero .seg2 { cursor: pointer; }

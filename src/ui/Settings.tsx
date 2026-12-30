@@ -428,11 +428,11 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
         <Screen title="Edit your details" onBack={() => { setFromMenu(false); if (edit) onBack(); else setEditing(null); }}>
           <div className="screen-body p5">
             <section className="p5-panel">
+              <button className="p5-li" onClick={() => file.current?.click()}>{A.cam}<span>Photo</span>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("name"); }}>{A.person}<span>Name</span><small>{[profile.first_name, profile.last_name].filter(Boolean).join(" ") || "Add"}</small>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("contact"); }}>{A.phone}<span>Mobile and email</span><small>{contact ? showPhone(contact.phone, contact.dial) : "Add"}</small>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("suburb"); }}>{A.pin}<span>Home suburb</span><small>{me.home_suburb_id ? subName ?? "" : "Add"}</small>{chev}</button>
               <button className="p5-li" onClick={() => { setFromMenu(true); setEditing("about"); }}>{A.cake}<span>Birthday, gender, nationality</span>{chev}</button>
-              <button className="p5-li" onClick={() => file.current?.click()}>{A.cam}<span>Photo</span>{chev}</button>
             </section>
           </div>
         </Screen>
