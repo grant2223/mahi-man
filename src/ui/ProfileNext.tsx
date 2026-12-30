@@ -6,7 +6,7 @@ import { showPhone } from "../lib/people";
 import { money } from "../lib/format";
 import { go } from "../lib/router";
 import { type WorkerHomeData } from "./ProfileHome";
-import { WORKER_KEYS, type Scores } from "./Ratings";
+import { CUSTOMER_KEYS, WORKER_KEYS, type Scores } from "./Ratings";
 import { VerifiedTick } from "../customer/Offers";
 import { usePeople } from "../customer/People";
 import { hoursLine, type Hours } from "../worker/WorkHours";
@@ -19,7 +19,7 @@ import { MemberCard } from "./MemberCard";
    carried by a figure, a picture or a real button, with as few words as possible. Dev server only until Grant okays it. */
 
 export type Must = { key: "id" | "tax" | "pay"; name: string; done: boolean; line: string; open: () => void };
-type Open = "money" | "work" | "skills" | "card" | "account" | "edit" | "history" | "people" | "setup" | "creds" | "hours" | "public" | "help" | "password" | "verify" | "tax";
+type Open = "money" | "work" | "skills" | "card" | "account" | "edit" | "history" | "people" | "setup" | "creds" | "hours" | "public" | "help" | "password" | "verify" | "tax" | "contact" | "licence" | "helpc";
 export type FrontProps = {
   variant: string;
   photo: string | null; name: string; age: number | null; verified: boolean; place: string;
@@ -28,7 +28,7 @@ export type FrontProps = {
   payday: { on: string | null; cents: number | null } | null;
   online: boolean; onOnline: (on: boolean) => void; onlineBusy: boolean;
   must: Must[];
-  birthday: string | null; phone: string | null; email: string | null;
+  birthday: string | null; phone: string | null; email: string | null; licence: string | null;
   open: (x: Open) => void;
   end: ReactNode;
 };
@@ -81,6 +81,12 @@ export function ProfileFront(p: FrontProps) {
   const d = useDash(p.worker);
   const { list: people } = usePeople();
   const [pass, setPass] = useState(false);
+  const isCust = p.jobsPosted > 0 || !p.worker;
+  const both = p.worker && p.jobsPosted > 0;
+  const [side, setSide] = useState<"w" | "c">(p.worker ? "w" : "c");
+  const W = side === "w";
+  // How workers rated them as a customer: the categories customers are rated on.
+  const [cs, setCs] = useState<Scores | null>(null);
   // Mobile lives in profile_contact, the same place the Account page reads it.
   const { session } = useSession();
   const [mob, setMob] = useState<string | null | undefined>(undefined);
@@ -112,15 +118,29 @@ export function ProfileFront(p: FrontProps) {
 
   // To-dos, Fiverr and Uber documents: what stops them getting paid or getting jobs, in order. One button for the next one.
   const lic = (w?.badges ?? []).filter((b) => b.status === "verified").length;
-  const todos = p.worker ? [
-    ...p.must.map((m) => ({ k: m.key, name: m.key === "id" ? "ID check" : m.key === "tax" ? "Tax details" : "Payment details", done: m.done, open: m.open, act: m.key === "id" ? "Check your ID" : m.key === "tax" ? "Add your tax details" : "Add your payment details" })),
-    { k: "photo", name: "Photo", done: !!p.photo, open: () => p.open("edit"), act: "Add your photo" },
-    { k: "skills", name: "Skills", done: !!w?.does.length, open: () => p.open("skills"), act: "Add your skills" },
-    { k: "hours", name: "Work hours", done: !!d?.hours?.on, open: () => p.open("hours"), act: "Set your work hours" },
-  ] : [];
+  const mustOf = (k: Must["key"]) => p.must.find((m) => m.key === k);
+  const wTodos = [
+    { k: "id", name: "ID check", done: !!mustOf("id")?.done, open: () => mustOf("id")?.open() },
+    { k: "photo", name: "Photo", done: !!p.photo, open: () => p.open("edit") },
+    { k: "pay", name: "Payment details", done: !!mustOf("pay")?.done, open: () => mustOf("pay")?.open() },
+    { k: "skills", name: "Skills", done: !!w?.does.length, open: () => p.open("skills") },
+    { k: "licence", name: "Driver licence", done: p.licence === "verified", open: () => p.open("licence") },
+    ...(p.plus ? [
+      { k: "tax", name: "Tax details", done: !!mustOf("tax")?.done, open: () => mustOf("tax")?.open() },
+      { k: "hours", name: "Work hours", done: !!d?.hours?.on, open: () => p.open("hours") },
+    ] : []),
+  ];
+  const cTodos = [
+    { k: "photo", name: "Photo", done: !!p.photo, open: () => p.open("edit") },
+    { k: "mobile", name: "Mobile", done: !!mob, open: () => p.open("contact") },
+    { k: "id", name: "ID check", done: p.verified, open: () => p.open("verify") },
+  ];
+  const todos = W ? wTodos : cTodos;
   const left = todos.filter((t) => !t.done);
-  const next = left[0];
 
+  useEffect(() => { if (isCust && session) rpc<Scores | null>("scores_of", { p_person: session.user.id, p_category: null }).then(setCs).catch(() => setCs(null)); }, [isCust, session]);
+  const cAvgs = CUSTOMER_KEYS.map((k) => cs?.avg?.[k.k]).filter((v) => v != null).map(Number);
+  const cAvg = cs?.reviewed && cAvgs.length ? cAvgs.reduce((a, b) => a + b, 0) / cAvgs.length : null;
   const avgs = WORKER_KEYS.map((k) => d?.scores?.avg?.[k.k]).filter((v) => v != null).map(Number);
   const avg = avgs.length ? avgs.reduce((a, b) => a + b, 0) / avgs.length : null;
   const { profile: me } = useSession();
@@ -133,36 +153,53 @@ export function ProfileFront(p: FrontProps) {
 
   return (<>
     {/* Who you are: photo, name, where. Settings behind the gear. */}
-    <header className={`pw-hero ${p.worker ? "w" : "c"}`}>
+    <header className={`pw-hero ${W ? "w" : "c"}`}>
       <button className="gear" onClick={() => p.open("account")} aria-label="Settings">
         <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
       </button>
       <button className="ava" onClick={() => p.open("edit")} aria-label="Change your photo">{pic ? <img src={pic} alt="" /> : <i>{first[0]}</i>}</button>
-      <h1>{p.name.split(" ")[0] || "You"}{p.verified && <VerifiedTick s={24} />}</h1>
+      <h1>{first}{p.verified && <VerifiedTick s={24} />}</h1>
       {p.place && <span className="where">{p.place}</span>}
-      {p.worker && (
+      {W ? (
         <span className="figs">
           <button onClick={() => p.open("public")}><b>{avg != null ? avg.toFixed(1) : "New"}{avg != null && <em aria-hidden="true">★</em>}</b><small>Rating</small></button>
           <button onClick={() => p.open("history")}><b>{done}</b><small>{done === 1 ? "Job" : "Jobs"}</small></button>
           <button onClick={() => p.open("public")}><b>{p.recPct == null ? "New" : `${p.recPct}%`}</b><small>Recommend</small></button>
         </span>
+      ) : (
+        <span className="figs">
+          <button onClick={() => go("/jobs")}><b>{cAvg != null ? cAvg.toFixed(1) : "New"}{cAvg != null && <em aria-hidden="true">★</em>}</b><small>Rating</small></button>
+          <button onClick={() => go("/jobs")}><b>{p.jobsPosted}</b><small>{p.jobsPosted === 1 ? "Job posted" : "Jobs posted"}</small></button>
+          <button onClick={() => p.open("people")}><b>{people?.length ?? 0}</b><small>People</small></button>
+        </span>
+      )}
+      {both && (
+        <span className="side" role="tablist">
+          <button role="tab" aria-selected={W} className={W ? "on" : ""} onClick={() => setSide("w")}>Worker</button>
+          <button role="tab" aria-selected={!W} className={!W ? "on" : ""} onClick={() => setSide("c")}>Customer</button>
+        </span>
       )}
     </header>
 
-    {p.worker && (<>
+    {/* Get set up: every item on its own, ticked or with a small Add. Gone once it's all done. */}
+    {left.length > 0 && (
+      <section className={`pw-set ${W ? "w" : "c"}`}>
+        <h2>Get set up<em>{todos.length - left.length} of {todos.length}</em></h2>
+        {left.map((t) => (
+          <button key={t.k} className="miss" onClick={t.open}><i aria-hidden="true" /><span>{t.name}</span><em>Add</em></button>
+        ))}
+        <span className="grid">
+          {todos.filter((t) => t.done).map((t) => (
+            <button key={t.k} className="ok" onClick={t.open}>
+              <i aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></i>
+              <span>{t.name}</span>
+            </button>
+          ))}
+        </span>
+      </section>
+    )}
 
-      {/* Getting set up, Uber's documents list: every item by name, ticked or with Add. Gone once it's all done. */}
-      {next && (
-        <section className="pw-todo">
-          <span className="top"><small>{left.length === 1 ? "1 left to set up" : `${left.length} left to set up`}</small><b>Finish these to get jobs and be paid</b></span>
-          <span className="list">
-            {left.map((t) => (
-              <span key={t.k} className="left"><i aria-hidden="true" /><b>{t.name}</b><button className="btn primary small" onClick={t.open}>Add</button></span>
-            ))}
-          </span>
-          {todos.length > left.length && <span className="done"><i aria-hidden="true">✓</i>{todos.filter((t) => t.done).map((t) => t.name).join(", ")}</span>}
-        </section>
-      )}
+    {W && (<>
 
       {/* Earnings, Uber and DoorDash: pick the time, see what you made against the time before, as bars. */}
       <section className="pw-money">
@@ -184,17 +221,13 @@ export function ProfileFront(p: FrontProps) {
         ) : null}
       </section>
 
-      {/* Ratings: what customers rated you on after each job, one bar each, out of 5, then Recommend and Turns up. */}
+      {/* Ratings: what customers rated you on after each job, one bar each, out of 5, and the latest review. */}
       <h2 className="pw-h pw-hl">Your ratings<button onClick={() => p.open("public")}>{p.reviewed} review{p.reviewed === 1 ? "" : "s"}</button></h2>
       <section className="pw-rate">
         <span className="cats">
           {WORKER_KEYS.map((k) => { const v = d?.scores?.avg?.[k.k] != null ? Number(d.scores.avg[k.k]) : null; return (
             <span key={k.k} className="cat"><span className="l">{k.label}</span><span className="bar"><i style={{ width: `${v ? (v / 5) * 100 : 0}%` }} /></span><b>{v != null ? v.toFixed(1) : "New"}</b></span>
           ); })}
-        </span>
-        <span className="two">
-          <span><b>{p.recPct == null ? "New" : `${p.recPct}%`}</b><small>Would book you again</small></span>
-          <span><b>{done >= 3 && w?.turns_up != null ? `${w.turns_up}%` : "New"}</b><small>{done >= 3 ? "Turn up on time" : "Turn up, after 3 jobs"}</small></span>
         </span>
         {d?.review && <button className="quote" onClick={() => p.open("public")}><q>{d.review.comment}</q><small>{d.review.who}</small></button>}
       </section>
@@ -248,21 +281,45 @@ export function ProfileFront(p: FrontProps) {
       </button>
     </>)}
 
-    {!p.worker && (
-      <button className="pw-start" onClick={() => go("/work")}><img src="/hero/home-help.jpg" alt="" /><span><b>Earn with Mahi Man</b><small>Jobs near you, keep 100%</small></span>{chev()}</button>
-    )}
+    {!W && (<>
+      {/* Your people: the ones you've booked, faces first, to book again. */}
+      {(people?.length ?? 0) > 0 && (<>
+        <h2 className="pw-h pw-hl">Your people<button onClick={() => p.open("people")}>See all</button></h2>
+        <div className="pw-faces">
+          {(people ?? []).slice(0, 8).map((x) => { const u = avatarUrl(x.photo_path); return (
+            <button key={x.worker_id} onClick={() => p.open("people")}>{u ? <img src={u} alt="" /> : <i>{x.first[0]}</i>}<b>{x.first}</b></button>
+          ); })}
+        </div>
+      </>)}
+
+      {/* How workers rate you: the four things they rate customers on. */}
+      {cs && cs.reviewed > 0 && (<>
+        <h2 className="pw-h pw-hl">Your ratings<button onClick={() => go("/jobs")}>{cs.reviewed} review{cs.reviewed === 1 ? "" : "s"}</button></h2>
+        <section className="pw-rate c">
+          <span className="cats">
+            {CUSTOMER_KEYS.map((k) => { const v = cs.avg?.[k.k] != null ? Number(cs.avg[k.k]) : null; return (
+              <span key={k.k} className="cat"><span className="l">{k.short}</span><span className="bar"><i style={{ width: `${v ? (v / 5) * 100 : 0}%` }} /></span><b>{v != null ? v.toFixed(1) : "New"}</b></span>
+            ); })}
+          </span>
+        </section>
+      </>)}
+
+      {!p.worker && (
+        <button className="pw-start" onClick={() => go("/work")}><img src="/hero/home-help.jpg" alt="" /><span><b>Earn with Mahi Man</b><small>Jobs near you, keep 100%</small></span>{chev()}</button>
+      )}
+    </>)}
 
     {/* Your details, where people look for them: each one shows what's saved and opens to change it. */}
       <h2 className="pw-h pw-hl">Your details<button onClick={() => p.open("account")}>Settings</button></h2>
-      <section className="pw-det">
+      <section className={`pw-det ${W ? "w" : "c"}`}>
         <button onClick={() => p.open("edit")}><small>Name</small><b>{p.name || "Add"}</b></button>
         <button onClick={() => p.open("edit")}><small>Birthday</small><b>{p.birthday ? new Date(p.birthday + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "Add"}</b></button>
-        <button onClick={() => p.open("edit")}><small>Mobile</small><b>{mob === undefined ? "" : mob || "Add"}</b></button>
+        <button onClick={() => p.open("contact")}><small>Mobile</small><b>{mob === undefined ? "" : mob || "Add"}</b></button>
         <button onClick={() => p.open("edit")}><small>Email</small><b>{p.email || "Add"}</b></button>
         <button onClick={() => p.open("password")}><small>Password</small><b>Change</b></button>
         <button onClick={() => p.open(p.verified ? "account" : "verify")}><small>ID</small><b className={p.verified ? "ok" : "red"}>{p.verified ? "Checked" : "Check now"}</b></button>
-        {p.worker && <button onClick={() => p.open("creds")}><small>Licences</small><b>{lic ? `${lic} checked` : "Add"}</b></button>}
-        {p.worker && <button onClick={() => p.open("tax")}><small>Tax details</small><b className={p.must.find((m) => m.key === "tax")?.done ? "ok" : "red"}>{p.must.find((m) => m.key === "tax")?.done ? "Done" : "Add"}</b></button>}
+        {W && <button onClick={() => p.open("creds")}><small>Licences</small><b>{lic ? `${lic} checked` : "Add"}</b></button>}
+        {W && p.plus && <button onClick={() => p.open("tax")}><small>Tax details</small><b className={p.must.find((m) => m.key === "tax")?.done ? "ok" : "red"}>{p.must.find((m) => m.key === "tax")?.done ? "Done" : "Add"}</b></button>}
       </section>
 
     {/* Plus: members see their own card, like a wallet card; everyone else the gold band that sells it. */}
@@ -281,18 +338,10 @@ export function ProfileFront(p: FrontProps) {
       </button>
     )}
 
-    {/* Getting help: the people they've booked, and jobs they've posted. */}
-    {(p.jobsPosted > 0 || (people?.length ?? 0) > 0) && (
-      <button className="pw-people" onClick={() => p.open("people")}>
-        <span className="faces">{(people ?? []).slice(0, 4).map((x) => { const u = avatarUrl(x.photo_path); return u ? <img key={x.worker_id} src={u} alt="" /> : <i key={x.worker_id}>{x.first[0]}</i>; })}</span>
-        <span className="t"><b>Your people</b><small>{p.jobsPosted} job{p.jobsPosted === 1 ? "" : "s"} posted</small></span>{chev()}
-      </button>
-    )}
-
     {/* Help centre: guides that get workers more work and customers better help, and a way to reach us. */}
-    <button className="pw-help" onClick={() => p.open("help")}>
+    <button className={`pw-help ${W ? "w" : "c"}`} onClick={() => p.open(W ? "help" : "helpc")}>
       <img src="/mascot.png" alt="" />
-      <span className="t"><b>Help centre</b><small>{p.worker ? "Get more work" : "Get better help"}</small></span>{chev()}
+      <span className="t"><b>{W ? "Get more work" : "Get the right help"}</b><small>Help and tips</small></span>{chev(W ? "#101828" : "#fff")}
     </button>
     {p.end}
     {pass && <PlusPass onClose={() => setPass(false)} />}

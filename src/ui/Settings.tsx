@@ -45,7 +45,7 @@ interface Hub {
     licences: { n: number; pending: number; next: { name: string; expiry: string } | null } | null;
   };
 }
-type Sub = null | "edit" | "money" | "work" | "tradie" | "tax" | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete" | "password" | "history" | "setup" | "hours" | "public" | "help";
+type Sub = null | "edit" | "money" | "work" | "tradie" | "tax" | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete" | "password" | "history" | "setup" | "hours" | "public" | "help" | "helpc" | "contact";
 
 // The chat-bubble mark used beside a number that's on WhatsApp.
 export const waMark = (s = 18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="#1a9c4a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M4 20l1.4-4A8 8 0 1 1 8 18.6z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z" fill="#1a9c4a" stroke="none" /></svg>;
@@ -150,7 +150,9 @@ export function Settings() {
   const subs = (<>
       {sub === "hours" && <WorkHours onBack={close} onSaved={() => { close(); loadWorker(); }} />}
       {sub === "public" && <WorkerProfile workerId={profile.id} onBack={close} />}
-      {sub === "help" && <HelpCentre worker={worker} onBack={close} open={(x: string) => (x.startsWith("/") ? go(x) : open(x as Sub))} />}
+      {sub === "helpc" && <HelpCentre worker={false} onBack={close} open={(x: string) => (x.startsWith("/") ? go(x) : open(x as Sub))} />}
+      {sub === "contact" && <ContactEdit onBack={close} onDone={(m) => { close(); toast(m); }} />}
+      {sub === "help" && <HelpCentre worker onBack={close} open={(x: string) => (x.startsWith("/") ? go(x) : open(x as Sub))} />}
       {sub === "history" && <Screen title="History" onBack={close}><div className="pn-hist"><WorkPastJobs /></div></Screen>}
       {sub === "setup" && <Screen title="Get paid" onBack={close}>
         <p className="pn-lead">Finish these and you can be paid for every job.</p>
@@ -160,9 +162,9 @@ export function Settings() {
   if (pv) return (
     <div className="app pr p5 pw">
       <ProfileFront variant={pv ?? ""} photo={profile.photo_path} name={card?.full_name ?? profile.full_name ?? ""} age={card?.age ?? null} verified={profile.id_status === "verified"}
-        place={[place.suburb, place.area].filter(Boolean).join(", ")} worker={worker} plus={plus} plusPrice={plusPrices.year} wh={wh} recPct={recPct} credit={bal}
-        jobsPosted={hub?.jobs_total ?? 0} must={must} open={(x) => open(x)}
-        reviewed={card?.reviewed ?? 0} birthday={(profile as { birth_date?: string | null }).birth_date ?? null} phone={profile.phone ?? null} email={session.user.email ?? null} joined={profile.created_at} payday={hub?.worker?.payday ?? null} online={!!wh?.online} onlineBusy={onlineBusy}
+        place={[place.suburb, place.area].filter(Boolean).join(", ")} worker={pv === "c" ? false : worker} plus={plus} plusPrice={plusPrices.year} wh={wh} recPct={recPct} credit={bal}
+        jobsPosted={pv === "both" || pv === "c" ? Math.max(1, hub?.jobs_total ?? 0) : hub?.jobs_total ?? 0} must={must} open={(x) => open(x)}
+        reviewed={card?.reviewed ?? 0} licence={drive?.status ?? null} birthday={(profile as { birth_date?: string | null }).birth_date ?? null} phone={profile.phone ?? null} email={session.user.email ?? null} joined={profile.created_at} payday={hub?.worker?.payday ?? null} online={!!wh?.online} onlineBusy={onlineBusy}
         onOnline={async (on) => { if (on) return goOnline(); setOnlineBusy(true); try { await rpc("set_online", { p_online: false }); toast("You're offline"); loadWorker(); } catch (e) { toast(errText(e)); } setOnlineBusy(false); }} end={<>{!isBizApp && <GetBizApp />}<div className="p5-end" /></>} />
       <TabBar on="you" />
       {(sub === "account" || sub === "edit") && <Account edit={sub === "edit"} prefs={hub?.prefs ?? null} onPrefs={(p) => setHub((h) => (h ? { ...h, prefs: p } : h))}
