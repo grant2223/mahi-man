@@ -118,7 +118,7 @@ const faqAll = (fee: Fee, pr: PlusRule): [string, ([string, React.ReactNode] | f
     ["What if I have an emergency?", "Tell us what happened when you cancel. Your first emergency in 90 days has no fee and no strike."],
     ["What's my Turns up score?", "Your Turns up score shows how often you turn up on time for the jobs you take. Customers see it every time you say you're available."],
   ]],
-  ["Payments and fees", [
+  ["Payments", [
     pr.on && ["What does it cost?", `Jobs under ${money(pr.from)} are free to post. Jobs of ${money(pr.from)} or more need Mahi Man Plus, ${money(pr.year)} a year. Tradie jobs are always free for you. You pay your worker directly, by bank transfer or cash, when the job is done.`],
     pr.on && ["What does Plus give me?", `Jobs of ${money(pr.from)} or more, Best quality tradies, and local offers. Plus is ${money(pr.year)} a year, paid once, and doesn't renew by itself. If you're 60 or over, Plus is free once your ID confirms your age.`],
     ["Is my card safe?", "Yes. Your card is stored by Stripe, our payment provider. We never see or keep your full card number."],

@@ -151,7 +151,7 @@ export function Settings() {
       <div className="p5-doors p5-rows">
         <Door icon={P.iWallet} name="Money" line={taxNeeded ? "Tax details needed" : `${money(bal)} credit`} tone={taxNeeded ? "red" : undefined} onClick={() => setSub("money")} />
         <Door icon={P.iUser} name="Account" line={idLabel} tone={profile.id_status === "verified" ? "ok" : worker || profile.id_status === "retake" || profile.id_status === "rejected" ? "red" : undefined} onClick={() => setSub("account")} />
-        <Door icon={P.iHelp} name="Help" line="We reply within hours" onClick={() => go("/support")} />
+        <Door icon={P.iHelp} name="Help" line="We reply within one business day" onClick={() => go("/support")} />
       </div>
       <h2 className="p5-h sh p5-sec p5-side-h work">Do work</h2>
       {worker && (<>
@@ -178,7 +178,8 @@ export function Settings() {
       {(<>
         <section className="p5-stats">
           <div><b>{hub?.jobs_total ?? 0}</b><small>Jobs posted</small></div>
-          <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommended"}</small></div>
+          {/* The worker rating is about their work, so it never shows here: with no jobs posted, it's New. */}
+          <div><b>{hub?.jobs_total ? (recPct == null ? "New" : `${recPct}%`) : "New"}</b><small>{hub?.jobs_total && recPct != null ? "Recommended" : "Rating"}</small></div>
           <div><b>{profile.id_status === "verified" ? "Yes" : "No"}</b><small>ID checked</small></div>
         </section>
         <YourPeople onAll={() => setSub("people")} />

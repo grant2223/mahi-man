@@ -547,7 +547,8 @@ export function PlusPage() {
         <span className="pq-since">{plus ? (p.senior ? "Member" : `Until ${until}`) : "Not a member yet"}</span>
       </div>
 
-      <h1 className="pq-h">Get the best. <em>Go Plus.</em></h1>
+      {/* A member is never asked to join again. */}
+      <h1 className="pq-h">{plus ? <>You're on <em>Plus.</em></> : <>Get the best. <em>Go Plus.</em></>}</h1>
 
       {/* One purpose: the card and what Plus gives you. Paying is the next screen. */}
       <h2 className="sh pq-sh">What you get</h2>
@@ -564,6 +565,8 @@ export function PlusPage() {
       <div className="pq-foot">
         {p.senior ? (
           <p className="pq-lead" style={{ textAlign: "center" }}>Plus is free for you.</p>
+        ) : plus ? (
+          <p className="pq-lead" style={{ textAlign: "center" }}>Your Plus is on until {until}.</p>
         ) : waiting ? (
           <button className="pq-waiting" onClick={() => start()}>
             {Icon.clock("#f5c518")}

@@ -1,3 +1,4 @@
+import { APP } from "../lib/app";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { mediaUrls, rpc } from "../lib/supabase";
@@ -19,7 +20,7 @@ export function useAlertCount() {
   useEffect(() => {
     if (!session) { setN(0); return; }
     let live = true;
-    const load = () => rpc<number>("alerts_unread").then((c) => live && setN(Number(c) || 0)).catch(() => {});
+    const load = () => rpc<number>("alerts_unread", { p_app: APP }).then((c) => live && setN(Number(c) || 0)).catch(() => {});
     load();
     listeners.add(load);
     const t = window.setInterval(load, 20000);
@@ -69,7 +70,7 @@ export function AlertsScreen({ onClose }: { onClose: () => void }) {
   const [failed, setFailed] = useState(false);
   const load = () => {
     setFailed(false);
-    rpc<Alert[]>("my_alerts").then((a) => {
+    rpc<Alert[]>("my_alerts", { p_app: APP }).then((a) => {
       setList(a ?? []);
       // Job photos are private and need a signed link; broadcast photos are already a public link.
       const all = (a ?? []).map((x) => x.photo).filter(Boolean) as string[];

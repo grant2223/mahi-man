@@ -116,7 +116,7 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
           <span className="hx-tag">Premium</span>
           <h1>Free leads. Bigger jobs.</h1>
           <span className="hx-price">{dollars(p.year_cents)}<small> a year</small></span>
-          <span className="hx-li">{Icon.tick("var(--gold)", 20)} No lead fees, on any job</span>
+          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Every lead is free</span>
           <span className="hx-li">{Icon.tick("var(--gold)", 20)} Jobs of {L ? premiumFrom(L.tiers) : "$2,000"} and up are Premium only</span>
           <span className="hx-li">{Icon.tick("var(--gold)", 20)} Customers pay you directly, always</span>
           <button className="btn hx-go" disabled={busy} onClick={() => join("premium")}>Go Premium {Icon.arrow("#2a2d32")}</button>

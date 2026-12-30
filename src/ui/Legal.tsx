@@ -123,7 +123,7 @@ export function Terms() {
         <li>Storms, emergencies and safety problems are handled through Get help, with no cancellation fee for either side.</li>
         <li>The amounts and times above can change. The app always shows what applies before you cancel.</li>
       </ul>
-      <h2 className="sh">Fees for customers</h2>
+      <h2 className="sh">What it costs customers</h2>
       {pr.on ? <ul>
         <li>Helping-hand jobs under {money(pr.from)} are free to post.</li>
         <li>Posting a helping-hand job of {money(pr.from)} or more needs Mahi Man Plus. Tradie jobs are free for customers, whatever the price.</li>
@@ -133,14 +133,14 @@ export function Terms() {
         <li>Credit: you may get credit, for example when a worker cancels late. Gift cards work differently (see below). Credit pays for Plus. It can't be used to pay workers, transferred, exchanged for cash or refunded, except where Australian Consumer Law requires it.</li>
         <li>By saving a card you allow us to charge the purchases you agree to. You can remove a saved card at any time in the app, under Profile, Money, Card.</li>
       </ul> : null}
-      <h2 className="sh">Fees for workers and businesses</h2>
+      <h2 className="sh">What it costs workers and businesses</h2>
       <ul>
         {pr.on && <li>Helping-hand workers: Mahi Man takes nothing from your pay. Jobs under {money(pr.from)} are free to take. Taking a job of {money(pr.from)} or more needs Mahi Man Plus, {money(pr.year)} a year, on the same terms as for customers above.</li>}
         {lo && <li>Businesses quoting on tradie jobs: you see every job in your trades for free. To get the customer's details and quote, you pay for the lead: {leadLine(ld!.tiers)}. Leads are paid from credit you top up by bank transfer. Jobs of $2,000 or more are for Premium members. Mahi Man takes nothing from the job price.</li>}
         <li>Premium: {money(f.pyear)} a year{lo ? ", with every lead free and access to jobs of $2,000 or more" : ", and Mahi Man takes nothing on any job"}. Premium renews each year until stopped, with no contract. If stopped, Premium runs to the end of what's paid. Until card payments start, Premium is paid by bank transfer and starts once it's paid. If a renewal isn't paid within 7 days, you go back to paying per {lo ? "lead" : "job"}.</li>
         <li>Customers pay you the job price directly, by bank transfer or cash. Mahi Man never holds your money, except for jobs paid by gift card (see below).</li>
       </ul>
-      <p>Mahi Man is owned and operated by Find Fit People Pty Ltd, which is not registered for GST, so no GST is charged on our fees or memberships. Rates, minimums, caps and prices are shown in the app and can change with notice; the fee shown when a job is posted or a quote is selected is the one that applies to it.</p>
+      <p>Mahi Man is owned and operated by Find Fit People Pty Ltd, which is not registered for GST, so no GST is charged on memberships or leads. Rates, minimums, caps and prices are shown in the app and can change with notice; the fee shown when a job is posted or a quote is selected is the one that applies to it.</p>
       <h2 className="sh">Gift cards</h2>
       <ul>
         <li>A Mahi Man gift card pays for jobs booked on Mahi Man: the price agreed with the worker, and any approved extras. It can't be swapped for cash.</li>

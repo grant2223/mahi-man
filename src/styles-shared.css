@@ -1121,14 +1121,14 @@ dl.cx-sum { align-items: baseline; }
    Every place a person types or picks a value: white, one thin #d0d5dd border, 16px corners, body-weight text.
    Do not add a screen-level background to any of these; add a new field class to this list instead. ===== */
 :is(.field, .feed-field, .wk-say, .kq-search, .search, .search2, .cp-select, .cp-text, .of-when, .sf-pick, .wk-box, .price-box,
-    .sc-in, .vf-pickers .field, .code6 span, .composer input, .chat-compose input, td input, td select, .mu-when .mu-drop, .pf-pick):is(*, .x.x.x) {
+    .sc-in, .vf-pickers .field, .code6 span, .composer input, .chat-compose input, td input, td select, .mu-when .mu-drop, .pf-pick, .gf2-ph, .gf2-note):is(*, .x.x.x) {
   background: #fff !important; box-shadow: inset 0 0 0 1px #d0d5dd !important; border: 0 !important; border-radius: 16px !important; }
 :is(.field, .feed-field, .wk-say, .kq-search, .search, .search2, .cp-select, .sf-pick, .wk-box, .price-box, .of-when, .pf-pick):is(*, .x.x.x) {
   padding-left: 16px !important; padding-right: 16px !important; }
 :is(.field.sel, .cp-select, .sf-pick, .of-when):is(*, .x.x.x) { padding-right: 44px !important; }
 .field.field.field.sel::after { right: 14px !important; }
 :is(.field, .feed-field, .wk-say, .kq-search, .search, .search2, .cp-select, .cp-text, .of-when, .sf-pick, .wk-box, .price-box, .sc-in,
-    .code6 span.cur, .composer input, .chat-compose input, td input, .pf-pick):is(:focus-within, :focus):is(*, .x.x.x) {
+    .code6 span.cur, .composer input, .chat-compose input, td input, .pf-pick, .gf2-ph, .gf2-note):is(:focus-within, :focus):is(*, .x.x.x) {
   background: #fff !important; box-shadow: inset 0 0 0 2px #0b6b4f !important; }
 .code6.code6.bad span { background: #fff !important; box-shadow: inset 0 0 0 2px #f04438 !important; }
 :is(.field, .feed-field, .wk-say, .kq-search, .search, .search2, .price-box, .wk-box) :is(input, textarea, select):is(*, .x.x.x) {
