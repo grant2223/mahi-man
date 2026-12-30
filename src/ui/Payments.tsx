@@ -160,8 +160,9 @@ export function PaymentsPage() {
   return (
     <Page title="Payments">
       <div className="iv-hero">
-        <span className="iv-lbl">Your credit</span>
-        <span className="iv-big">{money(p.balance)}</span>
+        {/* Credit shows only when there is some: "$0" in big type told people nothing. */}
+        {p.balance > 0 && <><span className="iv-lbl">Your credit</span>
+        <span className="iv-big">{money(p.balance)}</span></>}
         {p.gift_balance > 0 ? (
           <div className="gf-split">
             <span><b className="w5">{money(p.gift_balance)}</b> gift{p.gift_from ? ` from ${p.gift_from}` : ""}<br /><span className="light muted">Pays for jobs</span></span>

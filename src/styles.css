@@ -925,7 +925,7 @@ h3.sh.ld-jobs-k { margin: 0 0 6px; color: #fff; }
 
 /* ---------- Payments: balance, invoices, top-up, How you pay ---------- */
 .iv-hero { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 22px 16px 20px; background: var(--card); }
-.iv-big { font-size: 46px; font-weight: 800; letter-spacing: -0.52px; line-height: 1.05; }
+.iv-big { font-size: 28px; font-weight: 700; line-height: 1.2; margin-top: 2px; } /* no giant numbers */
 .iv-band { border-top: 8px solid transparent !important; }
 .iv-pay, .iv-fee { display: flex; flex-direction: column; gap: 10px; padding: 18px 16px; background: var(--card); }
 .iv-fee { border-top: 8px solid transparent; }
