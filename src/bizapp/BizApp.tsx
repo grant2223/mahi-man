@@ -20,6 +20,7 @@ import { TopApply } from "../worker/TopTradie";
 import { Band, BizHero } from "./parts";
 import { CreditPage, dollars, useTradeCredit } from "./Credit";
 import { sellsBusiness } from "../ui/BusinessAccount";
+import { BizHelp, REPLY_TIME } from "./BizHelp";
 import { CustomerPage, CustomersTab, GotLead, useLeadMode, useMyLeads, type LeadJob } from "./Lead";
 import type { LeadContact } from "../worker/Trade";
 
@@ -91,6 +92,8 @@ export function BizApp({ path }: { path: string }) {
 
   // Not set up yet (a casual worker, a customer, or someone new): one clear way in, never a dead end.
   if (setup) return <div className="app biz-app"><TradeSetup onBack={() => setSetup(false)} onDone={() => { setSetup(false); reload(); setChoosePlan(true); }} /></div>;
+  // iPhone (Apple 3.1.3(c)): no Premium price or plan choice. They join on pay per lead and go straight to Leads.
+  if (choosePlan && !sellsBusiness) return <div className="app biz-app"><JoinStandard onDone={() => { setChoosePlan(false); reload(); go("/leads", true); }} /></div>;
   if (choosePlan) return <div className="app biz-app"><TradeJoin trade={trade} onBack={() => setChoosePlan(false)} onJoined={() => { setChoosePlan(false); reload(); go("/leads", true); }} /></div>;
   // Dev server only: ?welcome shows the not-set-up page to someone who is set up, for checking the design.
   const preview = import.meta.env.DEV && new URLSearchParams(location.search).has("welcome");
@@ -105,6 +108,17 @@ export function BizApp({ path }: { path: string }) {
   if (path === "/profile") return <ProfileTab trade={trade} onChanged={reload} />;
   if (path === "/billing" || path === "/credit") return <BillingTab trade={trade} onChanged={reload} credit={path === "/credit"} />;
   return <LeadsTab trade={trade} work={work} onChanged={reload} leadMode={leadMode} onGot={my.reload} />;
+}
+
+// Joins on pay per lead with no plan choice (the iPhone app never shows Premium's price).
+function JoinStandard({ onDone }: { onDone: () => void }) {
+  const toast = useToast();
+  useEffect(() => {
+    rpc("trade_join", { p_plan: "standard", p_billing: "year", p_business: null })
+      .catch((e) => toast(errText(e, "We couldn't finish your setup. Try again from Profile."), "err"))
+      .finally(onDone);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Loading />;
 }
 
 // The front door, signed out: what the app is for, and one way in.
@@ -137,7 +151,7 @@ function Welcome({ name, onStart }: { name: string; onStart: () => void }) {
         <img className="mark" src="/mascot.png" alt="" />
         <small>Mahi Man for Business</small>
         <h1>{name ? `Welcome, ${name}` : "Welcome"}</h1>
-        <p>Complete your business setup to start getting leads. Do it now, or any time from here or the console.</p>
+        <p>Complete your business setup to start getting leads. Do it now or later from Profile.</p>
       </section>
       <Band tone="lime">
         <ol className="bw-steps">
@@ -223,7 +237,7 @@ function QuotesTab({ mine, covers, onChanged }: { mine: MyOffer[]; covers: Recor
   );
 }
 
-type ProfileSub = null | "details" | "page" | "areas" | "licences" | "level" | "password" | "delete";
+type ProfileSub = null | "details" | "page" | "areas" | "licences" | "level" | "password" | "delete" | "help";
 function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () => void }) {
   const { profile, session, reload } = useSession();
   const faceIn = useRef<HTMLInputElement>(null);
@@ -254,6 +268,7 @@ function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () =>
   if (sub === "licences") return <div className="app biz-app"><Credentials onBack={close} /></div>;
   if (sub === "level") return <div className="app biz-app"><TopApply onBack={close} /></div>;
   if (sub === "password") return <div className="app biz-app"><PasswordPage onBack={close} /></div>;
+  if (sub === "help") return <div className="app biz-app"><BizHelp onBack={close} /></div>;
   if (sub === "delete") return <div className="app biz-app"><DeleteAccount onBack={close} /></div>;
   if (sub === "areas" && areas) return <div className="app biz-app"><AreasStep areas={areas} onBack={close} onSaved={close} /></div>;
   const lvl = trade.level ? { good: "Good", better: "Better", best: "Best" }[trade.level] : null;
@@ -311,7 +326,7 @@ function ProfileTab({ trade, onChanged }: { trade: TradeStatus; onChanged: () =>
         <h2>Your account</h2>
         <div className="p5-doors p5-rows">
           <Door icon={LOCK} name="Password" line="Sign in without waiting for a code" onClick={() => setSub("password")} />
-          <Door icon={P.iHelp} name="Help" line="We reply within hours" onClick={() => go("/support")} />
+          <Door icon={P.iHelp} name="Help" line={REPLY_TIME} onClick={() => setSub("help")} />
           <Door icon={BIN} name="Delete account" line="Remove your business for good" onClick={() => setSub("delete")} />
         </div>
         <div className="bpm-out"><button className="btn stone" disabled={outBusy} onClick={async () => {
@@ -343,7 +358,7 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
     return from === 0 ? `${money(s.cents)} for jobs under ${money(to + 1)}` : `${money(s.cents)} for jobs from ${money(from)} to ${money(Math.floor(to / 100) * 100)}`;
   }).join(", ");
   const cheapest = tiers.length ? Math.min(...tiers.map((s) => s.cents)) : null, dearest = tiers.length ? Math.max(...tiers.map((s) => s.cents)) : null;
-  const perLead = tierText ? `Pay only for the leads you want: ${tierText}. Top up your credit by bank transfer and each lead comes off it. Jobs of ${money(over + 1)} or more are for Premium members.` : undefined;
+  const perLead = tierText ? `Pay only for the leads you want: ${tierText}. ${sellsBusiness ? "Top up your credit by bank transfer and each lead comes off it." : "Each lead comes off your credit, which is added from the Mahi Man website."} Jobs of ${money(over + 1)} or more are for Premium members.` : undefined;
   return (
     <div className="app biz-app">
       {/* Old invoices first if any are still owed; otherwise the figure that matters now is their lead credit. */}
@@ -351,14 +366,14 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
         ? <BizHero label="Billing" photo="/work/building.jpg" figure={`${money(owed)} to pay`}
             line={`${trade.owed.length} invoice${trade.owed.length === 1 ? "" : "s"}, paid by bank transfer`}
             action={<button className="btn bh-btn" onClick={() => setOpen("fees")}>Pay by bank transfer</button>} />
-        : <BizHero label="Billing" photo="/work/building.jpg" figure={credit ? `${dollars(credit.balance)} credit` : " "}
-            line={premium ? "Premium: no lead fees" : credit?.open ? "Top-up waiting for your transfer" : "Leads come off your credit"}
-            action={premium ? undefined : <button className="btn bh-btn" onClick={() => setOpen("credit")}>Top up</button>} />}
+        : <BizHero label="Billing" photo="/work/building.jpg" figure={credit ? `${dollars(credit.balance)} credit` : undefined}
+            line={premium ? "Premium: every lead is free" : credit?.open ? "Top-up waiting for your transfer" : "Leads come off your credit"}
+            action={premium || !sellsBusiness ? undefined : <button className="btn bh-btn" onClick={() => setOpen("credit")}>Top up</button>} />}
       {/* Premium is never priced or sold in the iPhone app (Apple 3.1.3(c)); Android and the website keep it. */}
       {!premium && sellsBusiness && (
         <section className="bp-prem" onClick={() => setOpen("premium")} role="button" tabIndex={0}>
           <span className="bp-prem-ph" aria-hidden="true" />
-          <span className="t"><small>Premium</small><b>No lead fees, and jobs of {credit ? dollars(credit.premium_over + 1) : "$2,000"} and up</b>
+          <span className="t"><small>Premium</small><b>Every lead is free, and jobs of {credit ? dollars(credit.premium_over + 1) : "$2,000"} and up</b>
             <i>{money(trade.prices.year_cents)} a year</i>
             <span className="btn small">See Premium</span></span>
         </section>
@@ -379,8 +394,8 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
       <div className="p5">
         <Band tone="em" title="Your plan" grow>
           <div className="p5-doors p5-rows">
-            <Door icon={P.iWallet} name="Lead credit" line={premium ? "Premium: leads are free" : credit ? `${dollars(credit.balance)}, tap to top up` : "Top up for leads"} onClick={() => setOpen("credit")} />
-            <Door icon={P.iWallet} name="How you pay" line={premium ? "Premium: no lead fees" : cheapest == null ? "Pay per lead" : cheapest === dearest ? `Pay per lead: ${money(cheapest)}` : `Pay per lead: ${money(cheapest)} to ${money(dearest!)}`} onClick={() => setOpen("plan")} />
+            <Door icon={P.iWallet} name="Lead credit" line={premium ? "Premium: leads are free" : credit ? (sellsBusiness ? `${dollars(credit.balance)}, tap to top up` : `${dollars(credit.balance)}, see your history`) : sellsBusiness ? "Top up for leads" : "Your credit and history"} onClick={() => setOpen("credit")} />
+            <Door icon={P.iWallet} name="How you pay" line={premium ? "Premium: every lead is free" : cheapest == null ? "Pay per lead" : cheapest === dearest ? `Pay per lead: ${money(cheapest)}` : `Pay per lead: ${money(cheapest)} to ${money(dearest!)}`} onClick={() => setOpen("plan")} />
           </div>
         </Band>
       </div>

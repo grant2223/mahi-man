@@ -3,9 +3,12 @@ import { errText, rpc } from "../lib/supabase";
 import { Icon, useToast } from "../ui/kit";
 import { BankPay, claimArgs, type PayDetails } from "../ui/Payments";
 import { Band, BizHero } from "./parts";
+import { sellsBusiness } from "../ui/BusinessAccount";
+import { useLeads } from "../lib/leads";
 
 /* Lead credit (16 Dec, approved by Grant): tradies top up first and each lead comes off their credit, so nothing is
-   billed afterwards. Packs come from Admin (setting trade_topup_packs): $100, $250 for $275, $500 for $575. */
+   billed afterwards. Packs come from Admin (setting trade_topup_packs). Lead prices come from Admin (lead_prices).
+   iPhone (Apple 3.1.3(c)): no packs, prices to buy or Top up; the balance and history only, and credit is added on the website. */
 
 export interface Pack { pay: number; credit: number }
 export interface TradeCredit {
@@ -14,7 +17,6 @@ export interface TradeCredit {
   log: { delta: number; kind: string; note: string | null; at: string }[];
 }
 
-const LEAD = 2000;
 // Bare line icons for the history rows, drawn like the Profile icons.
 const ico = (d: React.ReactNode) => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#0b6b4f" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 const I_LEAD = <><path d="M4 20V8l8-5 8 5v12z" /><path d="M9 20v-6h6v6" /></>;
@@ -38,6 +40,9 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
   const [busy, setBusy] = useState(false);
   const [paying, setPaying] = useState<TradeCredit["open"]>(null);
   const [costs, setCosts] = useState(false);
+  const tiers = useLeads()?.tiers ?? [];
+  // Credit is easier to judge in leads than in dollars: counted at the first lead price (Admin, lead_prices).
+  const LEAD = tiers[0]?.cents ?? 0;
   if (!credit) return <div className="app biz-app cr" role="dialog" aria-label="Credit" />;
   // The middle pack is picked first: the one most tradies take.
   const chosen = pick ?? credit.packs[Math.min(1, credit.packs.length - 1)]?.pay ?? null;
@@ -49,8 +54,8 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
     catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   };
   const waiting = credit.open;
-  // Credit is easier to judge in leads than in dollars: counted at the most common lead price, $20.
-  const leads = (c: number) => Math.floor(c / LEAD);
+  const leads = (c: number) => (LEAD ? Math.floor(c / LEAD) : 0);
+  const sell = sellsBusiness;
   return (
     <>
       <div className="app biz-app cr" role="dialog" aria-label="Credit">
@@ -59,12 +64,12 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
           <BizHero label="Credit" photo="/work/building.jpg" figure={dollars(credit.balance)} line="Premium: leads cost you nothing" />
         ) : (
           <section className="crs-top">
-            <h1>Top up</h1>
-            <p>{need ? `This lead is ${dollars(need)}. ` : ""}You have <b>{dollars(credit.balance)}</b> in credit{credit.balance >= LEAD ? `, about ${leads(credit.balance)} leads` : ""}.</p>
+            <h1>{sell ? "Top up" : "Lead credit"}</h1>
+            <p>{need ? `This lead is ${dollars(need)}. ` : ""}You have <b>{dollars(credit.balance)}</b> in credit{LEAD && credit.balance >= LEAD ? `, about ${leads(credit.balance)} leads` : ""}.{sell ? "" : " Credit is added from the Mahi Man website."}</p>
           </section>
         )}
 
-        {waiting && (
+        {waiting && sell && (
           <Band tone="em" title={waiting.status === "claimed" ? "Checking your transfer" : "Waiting for your transfer"}>
             <div className="cr-wait">
               <span className="t"><b>{dollars(waiting.pay_cents)} for {dollars(waiting.credit_cents)} credit</b>
@@ -74,7 +79,7 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
           </Band>
         )}
 
-        {!credit.premium && (
+        {!credit.premium && sell && (
           <>
             {/* One credit card that shows what they get, and the three amounts to choose from under it. */}
             <section className="crg">
@@ -83,8 +88,8 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
                   <span className="crg-top"><img src="/mahi-head.png" alt="" /><span>Lead credit</span></span>
                   <b className="crg-amt">{dollars(chosenPack.credit)}</b>
                   <span className="crg-free">{chosenPack.credit > chosenPack.pay ? <>Includes <b>{dollars(chosenPack.credit - chosenPack.pay)} free</b></> : "Your starter top-up"}</span>
-                  <span className="crg-leads">About {leads(chosenPack.credit)} leads{chosenPack.credit > chosenPack.pay
-                    ? <> at <b>{dollars(Math.round((LEAD * chosenPack.pay) / chosenPack.credit))}</b> instead of $20</> : " at $20 each"}</span>
+                  {LEAD > 0 && <span className="crg-leads">About {leads(chosenPack.credit)} leads{chosenPack.credit > chosenPack.pay
+                    ? <> at <b>{dollars(Math.round((LEAD * chosenPack.pay) / chosenPack.credit))}</b> instead of {dollars(LEAD)}</> : ` at ${dollars(LEAD)} each`}</span>}
                 </div>
               )}
               <div className="crg-amts" role="radiogroup" aria-label="Top-up amount">
@@ -125,7 +130,7 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
           </Band>
         )}
         {/* The one action stays in reach at the bottom, like a checkout. */}
-        {!credit.premium && (
+        {!credit.premium && sell && (
           <div className="cr-go">
             <button className="btn primary block" disabled={busy || chosen == null} onClick={start}>
               {busy ? "One moment" : chosenPack ? (chosenPack.credit > chosenPack.pay ? `Pay ${dollars(chosenPack.pay)}, get ${dollars(chosenPack.credit)}` : `Top up ${dollars(chosenPack.pay)}`) : "Top up"}
@@ -141,15 +146,18 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
             <h1>What a lead costs</h1>
             <p>A lead is a job you quote on. It comes off your credit when you send your first quote.</p>
             <div className="crc-list">
-              <div><b>$20</b><span><strong>Jobs under $500</strong>Small jobs and repairs</span></div>
-              <div><b>$50</b><span><strong>$500 to {dollars(credit.premium_over + 1 - 100)}</strong>Bigger jobs</span></div>
-              <div><b className="p">Premium</b><span><strong>{dollars(credit.premium_over + 1)} and up</strong>Only Premium members can quote, with no lead fees</span></div>
+              {tiers.filter((_t, i, a) => (i === 0 ? 0 : (a[i - 1].upto ?? 0) + 1) <= credit.premium_over).map((t, i, a) => {
+                const from = i === 0 ? 0 : (a[i - 1].upto ?? 0) + 1;
+                const to = t.upto == null || t.upto > credit.premium_over ? credit.premium_over : t.upto;
+                return <div key={i}><b>{dollars(t.cents)}</b><span><strong>{from === 0 ? `Jobs under ${dollars(to + 1)}` : `${dollars(from)} to ${dollars(Math.floor(to / 100) * 100)}`}</strong>{i === 0 ? "Small jobs and repairs" : "Bigger jobs"}</span></div>;
+              })}
+              <div><b className="p">Premium</b><span><strong>{dollars(credit.premium_over + 1)} and up</strong>Only Premium members, and every lead is free</span></div>
             </div>
           </section>
           <div className="cr-go"><button className="btn primary block" onClick={() => setCosts(false)}>Got it</button></div>
         </div>
       )}
-      {paying && (
+      {paying && sell && (
         <div className="app pq tp-paying">
           <button className="back pq-back" onClick={() => setPaying(null)} aria-label="Back">{Icon.back("#101828")}</button>
           <BankPay title={`${dollars(paying.credit_cents)} of lead credit`} sub={`Pay ${dollars(paying.pay_cents)}`} amount={paying.pay_cents} pay={credit.pay} reference={paying.reference}

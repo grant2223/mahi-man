@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { isBizApp } from "../lib/app";
 import { BizHero } from "../bizapp/parts";
+import { useLeadMode } from "../bizapp/Lead";
 import { avatarUrl, rpc, sb } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
@@ -53,6 +54,8 @@ export function MessagesLink() {
 // One job can have a conversation with each tradie who quoted, so a conversation is the job and the tradie (thread).
 export function MessagesPage({ jobId, thread }: { jobId?: string; thread?: string }) {
   const { session, profile } = useSession();
+  // Mahi Man for Business: with leads on, the Quotes tab lists the customers whose leads they got.
+  const leads = !!useLeadMode();
   const [threads, setThreads] = useState<Thread[] | null>(null);
   // Couldn't load: say so with Try again, never "No messages yet".
   const [failed, setFailed] = useState(false);
@@ -85,11 +88,12 @@ export function MessagesPage({ jobId, thread }: { jobId?: string; thread?: strin
         ))}
       </div></div>}
       {shown && shown.length === 0 && (
-        <Empty title="No messages yet" line={isBizApp ? "Message a customer from their page in Customers." : "Once a job is booked, you can chat here."}>
-          {isBizApp && <button className="btn primary mm-empty-go" onClick={() => go("/quotes")}>See customers</button>}
+        <Empty title="No messages yet" line={isBizApp ? (leads ? "Message a customer from their page in Customers." : "Send a quote from Leads, then chat with the customer here.") : "Once a job is booked, you can chat here."}>
+          {isBizApp && (leads ? <button className="btn primary mm-empty-go" onClick={() => go("/quotes")}>See customers</button>
+            : <button className="btn primary mm-empty-go" onClick={() => go("/leads")}>See leads</button>)}
           {!isBizApp && (profile?.is_worker
             ? <button className="btn primary mm-empty-go" onClick={() => go("/work")}>Find work</button>
-            : <button className="btn primary mm-empty-go" onClick={() => go("/help")}>Post a job</button>)}
+            : <button className="btn primary mm-empty-go" onClick={() => go("/post")}>Post a job</button>)}
         </Empty>
       )}
       <TabBar on="messages" />
@@ -99,7 +103,7 @@ export function MessagesPage({ jobId, thread }: { jobId?: string; thread?: strin
           onBack={() => { load(); go("/messages", true); }}
           onViewJob={async () => {
             const { data } = await sb.from("jobs").select("customer_id").eq("id", open.job_id).maybeSingle();
-            go(data?.customer_id === session.user.id ? `/job/${open.job_id}` : "/work");
+            go(isBizApp ? "/quotes" : data?.customer_id === session.user.id ? `/job/${open.job_id}` : "/work");
           }} />
       )}
     </div>

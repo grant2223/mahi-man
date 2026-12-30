@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { rpc, errText } from "../lib/supabase";
 import { go } from "../lib/router";
+import { isBizApp } from "../lib/app";
+import { sellsBusiness } from "../ui/BusinessAccount";
 import { Icon, Loading, Screen } from "../ui/kit";
 
 /* Your level: Top quality jobs go to Premium tradies whose numbers are there. Nobody applies and nobody at Mahi Man decides:
@@ -40,7 +42,7 @@ export function TopApply({ onBack }: { onBack: () => void }) {
   if (!m) return <Screen title="Your level" onBack={onBack}><Loading failed={failed} onRetry={load} /></Screen>;
   const s = m.stats, n = m.need;
   const rows: { k: string; ok: boolean; big: string; label: string; sub: string; go?: () => void }[] = [
-    { k: "premium", ok: s.premium, big: s.premium ? "On" : "Off", label: "Premium", sub: s.premium ? "You're on Premium" : "You need it for Best quality jobs", go: s.premium ? undefined : () => go("/work?trade=premium") },
+    { k: "premium", ok: s.premium, big: s.premium ? "On" : "Off", label: "Premium", sub: s.premium ? "You're on Premium" : "You need it for Best quality jobs", go: s.premium ? undefined : isBizApp ? (sellsBusiness ? () => go("/billing") : undefined) : () => go("/work?trade=premium") },
     { k: "rating", ok: (s.rating ?? 0) >= n.rating, big: s.rating != null ? `${s.rating}★` : "–", label: `A rating of ${n.rating}★ or more`, sub: s.reviews ? `From ${s.reviews} review${s.reviews === 1 ? "" : "s"}` : "No reviews yet" },
     { k: "reviews", ok: s.reviews >= n.reviews, big: String(s.reviews), label: `${n.reviews} or more reviews`, sub: `${s.mm_reviews} on Mahi Man, ${s.google_reviews} on Google`, go: () => setEdit(true) },
     { k: "jobs", ok: s.jobs_12m >= n.jobs_12m, big: String(s.jobs_12m), label: `${n.jobs_12m} or more jobs done`, sub: "Mahi Man jobs in the last 12 months" },

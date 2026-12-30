@@ -26,7 +26,8 @@ import { Standby } from "./Standby";
 import { Offline } from "./Offline";
 import { Feed } from "../customer/Feed";
 import { TopApply } from "./TopTradie";
-import { FeeDue, LEVEL_NAME, feesBlocked, joined, PayFees, premium, winFee, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, useTrade, WithdrawBar, QuoteClosed, closedWords } from "./Trade";
+import { FeeDue, LEVEL_NAME, feesBlocked, joined, PayFees, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, useTrade, WithdrawBar, QuoteClosed, closedWords } from "./Trade";
+import { sellsBusiness } from "../ui/BusinessAccount";
 import { UpsellScreen, upsellStatus, wantsPremiumUpsell, type UpsellStatus } from "../ui/Upsell";
 
 
@@ -232,7 +233,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
   const [tradeScreen, setTradeScreen] = useState<null | "join" | "plan" | "feed" | "premium" | "fees">(null);
   // Licensed jobs aren't on Do work. They open from the profile page or an alert: /work?trade=feed, plan, join, premium or start; /work?pay=fees from a fee invoice.
   const [tradeAsk] = useState(() => { const q = new URLSearchParams(location.search); return q.get("pay") === "fees" ? "fees" : q.get("trade"); });
-  const tradeLeave = () => { setTradeScreen(null); if (tradeAsk) { history.replaceState(null, "", "/work"); go("/settings"); } };
+  const tradeLeave = () => { setTradeScreen(null); if (tradeAsk) { history.replaceState(null, "", "/work"); go(isBizApp ? "/profile" : "/settings"); } };
   useEffect(() => {
     if (!tradeAsk || !trade) return;
     const t = tradeAsk === "start" ? (joined(trade) ? "feed" : "join") : tradeAsk;
@@ -406,9 +407,9 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       {ask && <AlertsAsk role="work" onDone={() => setAsk(false)} />}
       {trade && tradeScreen === "join" && <TradeJoin trade={trade} onBack={() => (isTradie ? setTradeScreen("plan") : tradeLeave())}
         onJoined={(plan) => { reloadTrade(); poll(); setTradeScreen(plan === "premium" ? "plan" : "feed"); }} onNeedPay={() => setNeedPay("trade")} ready={ready} />}
-      {trade && tradeScreen === "premium" && <TradeJoin trade={trade} joining={false} onBack={tradeLeave} onJoined={() => { reloadTrade(); setTradeScreen("plan"); }} />}
+      {trade && tradeScreen === "premium" && sellsBusiness && <TradeJoin trade={trade} joining={false} onBack={tradeLeave} onJoined={() => { reloadTrade(); setTradeScreen("plan"); }} />}
       {trade && tradeScreen === "fees" && <PayFees trade={trade} onBack={tradeLeave} onChanged={() => { reloadTrade(); tradeLeave(); }} />}
-      {upsell && !tradeScreen && <UpsellScreen kind="premium" s={upsell} onSelect={() => { setUpsell(null); setTradeScreen("premium"); }} onLater={() => setUpsell(null)} />}
+      {upsell && !tradeScreen && sellsBusiness && <UpsellScreen kind="premium" s={upsell} onSelect={() => { setUpsell(null); setTradeScreen("premium"); }} onLater={() => setUpsell(null)} />}
       {needPay && <AbnStep onBack={() => setNeedPay(null)} onSaved={() => { const was = needPay; setNeedPay(null); toast("Saved"); reloadTrade(); if (was === "online") toggle(); }} />}
       {trade && tradeScreen === "plan" && <TradePlan trade={trade} onBack={tradeLeave} onChanged={reloadTrade} onUpgrade={() => setTradeScreen("join")} ready={ready} />}
       {trade && tradeScreen === "feed" && <TradeFeed trade={trade} jobs={tradeJobs} quotes={mine.filter((m) => m.trade)} onQuote={setWaiting} covers={covers} onBack={tradeLeave} onOpen={(o) => (blocked ? setTradeScreen("fees") : setTradeOpen(o))} ready={ready} onPay={() => setTradeScreen("fees")} />}
@@ -523,7 +524,7 @@ function CustomerRecord({ o, onBack }: { o: Offer; onBack: () => void }) {
 }
 
 // beforeFirst: a worker who hasn't done their photo, ID and getting paid yet. I'm available opens Before your first job instead.
-export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone, onOwing, beforeFirst }: { o: Offer; pilot: boolean; trade: ReturnType<typeof useTrade>["trade"]; onBack: () => void; onPass: () => void; onOffered: () => void; onGone: () => void; onOwing: () => void; beforeFirst?: () => boolean | void | Promise<boolean | void> }) {
+export function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwing, beforeFirst }: { o: Offer; pilot: boolean; trade: ReturnType<typeof useTrade>["trade"]; onBack: () => void; onPass: () => void; onOffered: () => void; onGone: () => void; onOwing: () => void; beforeFirst?: () => boolean | void | Promise<boolean | void> }) {
   const toast = useToast();
   const [items, setItems] = useState<{ kind: string; url: string }[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -611,7 +612,7 @@ export function OfferScreen({ o, pilot, trade, onBack, onPass, onOffered, onGone
           <p className="of3-paid">
             {o.trade ? "Businesses send the customer a quote."
               : <>{o.pay_method === "cash" ? "Paid in cash when it's done." : o.pay_method === "bank" ? "Paid by bank transfer when it's done." : pilot ? "Paid by the customer when it's done." : "Paid to your bank once it's confirmed."}
-                {premium(trade) ? " On Premium, you keep all of it." : trade?.prices ? ` Fee ${money(winFee(o.earn_cents, trade.prices))} if selected.` : ""}</>}
+</>}
           </p>
         </div>
         <div className="of3-card">

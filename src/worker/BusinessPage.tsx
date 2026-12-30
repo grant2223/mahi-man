@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { mediaUrls, rpc, sb, errText } from "../lib/supabase";
 import { Icon, Loading, Screen, sure, useToast } from "../ui/kit";
 import { go } from "../lib/router";
+import { isBizApp } from "../lib/app";
 
 /* Your business page: what customers see on a business's profile. A 30-second video, the logo, one line about the business,
    and photos of their work. Nothing shows until Mahi Man has checked it: no phone numbers, emails, websites or social handles
@@ -102,7 +103,7 @@ export function BusinessPage({ onBack, onPhotos }: { onBack: () => void; onPhoto
   const ph = d?.photos ?? { live: 0, checking: 0, rejected: 0 };
   return (
     <Screen title="Your business page" onBack={onBack}
-      right={d ? <button className="btn stone small" onClick={() => go(`/w/${d.worker_id}`)}>Preview</button> : undefined}>
+      right={d && !isBizApp ? <button className="btn stone small" onClick={() => go(`/w/${d.worker_id}`)}>Preview</button> : undefined}>
       <div className="screen-body bp">
         <section className="bp-sec">
           <div className="bp-h"><h2 className="sh">Video</h2><span className="bp-k">Up to {MAX_SECONDS} seconds</span></div>
