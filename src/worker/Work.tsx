@@ -181,7 +181,7 @@ function JobWhen({ at, now, suburb, km, sub, plus }: { at?: string | null; now: 
         : <span className="ova-cal" aria-label={dayTimeCap(at!)}><small>{d.toLocaleDateString("en-AU", { weekday: "short" })}</small><b>{d.getDate()}</b><small>{d.toLocaleDateString("en-AU", { month: "short" })}</small></span>}
       <span className="ova-txt">
         {/* Now jobs: a bolt on the dark page (no words in a box), then Now and the area beside it, like a date's time and area. */}
-        <b>{live ? "Now" : time}</b><span>{suburb}{away && <em>{away}</em>}</span>
+        <b>{live ? "ASAP" : time}</b><span>{suburb}{away && <em>{away}</em>}</span>
       </span>
       {plus}
     </div>
@@ -219,7 +219,7 @@ export interface MyOffer {
   expires_at: string; status: string; customer_name: string; trade?: boolean; created_at?: string | null; customer_photo?: string | null; can_come_at?: string | null; included?: string | null; cover_path?: string | null; pay_unit?: "fixed" | "hour" | null;
 }
 
-const startLabel = (o: Offer) => o.asap ? "Now" : dayTimeCap(o.start_at);
+const startLabel = (o: Offer) => o.asap ? "ASAP" : dayTimeCap(o.start_at);
 
 function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: () => void; wrapups: Job[]; onOpen: (j: Job) => void }) {
   const toast = useToast();
