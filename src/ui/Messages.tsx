@@ -102,8 +102,10 @@ export function MessagesPage({ jobId, thread }: { jobId?: string; thread?: strin
           sub={`${open.title}, ${STATUS[open.status] ?? open.status}`}
           onBack={() => { load(); go("/messages", true); }}
           onViewJob={async () => {
-            const { data } = await sb.from("jobs").select("customer_id").eq("id", open.job_id).maybeSingle();
-            go(isBizApp ? "/quotes" : data?.customer_id === session.user.id ? `/job/${open.job_id}` : "/work");
+            const { data } = await sb.from("jobs").select("customer_id,status").eq("id", open.job_id).maybeSingle();
+            // A worker's job still being done or wrapped up opens on Do work; a finished one is in Profile > Work, Past jobs.
+            const live = ["accepted", "in_progress", "finished", "disputed"].includes(data?.status ?? "");
+            go(isBizApp ? "/quotes" : data?.customer_id === session.user.id ? `/job/${open.job_id}` : live ? "/work" : "/settings?work=1");
           }} />
       )}
     </div>

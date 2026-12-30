@@ -51,7 +51,7 @@ export function Settings() {
   const toast = useToast();
   const [hub, setHub] = useState<Hub | null>(null);
   const plusPrices = usePlusPrice();
-  const [sub, setSub] = useState<Sub>(() => { const q = new URLSearchParams(location.search); return q.has("tax") ? "tax" : q.has("skills") ? "skills" : q.has("money") ? "money" : null; });
+  const [sub, setSub] = useState<Sub>(() => { const q = new URLSearchParams(location.search); return q.has("tax") ? "tax" : q.has("skills") ? "skills" : q.has("money") ? "money" : q.has("work") ? "work" : null; });
   // One level of memory: a screen opened from Money, Work or Account goes back there, not to the Profile tab.
   const [from, setFrom] = useState<Sub>(null);
   const open = (x: Sub) => { setFrom(sub); setSub(x); };
@@ -192,7 +192,7 @@ export function Settings() {
         onBack={() => { setSub(null); load(); loadWorker(); }} onOpen={open} />}
       {sub === "money" && <MoneyPage balance={bal} gift={gift} plus={plus} worker={worker} earnedMonth={wh?.earned_month ?? 0} trade={isBizApp ? tw : null}
         onBack={() => { setSub(null); load(); }} onCards={() => open("cards")} onPayid={() => open("payid")} onTax={() => open("tax")} />}
-      {sub === "work" && wh && <WorkPage d={wh} drive={drive} radius={radius} alertsOn={hub?.prefs?.jobs ?? true} onlineBusy={onlineBusy} onOnline={goOnline} onBack={() => { setSub(null); loadWorker(); }}
+      {sub === "work" && wh && <WorkPage d={wh} drive={drive} radius={radius} alertsOn={hub?.prefs?.jobs ?? true} onlineBusy={onlineBusy} onOnline={goOnline} onBack={() => { setSub(null); loadWorker(); if (location.search.includes("work")) history.replaceState(null, "", "/settings"); }}
         onSkills={() => open("skills")} onCreds={() => open("creds")} onDrive={() => open(drive?.status === "verified" || drive?.status === "pending" ? "creds" : "licence")}
         onArea={() => open("vehicles")} onReliability={() => open("reliability")} onFinish={finishProfile} />}
       {isBizApp && sub === "tradie" && <TradieHub onBack={() => setSub(null)} />}
