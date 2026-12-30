@@ -22,3 +22,13 @@ returns jsonb language sql stable security definer set search_path to 'public' a
     'online_workers', (select count(distinct worker_id) from ol),
     'stopped', (select count(*) from lastopen where m >= p_from - interval '30 days' and m < p_to - interval '30 days'))
 $function$;
+
+-- Who they are counts real people only too (it showed 33 workers against 31 everywhere else). Applied live by
+-- rewriting the one line in place; the rest of admin_users_who is unchanged.
+do $$ declare d text := pg_get_functiondef('public.admin_users_who'::regproc);
+begin
+  if position('profiles_real' in d) = 0 then
+    d := replace(d, 'from public.user_facts() f where f.created_at < p_to', 'from public.user_facts() f where f.created_at < p_to and f.id in (select id from public.profiles_real)');
+    execute d;
+  end if;
+end $$;
