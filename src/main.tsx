@@ -72,7 +72,7 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
       payment_history: [{ kind: "plus", title: "Mahi Man Plus", amount: 9900, at: "2026-11-22T23:49:18Z", via: "bank", note: "1 year" }],
       partner_offers: [{ id: 8, title: "10% off any canyoning trip", business: "Cairns Canyoning", type: "Tours", km: 2, photo: "partner-8-1796971231807.jpg", featured: true, until: "2027-03-31" },
         { id: 91, title: "Free coffee with any breakfast", business: "Sample cafe", type: "Cafe", km: 1.2, photo: "/work/hospitality.jpg", featured: false, until: null },
-        { id: 92, title: "15% off fresh flowers", business: "Sample florist", type: "Flowers", km: 3.4, photo: "/work/florist.jpg", featured: false, until: "2027-02-14" },
+        { id: 92, title: "2 for 1 bunches of fresh flowers", business: "Sample florist", type: "Flowers", km: 3.4, photo: "/work/florist.jpg", featured: false, until: "2027-02-14" },
         { id: 93, title: "$10 off your first dance class", business: "Sample dance studio", type: "Classes", km: 4.8, photo: "/work/dance.jpg", featured: false, until: null }],
       areas: [{ id: 1, name: "Cairns", active: true }],
       job_types: [{ id: 1, name: "Handy jobs", slug: "handy", active: true }], suburbs: { name: "Cairns City", lat: -16.92, lng: 145.77, areas: { state: "QLD", country: "AU" } },

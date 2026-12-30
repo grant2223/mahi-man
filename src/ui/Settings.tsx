@@ -1,4 +1,6 @@
 import { PasswordPage } from "./Auth";
+import { ProfileFront, type Must } from "./ProfileNext";
+import { WorkPastJobs } from "../worker/PastJobs";
 import { TaxDetails, useTax } from "./Tax";
 import { usePlusPrice } from "./Payments";
 import { AboutEdit, ContactEdit, NameEdit, SuburbEdit } from "./Profile";
@@ -40,7 +42,7 @@ interface Hub {
     licences: { n: number; pending: number; next: { name: string; expiry: string } | null } | null;
   };
 }
-type Sub = null | "edit" | "money" | "work" | "tradie" | "tax" | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete" | "password";
+type Sub = null | "edit" | "money" | "work" | "tradie" | "tax" | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete" | "password" | "history" | "setup";
 
 // The chat-bubble mark used beside a number that's on WhatsApp.
 export const waMark = (s = 18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="#1a9c4a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M4 20l1.4-4A8 8 0 1 1 8 18.6z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z" fill="#1a9c4a" stroke="none" /></svg>;
@@ -91,6 +93,9 @@ export function Settings() {
   }, [profile?.is_worker]);
 
   const [loadFailed, setLoadFailed] = useState(false);
+  // Payment details: a PayID or a bank account, for bank-transfer jobs.
+  const [paySet, setPaySet] = useState<boolean | null>(null);
+  useEffect(() => { if (profile?.is_worker) sb.from("workers").select("payid,bsb,account_number").eq("id", profile.id).maybeSingle().then(({ data }) => setPaySet(!!(data?.payid || (data?.bsb && data?.account_number)))); }, [profile?.is_worker, sub]); // eslint-disable-line react-hooks/exhaustive-deps
   const tax = useTax().tax;
   const load = () => { setLoadFailed(false); return rpc<Hub>("my_hub").then((h) => {
     if (!h) throw new Error("empty");
@@ -131,6 +136,51 @@ export function Settings() {
   const stepsDone = s5 ? [s5.profile, s5.online, s5.job, s5.review].filter(Boolean).length : 0;
   const nextLine = !s5 ? "" : !wh!.does.length ? "Next: add a skill so jobs can find you" : !s5.profile ? "Next: finish your profile" : !s5.online ? "Next: go online" : "Next: say you're available for a job";
   const nextAct = () => (!wh!.does.length ? setSub("skills") : !s5!.profile ? finishProfile() : !s5!.online ? goOnline() : go("/work", true));
+
+  // Dev server only: ?pv=a|b|c shows a new Profile layout for Grant to pick (30 Dec). Live apps keep the current one.
+  const pv = import.meta.env.DEV ? (new URLSearchParams(location.search).get("pv") ?? localStorage.getItem("mm-pv")) as "a" | "b" | "c" | null : null;
+  const must: Must[] = [
+    { key: "id", name: "ID check", done: profile.id_status === "verified", line: profile.id_status === "verified" ? "Verified" : idLabel, open: () => open("verify") },
+    { key: "tax", name: "Tax details", done: !tax?.missing.length, line: tax?.missing.length ? `${tax.missing[0].replace(/^./, (c) => c.toUpperCase())} needed` : "All done", open: () => open("tax") },
+    { key: "pay", name: "Payment details", done: !!paySet, line: paySet ? "PayID or bank set" : "Add a PayID or bank account", open: () => open("payid") },
+  ];
+  const subs = (<>
+      {sub === "history" && <Screen title="History" onBack={close}><div className="pn-hist"><WorkPastJobs /></div></Screen>}
+      {sub === "setup" && <Screen title="Get paid" onBack={close}>
+        <p className="pn-lead">Finish these and you can be paid for every job.</p>
+        <div className="pn-rows">{must.map((m) => <button key={m.key} className={`pn-row pn-must${m.done ? " done" : ""}`} onClick={m.open}>{ln(m.done ? <path d="m5 12.5 4.5 4.5L19 7.5" /> : <><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5M12 16.2v.3" /></>, 26, m.done ? "var(--emerald)" : "#d92d20")}<span className="t"><b>{m.name}</b><small className={m.done ? "ok" : "red"}>{m.line}</small></span>{m.done ? null : <span className="pn-add">Add</span>}</button>)}</div>
+      </Screen>}
+  </>);
+  if (pv) return (
+    <div className="app pr p5 pn">
+      <ProfileFront variant={pv} photo={profile.photo_path} name={card?.full_name ?? profile.full_name ?? ""} age={card?.age ?? null} verified={profile.id_status === "verified"}
+        place={[place.suburb, place.area].filter(Boolean).join(", ")} worker={worker} plus={plus} plusPrice={plusPrices.year} wh={wh} recPct={recPct} credit={bal}
+        jobsPosted={hub?.jobs_total ?? 0} must={must} open={(x) => open(x)} end={<>{!isBizApp && <GetBizApp />}<div className="p5-end" /></>} />
+      <TabBar on="you" />
+      {(sub === "account" || sub === "edit") && <Account edit={sub === "edit"} prefs={hub?.prefs ?? null} onPrefs={(p) => setHub((h) => (h ? { ...h, prefs: p } : h))}
+        onBack={() => { setSub(null); load(); loadWorker(); }} onOpen={open} />}
+      {sub === "money" && <MoneyPage balance={bal} gift={gift} plus={plus} worker={worker} earnedMonth={wh?.earned_month ?? 0} trade={isBizApp ? tw : null}
+        onBack={() => { setSub(null); load(); }} onCards={() => open("cards")} onPayid={() => open("payid")} onTax={() => open("tax")} />}
+      {sub === "work" && wh && <WorkPage d={wh} drive={drive} radius={radius} alertsOn={hub?.prefs?.jobs ?? true} onlineBusy={onlineBusy} onOnline={goOnline} onBack={() => { setSub(null); loadWorker(); if (location.search.includes("work")) history.replaceState(null, "", "/settings"); }}
+        onSkills={() => open("skills")} onCreds={() => open("creds")} onDrive={() => open(drive?.status === "verified" || drive?.status === "pending" ? "creds" : "licence")}
+        onArea={() => open("vehicles")} onReliability={() => open("reliability")} onFinish={finishProfile} />}
+      {isBizApp && sub === "tradie" && <TradieHub onBack={() => setSub(null)} />}
+      {sub === "tax" && <TaxDetails onBack={() => { close(); if (location.search.includes("tax")) history.replaceState(null, "", "/settings"); }} onBank={() => open("payid")} />}
+      {sub === "card" && <ShareCard onBack={close} />}
+      {sub === "payid" && <AbnStep onBack={close} onSaved={() => { close(); toast("Saved"); loadWorker(); }} />}
+      {sub === "cards" && <PaymentMethods onBack={close} />}
+      {sub === "reliability" && <Reliability onBack={close} />}
+      {sub === "skills" && <JobsAndSkills onBack={() => { close(); load(); loadWorker(); }} />}
+      {sub === "people" && <PeopleScreen onBack={close} />}
+      {sub === "licence" && <AddDriverLicence onBack={close} onSaved={() => { close(); loadDrive(); }} />}
+      {sub === "vehicles" && <AreaStep onBack={close} onSaved={() => { close(); toast("Saved"); loadDrive(); loadWorker(); }} />}
+      {sub === "creds" && <Credentials onBack={() => { close(); load(); loadWorker(); }} />}
+      {sub === "delete" && <DeleteAccount onBack={close} />}
+      {sub === "password" && <PasswordPage onBack={close} />}
+      {sub === "verify" && <VerifyFlow onClose={() => { close(); reload(); loadWorker(); }} />}
+      {subs}
+    </div>
+  );
 
   return (
     <div className="app pr p5">

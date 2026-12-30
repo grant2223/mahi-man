@@ -39,6 +39,8 @@ const deal = (t: string) => {
   return { value: m[1].replace(/^./, (c) => c.toUpperCase()), what: m[2].replace(/^./, (c) => c.toUpperCase()) };
 };
 
+const kindOf = (t: string) => { const v = deal(t).value.toLowerCase(); return /off|half/.test(v) ? "Discount" : v === "free" ? "Free" : v ? "2 for 1" : ""; };
+
 // 1. The Offers page (16 Dec redesign): a short brand bar, the featured offer as the one big photo, the rest as photo rows,
 //    three steps on how an offer works, and Invite a mate as a plain row at the end.
 export function OffersPage() {
@@ -58,6 +60,10 @@ export function OffersPage() {
   }, [area?.id, tries, locked]);
   const shown = [...(list ?? [])].sort((a, b) => Number(b.featured) - Number(a.featured)).filter((o) => !q || `${o.title} ${o.business} ${o.type}`.toLowerCase().includes(q.toLowerCase()));
   const [pass, setPass] = useState(false);
+  // What they get: a discount, something free, or 2 for 1. A tab for each kind there is, words with a bar under the open one.
+  const [kind, setKind] = useState("All");
+  const kinds = ["Discount", "Free", "2 for 1"].filter((k) => shown.some((o) => kindOf(o.title) === k));
+  const byKind = kind === "All" ? shown : shown.filter((o) => kindOf(o.title) === kind);
   return (
     <div className="app lo-page">
       <header className="tab-head"><h1>Local offers</h1></header>
@@ -73,24 +79,28 @@ export function OffersPage() {
       ) : (
         <>
           {/* How an offer works, once, at the top: the Plus pass is what you show (Grant, 30 Dec: "save what?"). */}
-          <section className="lo-pass-strip">
-            <span className="pr-card lo-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i>Plus</i></span>
-            <span className="t"><b>Your Plus pass</b><small>Show it when you pay to get the offer.</small></span>
-            <button className="btn small lo-pass-go" onClick={() => setPass(true)}>Show pass</button>
-          </section>
+          <button className="plus-band p5-plus lo-passband" onClick={() => setPass(true)}>
+            <i className="pb-glow" aria-hidden="true" />
+            <span className="pb-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Plus</span><span className="n">Member</span></span>
+            <span className="pb-t"><b>Your Plus<br />pass</b><small className="pb-price">Tap to show it when you pay</small></span>
+          </button>
           {list.length > 4 && <div className="lo-search"><label className="search"><span>{Icon.search("var(--muted)")}</span><input aria-label="Search offers" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Search offers" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>}
           {shown.length > 0 && <h2 className="lo-count">{shown.length === 1 ? "1 offer" : `${shown.length} offers`} near you{area?.name ? ` in ${area.name}` : ""}</h2>}
           {/* Each offer is a row, the way deal apps list them (Entertainment, Groupon, Uber Eats offers, Amex Offers):
               its own photo, the deal big, what it's on, who and how far, and when it ends. */}
+          {kinds.length > 1 && (
+            <div className="lo-tabs" role="tablist">
+              {["All", ...kinds].map((k) => <button key={k} role="tab" aria-selected={kind === k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{k}</button>)}
+            </div>
+          )}
+          {/* Each offer says what you get in one line (the deal in green), then who gives it, then when it ends. */}
           <div className="lo-list">
-            {shown.map((o) => { const d = deal(o.title); return (
+            {byKind.map((o) => { const d = deal(o.title); return (
               <button key={o.id} className="lo-row" onClick={() => go(`/offers/${o.id}`)}>
-                <Pic o={o} w={96} h={96} />
+                <Pic o={o} w={88} h={88} />
                 <span className="lo-row-t">
-                  {d.value && <b className="v">{d.value}</b>}
-                  <span className="w">{d.what}</span>
+                  <span className="w">{d.value ? <><b className="v">{d.value}</b> {d.what.replace(/^./, (c) => c.toLowerCase())}</> : o.title}</span>
                   <span className="b">{o.business}</span>
-                  <span className="m">{[o.type, o.km != null ? `${o.km} km away` : o.suburb].filter(Boolean).join(", ")}</span>
                   {o.until && <span className="m">Ends {new Date(o.until + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</span>}
                 </span>
                 {Icon.chevron("var(--faint)")}
