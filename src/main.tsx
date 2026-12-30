@@ -60,8 +60,8 @@ if (import.meta.env.DEV && location.pathname === "/dev/workerjob") {
 } else
 // Dev server only: /dev/screens?s=offline|payments|offers|past|done shows that real screen with sample data (nothing is read or saved).
 if (import.meta.env.DEV && location.pathname === "/dev/screens") {
-  Promise.all([import("./lib/supabase"), import("./lib/session"), import("./ui/kit"), import("./worker/Offline"), import("./ui/Payments"), import("./ui/LocalOffers"), import("./worker/PastJobs"), import("./ui/Chat"), import("./customer/Book"), import("./customer/Track")])
-    .then(([{ sb }, { SessionCtx }, { ToastProvider }, { Offline }, { PaymentsPage }, { OffersPage }, { WorkPastJobs: PastJobs }, { ChatScreen }, { Book }, { Track }]) => {
+  Promise.all([import("./lib/supabase"), import("./lib/session"), import("./ui/kit"), import("./worker/Offline"), import("./ui/Payments"), import("./ui/LocalOffers"), import("./worker/PastJobs"), import("./ui/Chat"), import("./customer/Book"), import("./customer/Track"), import("./bizapp/BizApp")])
+    .then(([{ sb }, { SessionCtx }, { ToastProvider }, { Offline }, { PaymentsPage }, { OffersPage }, { WorkPastJobs: PastJobs }, { ChatScreen }, { Book }, { Track }, { BizApp }]) => {
     const d = (n: number) => new Date(Date.now() + n * 86400e3).toISOString();
     const rows: Record<string, unknown> = {
       worker_offline_summary: { missed_count: 0, missed_cents: 0, missed: [], days: [6, 2, 1, 2, 3, 4, 1], busy_day: 1, busy_part: "evening", last_paid_cents: 5000, alarm_at: null, week_cents: 5000, week_jobs: 1, month_cents: 27000, month_jobs: 4 },
@@ -74,9 +74,17 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
       areas: [{ id: 1, name: "Cairns", active: true }],
       job_types: [{ id: 1, name: "Handy jobs", slug: "handy", active: true }], suburbs: { name: "Cairns City", lat: -16.92, lng: 145.77, areas: { state: "QLD", country: "AU" } },
       person_card: [{ id: "x", full_name: "Grant Goes", avatar_url: null, rating: 5, jobs_done: 12 }], job_photos: [], extra_requests: [], reviews: null,
+      // A set-up tradie on pay per lead (Business app Billing and Credit), with the live prices and packs.
+      trade_status: { owed: [], plan: { premium: false }, trades: ["Plumbing"], business_name: "Sample Plumbing", abn: true, insured: true, licences: [], pending_licences: [], can_trade: true,
+        block_cents: 5000, owing_cents: 0, offer: null, order: null, launch: null, premium_now: { n: 0, photos: [] }, won_this_month: 1, pay: { trading_name: "Mahi Man", legal_name: "Find Fit People Pty Ltd", abn: "17640157811", bsb: "084472", account: "815213488", account_name: "Find Fit People PTY LTD" },
+        prices: { year_cents: 99900, month_cents: 9700, fee_pct: 0, block_cents: 5000 } },
+      my_leads: { prices: [{ upto: 49999, cents: 2000 }, { upto: 199999, cents: 5000 }, { upto: null, cents: 5000 }], leads: [] },
+      my_trade_credit: { balance: 13500, premium: false, premium_over: 199999, open: null, packs: [{ pay: 10000, credit: 10000 }, { pay: 25000, credit: 27500 }, { pay: 50000, credit: 57500 }],
+        pay: { trading_name: "Mahi Man", legal_name: "Find Fit People Pty Ltd", abn: "17640157811", bsb: "084472", account: "815213488", account_name: "Find Fit People PTY LTD" },
+        log: [{ delta: 27500, kind: "topup", note: "Top-up TU-48", at: d(-10) }, { delta: -5000, kind: "lead", note: "Hot water system, Edge Hill", at: d(-8) }, { delta: -2000, kind: "lead", note: "Leaking tap, Manunda", at: d(-3) }, { delta: -7000, kind: "lead", note: "Blocked drain, Earlville", at: d(-1) }] },
       jobs: [{ id: "j1", title: "Child-proof cabinet and mirror", status: "confirmed", price_cents: 5000, extra_cents: 0, start_at: d(0), job_media: [{ path: "/hero/electrical.jpg", kind: "photo", sort: 0 }], worker_id: "w" }],
     };
-    const chain = (table: string): unknown => { const r = table === "job_types" && q === "track" ? (rows.job_types as unknown[])[0] : table === "jobs" && q === "home" ? [{ ...(rows.jobs as Record<string, unknown>[])[0], status: "accepted", customer_id: "w", on_way_at: d(0) }] : table === "jobs" && q === "done" ? { worker_id: "w", status: "confirmed" } : table === "jobs" && q === "track" ? { id: "j1", title: "Child-proof cabinet and mirror", status: "accepted", customer_id: "w", worker_id: "x", job_type_id: 1, suburb_id: 1, price_cents: 5000, extra_cents: 0, fee_cents: 0, accepted_at: d(0), on_way_at: d(0), start_at: d(0), asap: true, address: "4 Lake Street, Cairns City", lat: -16.92, lng: 145.77, profiles: { first_name: "Grant", full_name: "Grant G" } } : rows[table] ?? null;
+    const chain = (table: string): unknown => { const r = table === "settings" ? [{ key: "leads_on", value: "on" }, { key: "lead_prices", value: JSON.stringify((rows.my_leads as { prices: unknown }).prices) }] : table === "job_types" && q === "track" ? (rows.job_types as unknown[])[0] : table === "jobs" && q === "home" ? [{ ...(rows.jobs as Record<string, unknown>[])[0], status: "accepted", customer_id: "w", on_way_at: d(0) }] : table === "jobs" && q === "done" ? { worker_id: "w", status: "confirmed" } : table === "jobs" && q === "track" ? { id: "j1", title: "Child-proof cabinet and mirror", status: "accepted", customer_id: "w", worker_id: "x", job_type_id: 1, suburb_id: 1, price_cents: 5000, extra_cents: 0, fee_cents: 0, accepted_at: d(0), on_way_at: d(0), start_at: d(0), asap: true, address: "4 Lake Street, Cairns City", lat: -16.92, lng: 145.77, profiles: { first_name: "Grant", full_name: "Grant G" } } : rows[table] ?? null;
       const c: Record<string, unknown> = {}; for (const m of ["select", "eq", "in", "or", "order", "limit", "neq", "gte", "lte", "is", "not", "update", "insert", "match", "filter"]) c[m] = () => c;
       c.single = () => c; c.maybeSingle = () => c; c.then = (f: (x: unknown) => unknown) => Promise.resolve({ data: r, error: null }).then(f); return c; };
     const q = new URLSearchParams(location.search).get("s") ?? "offline";
@@ -87,9 +95,10 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
     const session = { user: { id: "w", email: "dev@example.com" } };
     const profile = { id: "w", first_name: "Grant", plus_until: q === "home" ? null : "2027-11-22T23:49:18Z" };
     const body = q === "home" ? <Book /> : q === "track" ? <Track id="j1" /> : q === "payments" ? <PaymentsPage /> : q === "offers" ? <OffersPage /> : q === "past" ? <div className="screen-body p5"><PastJobs /></div>
+      : q === "billing" || q === "credit" ? <BizApp path={"/" + q} />
       : q === "done" ? <ChatScreen jobId="00000000-0000-0000-0000-000000000000" me="w" otherName="Aimi S." sub="Child-proof cabinet and mirror" quick={[]} onBack={() => {}} onViewJob={() => {}} />
       : <div className="screen-body"><Offline /></div>;
-    createRoot(document.getElementById("root")!).render(<SessionCtx.Provider value={{ session, profile, ready: true, reload: async () => {} } as never}><ToastProvider>{q === "payments" || q === "offers" || q === "home" || q === "track" ? body : <div className="app">{body}</div>}</ToastProvider></SessionCtx.Provider>);
+    createRoot(document.getElementById("root")!).render(<SessionCtx.Provider value={{ session, profile, ready: true, reload: async () => {} } as never}><ToastProvider>{q === "payments" || q === "offers" || q === "home" || q === "track" || q === "billing" || q === "credit" ? body : <div className="app">{body}</div>}</ToastProvider></SessionCtx.Provider>);
   });
 } else
 // Dev server only: /dev/chat shows the real message screen (nothing is sent: there is no job behind it).

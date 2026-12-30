@@ -241,7 +241,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade, sell = true, pe
           </div>
         )}
         {missing(trade).length > 0 && trade.trades.length > 0 && <div className="cp-sec"><TradeReady trade={trade} /></div>}
-        {!pl?.premium && sell && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year. Every lead is free, and jobs of ${L ? premiumFrom(L.tiers) : "$2,000"} and up.`}</Note>}
+        {!pl?.premium && sell && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year. Every lead is free, and you get jobs of ${L ? premiumFrom(L.tiers) : "$2,000"} and up.`}</Note>}
         <div style={{ flex: 1 }} />
         {pl?.premium && pl.status === "active" && (
           <div style={{ padding: "0 16px 12px" }}><button className="btn stone" disabled={busy} onClick={async () => { if (await sure({ title: "Stop Premium?", body: "It won't renew. You keep it until the end of what you've paid for.", yes: "Yes, stop it", no: "Keep Premium" })) run("trade_stop", "Premium is stopped and won't renew."); }}>Stop Premium</button></div>

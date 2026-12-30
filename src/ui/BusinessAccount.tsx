@@ -18,7 +18,9 @@ interface Statement { business: string | null; abn: string | null; month: string
 
 /* Business is sold to a business for its staff, on the website only on iPhone (Apple 3.1.3(c), like Uber for Business):
    the iPhone app shows no price and no way to buy or renew it, and anyone already on Business uses it as normal. */
-export const sellsBusiness = !(Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios");
+// The dev server can show the iPhone version with localStorage mm-ios=1 (never in a real build).
+const devIos = import.meta.env.DEV && (() => { try { return localStorage.getItem("mm-ios") === "1"; } catch { return false; } })();
+export const sellsBusiness = !((Capacitor.isNativePlatform() && Capacitor.getPlatform() === "ios") || devIos);
 
 const TZ = "Australia/Brisbane";
 const money = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });

@@ -42,7 +42,6 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
   const [costs, setCosts] = useState(false);
   const tiers = useLeads()?.tiers ?? [];
   // Credit is easier to judge in leads than in dollars: counted at the first lead price (Admin, lead_prices).
-  const LEAD = tiers[0]?.cents ?? 0;
   if (!credit) return <div className="app biz-app cr" role="dialog" aria-label="Credit" />;
   // The middle pack is picked first: the one most tradies take.
   const chosen = pick ?? credit.packs[Math.min(1, credit.packs.length - 1)]?.pay ?? null;
@@ -54,7 +53,6 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
     catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
   };
   const waiting = credit.open;
-  const leads = (c: number) => (LEAD ? Math.floor(c / LEAD) : 0);
   const sell = sellsBusiness;
   return (
     <>
@@ -65,7 +63,7 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
         ) : (
           <section className="crs-top">
             <h1>{sell ? "Top up" : "Lead credit"}</h1>
-            <p>{need ? `This lead is ${dollars(need)}. ` : ""}You have <b>{dollars(credit.balance)}</b> in credit{LEAD && credit.balance >= LEAD ? `, about ${leads(credit.balance)} leads` : ""}.</p>
+            <p>{need ? `This lead is ${dollars(need)}. ` : ""}You have <b>{dollars(credit.balance)}</b> in credit.</p>
           </section>
         )}
 
@@ -88,8 +86,6 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
                   <span className="crg-top"><img src="/mahi-head.png" alt="" /><span>Lead credit</span></span>
                   <b className="crg-amt">{dollars(chosenPack.credit)}</b>
                   <span className="crg-free">{chosenPack.credit > chosenPack.pay ? <>Includes <b>{dollars(chosenPack.credit - chosenPack.pay)} free</b></> : "Your starter top-up"}</span>
-                  {LEAD > 0 && <span className="crg-leads">About {leads(chosenPack.credit)} leads{chosenPack.credit > chosenPack.pay
-                    ? <> at <b>{dollars(Math.round((LEAD * chosenPack.pay) / chosenPack.credit))}</b> instead of {dollars(LEAD)}</> : ` at ${dollars(LEAD)} each`}</span>}
                 </div>
               )}
               <div className="crg-amts" role="radiogroup" aria-label="Top-up amount">
@@ -144,7 +140,7 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
           <button className="back cr-back" onClick={() => setCosts(false)} aria-label="Close">{Icon.back("#101828")}</button>
           <section className="crc">
             <h1>What a lead costs</h1>
-            <p>A lead is a job you quote on. It comes off your credit when you send your first quote.</p>
+            <p>A lead is a customer who wants the job done. Tap Get the lead and the price comes off your credit. You get their name, phone and address.</p>
             <div className="crc-list">
               {tiers.filter((_t, i, a) => (i === 0 ? 0 : (a[i - 1].upto ?? 0) + 1) <= credit.premium_over).map((t, i, a) => {
                 const from = i === 0 ? 0 : (a[i - 1].upto ?? 0) + 1;

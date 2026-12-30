@@ -373,7 +373,7 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
       {!premium && sellsBusiness && (
         <section className="bp-prem" onClick={() => setOpen("premium")} role="button" tabIndex={0}>
           <span className="bp-prem-ph" aria-hidden="true" />
-          <span className="t"><small>Premium</small><b>Every lead is free, and jobs of {credit ? dollars(credit.premium_over + 1) : "$2,000"} and up</b>
+          <span className="t"><small>Premium</small><b>Every lead is free, and you get jobs of {credit ? dollars(credit.premium_over + 1) : "$2,000"} and up</b>
             <i>{money(trade.prices.year_cents)} a year</i>
             <span className="btn small">See Premium</span></span>
         </section>
