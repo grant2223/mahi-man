@@ -138,7 +138,7 @@ export function Settings() {
   const nextAct = () => (!wh!.does.length ? setSub("skills") : !s5!.profile ? finishProfile() : !s5!.online ? goOnline() : go("/work", true));
 
   // Dev server only: ?pv=a|b|c shows a new Profile layout for Grant to pick (30 Dec). Live apps keep the current one.
-  const pv = import.meta.env.DEV ? (new URLSearchParams(location.search).get("pv") ?? localStorage.getItem("mm-pv")) as "a" | "b" | "c" | null : null;
+  const pv = import.meta.env.DEV ? (new URLSearchParams(location.search).get("pv") ?? localStorage.getItem("mm-pv")) as string | null : null;
   const must: Must[] = [
     { key: "id", name: "ID check", done: profile.id_status === "verified", line: profile.id_status === "verified" ? "Verified" : idLabel, open: () => open("verify") },
     { key: "tax", name: "Tax details", done: !tax?.missing.length, line: tax?.missing.length ? `${tax.missing[0].replace(/^./, (c) => c.toUpperCase())} needed` : "All done", open: () => open("tax") },
@@ -152,8 +152,8 @@ export function Settings() {
       </Screen>}
   </>);
   if (pv) return (
-    <div className="app pr p5 pn">
-      <ProfileFront variant={pv} photo={profile.photo_path} name={card?.full_name ?? profile.full_name ?? ""} age={card?.age ?? null} verified={profile.id_status === "verified"}
+    <div className="app pr p5 pz">
+      <ProfileFront variant={pv ?? ""} photo={profile.photo_path} name={card?.full_name ?? profile.full_name ?? ""} age={card?.age ?? null} verified={profile.id_status === "verified"}
         place={[place.suburb, place.area].filter(Boolean).join(", ")} worker={worker} plus={plus} plusPrice={plusPrices.year} wh={wh} recPct={recPct} credit={bal}
         jobsPosted={hub?.jobs_total ?? 0} must={must} open={(x) => open(x)} end={<>{!isBizApp && <GetBizApp />}<div className="p5-end" /></>} />
       <TabBar on="you" />
