@@ -179,6 +179,22 @@ export function ProfileFront(p: FrontProps) {
       )}
     </header>
 
+    {/* Plus: members see their own card, like a wallet card; everyone else the gold band that sells it. */}
+    {p.plus ? (
+      <button className="pw-card" onClick={() => setPass(true)} aria-label="Open your Plus pass">
+        <MemberCard kind="PLUS" name={pp?.full_name || p.name} photo={pic} no={(pp?.id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase().replace(/(.{4})/, "$1 ")}
+          issued={pp?.plus_until ? (() => { const x = new Date(pp.plus_until!); x.setFullYear(x.getFullYear() - 1); return x.toISOString(); })() : null}
+          until={pp?.plus_until} live since={pp?.created_at ? new Date(pp.created_at).getFullYear() : null}
+          nat={pp?.nationality && pp.nationality !== "Other" ? pp.nationality : null} verified={pp?.id_status === "verified"} />
+      </button>
+    ) : (
+      <button className="plus-band p5-plus pw-plus" onClick={() => go("/plus")}>
+        <i className="pb-glow" aria-hidden="true" />
+        <span className="pb-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Plus</span><span className="n">Member</span></span>
+        <span className="pb-t"><b>Get the best.<br />Go Plus.</b><small className="pb-price">{money(p.plusPrice)} a year</small><span className="go">Join Plus</span></span>
+      </button>
+    )}
+
     {/* Get set up: every item on its own, ticked or with a small Add. Gone once it's all done. */}
     {left.length > 0 && (
       <section className={`pw-set ${W ? "w" : "c"}`}>
@@ -282,27 +298,12 @@ export function ProfileFront(p: FrontProps) {
       )}
     </>)}
 
-    {/* Plus: members see their own card, like a wallet card; everyone else the gold band that sells it. */}
-    {p.plus ? (
-      <button className="pw-card" onClick={() => setPass(true)} aria-label="Open your Plus pass">
-        <MemberCard kind="PLUS" name={pp?.full_name || p.name} photo={pic} no={(pp?.id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase().replace(/(.{4})/, "$1 ")}
-          issued={pp?.plus_until ? (() => { const x = new Date(pp.plus_until!); x.setFullYear(x.getFullYear() - 1); return x.toISOString(); })() : null}
-          until={pp?.plus_until} live since={pp?.created_at ? new Date(pp.created_at).getFullYear() : null}
-          nat={pp?.nationality && pp.nationality !== "Other" ? pp.nationality : null} verified={pp?.id_status === "verified"} />
-      </button>
-    ) : (
-      <button className="plus-band p5-plus pw-plus" onClick={() => go("/plus")}>
-        <i className="pb-glow" aria-hidden="true" />
-        <span className="pb-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Plus</span><span className="n">Member</span></span>
-        <span className="pb-t"><b>Get the best.<br />Go Plus.</b><small className="pb-price">{money(p.plusPrice)} a year</small><span className="go">Join Plus</span></span>
-      </button>
-    )}
-
     {/* Help centre: guides that get workers more work and customers better help, and a way to reach us. */}
-    <button className={`pw-help ${W ? "w" : "c"}`} onClick={() => p.open(W ? "help" : "helpc")}>
+    <section className={`pw-help2 ${W ? "w" : "c"}`}>
       <img src="/mascot.png" alt="" />
-      <span className="t"><b>{W ? "Get more work" : "Get the right help"}</b><small>Help and tips</small></span>{chev(W ? "#101828" : "#fff")}
-    </button>
+      <h2>{W ? <>Get more<br />work</> : <>Get the right<br />help</>}</h2>
+      <button className="btn" onClick={() => p.open(W ? "help" : "helpc")}>See tips</button>
+    </section>
     {p.end}
     {pass && <PlusPass onClose={() => setPass(false)} />}
   </>);
