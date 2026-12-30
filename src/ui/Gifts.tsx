@@ -314,8 +314,8 @@ export function ClaimPage({ code }: { code: string }) {
       </section>
       {ready ? (
         <div className="seg seg-pad" style={{ gap: 0, marginTop: 16 }}>
-          <h2 className="sh cp-title">Use it in 3 steps</h2>
-          {[["Get Mahi Man", "It's free on iPhone and Android."],
+          <h2 className="sh cp-title">Use it in {Capacitor.isNativePlatform() ? 2 : 3} steps</h2>
+          {[...(Capacitor.isNativePlatform() ? [] : [["Get Mahi Man", "It's free on iPhone and Android."]]),
             [session ? "Add it to your credit" : "Sign up, then tap this link again", `The ${money(g.amount)} goes straight into your credit.`],
             ["Post a job", "It can be gutters, lawns, moving or anything else. Your gift pays the worker when the job is done."]].map(([b, t], i) => (
             <div key={b} className="gf-step"><span className="gf-n">{i + 1}</span><span className="stack" style={{ gap: 2 }}><span className="w5 t17">{b}</span><span className="t15 light muted">{t}</span></span></div>

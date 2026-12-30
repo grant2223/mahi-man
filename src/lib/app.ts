@@ -17,17 +17,17 @@ function pick(): "mahiman" | "business" {
 export const APP = pick();
 export const isBizApp = APP === "business";
 
-// Opens Mahi Man for Business: its App Store or Google Play page on a phone, or the business website.
-// The store addresses are Admin settings (biz_app_store_url, biz_play_store_url), so they change without a release.
-export async function openBizApp() {
+// The Business app's store page for this phone, from Admin settings; empty until it is in that store.
+export async function bizAppUrl() {
   const p = Capacitor.getPlatform();
   const key = p === "ios" ? "biz_app_store_url" : p === "android" ? "biz_play_store_url" : null;
-  let url = "";
-  if (key) {
-    const { data } = await sb.from("settings").select("value").eq("key", key).maybeSingle();
-    url = typeof data?.value === "string" ? data.value : "";
-  }
+  if (!key) return "";
+  const { data } = await sb.from("settings").select("value").eq("key", key).maybeSingle();
+  return typeof data?.value === "string" ? data.value : "";
+}
+export async function openBizApp() {
   // The phone app only ever opens the store page, never the website or the console.
+  const url = await bizAppUrl();
   if (url) window.open(url, "_blank");
 }
 

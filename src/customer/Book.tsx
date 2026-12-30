@@ -970,7 +970,7 @@ export function Book() {
                 <div className="cp2-fee">
                   {/* Tradie jobs are free for customers. */}
                   <span>Tradie jobs are <b>free for you</b>.</span>
-                  <button className="ck-i" onClick={() => go("/pricing")} aria-label="How the fee works">{Icon.help("currentColor", 20)}</button>
+                  <button className="ck-i" onClick={() => go("/pricing")} aria-label="How payment works">{Icon.help("currentColor", 20)}</button>
                 </div>
               </>) : (<>
                 {(d.people ?? 1) > 1 && <button className="qk-row" onClick={() => { retTo("/book/check"); go("/book/w-people"); }}>{Icon.person("var(--emerald)", 22)}<span>People</span><b>{d.people} people</b>{Icon.chevron("var(--muted)")}</button>}

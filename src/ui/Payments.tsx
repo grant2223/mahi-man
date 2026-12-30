@@ -239,8 +239,8 @@ export function PaymentsPage() {
         <span className="iv-big">{money(p.balance)}</span>
         {p.gift_balance > 0 ? (
           <div className="gf-split">
-            <span><b className="w5">{money(p.gift_balance)}</b> gift{p.gift_from ? ` from ${p.gift_from}` : ""}<br /><span className="light muted">Pays for jobs and fees</span></span>
-            {p.balance - p.gift_balance > 0 && <span><b className="w5">{money(p.balance - p.gift_balance)}</b> credit<br /><span className="light muted">Pays for booking fees</span></span>}
+            <span><b className="w5">{money(p.gift_balance)}</b> gift{p.gift_from ? ` from ${p.gift_from}` : ""}<br /><span className="light muted">Pays for jobs</span></span>
+            {p.balance - p.gift_balance > 0 && <span><b className="w5">{money(p.balance - p.gift_balance)}</b> credit<br /><span className="light muted">Pays for Plus</span></span>}
           </div>
         ) : <span className="t15 light">{line}</span>}
         {renews && (

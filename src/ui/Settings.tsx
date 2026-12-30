@@ -20,7 +20,7 @@ import { useArea } from "../lib/area";
 import { TabBar } from "./TabBar";
 import { PeopleScreen, YourPeople } from "../customer/People";
 import { ProfileHero, ShareCard, type Driving, type TradeWork, type WorkerHomeData } from "./ProfileHome";
-import { isBizApp, openBizApp } from "../lib/app";
+import { bizAppUrl, isBizApp, openBizApp } from "../lib/app";
 import { Door, MoneyPage, P, Step, TradieHub, WorkPage, ln, Ring } from "./ProfileV5";
 
 /* The You page. Each band shows how things stand right now (money, jobs, work), and tapping it opens the detail.
@@ -181,7 +181,6 @@ export function Settings() {
           <div><b>{recPct == null ? "New" : `${recPct}%`}</b><small>{recPct == null ? "Rating" : "Recommended"}</small></div>
           <div><b>{profile.id_status === "verified" ? "Yes" : "No"}</b><small>ID checked</small></div>
         </section>
-        <BusinessRow row />
         <YourPeople onAll={() => setSub("people")} />
       </>)}
 
@@ -214,6 +213,10 @@ export function Settings() {
 
 /* The business app (Mahi Man for Business): tradies and companies quote and get leads there. Opens its store page. */
 export function GetBizApp() {
+  // Shows only once the Business app has a store page for this phone, so it is never a button that does nothing.
+  const [url, setUrl] = useState("");
+  useEffect(() => { bizAppUrl().then(setUrl); }, []);
+  if (!url) return null;
   return (
     <button className="p5-biz p5-bizapp" onClick={openBizApp}>
       <span className="ph" style={{ backgroundImage: "url(/hero/plumbing.jpg)" }} aria-hidden="true" />
