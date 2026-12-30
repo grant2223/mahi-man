@@ -27,8 +27,8 @@ export function plans(t: T, l: Leads | null): [Plan, Plan] {
     { name: "Pay per lead", price: "$0", per: "to join", items: [["Job alerts", "Instant"], ["See every job", "Free"], ["Each lead", leadRange(l!.tiers)], ["Jobs of $2,000 and up", "Premium only"], ["Billed", "Per lead, from your credit"]] },
     { name: "Premium", price: money(t.pyear), per: "a year", items: [["Job alerts", "Instant"], ["See every job", "Free"], ["Each lead", "Free"], ["Jobs of $2,000 and up", "Yes"], ["Billed", "Yearly"]] },
   ] : [
-    { name: "Pay per job", price: "$0", per: "to join", items: [["Job alerts", "Instant"], ["Mahi Man takes", rule(t)], [`On a ${money(150000)} job`, money(fee(150000, t))], ["Billed", "Per job"]] },
-    { name: "Premium", price: money(t.pyear), per: "a year", items: [["Job alerts", "Instant"], ["Mahi Man takes", "0%"], [`On a ${money(150000)} job`, "$0"], ["Billed", "Yearly"]] },
+    { name: "Free", price: "$0", per: "to join", items: [["Job alerts", "Instant"], ["See every job", "Free"], ["Quotes", "Free"], ["Your pay", "All yours"]] },
+    { name: "Premium", price: money(t.pyear), per: "a year", items: [["Job alerts", "Instant"], ["See every job", "Free"], ["Jobs of $2,000 and up", "Yes"], ["Billed", "Yearly"]] },
   ];
 }
 
