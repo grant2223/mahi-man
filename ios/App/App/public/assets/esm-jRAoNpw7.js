@@ -1,0 +1,1 @@
+import{D as e,l as t}from"./index-BQ0s6rrF.js";var n=e(`TextZoom`,{ios:()=>t(()=>import(`./ios-BaK5UjbC.js`).then(e=>new e.TextZoomIOS),[])});export{n as TextZoom};
