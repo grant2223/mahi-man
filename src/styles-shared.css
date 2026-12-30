@@ -3839,3 +3839,4 @@ html.biz body::after { background: #101828 !important; }
 .ova-cal.now b { font-size: 24px; color: #fff; }
 @keyframes ova-live { 0% { box-shadow: 0 0 0 0 rgba(210,227,74,.7); } 100% { box-shadow: 0 0 0 8px rgba(210,227,74,0); } }
 .ova-txt > span em.ova-solo { margin-left: 0; }
+.ova-cal.now small { font-size: 11px; letter-spacing: .06em; }

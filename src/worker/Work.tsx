@@ -177,7 +177,7 @@ function JobWhen({ at, now, suburb, km, sub, plus }: { at?: string | null; now: 
   return (
     <div className="ova">
       {live
-        ? <span className="ova-cal now" aria-label="Needed now"><small><i aria-hidden="true" />Live</small><b>Now</b></span>
+        ? <span className="ova-cal now" aria-label="Wanted now"><small>Wanted</small><b>Now</b></span>
         : <span className="ova-cal" aria-label={dayTimeCap(at!)}><small>{d.toLocaleDateString("en-AU", { weekday: "short" })}</small><b>{d.getDate()}</b><small>{d.toLocaleDateString("en-AU", { month: "short" })}</small></span>}
       <span className="ova-txt">
         {/* Now jobs: the dark page already says Now, so the line beside it is just where (31 Dec, Grant: no long words). */}
