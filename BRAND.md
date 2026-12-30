@@ -95,6 +95,11 @@ serve one of the needs below, it doesn't go on the screen.
 - No middle dot "·". Use a comma.
 - Nothing ever shows undefined, NaN, null, "$0" for a quote job, or an empty name.
 
+### Type order on a job (31 Dec, Grant)
+- 1 the job name is the title and the biggest text; 2 when (day and time) next, dark and bold but smaller;
+  3 where, regular weight; then pay and the rest, quieter again. Never make the price or anything else bigger or
+  louder than the title or the when. Only one thing per level is heavy: if everything is bold, nothing stands out.
+
 ## 3. One purpose per screen
 - Each screen does one job. Jobs near you finds jobs. Get help home shows how to get help and what is live now. The Plus page
   is the card and its benefits; paying happens on the next screen.

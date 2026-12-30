@@ -72,6 +72,19 @@ export const dayTime = (iso: string) => {
   return `${d.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}, ${t}`;
 };
 
+// The job's day on its own: "Today", "Tomorrow" or "Sat 2 Jan". The day is what a worker must not miss.
+export const dayWord = (iso: string) => {
+  const d = new Date(iso), now = new Date();
+  if (d.toDateString() === now.toDateString()) return "Today";
+  if (d.toDateString() === new Date(now.getTime() + 864e5).toDateString()) return "Tomorrow";
+  return d.toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" }).replace(",", "");
+};
+// "9 am", "2:30 pm".
+export const timeWord = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(/\s?([ap])\.?m\.?/i, " $1m").toLowerCase();
+// "Today, 9 am", "Tomorrow, 9 am" or "Sat 2 Jan, 9 am".
+export const dayTimeCap = (iso: string) => `${dayWord(iso)}, ${timeWord(iso)}`;
+
 export const hours = (h: number) => (Number(h) < 1 ? `${Math.round(Number(h) * 60)} min` : Number(h) === 1 ? "1 hr" : `${Number(h)} hrs`);
 
 export function elapsed(fromIso: string, now: number) {

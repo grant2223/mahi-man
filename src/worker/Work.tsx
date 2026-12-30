@@ -6,10 +6,10 @@ import { api, mediaUrls, rpc, sb, type IdStatus, type Job, myId, errText } from 
 import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { type PlusRule, usePlusRule } from "../lib/plusRule";
-import { hours, money, pricePair } from "../lib/format";
+import { dayTimeCap, hours, money, pricePair } from "../lib/format";
 import { AuthScreen } from "../ui/Auth";
 import { Icon, Loading, Logo, SearchPicker, Tile, useNow, useToast } from "../ui/kit";
-import { Sym } from "../ui/Sym";
+import { Sym, type SymName } from "../ui/Sym";
 import { VerifiedTick } from "../customer/Offers";
 import { ReportScreen } from "../ui/Report";
 import { AbnStep, Signup, type Steps } from "./Signup";
@@ -156,7 +156,40 @@ function plusNeeded(o: Offer, rule: PlusRule) {
   return !o.trade && (!!o.plus_needed || (!!rule.preview && o.earn_cents >= rule.from));
 }
 
+// Posted time (31 Dec, Grant): "Just now", "20 min ago", "3 hours ago" up to 24 hours, then "Yesterday", then the date.
+const postedWhen = (iso: string) => {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (m < 2) return "Just now";
+  if (m < 60) return `${m} min ago`;
+  if (m < 24 * 60) { const h = Math.round(m / 60); return `${h} hour${h === 1 ? "" : "s"} ago`; }
+  const d = new Date(iso), y = new Date(); y.setDate(y.getDate() - 1);
+  if (d.toDateString() === y.toDateString()) return "Yesterday";
+  return d.toLocaleDateString("en-AU", { day: "numeric", month: "short" });
+};
+
+// When and where on a job (31 Dec, Grant chose option A): a calendar page for the day, the time and area beside it.
+// A job wanted now gets a live "Now" page instead of a date: Mahi Man is mostly on demand.
+function JobWhen({ at, now, suburb, km, sub, plus }: { at?: string | null; now: boolean; suburb: string; km?: number | null; sub?: string; plus?: React.ReactNode }) {
+  const d = at ? new Date(at) : null;
+  const live = now || !d;
+  const time = d ? d.toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }).replace(":00", "").replace(/\s?(am|pm)/i, (m) => " " + m.trim().toLowerCase()) : "";
+  const away = sub ?? (km == null ? "" : Number(km) < 1 ? "Nearby" : `${km} km away`);
+  return (
+    <div className="ova">
+      {live
+        ? <span className="ova-cal now" aria-label="Needed now"><small><i aria-hidden="true" />Live</small><b>Now</b></span>
+        : <span className="ova-cal" aria-label={dayTimeCap(at!)}><small>{d.toLocaleDateString("en-AU", { weekday: "short" })}</small><b>{d.getDate()}</b><small>{d.toLocaleDateString("en-AU", { month: "short" })}</small></span>}
+      <span className="ova-txt">
+        <b>{live ? "As soon as you can" : time}</b>
+        <span>{suburb}{away && <em>{away}</em>}</span>
+      </span>
+      {plus}
+    </div>
+  );
+}
+
 export interface Offer {
+  posted_at?: string | null;
   id: string; job_name: string; category: string | null; suburb: string; distance_km: number | null; earn_cents: number; max_hours: number;
   asap: boolean; start_at: string; details: string; included: string[]; excluded: string[]; cover_path: string | null; photo_count: number;
   video_path: string | null; customer_id: string; customer_name: string; customer_photo: string | null; customer_verified: boolean;
@@ -186,7 +219,7 @@ export interface MyOffer {
   expires_at: string; status: string; customer_name: string; trade?: boolean; created_at?: string | null; customer_photo?: string | null; can_come_at?: string | null; included?: string | null; cover_path?: string | null; pay_unit?: "fixed" | "hour" | null;
 }
 
-const startLabel = (o: Offer) => o.asap ? "Now" : new Date(o.start_at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" });
+const startLabel = (o: Offer) => o.asap ? "Now" : dayTimeCap(o.start_at);
 
 function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: () => void; wrapups: Job[]; onOpen: (j: Job) => void }) {
   const toast = useToast();
@@ -342,13 +375,13 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
             {wrapups.map((j) => {
               const pic = jobPics[j.id] && covers[jobPics[j.id]];
               const when = j.status === "accepted" || j.status === "in_progress"
-                ? (j.asap && !j.start_at ? "As soon as they can" : new Date(j.start_at ?? j.created_at).toLocaleString("en-AU", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }))
+                ? (j.asap && !j.start_at ? "As soon as they can" : dayTimeCap(j.start_at ?? j.created_at))
                 : new Date(j.finished_at ?? j.created_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" });
               return (
                 <button key={j.id} className="jl2-job" onClick={() => onOpen(j)}>
                   {pic ? <span className="jl2-pic" style={{ backgroundImage: `url("${pic}")` }} /> : <span className="jl2-pic none"><img src="/mascot.png" alt="" /></span>}
                   <span className="jl2-top"><b>{j.title || (j as Job & { job_types?: { name: string } }).job_types?.name || "Job"}</b><span className="jl2-p">{money(j.price_cents + (j.extra_cents ?? 0))}</span></span>
-                  <span className="jl2-sub"><strong className="yj-st">{WRAP_LABEL[j.status] ?? "Open"}</strong>{when}</span>
+                  <span className="jl2-sub"><strong className="yj-st">{WRAP_LABEL[j.status] ?? "Open"}</strong><b className="jl2-when">{when}</b></span>
                 </button>
               );
             })}
@@ -385,7 +418,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
                 <b>{o.job_name}</b>
                 {(() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents, ask_price: o.ask_price }); return <span className="jl2-p">{p}{w && <small>{w}</small>}</span>; })()}
               </span>
-              <span className="jl2-sub">{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km` : ""}, {startLabel(o)}{plusNeeded(o, plus) && <em className="jr-plus"><i>+</i>Plus</em>}</span>
+              <span className="jl2-sub"><b className="jl2-when">{startLabel(o)}</b><b className="jl2-where">{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km` : ""}</b>{plusNeeded(o, plus) && <em className="jr-plus"><i>+</i>Plus</em>}</span>
             </button>
           ))}
         </div>
@@ -605,36 +638,12 @@ export function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwi
         <div className="of3-hero">
           <h1 className="of3-name">{o.job_name}</h1>
           {(o.priority === "best" || o.women_only) && <small className="of3-marks">{[o.priority === "best" && LEVEL_NAME.best, o.women_only && "Women only"].filter(Boolean).join(", ")}</small>}
-          <div className="of3-pay">
-            {o.trade ? <b>Quote</b> : o.ask_price ? null : (() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents, ask_price: o.ask_price }); return <b>{p}{w && <small>{w}</small>}</b>; })()}
-            {needPlus && <span className="of3-pluscard" role="img" aria-label="Plus job"><img src="/mascot.png" alt="" /><i>Plus</i></span>}
-          </div>
-          <p className="of3-paid">
-            {o.trade ? "Businesses send the customer a quote."
-              : <>{o.pay_method === "cash" ? "Paid in cash when it's done." : o.pay_method === "bank" ? "Paid by bank transfer when it's done." : pilot ? "Paid by the customer when it's done." : "Paid to your bank once it's confirmed."}
-</>}
-          </p>
+          {/* When and where (31 Dec, Grant chose option A): a calendar page for the day, the time and area beside it.
+              A job wanted now gets a live "Now" page instead of a date: Mahi Man is mostly on demand. */}
+          <JobWhen at={o.start_at} now={!!o.asap} suburb={o.suburb} km={o.distance_km}
+            plus={needPlus && <span className="of3-pluscard" role="img" aria-label="Plus job"><img src="/mascot.png" alt="" /><i>Plus</i></span>} />
         </div>
         <div className="of3-card">
-          <div className="of3-band">
-            <div className="of3-facts">
-              <span><b>{o.suburb}</b><small>{o.distance_km == null ? "Where" : Number(o.distance_km) < 1 ? "Nearby" : `${o.distance_km} km away`}</small></span>
-              <span><b>{o.asap ? "Now" : new Date(o.start_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</b>
-                <small>{o.asap ? "When" : new Date(o.start_at).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short" })}</small></span>
-              {Number(o.max_hours) > 0
-                ? <span><b>{hours(o.max_hours)}</b><small>Takes up to</small></span>
-                : <span><b>{o.ask_price ? "Your quote" : o.price_unit === "hour" ? "Hourly" : "Fixed"}</b><small>Price</small></span>}
-            </div>
-          </div>
-          <button className="of3-by" onClick={() => setRecord(true)} aria-label={`${callName(o)}'s ratings`}>
-            <span className="of3-face">
-              <Tile name={o.customer_name} photo={o.customer_photo} size={40} />
-              {o.customer_verified && <span className="of3-badge"><VerifiedTick s={16} /></span>}
-            </span>
-            <b>{callName(o)}</b>
-            {o.customer_scores?.reviewed ? <span className="of3-stars"><i>★</i>{scoreAvg(o.customer_scores)} <em>({o.customer_scores.reviewed})</em></span> : <span className="of3-stars"><em>New</em></span>}
-            {Icon.chevron("#98a2b3")}
-          </button>
         </div>
 
         <div className="of3-tab">
@@ -652,7 +661,16 @@ export function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwi
               </label>
               {priceErr && <p className="np-err">{priceErr}</p>}
             </>}
-            <h3 className={o.ask_price ? "of3-h" : "of3-h first"}>What they need</h3>
+            {/* Posted by, above what they need (31 Dec, Grant): who posted it and when, their rating on the right. Tap for their ratings. */}
+            <button className="ofq-by" onClick={() => setRecord(true)} aria-label={`${callName(o)}'s ratings`}>
+              <span className="of3-face">
+                <Tile name={o.customer_name} photo={o.customer_photo} size={40} />
+                {o.customer_verified && <span className="of3-badge"><VerifiedTick s={14} /></span>}
+              </span>
+              <span className="ofq-who"><b>Posted by {callName(o)}</b>{o.posted_at && <small>{postedWhen(o.posted_at)}</small>}</span>
+              {o.customer_scores?.reviewed ? <span className="ofq-score"><i>★</i>{scoreAvg(o.customer_scores)} ({o.customer_scores.reviewed})</span> : <span className="ofq-score">New</span>}
+            </button>
+            <h3 className="of3-h">What they need</h3>
             <p className="of3-text">{o.details}</p>
 
             {!!o.bring?.length && <>
@@ -702,7 +720,14 @@ export function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwi
       </div>
       <div className="bottombar of-bar">
         {o.can_reply === false && o.cant_reason && <span className="of-cant">{o.cant_reason}</span>}
-        <div className="of-btns">
+        <div className="of-btns of-btns-pay">
+          {/* Pay sits beside the button that takes the job (31 Dec, Grant), like a price beside Reserve: amount, then how it's paid. */}
+          {(() => {
+            const [p, u] = o.trade || o.ask_price ? ["", ""] : pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents, ask_price: o.ask_price });
+            // Payment option as one short word with its icon (31 Dec, Grant): Cash, Bank, Card, Quote.
+            const [ic, word]: [SymName, string] = o.trade ? ["request_quote", "Quote"] : o.pay_method === "cash" ? ["payments", "Cash"] : o.pay_method === "bank" ? ["account_balance", "Bank"] : pilot ? ["payments", "Customer"] : ["credit_card", "Card"];
+            return <span className="of-paybar"><b>{o.trade ? "Quote" : o.ask_price ? "Your price" : <>{p}{u && <em> {u}</em>}</>}</b><small><Sym name={ic} size={16} color="#475467" />{word}</small></span>;
+          })()}
           <button className="btn of-pass" onClick={onPass}>Pass</button>
           {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => (isBizApp ? go("/work/trade") : void openBizApp())}>{full ? "Full" : o.can_reply === false ? "Closed" : isBizApp ? "Quote on this job" : "Open the Business app"}</button> :
           needPlus && !full && o.can_reply !== false
@@ -757,16 +782,11 @@ export function WaitingScreen({ o, asap, onWithdraw, onClose }: { o: MyOffer; as
             {pic && <span className="of3-pic"><img src={pic} alt="" /></span>}
             <h1 className="of3-name">{o.title}</h1>
           </div>
+          {/* Same when and where as the job screen (31 Dec, Grant), then the pay. */}
+          <JobWhen at={o.can_come_at} now={!!asap} suburb={o.suburb} sub={asap && o.eta_minutes ? `You're ${o.eta_minutes} min away` : undefined} />
           <div className="of3-pay"><b>{money(o.pay_cents)}</b>{o.pay_unit === "hour" && <small> an hour</small>}</div>
         </div>
         <div className="of3-card">
-          <div className="of3-band">
-            <div className="of3-facts">
-              <span><b>{o.suburb}</b><small>Where</small></span>
-              <span><b>{asap ? "Now" : o.can_come_at ? new Date(o.can_come_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" }) : "Booked"}</b><small>When</small></span>
-              <span><b>{asap && o.eta_minutes ? `${o.eta_minutes} min` : "Available"}</b><small>{asap && o.eta_minutes ? "Away" : "You said"}</small></span>
-            </div>
-          </div>
           <div className="of3-by wt2-by">
             <span className="of3-face"><Tile name={o.customer_name} photo={o.customer_photo ?? null} size={40} /></span>
             <b>{who}</b>
@@ -803,7 +823,7 @@ function OfflineJobs({ onGoOnline }: { onGoOnline: () => void }) {
     }).catch(() => setJobs([]));
   }, []);
   if (!jobs?.length) return null;
-  const when = (j: (typeof jobs)[number]) => j.asap ? "Now" : new Date(j.start_at).toLocaleString("en-AU", { weekday: "short", hour: "numeric", minute: "2-digit" });
+  const when = (j: (typeof jobs)[number]) => j.asap ? "Now" : dayTimeCap(j.start_at);
   return (
     <div className="seg seg-pad ofj">
       <h2 className="sh">{jobs.length} job{jobs.length === 1 ? "" : "s"} near you now</h2>
