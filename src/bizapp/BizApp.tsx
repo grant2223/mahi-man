@@ -87,7 +87,7 @@ export function BizApp({ path }: { path: string }) {
   if (!ready) return null;
   // The sign-in screen stays up until it says it's done, even once the emailed code has signed them in: closing it the
   // moment the code worked skipped "Set a password", so a new account had no password to sign back in with (17 Dec).
-  if (signIn) return <div className="app biz-app"><AuthScreen key={signIn} start={signIn} title="Sign in" reason="Already use Mahi Man? Use the same email and everything carries over." quick="customer" askProfile={false}
+  if (signIn) return <div className="app biz-app"><AuthScreen key={signIn} start={signIn} title="Sign in" reason="Already use Mahi Man? Use the same email and password." quick="customer" askProfile={false}
     onDone={() => { setSignIn(null); go("/leads", true); }} onBack={() => setSignIn(null)} /></div>;
   if (!session) return <div className="app biz-app"><Front onStart={setSignIn} /></div>;
   if (!profile || !trade) return <div className="app biz-app"><Loading /></div>;

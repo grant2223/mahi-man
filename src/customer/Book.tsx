@@ -1292,8 +1292,8 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
         ) : null}
 
       </div>
-      {signIn && <AuthScreen title="Sign in" reason="Sign in, or create an account with your email." onBack={() => setSignIn(false)} onDone={() => setSignIn(false)} />}
-      {signUp && <AuthScreen title="Post your first job" reason="Sign up or sign in first, and then you go straight to your job." quick="customer" nameTitle="About you"
+      {signIn && <AuthScreen title="Sign in" reason="Sign in with your email and password." onBack={() => setSignIn(false)} onDone={() => setSignIn(false)} />}
+      {signUp && <AuthScreen start="up" title="Post your first job" reason="Sign up or sign in first, and then you go straight to your job." quick="customer" nameTitle="About you"
         onBack={() => setSignUp(false)} onDone={() => { setSignUp(false); onStart(); }} />}
       <TabBar on="help" />
       {openRepeat && <RepeatScreen r={openRepeat} pic={openRepeat.photo ? repPics[openRepeat.photo] : undefined} onClose={() => setOpenRepeat(null)} onSaved={() => { setOpenRepeat(null); loadRepeats(); }} />}

@@ -79,7 +79,7 @@ let openAuth = 0;
 const authOpen = (d: number) => { openAuth += d; window.dispatchEvent(new CustomEvent("mm-auth", { detail: openAuth })); };
 export const signingIn = () => openAuth > 0;
 
-export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle, password = isBizApp, start = "in" }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker" | "business"; nameTitle?: string;
+export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle, password = true, start = "in" }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker" | "business"; nameTitle?: string;
   /* Mahi Man for Business and the business console: email and password first, with an emailed code as the other way in.
      Mahi Man customers and workers keep the emailed code only. */
   password?: boolean;
@@ -130,9 +130,6 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     if (password && !isReview(email)) {
       const { data } = await sb.auth.getUser();
       const has = !!data.user?.user_metadata?.has_password;
-      // Grant (admin) signs in with his Mahi Man code and goes straight in, no password step (30 Dec).
-      const { data: me } = await sb.from("profiles").select("is_admin").eq("id", data.user?.id ?? "").maybeSingle();
-      if (!resetting && (me as { is_admin?: boolean } | null)?.is_admin) { await finish(); return; }
       if (resetting || !has) { setPw(""); setPwErr(""); setStep("setpw"); return; }
     }
     await finish();
@@ -237,7 +234,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     <>
         {step === "start" && <>
           {/* No photo on the sign-in (Grant, 29 Dec: "It's a sign-in page. It's not about photos and pictures"). */}
-          <p className="t17 light" style={{ margin: need ? "0 0 12px" : "0 0 20px", lineHeight: 1.4 }}>{reason}</p>
+          <p className="t17 light" style={{ margin: need ? "0 0 12px" : "0 0 20px", lineHeight: 1.4 }}>{password && mode === "up" && /^(Sign in|Already use)/.test(reason) ? "One account for Mahi Man and Mahi Man for Business." : reason}</p>
           {need && (
             <div className="stack" style={{ gap: 10, margin: "0 0 22px" }}>
               {need.map((n) => <div key={n} className="row" style={{ gap: 10, alignItems: "flex-start" }}><span style={{ flexShrink: 0, display: "flex", paddingTop: 1 }}>{Icon.tick("var(--emerald)", 20)}</span><span className="t15">{n}</span></div>)}
@@ -250,7 +247,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
           {password && mode === "up" ? <>
             <label className={emailErr || err ? "field bad" : "field"}><span className="k">Email</span>
               <input type="email" aria-invalid={!!(emailErr || err)} value={email} onChange={(e) => { setEmail(e.target.value); setEmailErr(""); setErr(""); }} autoComplete="username" inputMode="email" autoCapitalize="none"
-                placeholder="For example, sam@business.com.au" onKeyDown={(e) => { if (e.key === "Enter" && !busy) sendCode(); }} /></label>
+                placeholder={isBizApp || quick === "business" ? "For example, sam@business.com.au" : "For example, sam@gmail.com"} onKeyDown={(e) => { if (e.key === "Enter" && !busy) sendCode(); }} /></label>
             {(emailErr || err) && <p className="err">{emailErr || err}</p>}
             <p className="t15 muted" style={{ margin: "10px 0 0", lineHeight: 1.45 }}>We'll email you a 6-digit code. Then you choose a password.</p>
             <button className="btn primary block" style={{ marginTop: 20 }} disabled={busy} onClick={() => sendCode()}>
@@ -260,7 +257,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
             <label className={emailErr ? "field bad" : "field"}><span className="k">Email</span>
               <input type="email" aria-invalid={!!emailErr} value={email} onChange={(e) => { setEmail(e.target.value); setEmailErr(""); setErr(""); }} autoComplete="username" inputMode="email" autoCapitalize="none" enterKeyHint="next"
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); (e.currentTarget.closest(".screen-body")?.querySelector("input[autocomplete=current-password]") as HTMLInputElement | null)?.focus(); } }}
-                placeholder="For example, sam@business.com.au" /></label>
+                placeholder={isBizApp || quick === "business" ? "For example, sam@business.com.au" : "For example, sam@gmail.com"} /></label>
             {emailErr && <p className="err">{emailErr}</p>}
             <PasswordField label="Password" value={pw} onChange={(v) => { setPw(v); setPwErr(""); }} err={pwErr} autoComplete="current-password" onEnter={() => { if (!busy) signInPw(); }} />
             {err && <p className="err">{err}</p>}
@@ -310,13 +307,13 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
           <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>We'll email you a 6-digit code. Enter it, then choose a new password.</p>
           <label className={emailErr || err ? "field bad" : "field"}><span className="k">Email</span>
             <input type="email" aria-invalid={!!(emailErr || err)} value={email} onChange={(e) => { setEmail(e.target.value); setEmailErr(""); setErr(""); }} autoComplete="username" inputMode="email" autoCapitalize="none"
-              placeholder="For example, sam@business.com.au" onKeyDown={(e) => { if (e.key === "Enter" && !busy) sendCode(true); }} /></label>
+              placeholder={isBizApp || quick === "business" ? "For example, sam@business.com.au" : "For example, sam@gmail.com"} onKeyDown={(e) => { if (e.key === "Enter" && !busy) sendCode(true); }} /></label>
           {(emailErr || err) && <p className="err">{emailErr || err}</p>}
           <button className="btn primary block" style={{ marginTop: 20 }} disabled={busy} onClick={() => sendCode(true)}>{busy ? "Sending…" : "Email me a code"}</button>
         </>}
 
         {step === "setpw" && <>
-          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{resetting ? "You're signed in. Choose a new password for next time." : "Choose a password. You'll use it with your email to sign in to the console and the Mahi Man for Business app."}</p>
+          <p className="t17 light" style={{ margin: "0 0 20px", lineHeight: 1.4 }}>{resetting ? "You're signed in. Choose a new password for next time." : "Choose a password. You'll use it with your email to sign in to Mahi Man and Mahi Man for Business."}</p>
           <PasswordField label={resetting ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setPwErr(""); }} autoComplete="new-password" hint="At least 8 characters" />
           <PasswordField label="Confirm password" value={pw2} onChange={(v) => { setPw2(v); setPwErr(""); }} err={pwErr} autoComplete="new-password" onEnter={() => { if (!busy) savePw(); }} />
           <button className="btn primary block" style={{ marginTop: 20 }} disabled={busy} onClick={savePw}>{busy ? "Saving…" : "Save password"}</button>
@@ -352,7 +349,7 @@ export function PasswordSettings({ email, onSaved }: { email: string; onSaved?: 
   return (
     <section className="ba-sec pw-sec">
       <h2 className="cx-h2 sh">Password</h2>
-      <p className="ba-why">{has ? `You sign in with ${email} and your password. You can still ask for an emailed code any time.` : "Add a password to sign in without waiting for an emailed code."}</p>
+      <p className="ba-why">{has ? `You sign in with ${email} and this password, in Mahi Man and Mahi Man for Business. Change it here and it changes in both.` : "Add a password to sign in without waiting for an emailed code."}</p>
       {open ? <>
         <PasswordField label={has ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setErr(""); }} autoComplete="new-password" hint="At least 8 characters" />
         <PasswordField label="Confirm password" value={pw2} onChange={(v) => { setPw2(v); setErr(""); }} err={err} autoComplete="new-password" onEnter={() => { if (!busy) void save(); }} />
@@ -386,7 +383,7 @@ export function PasswordPage({ onBack }: { onBack: () => void }) {
     <Screen title="Password" onBack={onBack}>
       <div className="screen-body pw-page">
         {has === null ? null : <>
-          <p className="pw-lead">{has ? `You sign in with ${email} and your password. You can still ask for an emailed code any time.` : `Add a password to sign in with ${email} without waiting for an emailed code.`}</p>
+          <p className="pw-lead">{has ? `You sign in with ${email} and this password, in Mahi Man and Mahi Man for Business. Change it here and it changes in both.` : `Add a password to sign in with ${email} in Mahi Man and Mahi Man for Business.`}</p>
           {done ? <p className="pw-done" role="status">{done}</p> : null}
           <PasswordField label={has ? "New password" : "Password"} value={pw} onChange={(v) => { setPw(v); setErr(""); setDone(""); }} autoComplete="new-password" hint="At least 8 characters" />
           <PasswordField label="Confirm password" value={pw2} onChange={(v) => { setPw2(v); setErr(""); setDone(""); }} err={err} autoComplete="new-password" onEnter={() => { if (!busy) void save(); }} />

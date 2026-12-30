@@ -1,3 +1,4 @@
+import { PasswordPage } from "./Auth";
 import { TaxDetails, useTax } from "./Tax";
 import { usePlusPrice } from "./Payments";
 import { AboutEdit, ContactEdit, NameEdit, SuburbEdit } from "./Profile";
@@ -39,7 +40,7 @@ interface Hub {
     licences: { n: number; pending: number; next: { name: string; expiry: string } | null } | null;
   };
 }
-type Sub = null | "edit" | "money" | "work" | "tradie" | "tax" | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete";
+type Sub = null | "edit" | "money" | "work" | "tradie" | "tax" | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete" | "password";
 
 // The chat-bubble mark used beside a number that's on WhatsApp.
 export const waMark = (s = 18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="#1a9c4a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M4 20l1.4-4A8 8 0 1 1 8 18.6z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z" fill="#1a9c4a" stroke="none" /></svg>;
@@ -207,6 +208,7 @@ export function Settings() {
       {sub === "vehicles" && <AreaStep onBack={close} onSaved={() => { close(); toast("Saved"); loadDrive(); loadWorker(); }} />}
       {sub === "creds" && <Credentials onBack={() => { close(); load(); loadWorker(); }} />}
       {sub === "delete" && <DeleteAccount onBack={close} />}
+      {sub === "password" && <PasswordPage onBack={close} />}
       {sub === "verify" && <VerifyFlow onClose={() => { close(); reload(); loadWorker(); }} />}
     </div>
   );
@@ -344,6 +346,7 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
     bell: ic(<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" />),
     doc: ic(<><path d="M14 3H7a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h10a1 1 0 0 0 1-1V7z" /><path d="M14 3v4h4M9 12h6M9 16h6" /></>),
     block: ic(<><circle cx="12" cy="12" r="9" /><path d="M5.6 5.6l12.8 12.8" /></>),
+    lock: ic(<><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>),
     bin: ic(<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />, "var(--danger)"),
     out: ic(<path d="M14 4.5H5.5v15H14M10 12h10M16.5 8.5 20 12l-3.5 3.5" />, "#fff"),
   };
@@ -455,6 +458,7 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
         <section className="p5-panel">
           <h2 className="p5-h sh">Settings</h2>
           {pushSupported() && <button className="p5-li" onClick={() => setAlerts(true)}>{A.bell}<span>Alerts</span><small>{[saved.jobs && worker && "Jobs", saved.messages && "Messages", saved.offers && "Offers"].filter(Boolean).join(", ") || "Off"}</small>{chev}</button>}
+          <button className="p5-li" onClick={() => onOpen("password")}>{A.lock}<span>Password</span>{chev}</button>
           <button className="p5-li" onClick={() => go("/terms")}>{A.doc}<span>Terms of use</span>{chev}</button>
           <button className="p5-li" onClick={() => go("/privacy")}>{A.doc}<span>Privacy policy</span>{chev}</button>
         </section>

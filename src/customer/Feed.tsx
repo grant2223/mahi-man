@@ -145,8 +145,8 @@ export function Feed({ setup }: { setup?: { done: number; total: number; onFinis
         )}
       </div>
       <TabBar on="work" />
-      {auth && <AuthScreen title={auth === "join" ? "Join Mahi Man" : "Sign in"} quick="worker" nameTitle="Your details"
-        reason={auth === "join" ? "Join to find work near you." : typeof auth === "object" ? "Sign in to see this job." : "Sign in, or create an account with your email."}
+      {auth && <AuthScreen start={auth === "join" ? "up" : "in"} title={auth === "join" ? "Join Mahi Man" : "Sign in"} quick="worker" nameTitle="Your details"
+        reason={auth === "join" ? "Join to find work near you." : typeof auth === "object" ? "Sign in to see this job." : "Sign in with your email and password."}
         onBack={() => setAuth(null)}
         onDone={async () => { const a = auth; setAuth(null); await rpc("become_worker").catch(() => {}); await reload(); if (typeof a === "object" && a) openJob(a.job); else go("/work", true); }} />}
       {open && <OfferScreen o={open} pilot trade={null} onBack={() => setOpen(null)} onPass={() => setOpen(null)} onOffered={() => setOpen(null)} onGone={() => setOpen(null)} onOwing={() => setOpen(null)}
