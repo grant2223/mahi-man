@@ -5,7 +5,6 @@ import { Icon, SearchPicker, useToast } from "../ui/kit";
 import { lc } from "../worker/Skills";
 import { useJobNames } from "../lib/jobNames";
 import { go } from "../lib/router";
-import { usePlusRule } from "../lib/plusRule";
 
 /* Post a job from the computer, on one screen: who you need, what, photos, when, where and the price, with the job
    summed up on the right and one Post button. Built for speed: the last address is filled in, photos drop straight in,
@@ -24,9 +23,8 @@ const LO = 2500, HI = 200000;
 const $ = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { maximumFractionDigits: 0 });
 const LEVELS = [["good", "Lowest price"], ["better", "Good value"], ["best", "Best quality"]] as const;
 
-export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill?: PostPrefill | null; business: boolean; onPosted: (id: string) => void; onCancel: () => void }) {
+export function ConsolePost({ prefill, onPosted, onCancel }: { prefill?: PostPrefill | null; business: boolean; onPosted: (id: string) => void; onCancel: () => void }) {
   const toast = useToast();
-  const prule = usePlusRule();
   const { session } = useSession();
   const uid = session?.user.id ?? "";
   const [cats, setCats] = useState<Cat[]>([]);
@@ -290,7 +288,6 @@ export function ConsolePost({ prefill, business, onPosted, onCancel }: { prefill
           <div><dt>Where</dt><dd>{sub ? `${address ? address + ", " : ""}${sub.name}` : "Not set"}</dd></div>
           {trade ? <div><dt>Quotes</dt><dd>{LEVELS.find((x) => x[0] === level)?.[1]}</dd></div>
             : <div><dt>Price</dt><dd>{jobCents ? `${$(jobCents)}${unit === "hour" ? `, ${hours} hours at ${$(cents)}` : ""}` : "Not set"}</dd></div>}
-          {!trade && <div><dt>Booking fee</dt><dd>{business ? "None on your Business plan" : prule.on ? "None" : "Charged only when you select someone"}</dd></div>}
         </dl>
         {invited && !trade && <p className="cp-inv">{Icon.person("var(--emerald)")}<span>{invited.name || "Your regular"} is asked first. If they don't take it within 15 minutes, the job opens to everyone.</span><button className="btn stone small" onClick={() => setInvited(null)}>Remove</button></p>}
         {err && (/Verify your ID/.test(err)
