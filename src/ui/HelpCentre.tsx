@@ -78,10 +78,14 @@ export function HelpCentre({ worker, onBack, open }: { worker: boolean; onBack: 
   const found = q.trim().length > 1 ? topics.flatMap((t) => t.qs).filter((x) => `${x.q} ${x.a}`.toLowerCase().includes(q.trim().toLowerCase())) : null;
   const list = found ?? topics[tab].qs;
   return (
-    <Screen title="Help" onBack={onBack}>
-      <div className="hc2-search"><input type="search" placeholder="Search help" aria-label="Search help" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+    <Screen title="Help" onBack={onBack} tone={worker ? "lime" : "brand"}>
+      <div className={`hc2-hero${worker ? " w" : ""}`}>
+        <img src="/mascot.png" alt="" />
+        <h2>How can we<br />help?</h2>
+        <div className="hc2-search"><input type="search" placeholder="Search help" aria-label="Search help" value={q} onChange={(e) => setQ(e.target.value)} /></div>
+      </div>
       {!found && (
-        <div className="hc2-tabs" role="tablist">
+        <div className={`hc2-tabs${worker ? " w" : ""}`} role="tablist">
           {topics.map((t, i) => <button key={t.t} role="tab" aria-selected={tab === i} className={tab === i ? "on" : ""} onClick={() => { setTab(i); setOpenQ(null); }}>{t.t}</button>)}
         </div>
       )}
@@ -94,7 +98,7 @@ export function HelpCentre({ worker, onBack, open }: { worker: boolean; onBack: 
           </div>
         ))}
       </div>
-      <section className="hc2-contact">
+      <section className={`hc2-contact${worker ? " w" : ""}`}>
         <b>Still need help?</b>
         <small>We reply within one business day.</small>
         <a className="btn primary" href={`mailto:${SUPPORT_EMAIL}?subject=Mahi%20Man%20help`}>Message us</a>

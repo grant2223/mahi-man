@@ -11,6 +11,7 @@ import { VerifiedTick } from "../customer/Offers";
 import { usePeople } from "../customer/People";
 import { hoursLine, type Hours } from "../worker/WorkHours";
 import { PlusPass } from "./LocalOffers";
+import { MemberCard } from "./MemberCard";
 
 /* The Profile tab, rebuilt (Grant, 30 Dec). A worker's own dashboard, built from the work apps, not a guest app:
    Uber Driver (online switch, earnings, level), DoorDash Dasher (ratings), Fiverr seller and Uber documents (to-dos),
@@ -120,6 +121,11 @@ export function ProfileFront(p: FrontProps) {
   const left = todos.filter((t) => !t.done);
   const next = left[0];
 
+  const avgs = WORKER_KEYS.map((k) => d?.scores?.avg?.[k.k]).filter((v) => v != null).map(Number);
+  const avg = avgs.length ? avgs.reduce((a, b) => a + b, 0) / avgs.length : null;
+  const { profile: me } = useSession();
+  const pp = me as { plus_until?: string | null; created_at?: string; id?: string; full_name?: string; nationality?: string | null; id_status?: string | null } | null;
+
   const pop = (w?.popular ?? []).filter((x) => !x.mine).sort((a, b) => b.n - a.n)[0];
   const nearN = w?.near.length ?? 0;
   const hrs = hoursLine(d?.hours ?? null);
@@ -127,15 +133,20 @@ export function ProfileFront(p: FrontProps) {
 
   return (<>
     {/* Who you are: photo, name, where. Settings behind the gear. */}
-    <header className="pw-head">
-      <button className="ava" onClick={() => p.open("edit")} aria-label="Edit your profile">{pic ? <img src={pic} alt="" /> : <i>{first[0]}</i>}</button>
-      <span className="who">
-        <b>{first}{p.verified && <VerifiedTick s={22} />}</b>
-        {p.place && <small>{p.place}</small>}
-      </span>
+    <header className={`pw-hero ${p.worker ? "w" : "c"}`}>
       <button className="gear" onClick={() => p.open("account")} aria-label="Settings">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#101828" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
       </button>
+      <button className="ava" onClick={() => p.open("edit")} aria-label="Change your photo">{pic ? <img src={pic} alt="" /> : <i>{first[0]}</i>}</button>
+      <h1>{p.name.split(" ")[0] || "You"}{p.verified && <VerifiedTick s={24} />}</h1>
+      {p.place && <span className="where">{p.place}</span>}
+      {p.worker && (
+        <span className="figs">
+          <button onClick={() => p.open("public")}><b>{avg != null ? avg.toFixed(1) : "New"}{avg != null && <em aria-hidden="true">★</em>}</b><small>Rating</small></button>
+          <button onClick={() => p.open("history")}><b>{done}</b><small>{done === 1 ? "Job" : "Jobs"}</small></button>
+          <button onClick={() => p.open("public")}><b>{p.recPct == null ? "New" : `${p.recPct}%`}</b><small>Recommend</small></button>
+        </span>
+      )}
     </header>
 
     {p.worker && (<>
@@ -143,7 +154,7 @@ export function ProfileFront(p: FrontProps) {
       {/* Getting set up, Uber's documents list: every item by name, ticked or with Add. Gone once it's all done. */}
       {next && (
         <section className="pw-todo">
-          <span className="top"><b>{left.length === 1 ? "1 thing left to set up" : `${left.length} things left to set up`}</b><small>Finish these to get jobs and be paid</small></span>
+          <span className="top"><small>{left.length === 1 ? "1 left to set up" : `${left.length} left to set up`}</small><b>Finish these to get jobs and be paid</b></span>
           <span className="list">
             {left.map((t) => (
               <span key={t.k} className="left"><i aria-hidden="true" /><b>{t.name}</b><button className="btn primary small" onClick={t.open}>Add</button></span>
@@ -254,12 +265,13 @@ export function ProfileFront(p: FrontProps) {
         {p.worker && <button onClick={() => p.open("tax")}><small>Tax details</small><b className={p.must.find((m) => m.key === "tax")?.done ? "ok" : "red"}>{p.must.find((m) => m.key === "tax")?.done ? "Done" : "Add"}</b></button>}
       </section>
 
-    {/* Plus: members get their pass, everyone else the gold band. */}
+    {/* Plus: members see their own card, like a wallet card; everyone else the gold band that sells it. */}
     {p.plus ? (
-      <button className="plus-band p5-plus pw-plus" onClick={() => setPass(true)}>
-        <i className="pb-glow" aria-hidden="true" />
-        <span className="pb-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i className="pb-sheen" /><span className="b">MAHI MAN</span><span className="w">Plus</span><span className="n">Member</span></span>
-        <span className="pb-t"><b>Your Plus<br />pass</b><small className="pb-price">Tap to show it</small></span>
+      <button className="pw-card" onClick={() => setPass(true)} aria-label="Open your Plus pass">
+        <MemberCard kind="PLUS" name={pp?.full_name || p.name} photo={pic} no={(pp?.id ?? "").replace(/-/g, "").slice(0, 8).toUpperCase().replace(/(.{4})/, "$1 ")}
+          issued={pp?.plus_until ? (() => { const x = new Date(pp.plus_until!); x.setFullYear(x.getFullYear() - 1); return x.toISOString(); })() : null}
+          until={pp?.plus_until} live since={pp?.created_at ? new Date(pp.created_at).getFullYear() : null}
+          nat={pp?.nationality && pp.nationality !== "Other" ? pp.nationality : null} verified={pp?.id_status === "verified"} />
       </button>
     ) : (
       <button className="plus-band p5-plus pw-plus" onClick={() => go("/plus")}>

@@ -3533,3 +3533,58 @@ html.biz body::after { background: #101828 !important; }
 .pw-todo .done { display: flex; align-items: flex-start; gap: 10px; padding-top: 12px; border-top: 1px solid #eaecf0; font-size: 14px; line-height: 20px; font-weight: 500; color: #475467; }
 .pw-todo .done i { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--emerald); color: #fff; display: grid; place-items: center; font-style: normal; font-size: 12px; font-weight: 800; }
 .hc2-tabs, .hc2-search { flex: none !important; } .hc2-tabs { min-height: 50px; box-sizing: border-box; }
+/* Profile v5 (30 Dec): the side's colour. Workers lime like Do work, customers emerald. Dark cards carry lime accents. */
+.pw-hero { position: relative; display: flex; flex-direction: column; align-items: center; padding: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 28px) 20px 22px; text-align: center; }
+.pw-hero.w { background: linear-gradient(180deg, #e3ef7a 0%, #d2e34a 60%, #c6d83c 100%); color: #101828; }
+.pw-hero.c { background: linear-gradient(160deg, #12a26f, #0b6b4f); color: #fff; }
+.pw-hero .gear { position: absolute; top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 14px); right: 14px; width: 44px; height: 44px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; }
+.pw-hero .ava { width: 104px; height: 104px; padding: 0; border: 4px solid #fff; border-radius: 50%; overflow: hidden; background: #fff; box-shadow: 0 12px 28px -12px rgba(16,24,40,.45); cursor: pointer; }
+.pw-hero .ava img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pw-hero .ava i { font-style: normal; font-size: 40px; font-weight: 800; color: #101828; }
+.pw-hero h1 { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 30px; line-height: 36px; font-weight: 800; letter-spacing: -.01em; color: inherit; }
+.pw-hero .where { margin-top: 2px; font-size: 15px; font-weight: 600; opacity: .8; }
+.pw-hero .figs { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; max-width: 340px; margin-top: 18px; }
+.pw-hero .figs button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.pw-hero .figs button + button { border-left: 1px solid rgba(16,24,40,.15); }
+.pw-hero.c .figs button + button { border-left-color: rgba(255,255,255,.25); }
+.pw-hero .figs b { display: flex; align-items: center; gap: 3px; font-size: 21px; font-weight: 800; }
+.pw-hero .figs b em { font-style: normal; font-size: 17px; }
+.pw-hero .figs small { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+.pw .pw-todo:is(*, .x.x.x) { background: linear-gradient(160deg, #1b2a3d, #0f1a2b) !important; border: 0 !important; box-shadow: 0 16px 32px -18px rgba(15,26,43,.7) !important; margin-top: 18px; }
+.pw .pw-todo .top small { font-size: 13px !important; font-weight: 800 !important; letter-spacing: .08em !important; text-transform: uppercase !important; color: #d2e34a !important; }
+.pw .pw-todo .top b { font-size: 17px !important; color: #fff !important; }
+.pw .pw-todo .list .left { border-bottom-color: rgba(255,255,255,.1) !important; }
+.pw .pw-todo .list .left b { color: #fff !important; }
+.pw .pw-todo .list .left i { border-color: #d2e34a !important; }
+.pw .pw-todo .list .left .btn { background: #d2e34a !important; color: #101828 !important; box-shadow: none !important; }
+.pw .pw-todo .done { border-top-color: rgba(255,255,255,.1) !important; color: rgba(255,255,255,.7) !important; }
+.pw .pw-todo .done i { background: #d2e34a !important; color: #101828 !important; }
+.pw .pw-money:is(*, .x.x.x) { background: linear-gradient(160deg, #1b2a3d, #0f1a2b) !important; }
+.pw .pw-money .tabs button.on { border-bottom-color: #d2e34a !important; color: #fff !important; }
+.pw .pw-money .vs.up { color: #d2e34a !important; }
+.pw .pw-money .bars i { background: rgba(210,227,74,.35) !important; }
+.pw .pw-money .bars i.on { background: #d2e34a !important; }
+.pw .pw-money .all button { color: #d2e34a !important; }
+.pw .pw-rate .cat .bar i { background: linear-gradient(90deg, #e3ef7a, #b5c929) !important; }
+.pw .pw-det b.ok { color: #101828 !important; }
+.pw .pw-det b.ok::before { content: "✓ "; color: #8ea31a; }
+.pw .pw-hl button { color: #101828 !important; text-decoration: underline; text-underline-offset: 3px; }
+.pw-card { display: block; width: calc(100% - 32px); margin: 24px 16px 0; padding: 0; border: 0; background: none; cursor: pointer; }
+.pw-card .rid-wrap { margin: 0 !important; }
+.screen-head.lime { background: linear-gradient(180deg, #e3ef7a, #d2e34a) !important; }
+.screen-head.lime h3 { color: #101828 !important; }
+.screen-head.lime .back svg, .screen-head.lime .back svg * { stroke: #101828 !important; }
+.hc2-tabs.w button.on { border-bottom-color: #b5c929; }
+.hc2-contact.w { background: linear-gradient(160deg, #1b2a3d, #0f1a2b); }
+.hc2-contact.w b { color: #fff; } .hc2-contact.w small { color: rgba(255,255,255,.75); }
+.hc2-contact.w .btn { background: #d2e34a !important; color: #101828 !important; }
+.pw .pw-hl button, .pw .pw-money .all button { text-decoration: none !important; font-weight: 800 !important; }
+.screen-head.lime .back svg, .screen-head.lime .back svg * { fill: #101828 !important; stroke: none !important; }
+.hc2-hero { position: relative; flex: none; padding: 8px 20px 22px; overflow: hidden; background: linear-gradient(180deg, #0b6b4f, #12a26f); color: #fff; }
+.hc2-hero.w { background: linear-gradient(180deg, #d2e34a, #c6d83c); color: #101828; }
+.hc2-hero img { position: absolute; right: -8px; bottom: -6px; width: 128px; pointer-events: none; }
+.hc2-hero h2 { position: relative; margin: 6px 0 16px; font-size: 32px; line-height: 36px; font-weight: 800; letter-spacing: -.01em; color: inherit; }
+.hc2-hero .hc2-search { position: relative; padding: 0; background: none; }
+.hc2-hero .hc2-search input { border: 0; box-shadow: 0 10px 24px -14px rgba(16,24,40,.5); }
+.screen-head.lime { box-shadow: none !important; }
+.hc2-hero .hc2-search { width: calc(100% - 92px); z-index: 1; } .hc2-hero img { width: 120px; right: -4px; }

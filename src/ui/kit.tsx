@@ -203,7 +203,7 @@ export function Tile({ name, photo, size = 56 }: { name: string; photo?: string 
 /* ---------- Full-bleed screen (every menu, picker and sheet) ---------- */
 // Every full-screen page has the emerald brand header. Emergency is red so it stands out; reports use dark ink.
 // why: whenever a screen asks for something, an information dot in the header opens the reason, so nobody is asked for details without one.
-export function Screen({ title, onBack, children, right, why, whyTitle, tone = "brand" }: { title: string; onBack: () => void; children: ReactNode; right?: ReactNode; why?: string; whyTitle?: string; brand?: boolean; tone?: "brand" | "danger" | "ink" }) {
+export function Screen({ title, onBack, children, right, why, whyTitle, tone = "brand" }: { title: string; onBack: () => void; children: ReactNode; right?: ReactNode; why?: string; whyTitle?: string; brand?: boolean; tone?: "brand" | "danger" | "ink" | "lime" }) {
   const [whyOpen, setWhyOpen] = useState(false);
   useEffect(() => {
     const prev = document.body.style.overflow;
