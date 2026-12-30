@@ -3754,3 +3754,6 @@ html.biz body::after { background: #101828 !important; }
 .uu .uu-panel .mu-bar .l { grid-area: l; } .uu .uu-panel .mu-bar .n { grid-area: n; } .uu .uu-panel .mu-bar .p { grid-area: p; }
 .uu .uu-panel .mu-bar .track { grid-area: t; height: 8px; }
 .uu .uu-panel .mu-bars { gap: 12px; }
+
+/* Admin Jobs: a job no one on Mahi Man does yet in that area. Coloured words, never a badge. */
+.admin .adm-noone { display: block; margin-top: 6px; color: #b45309; font-weight: 600; font-size: 12px; }

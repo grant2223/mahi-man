@@ -358,11 +358,14 @@ const Stat = ({ n, l }: { n: number | string; l: string }) => <div><small>{l}</s
 // Every job, newest first. From the Overview chart it opens on one day: jobs finished or cancelled that day.
 function Jobs({ day, onAll }: { day: string | null; onAll: () => void }) {
   const [all, setRows] = useState<Record<string, unknown>[]>([]);
+  // Jobs no one on Mahi Man does yet in that area (the customer was told our team is reaching out to local providers).
+  const [noOne, setNoOne] = useState<Set<string>>(new Set());
   const onDay = (v: unknown) => typeof v === "string" && new Date(v).toLocaleDateString("en-CA", { timeZone: "Australia/Brisbane" }) === day;
   const rows = day ? all.filter((r) => onDay(r.finished_at) || onDay(r.cancelled_at)) : all;
   const load = useCallback(() => {
     sb.from("jobs").select("*, job_types(name, categories(icon)), suburbs!jobs_suburb_id_fkey(name), customer:profiles!jobs_customer_id_fkey(full_name), worker:workers!jobs_worker_id_fkey(profiles(full_name))")
       .order("created_at", { ascending: false }).limit(200).then(({ data, error }) => { if (error) console.error("Admin jobs:", error.message); setRows((data ?? []) as Record<string, unknown>[]); });
+    sb.from("job_no_helpers").select("job_id").then(({ data }) => setNoOne(new Set((data ?? []).map((r: { job_id: string }) => r.job_id))));
   }, []);
   useEffect(() => {
     load();
@@ -387,7 +390,8 @@ function Jobs({ day, onAll }: { day: string | null; onAll: () => void }) {
                 <td>{j.customer?.full_name}</td>
                 <td>{j.worker?.profiles.full_name ?? "—"}</td>
                 <td>{money2(j.price_cents + j.extra_cents)}</td>
-                <td><span className={`badge ${STATUS_BADGE[j.status]}`}>{statusText(j.status)}</span></td>
+                <td><span className={`badge ${STATUS_BADGE[j.status]}`}>{statusText(j.status)}</span>
+                  {j.status === "searching" && noOne.has(j.id) && <small className="adm-noone">No one can do this yet</small>}</td>
                 <td><span className="row" style={{ gap: 6 }}>
                   {["searching", "accepted", "awaiting_payment"].includes(j.status) && (
                   <button className="btn stone small" onClick={async () => {

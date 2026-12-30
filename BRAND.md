@@ -14,6 +14,17 @@ serve one of the needs below, it doesn't go on the screen.
 - Gold is Plus only. Emerald never appears as the accent on a worker screen, lime never on a customer screen.
   Help, Profile and every other shared screen take the colour of the audience it is showing, never its own.
 - Sole traders quoting trade jobs are workers whose trade side is part of their own work. Businesses use the console.
+
+### Mahi Man is for any service, not only trades (31 Dec, Grant)
+- Customers post any job: home help, cleaning, moving, trades, a mobile food truck, an accountant, any professional
+  service they need done or quoted. Never write as if Mahi Man is a tradie app.
+- Name the people who do the work by what the job needs, never "tradies" as the catch-all: "local businesses" for
+  quote jobs, "helpers" for jobs taken on the spot, or the job's own kind ("cleaners", "accountants") when known.
+- Messages to customers open warm and professional ("Thanks for posting your job."), never with bad news first
+  ("There are no ... available"). Say what is happening, then what they get: the job is taken or quoted inside
+  Mahi Man, so promise an alert, never "we'll be in touch".
+- Notifications and emails are marketing, not system notices: conversational and human, the way a friendly local
+  business would text you. Never literal or robotic ("There are no X available", "This kind of work").
 - One person can be both. Their Profile shows one side at a time (customer first) with one "Switch to worker" /
   "Switch to customer" button. Never two sides on one screen, never a pair of big tab buttons.
 
