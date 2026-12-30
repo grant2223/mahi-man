@@ -177,12 +177,11 @@ function JobWhen({ at, now, suburb, km, sub, plus }: { at?: string | null; now: 
   return (
     <div className="ova">
       {live
-        ? <span className="ova-cal now" aria-label="Wanted now"><small>Wanted</small><b>Now</b></span>
+        ? <span className="ova-cal now" aria-hidden="true"><Sym name="bolt" size={36} color="#d2e34a" /></span>
         : <span className="ova-cal" aria-label={dayTimeCap(at!)}><small>{d.toLocaleDateString("en-AU", { weekday: "short" })}</small><b>{d.getDate()}</b><small>{d.toLocaleDateString("en-AU", { month: "short" })}</small></span>}
       <span className="ova-txt">
-        {/* Now jobs: the dark page already says Now, so the line beside it is just where (31 Dec, Grant: no long words). */}
-        {live ? <><b>{suburb}</b>{away && <span><em className="ova-solo">{away}</em></span>}</>
-          : <><b>{time}</b><span>{suburb}{away && <em>{away}</em>}</span></>}
+        {/* Now jobs: a bolt on the dark page (no words in a box), then Now and the area beside it, like a date's time and area. */}
+        <b>{live ? "Now" : time}</b><span>{suburb}{away && <em>{away}</em>}</span>
       </span>
       {plus}
     </div>
@@ -561,7 +560,6 @@ function CustomerRecord({ o, onBack }: { o: Offer; onBack: () => void }) {
 export function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwing, beforeFirst }: { o: Offer; pilot: boolean; trade: ReturnType<typeof useTrade>["trade"]; onBack: () => void; onPass: () => void; onOffered: () => void; onGone: () => void; onOwing: () => void; beforeFirst?: () => boolean | void | Promise<boolean | void> }) {
   const toast = useToast();
   const [items, setItems] = useState<{ kind: string; url: string }[]>([]);
-  const [loaded, setLoaded] = useState(false);
   const [idx, setIdx] = useState(0);
   const [eta, setEta] = useState(false);
   // Arrival time worked out from the distance (about 2 minutes a km plus 10 to get going). The customer set when they want it; the worker does not change it here.
@@ -592,7 +590,7 @@ export function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwi
       const urls = await mediaUrls(rows.map((r) => r.path));
       const list = rows.filter((r) => urls[r.path]).map((r) => ({ kind: r.kind, url: urls[r.path] }));
       list.sort((a, b) => (a.kind === b.kind ? 0 : a.kind === "photo" ? -1 : 1));
-      setItems(list); setLoaded(true);
+      setItems(list);
     });
     return () => { document.body.style.overflow = prev; };
   }, [o.id]);
@@ -673,14 +671,9 @@ export function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwi
             </button>
             <h3 className="of3-h">What they need</h3>
             <p className="of3-text">{o.details}</p>
-
-            {!!o.bring?.length && <>
-              <h3 className="of3-h">Bring with you</h3>
-              <div className="of3-ticks of3-bring">{o.bring.map((x) => <span key={x}>{lineIcon(LI.tools)}<span>{x}</span></span>)}</div>
-            </>}
-
-            {items.length > 0 ? <>
-              <h3 className="of3-h">Photos</h3>
+            {/* Photos and videos explain the job, so they sit with what they need and every worker who sees the job sees them
+                (31 Dec, Grant). No heading, no lock note. */}
+            {items.length > 0 && (
               <div className="of3-pics">
                 {items.map((it, k) => (
                   <button key={it.url} onClick={() => { setIdx(k); setViewing(true); }} aria-label={it.kind === "video" ? "Play video" : `Photo ${k + 1}`}>
@@ -688,10 +681,13 @@ export function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwi
                   </button>
                 ))}
               </div>
-            </> : !items.length && o.photo_count > 0 && loaded ? <>
-              <h3 className="of3-h">Photos</h3>
-              <p className="of3-note">{lineIcon(LI.lock)}{o.photo_count === 1 ? "The customer's photo shows" : `The customer's ${o.photo_count} photos show`} once you can take this job.</p>
-            </> : null}
+            )}
+
+            {!!o.bring?.length && <>
+              <h3 className="of3-h">Bring with you</h3>
+              <div className="of3-ticks of3-bring">{o.bring.map((x) => <span key={x}>{lineIcon(LI.tools)}<span>{x}</span></span>)}</div>
+            </>}
+
 
             {o.included.length > 0 && <>
               <h3 className="of3-h">Included</h3>
