@@ -1,7 +1,6 @@
 import { usePlusRule } from "../lib/plusRule";
 import { WebDoc } from "./Landing";
 import { Sym } from "./Sym";
-import { pctLabel } from "../lib/fee";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Capacitor } from "@capacitor/core";
 import { rpc, sb, myId, errText } from "../lib/supabase";
@@ -97,7 +96,6 @@ const Badge = ({ s }: { s: string }) => <span className={`badge ${STATUS[s]?.[0]
 
 /* ---------- How you pay (was Pricing) ---------- */
 export function HowYouPay() {
-  const r = useBookingPrices();
   const pr = usePlusRule();
   const dollars = (c: number) => `$${Math.round(c / 100)}`;
   const web = !Capacitor.isNativePlatform();
@@ -130,7 +128,7 @@ export function HowYouPay() {
     </>
   );
   // On the website it's a web page in the site's frame; in the app it keeps the app look.
-  const sub = pr.on ? `You pay your worker for the job. Jobs under ${dollars(pr.from)} are free, and bigger jobs need Plus.` : "You pay your worker for the job. Helping-hand jobs also have a Mahi Man booking fee.";
+  const sub = pr.on ? `You pay your worker for the job. Jobs under ${dollars(pr.from)} are free, and bigger jobs need Plus.` : "You pay your worker for the job.";
   if (web) return <WebDoc title="How payment works" sub={sub}><div className="wd-pay">{body}</div></WebDoc>;
   return (
     <div className="app" style={{ background: "var(--card)" }}>
@@ -179,7 +177,7 @@ export function PaymentsPage() {
   const line = pr.on ? (p.senior ? "You have Plus free because you're 60 or over."
       : plus ? `You have Plus until ${dayYear(p.plus_until!)}.`
       : `Jobs under ${money(pr.from)} are free. Plus lets you post jobs of ${money(pr.from)} or more.`)
-    : p.senior ? "You have Plus because you're 60 or over, so you don't pay booking fees."
+    : p.senior ? "You have Plus free because you're 60 or over."
     : plus ? (renews ? `You have Plus. It renews on ${dayYear(p.plus_until!)}, paid from your credit.` : `You have Plus until ${dayYear(p.plus_until!)}.`)
     : p.balance > 0 ? "Booking fees are taken from your credit first." : `You pay as you go. Each booking fee is ${money(p.rates.payg_min)} to ${money(p.rates.payg_max ?? 1000)}.`;
   // Fortnightly needs to know which week: the next two of that weekday.
