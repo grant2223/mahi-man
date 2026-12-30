@@ -27,9 +27,16 @@ export const TagIcon = ({ c = "#fff", s = 26 }: { c?: string; s?: number }) => (
 
 const where = (o: PartnerOffer) => [o.business, o.km != null ? `${o.km} km` : o.suburb].filter(Boolean).join(", ");
 const Pic = ({ o, w, h }: { o: PartnerOffer; w: number | string; h: number }) => {
-  const url = brandUrl(o.photo);
+  const url = o.photo?.startsWith("/") ? o.photo : brandUrl(o.photo);
   return url ? <img src={url} alt="" style={{ width: w, height: h, objectFit: "cover", display: "block", borderRadius: 4, flex: "none" }} />
     : <span style={{ display: "block", width: w, height: h, borderRadius: 4, background: "var(--stone-2)", flex: "none" }} />;
+};
+
+// "10% off any canyoning trip" -> the deal ("10% off") and what it's on ("Any canyoning trip"), so the deal can be the big line.
+const deal = (t: string) => {
+  const m = t.match(/^((?:up to )?\d+% off|\$\d+(?:\.\d\d)? off|free|2 for 1|two for one|half price)\b[:,]?\s*(.*)$/i);
+  if (!m || !m[2]) return { value: "", what: t };
+  return { value: m[1].replace(/^./, (c) => c.toUpperCase()), what: m[2].replace(/^./, (c) => c.toUpperCase()) };
 };
 
 // 1. The Offers page (16 Dec redesign): a short brand bar, the featured offer as the one big photo, the rest as photo rows,
@@ -49,9 +56,8 @@ export function OffersPage() {
     setFailed(false);
     rpc<PartnerOffer[]>("partner_offers", { p_side: "help", p_area: area?.id ?? null }).then((r) => setList(r ?? [])).catch(() => setFailed(true));
   }, [area?.id, tries, locked]);
-  const shown = (list ?? []).filter((o) => !q || `${o.title} ${o.business} ${o.type}`.toLowerCase().includes(q.toLowerCase()));
-  const featured = shown.find((o) => o.featured) ?? (q ? undefined : shown[0]);
-  const rest = shown.filter((o) => o !== featured);
+  const shown = [...(list ?? [])].sort((a, b) => Number(b.featured) - Number(a.featured)).filter((o) => !q || `${o.title} ${o.business} ${o.type}`.toLowerCase().includes(q.toLowerCase()));
+  const [pass, setPass] = useState(false);
   return (
     <div className="app lo-page">
       <header className="tab-head"><h1>Local offers</h1></header>
@@ -66,33 +72,35 @@ export function OffersPage() {
         <Empty title="No offers here yet" line="Local businesses will add their thanks here soon." />
       ) : (
         <>
+          {/* How an offer works, once, at the top: the Plus pass is what you show (Grant, 30 Dec: "save what?"). */}
+          <section className="lo-pass-strip">
+            <span className="pr-card lo-card" aria-hidden="true"><img src="/mascot.png" alt="" /><i>Plus</i></span>
+            <span className="t"><b>Your Plus pass</b><small>Show it when you pay to get the offer.</small></span>
+            <button className="btn small lo-pass-go" onClick={() => setPass(true)}>Show pass</button>
+          </section>
           {list.length > 4 && <div className="lo-search"><label className="search"><span>{Icon.search("var(--muted)")}</span><input aria-label="Search offers" autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="Search offers" value={q} onChange={(e) => setQ(e.target.value)} /></label></div>}
-          {/* The page is offers and nothing else (Grant, 29 Dec): a title saying where, then each offer with its own photo. */}
-          {shown.length > 0 && <h2 className="lo-h lo-top">{shown.length === 1 ? "Offer" : `${shown.length} offers`} near you{area?.name ? ` in ${area.name}` : ""}</h2>}
-          {featured && (
-            <button className="lo-feat" onClick={() => go(`/offers/${featured.id}`)}>
-              <Pic o={featured} w="100%" h={210} />
-              <span className="lo-feat-t">{featured.title}</span>
-              <span className="lo-where">{Icon.pin("var(--emerald)")}{where(featured)}</span>
-              <span className="lo-how">Show your Plus pass to save.</span>
-            </button>
-          )}
-          {/* More offers: a sideways row of photo cards (Airbnb's listing rows), each with its own photo, never a list of text rows. */}
-          {rest.length > 0 && <h2 className="lo-h">More near you</h2>}
-          {rest.length > 0 && (
-            <div className="lo-rail">
-              {rest.map((o) => (
-                <button key={o.id} className="lo-card2" onClick={() => go(`/offers/${o.id}`)}>
-                  <Pic o={o} w="100%" h={150} />
-                  <b>{o.title}</b>
-                  <span>{where(o)}</span>
-                </button>
-              ))}
-            </div>
-          )}
+          {shown.length > 0 && <h2 className="lo-count">{shown.length === 1 ? "1 offer" : `${shown.length} offers`} near you{area?.name ? ` in ${area.name}` : ""}</h2>}
+          {/* Each offer is a row, the way deal apps list them (Entertainment, Groupon, Uber Eats offers, Amex Offers):
+              its own photo, the deal big, what it's on, who and how far, and when it ends. */}
+          <div className="lo-list">
+            {shown.map((o) => { const d = deal(o.title); return (
+              <button key={o.id} className="lo-row" onClick={() => go(`/offers/${o.id}`)}>
+                <Pic o={o} w={96} h={96} />
+                <span className="lo-row-t">
+                  {d.value && <b className="v">{d.value}</b>}
+                  <span className="w">{d.what}</span>
+                  <span className="b">{o.business}</span>
+                  <span className="m">{[o.type, o.km != null ? `${o.km} km away` : o.suburb].filter(Boolean).join(", ")}</span>
+                  {o.until && <span className="m">Ends {new Date(o.until + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short" })}</span>}
+                </span>
+                {Icon.chevron("var(--faint)")}
+              </button>
+            ); })}
+          </div>
           {!shown.length && <p className="lo-none">No offers match your search.</p>}
         </>
       )}
+      {pass && <PlusPass onClose={() => setPass(false)} />}
       <TabBar on="offers" />
     </div>
   );

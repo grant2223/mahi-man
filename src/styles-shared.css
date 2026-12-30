@@ -3170,3 +3170,23 @@ html.biz body::after { background: #101828 !important; }
 /* Gift card: a missing name or number turns that field red, the problem under it (BRAND.md 7a). */
 :is(.gf2-note, .gf2-ph).bad:is(*, .x.x.x.x.x.x.x) { box-shadow: inset 0 0 0 2px #f04438 !important; }
 .gf2-bad { margin: 8px 2px 0 !important; }
+
+/* Offers list (30 Dec rebuild): the Plus pass strip once at the top, then one row per offer, deal-app style. */
+.lo-pass-strip { display: flex; align-items: center; gap: 14px; margin: 16px 16px 4px; padding: 16px; border-radius: 20px;
+  background: linear-gradient(120deg, #fff4cf 0%, #fff9e6 60%, #ffffff 100%); border-top: 1px solid #f6e3a3; box-shadow: 0 10px 24px -16px rgba(161,120,0,.45); }
+.lo-pass-strip .lo-card { flex: none; width: 58px !important; height: 38px !important; margin: 0 !important; transform: none !important; }
+.lo-pass-strip .t { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.lo-pass-strip .t b { font-size: 16px; font-weight: 700; color: #101828; }
+.lo-pass-strip .t small { font-size: 14px; line-height: 19px; color: #475467; }
+.lo-pass-go { flex: none; background: linear-gradient(180deg, #f7cf4a, #e9b10f) !important; color: #3a2a00 !important; border: 0 !important; font-weight: 700; padding: 0 14px !important; min-height: 40px; }
+.lo-count { border: 0 !important; padding: 0 !important; margin: 26px 20px 4px; font-size: 13px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #667085; }
+.lo-list { padding: 0 20px 110px; }
+.lo-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 0; border: 0 !important; border-bottom: 1px solid #eaecf0 !important; background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.lo-row:last-child { border-bottom: 0 !important; }
+.lo-row img, .lo-row > span:first-child { border-radius: 16px !important; }
+.lo-row-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.lo-row-t .v { font-size: 20px; line-height: 24px; font-weight: 800; color: var(--emerald, #0b6b4f); }
+.lo-row-t .w { font-size: 16px; line-height: 21px; font-weight: 600; color: #101828; }
+.lo-row-t .b { margin-top: 4px; font-size: 14px; line-height: 19px; font-weight: 500; color: #344054; }
+.lo-row-t .m { font-size: 14px; line-height: 19px; color: #667085; }
+.lo-row > svg { flex: none; }
