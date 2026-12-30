@@ -43,7 +43,7 @@ const MORE: [string, string][] = [
 ];
 
 export function BusinessPage() {
-  const [s, setS] = useState({ price: 49900, seats: 5 });
+  const [s, setS] = useState({ price: 59900, seats: 5 });
   const pr = usePlusRule();
   useEffect(() => {
     sb.from("settings").select("key,value").in("key", ["business_year_cents", "business_seats"]).then(({ data }) => {

@@ -83,7 +83,7 @@ function GetRedirect() {
       // Until Mahi Man is in the App Store, iPhones go to the TestFlight pilot.
       const url = biz ? (ios ? v("biz_app_store_url") : android ? v("biz_play_store_url") : "")
         : ios ? v("app_store_url") || v("testflight_url") : android ? v("play_store_url") : "";
-      if (url) location.replace(url); else location.replace(biz ? "/business" : "/#app");
+      if (url) location.replace(url); else location.replace(biz ? "/tradies" : "/#app");
     });
   }, []);
   return null;

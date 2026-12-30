@@ -84,7 +84,6 @@ const faqAll = (fee: Fee, pr: PlusRule): [string, ([string, React.ReactNode] | f
     ["Who can work on Mahi Man?", "Anyone aged 18 or over can work on Mahi Man, using their real name and photo. You verify your ID before you take your first job."],
     ["Do I need an ABN?", "No, you don't need an ABN. You can start without one."],
     pr.on && ["What does Mahi Man take?", `Nothing. You keep all of the price on every job. Jobs under ${money(pr.from)} are free to take. To take jobs of ${money(pr.from)} or more, you need Mahi Man Plus, ${money(pr.year)} a year.`],
-    !pr.on && ["What does Mahi Man take?", `Mahi Man takes ${pctLabel(fee.wpct)} of the agreed price, never more than ${money(fee.wmax)} a job, and only when a customer selects you. We send you an invoice, and you have 7 days to pay it. If you owe ${money(fee.block)} or more, you can't take new jobs until it's paid. You can also go Premium for ${money(fee.pyear)} a year and keep 100%.`],
     ["How do I get paid?", "The customer pays you directly, by bank transfer or cash, when the job is finished."],
     ["Can I choose when I work?", "Yes, you choose when you work. Switch on when you're available, take only the jobs you want, and switch off when you're done."],
     ["What about jobs that need a licence?", "Jobs that need a licence, like electrical work or an RSA, only go to workers whose licence we've checked and found current."],
@@ -98,7 +97,7 @@ const faqAll = (fee: Fee, pr: PlusRule): [string, ([string, React.ReactNode] | f
     ["What's Best quality?", "Best quality is one of three levels you can pick for a tradie job: Lowest price, Good value or Best quality. Best quality jobs go only to Premium tradies with the best record on Mahi Man. Plus members can ask for it."],
     ["How do I get a quote?", "To get a quote, post the job with photos. Every business available nearby is alerted at once. Each one can send a fixed quote that says what it includes and when they can come. You can select one, or say no to all of them."],
     ["What does it cost me?", "Tradie jobs are free for you. You pay the business their quote directly when the job is done."],
-    ["I'm a business. How does it work?", <>{workerLine(fee)}{" "}
+    ["I'm a business. How does it work?", <>{"Get alerts for jobs in your trade and area. Pay per lead, or go Premium and every lead is free."}{" "}
       <a className="arrow-link" href="/tradies" onClick={(e) => { e.preventDefault(); go("/tradies"); }}>See the business page {Icon.arrow("var(--emerald)")}</a></>],
     ["What if the customer goes quiet?", `Your quote stays open for ${fee.tquiet} hours. Sending a quote is free, and there's no contract.`],
   ]],
@@ -107,7 +106,6 @@ const faqAll = (fee: Fee, pr: PlusRule): [string, ([string, React.ReactNode] | f
     ["What if my worker is late?", `If your worker is more than ${fee.late} minutes later than the time they gave you, you can cancel for free. If they change their arrival time, you can accept the new time or cancel for free.`],
     ["What if my worker cancels or doesn't turn up?", "Your job goes straight back to the top of the list, and everyone who can take it is alerted. If your worker cancels close to the start time or doesn't turn up, you get credit and they get a strike."],
     ["What if I'm not home when they arrive?", `Your worker waits ${fee.wait} minutes. If they still can't get in, the job is cancelled, and the ${money(fee.cancel)} cancellation fee goes to them.`],
-    !pr.on && ["Is the booking fee refunded?", "Yes, the booking fee is refunded if you cancel before your worker is on the way, or if your worker cancels. Once they're on the way, it isn't refunded."],
     ["What if I cancel a lot?", `If you cancel ${fee.fc30} posted jobs in 30 days, you can't post for ${fee.pause} days. Cancelling before you post never counts. After ${fee.lc30} late cancellations in 30 days, you pay for your next jobs upfront.`],
     ["What about storms or emergencies?", "If a storm or emergency stops a job, tell us through Get help. Nobody pays a cancellation fee."],
   ]],
@@ -121,12 +119,9 @@ const faqAll = (fee: Fee, pr: PlusRule): [string, ([string, React.ReactNode] | f
     ["What's my Turns up score?", "Your Turns up score shows how often you turn up on time for the jobs you take. Customers see it every time you say you're available."],
   ]],
   ["Payments and fees", [
-    pr.on && ["What does it cost?", `Jobs under ${money(pr.from)} are free to post, with no booking fee. Jobs of ${money(pr.from)} or more need Mahi Man Plus, ${money(pr.year)} a year. Tradie jobs are always free for you. You pay your worker directly, by bank transfer or cash, when the job is done.`],
+    pr.on && ["What does it cost?", `Jobs under ${money(pr.from)} are free to post. Jobs of ${money(pr.from)} or more need Mahi Man Plus, ${money(pr.year)} a year. Tradie jobs are always free for you. You pay your worker directly, by bank transfer or cash, when the job is done.`],
     pr.on && ["What does Plus give me?", `Jobs of ${money(pr.from)} or more, Best quality tradies, and local offers. Plus is ${money(pr.year)} a year, paid once, and doesn't renew by itself. If you're 60 or over, Plus is free once your ID confirms your age.`],
-    !pr.on && ["What does it cost?", `When you select someone, you pay a booking fee of ${pctLabel(fee.pct)} of the job price, between ${money(fee.min)} and ${money(fee.max)}. Tradie jobs have no booking fee. You pay your worker directly, by bank transfer or cash.`],
-    !pr.on && ["How do I pay the fee?", `You pay the booking fee by bank transfer. You can choose to get an invoice after each job, every week, or every 2 weeks on your payday. If you have credit, your fees come off it first.`],
     ["Is my card safe?", "Yes. Your card is stored by Stripe, our payment provider. We never see or keep your full card number."],
-    !pr.on && ["Is there a way to pay less?", `Yes. Mahi Man Plus costs ${money(fee.plusYear)} a year. It gives you no booking fees on any job and access to Best quality tradies, so it suits people who book often. Customers aged 60 and over pay no booking fees.`],
     ["Can I give Mahi Man as a gift?", "Yes. A Mahi Man gift card of $50, $100 or $200 pays for any job on Mahi Man. You can text it from your phone, or we can email it on the day you pick, like Christmas morning. Buy one in the app under Profile, Money, Gift cards, or at mahiman.app/gift. Each gift card lasts 3 years."],
   ]],
   ["Local offers", [
@@ -247,7 +242,7 @@ export function Landing() {
               {open.map((j) => (
                 <a key={j.id} className="ld-job" href="/find" onClick={link("/find")}>
                   <CatIcon name={j.icon} size={26} color="var(--lime)" />
-                  <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}><b>{j.job_name}</b><span>{j.category}, {j.suburb}{j.asap ? ", needed now" : ""}</span></span>
+                  <span className="stack" style={{ gap: 2, flex: 1, minWidth: 0 }}><b>{j.job_name}</b><span>{[j.category, j.suburb].filter(Boolean).join(", ")}{j.asap ? ", needed now" : ""}</span></span>
                   <span className="p">{jobPay(j.pay_cents)}</span>
                 </a>
               ))}

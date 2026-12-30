@@ -57,9 +57,7 @@ export function faqGroups(t: T, l: Leads | null): [string, [string, string][]][]
     ]],
     ["Money", [
       ["How do I get paid?", "The customer pays you directly, by bank transfer or cash, when the job's done. Mahi Man never holds your money."],
-      lo ? ["What does a lead cost?", `You see every job in your trades for free. To get the customer's details and quote, you pay for the lead: ${leadLine(l!.tiers)}. Top up your credit by bank transfer and each lead comes off it. Jobs of $2,000 or more are for Premium members. Mahi Man takes nothing from the job itself.`] :
-      ["What does Mahi Man take?", `Mahi Man takes ${t.wpct}% of the agreed price, never more than ${money(t.wmax)} a job. We invoice you when a customer selects you. On a $170 job, the fee is ${cents2(fee(17000, t))}. Quotes that aren't selected cost nothing. You have 7 days to pay.`],
-      !lo && ["What if I don't pay?", `If you owe ${money(t.block)} or more, you can't take new jobs or send quotes until it's paid. You can pay it in the app.`],
+      ["What does a lead cost?", `You see every job in your trades for free. To get the customer's details and quote, you pay for the lead: ${leadLine(l!.tiers)}. Top up your credit by bank transfer and each lead comes off it. Jobs of $2,000 or more are for Premium members. Mahi Man takes nothing from the job itself.`],
       ["How much is Premium?", lo ? `Premium costs ${money(t.pyear)} a year. Every lead is free, and jobs of $2,000 or more are Premium only.` : `Premium costs ${money(t.pyear)} a year, and you keep 100% of every job.`],
       ["How do I pay for Premium?", "You pay by bank transfer for now. Premium starts once your first payment arrives."],
       ["Can I cancel Premium?", `Yes, you can cancel at any time. There's no contract. Premium runs until the end of the period you've paid for. If a renewal isn't paid within 7 days, you go back to paying per ${lo ? "lead" : "job"}.`],
@@ -73,7 +71,8 @@ type Fact = [(c: string) => React.ReactNode, string, string];
 type Way = { name: string; price: string; per: string; note: string; facts: Fact[] };
 const bell = (c: string) => Icon.bell(c, 26), card = (c: string) => Icon.card(c), star = (c: string) => Icon.star(c);
 export function ways(t: T, l: Leads | null): [Way, Way] {
-  if (l?.on) {
+  // Mahi Man never takes a cut: tradies always see pay per lead or Premium.
+  if (l) {
     const top = l.tiers.filter((x) => x.upto != null).slice(-1)[0];
     const big = top ? whole(top.upto! + 1) : "$2,000";
     return [

@@ -112,7 +112,7 @@ export function HowYouPay() {
       {pr.on && <>
         <section className="hp-q seg seg-pad">
           <h2 className="sh">What does Mahi Man cost?</h2>
-          <div className="hp-a"><Sym name="percent" /><p>Jobs under {dollars(pr.from)} are free. There's no booking fee.</p></div>
+          <div className="hp-a"><Sym name="percent" /><p>Jobs under {dollars(pr.from)} are free.</p></div>
           <div className="hp-a"><Sym name="verified_user" /><p>Jobs of {dollars(pr.from)} or more need Mahi Man Plus. Plus is {dollars(pr.year)} a year, paid once. It doesn't renew by itself.</p></div>
           <div className="hp-a"><Sym name="handshake" /><p>Tradie jobs are always free for you. You pay the business their quote.</p></div>
         </section>

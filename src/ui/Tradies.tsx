@@ -14,7 +14,7 @@ import { MORE_TRADES, NEED, NEED_PICS, TRADES, faqGroups, ladder, mail, ways } f
 
 // On a computer, set up the business in the console (Get work); on a phone, get the app.
 const onPhone = !Capacitor.isNativePlatform() && /iPhone|iPad|iPod|Android/.test(navigator.userAgent);
-const SETUP = onPhone ? "/get?utm_source=web&utm_campaign=tradies" : "/console?k=work";
+const SETUP = onPhone ? "/get?app=business&utm_source=web&utm_campaign=tradies" : "/console?k=work";
 const setup = (e: React.MouseEvent) => { e.preventDefault(); if (onPhone) location.href = SETUP; else go(SETUP); };
 const SetupBtn = ({ dark }: { dark?: boolean }) => <a className={`btn lime${dark ? " sp-dark-btn" : ""}`} href={SETUP} onClick={setup}>{onPhone ? "Get the app" : "Set up your business"} {Icon.arrow(dark ? "#fff" : "var(--ink)")}</a>;
 
@@ -27,6 +27,8 @@ export function TradiesPage() {
   const cents = (l?.tiers ?? []).map((x) => x.cents).filter(Boolean);
   const payback = cents.length ? [Math.ceil(t.pyear / Math.max(...cents)), Math.ceil(t.pyear / Math.min(...cents))] : null;
   const big = (steps.length ? steps[steps.length - 1][1].match(/\$[\d,]+/)?.[0] : null) ?? "$2,000";
+  // Prices show only once the live lead prices are in, so no old wording ever flashes up.
+  if (!l) return null;
 
   return (
     <div className="ld td sp-page lime">

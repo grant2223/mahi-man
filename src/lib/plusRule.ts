@@ -13,11 +13,11 @@ export function plusRule() {
     // Dev server only: ?plusrule shows the rule switched on without switching it on for real people.
     if (plusPreview) return { ...r, on: true, preview: true };
     return r;
-  }).catch(() => { cached = null; return { on: false, from: 10000, year: 9900 }; });
+  }).catch(() => { cached = null; return { on: true, from: 10000, year: 9900 }; });
   return cached;
 }
 export function usePlusRule() {
-  const [r, setR] = useState<PlusRule>({ on: false, from: 10000, year: 9900 });
+  const [r, setR] = useState<PlusRule>({ on: true, from: 10000, year: 9900 });
   useEffect(() => { let live = true; plusRule().then((x) => live && setR(x)); return () => { live = false; }; }, []);
   return r;
 }

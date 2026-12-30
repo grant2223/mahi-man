@@ -12,7 +12,7 @@ import { leadLine, useLeads } from "../lib/leads";
 const hrs = (min: number) => min % 60 === 0 ? `${min / 60} hour${min === 60 ? "" : "s"}` : `${min} minutes`;
 
 export const SUPPORT_EMAIL = "hello@mahiman.app";
-const UPDATED = "9 December 2026";
+const UPDATED = "30 December 2026";
 
 // Terms and Privacy show when they were last updated; Help and Payouts aren't documents, so they don't.
 function Page({ title, dated = true, children }: { title: string; dated?: boolean; children: ReactNode }) {
@@ -117,7 +117,7 @@ export function Terms() {
         <li>During the pilot, a customer pays a cancellation fee directly to the worker, and can't post another job until it's marked paid. Once card payments start, it's charged to the customer's saved card.</li>
         <li>A customer who cancels {f.fc30} posted jobs in 30 days can't post another job for {f.pause} days. Only jobs that were posted count. Cancelling before a job is posted, including one not yet paid for, never counts.</li>
         <li>After {f.lc30} late cancellations in 30 days, a customer pays for their next jobs upfront in the app.</li>
-        <li>Workers can cancel free of charge more than {hrs(f.window)} before the start. Within {hrs(f.window)} it costs the worker {money(f.soon)}, and once they're on the way or if they don't turn up, {money(f.cancel)}. The fee goes to the customer as credit against Mahi Man fees.</li>
+        <li>Workers can cancel free of charge more than {hrs(f.window)} before the start. Within {hrs(f.window)} it costs the worker {money(f.soon)}, and once they're on the way or if they don't turn up, {money(f.cancel)}. The fee goes to the customer as Mahi Man credit, which pays for Plus.</li>
         <li>A worker can change their arrival time once per job, before it passes. Their first emergency in 90 days, told to us when they cancel, has no fee.</li>
         <li>A worker gets a strike for cancelling within {hrs(f.window)}, cancelling on the way, not turning up, or arriving more than {f.late} minutes after their arrival time. {f.s30} strikes in 30 days take them offline for {f.off} days, and {f.s90} in 90 days means we review their account. Strikes last 90 days.</li>
         <li>Storms, emergencies and safety problems are handled through Get help, with no cancellation fee for either side.</li>
@@ -125,7 +125,7 @@ export function Terms() {
       </ul>
       <h2 className="sh">Fees for customers</h2>
       {pr.on ? <ul>
-        <li>Helping-hand jobs under {money(pr.from)} are free to post. There's no booking fee on any job.</li>
+        <li>Helping-hand jobs under {money(pr.from)} are free to post.</li>
         <li>Posting a helping-hand job of {money(pr.from)} or more needs Mahi Man Plus. Tradie jobs are free for customers, whatever the price.</li>
         <li>Plus: {money(pr.year)} a year, for jobs of {money(pr.from)} or more, Best quality tradies and local offers. While we're in beta it's paid by bank transfer. Once you confirm you've paid, Plus is on for 24 hours while we check, and for the year from the day your payment is confirmed. If the payment doesn't arrive, Plus is switched off. A false or misleading confirmation may lead to your Plus membership being cancelled and your account being suspended. Plus doesn't renew by itself.</li>
         <li>Customers aged 60 and over get Plus at no cost. It switches on automatically once your ID confirms your age.</li>
@@ -147,8 +147,6 @@ export function Terms() {
       <ul>
         {pr.on && <li>Helping-hand workers: Mahi Man takes nothing from your pay. Jobs under {money(pr.from)} are free to take. Taking a job of {money(pr.from)} or more needs Mahi Man Plus, {money(pr.year)} a year, on the same terms as for customers above.</li>}
         {lo && <li>Businesses quoting on tradie jobs: you see every job in your trades for free. To get the customer's details and quote, you pay for the lead: {leadLine(ld!.tiers)}. Leads are paid from credit you top up by bank transfer. Jobs of $2,000 or more are for Premium members. Mahi Man takes nothing from the job price.</li>}
-        {!lo && <li>{pr.on ? "Businesses quoting on tradie jobs" : "One rule for everyone who works on Mahi Man"}: when a customer selects you, Mahi Man takes {f.wpct}% of the agreed job price, never more than {money(f.wmax)} a job. It's invoiced when you're selected and payable by bank transfer within 7 days, with a reminder before it's due. If the job then doesn't go ahead through no fault of yours, the fee is cancelled.</li>}
-        {!lo && <li>Owing {money(f.block)} or more in Mahi Man fees stops you saying you're available and sending quotes until it's paid. The app shows what you owe and how to pay it.</li>}
         <li>Premium: {money(f.pyear)} a year{lo ? ", with every lead free and access to jobs of $2,000 or more" : ", and Mahi Man takes nothing on any job"}. Premium renews each year until stopped, with no contract. If stopped, Premium runs to the end of what's paid. Until card payments start, Premium is paid by bank transfer and starts once it's paid. If a renewal isn't paid within 7 days, you go back to paying per {lo ? "lead" : "job"}.</li>
         <li>Customers pay you the job price directly, by bank transfer or cash. Mahi Man never holds your money, except for jobs paid by gift card (see below).</li>
       </ul>
@@ -229,7 +227,7 @@ export function Unsubscribe() {
     rpc<boolean>("email_unsubscribe", { p_token: t }).then((ok) => setState(ok ? "done" : "bad")).catch(() => setState("bad"));
   }, [t]);
   return (
-    <Page title={state === "bad" ? "That link didn't work" : "You won't get the weekly update"} dated={false}>
+    <Page title={state === "bad" ? "That link didn't work" : state === "busy" ? "One moment" : "You won't get the weekly update"} dated={false}>
       {state === "busy" && <p>One moment.</p>}
       {state === "done" && <p>We've stopped the weekly update email. You'll still get emails about your own jobs and payments. To turn it back on, open Mahi Man, Profile, Alerts.</p>}
       {state === "bad" && <p>The link may be old. Open Mahi Man, Profile, Alerts, and turn off Weekly update there.</p>}

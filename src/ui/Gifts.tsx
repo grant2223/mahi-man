@@ -86,6 +86,8 @@ export function GiveHelpPage() {
     return () => window.removeEventListener("scroll", on);
   }, []);
 
+  useEffect(() => { setErr(""); }, [to, dest]);
+
   if (!session) return <div className="app"><AuthScreen title="Buy a gift card" reason="Sign in to buy a Mahi Man gift card." onBack={back("/")} onDone={() => {}} /></div>;
 
   const canCard = !!p?.card_live && !!p?.card;
@@ -96,7 +98,6 @@ export function GiveHelpPage() {
   for (let i = 1; i <= 60; i++) { const d = addDays(today, i); if (!dates.some((x) => x.id === d)) dates.push({ id: d, label: dayLong(noon(d)) }); }
   const onLabel = dates.find((d) => d.id === sendOn)?.label ?? dayLong(noon(sendOn));
 
-  useEffect(() => { setErr(""); }, [to, dest]);
   const buy = async () => {
     // Missing name or number: take them straight to the field, not just a line at the bottom.
     const need = !to.trim() ? [".gf2-tf input", "Who is it for?"] : !dest.trim() ? [".gf2-ph input", sendBy === "text" ? "Add their mobile number" : "Add their email"] : null;
