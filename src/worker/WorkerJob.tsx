@@ -588,7 +588,7 @@ function EtaScreen({ job, name, onBack, onDone }: { job: Job; name: string; onBa
         <div className="cp-sec">
           <div className="row" style={{ gap: 10 }}>
             <div className="field" style={{ flex: 1 }}><span className="k">Current time</span><span className="v">{hm(job.eta_at)}</span></div>
-            <button className="field" style={{ flex: 1 }} onClick={() => setPick("time")}><span className="k">New time</span><span className={mins ? "v" : "v ph"}>{mins ? hm(new Date(base + mins * 60000).toISOString()) : "Select"}</span></button>
+            <button className="field" style={{ flex: 1 }} onClick={() => setPick("time")}><span className="k">New time</span><span className={mins ? "v" : "v ph"}>{mins ? hm(new Date(base + mins * 60000).toISOString()) : "Choose one"}</span></button>
           </div>
           <button className="field" style={{ marginTop: 10 }} onClick={() => setPick("reason")}><span className="k">Reason</span><span className={reason ? "v" : "v ph"} style={{ fontSize: 16, fontWeight: reason ? 500 : 400 }}>{reason ?? "Select a reason"}</span></button>
         </div>

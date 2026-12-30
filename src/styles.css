@@ -2295,11 +2295,13 @@ html:has(.ticket), body:has(.ticket), .app:has(.ticket), html:has(.cp-hero), bod
 
 /* ---------- Fast posting: start screen ---------- */
 .st-body { display: flex; flex-direction: column; gap: 12px; padding: 18px 20px calc(var(--safe-bottom) + 20px); }
-.st-big { display: flex; align-items: center; gap: 18px; width: 100%; height: 112px; padding: 0 22px; border: 0; border-radius: 6px; text-align: left; font: inherit; cursor: pointer; }
-.st-big.gold { background: #f5c518; color: #14211c; }
-.st-big.em { background: var(--hero); color: #fff; }
-.st-big b { display: block; font-size: 24px; font-weight: 800; letter-spacing: -0.17px; }
-.st-big small { display: block; font-size: 15px; font-weight: 400; margin-top: 2px; opacity: 0.85; }
+/* How do you trade: choice cards to BRAND.md 7a: white, thin border, soft shadow, bare emerald icon. */
+.st-body .st-big { display: flex; align-items: center; gap: 16px; width: 100%; padding: 18px 16px; margin-bottom: 12px; border: 0; border-radius: 14px; text-align: left; font: inherit; cursor: pointer;
+  background: #fff; color: var(--ink); box-shadow: inset 0 0 0 1.5px #e4e7ec, 0 6px 18px -12px rgba(16,24,40,.25); }
+.st-body .st-big.on { background: #f1faf4; box-shadow: inset 0 0 0 2px var(--emerald); }
+.st-big svg { flex: none; width: 24px; height: 24px; }
+.st-big b { display: block; font-size: 16px; font-weight: 600; }
+.st-big small { display: block; font-size: 14px; font-weight: 400; margin-top: 2px; color: var(--muted); }
 .st-type { display: flex; align-items: center; gap: 10px; height: 58px; padding: 0 8px 0 16px; background: var(--ground); border-radius: 6px; }
 .st-type input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 17px; outline: 0; color: var(--ink); }
 .st-type button { height: 42px; padding: 0 18px; border: 0; border-radius: 4px; background: var(--emerald); color: #fff; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; }

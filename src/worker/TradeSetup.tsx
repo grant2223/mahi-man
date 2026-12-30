@@ -38,6 +38,7 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
   const [step, setStep] = useState(1); // 0 is the summary, once setup is done
   // Opened from the summary: saving or going back returns there, not onward through the steps.
   const [editing, setEditing] = useState(false);
+  const [badAt, setBadAt] = useState(""); // the field whose problem shows under it (BRAND.md 7a), after they tap Next
   const [b, setB] = useState<Business>({ kind: null, abn: "", acn: "", gst: null, name: "", address: "", dial: "AU", phone: "", email: "", website: "", established: "" });
   const [trades, setTrades] = useState<number[] | null>(null);
   const [q, setQ] = useState("");
@@ -116,10 +117,10 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     else if (step === 4) setStep(6); else if (step === 6) setStep(3); else if (step > 1 && step < 6) setStep(step - 1); else onBack();
   };
   // A greyed Next still answers a tap: it says what's missing instead of doing nothing.
-  const bar = (label: string, ok: boolean, go: () => void, why?: string) => (
+  const bar = (label: string, ok: boolean, go: () => void, why?: string, onWhy?: () => void) => (
     <div className="bottombar" style={{ justifyContent: "flex-end" }}>
       {err && <span className="err ts-err">{err}</span>}
-      <button className="btn primary" disabled={busy} style={ok ? undefined : { opacity: 0.45 }} onClick={() => (ok ? go() : why && setErr(why))}>{busy ? "Saving…" : label} {!busy && Icon.arrow("#fff")}</button>
+      <button className="btn primary" disabled={busy} style={ok ? undefined : { opacity: 0.45 }} onClick={() => (ok ? go() : onWhy ? onWhy() : why && setErr(why))}>{busy ? "Saving…" : label} {!busy && Icon.arrow("#fff")}</button>
     </div>
   );
   const dc = DIAL_CODES.find(([c]) => c === b.dial) ?? DIAL_CODES[0];
@@ -163,10 +164,10 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
       <StepHero title="How do you trade?" onBack={back} />
       <div className="st-body">
         <button className={`st-big gold${b.kind === "sole" ? " on" : ""}`} onClick={() => { set({ kind: "sole" }); setStep(2); }}>
-          {Icon.face("#14211c")}
+          {Icon.face("var(--emerald)")}
           <span><b>Sole trader</b><small>You trade under your own ABN</small></span></button>
         <button className={`st-big em${b.kind === "company" ? " on" : ""}`} onClick={() => { set({ kind: "company" }); setStep(2); }}>
-          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--lime)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 21V5l8-2v18M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2" /></svg>
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="var(--emerald)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 21V5l8-2v18M12 9h8v12M7 8h2M7 12h2M7 16h2M15 13h2M15 17h2" /></svg>
           <span><b>Company</b><small>A Pty Ltd company with an ACN</small></span></button>
       </div>
     </div>
@@ -177,14 +178,18 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
     // The address is saved as one line, "street, town STATE": the street is typed, the town is picked from the list.
     const addr = splitAddress(b.address ?? "");
     const setAddr = (street: string, town: string) => set({ address: town ? `${street.trim()}, ${town}` : street });
-    const why = !abnOk(b.abn ?? "") ? "Add your ABN"
-      : company && ![0, 9].includes((b.acn ?? "").replace(/\D/g, "").length) ? "Check your ACN, or leave it blank"
-      : b.gst == null ? "Select whether you're registered for GST"
-      : (b.name ?? "").trim().length < 2 ? "Add your business name"
-      : addr.street.trim().length < 3 ? "Add your street address"
-      : !addr.town ? "Select your town or suburb"
-      : (b.phone ?? "").replace(/\D/g, "").length < 8 ? "Add your business phone number"
-      : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((b.email ?? "").trim()) ? "Check your business email" : "";
+    const [whyAt, why] = !abnOk(b.abn ?? "") ? ["abn", "Add your ABN"]
+      : company && ![0, 9].includes((b.acn ?? "").replace(/\D/g, "").length) ? ["acn", "Check your ACN, or leave it blank"]
+      : b.gst == null ? ["gst", "Choose whether you're registered for GST"]
+      : (b.name ?? "").trim().length < 2 ? ["name", "Add your business name"]
+      : addr.street.trim().length < 3 ? ["street", "Add your street address"]
+      : !addr.town ? ["town", "Choose your town or suburb"]
+      : (b.phone ?? "").replace(/\D/g, "").length < 8 ? ["phone", "Add your business phone number"]
+      : !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test((b.email ?? "").trim()) ? ["email", "Check your business email"] : ["", ""];
+    // The problem shows under its own field, which turns red; it goes as soon as that field is right.
+    const bad = (k: string) => badAt === k && whyAt === k;
+    const cls = (base: string, k: string) => bad(k) ? `${base} bad` : base;
+    const msg = (k: string) => bad(k) ? <p className="pf-badmsg" role="alert">{why}</p> : null;
     const ok = !why;
     const save = async () => {
       setBusy(true); setErr("");
@@ -204,26 +209,26 @@ export function TradeSetup({ onBack, onDone }: { onBack: () => void; onDone: () 
         <div className="step-body ts-form">
           <div className="sec">
             <h2 className="sh">Registration</h2>
-            <label className="field"><span className="k">ABN</span><input inputMode="numeric" value={b.abn ?? ""} placeholder="11 digits" onChange={(e) => set({ abn: spaced(e.target.value.slice(0, 14), [2, 5, 8]).slice(0, 14) })} /></label>
+            <label className={cls("field", "abn")}><span className="k">ABN</span><input inputMode="numeric" value={b.abn ?? ""} placeholder="11 digits" onChange={(e) => set({ abn: spaced(e.target.value.slice(0, 14), [2, 5, 8]).slice(0, 14) })} /></label>{msg("abn")}
             {abnDigits.length === 11 && !abnOk(abnDigits) && <span className="ts-bad">That ABN isn't right. Check the numbers.</span>}
-            {company && <label className="field"><span className="k">ACN <span className="ts-opt">optional</span></span><input inputMode="numeric" value={b.acn ?? ""} placeholder="9 digits" onChange={(e) => set({ acn: spaced(e.target.value, [3, 6]).slice(0, 11) })} /></label>}
-            <button className="field sel" onClick={() => setPick("gst")}><span className="k">Registered for GST</span><span className={b.gst == null ? "v ph" : "v"}>{b.gst == null ? "Select" : b.gst ? "Yes" : "No"}</span></button>
+            {company && <label className={cls("field", "acn")}><span className="k">ACN <span className="ts-opt">optional</span></span><input inputMode="numeric" value={b.acn ?? ""} placeholder="9 digits" onChange={(e) => set({ acn: spaced(e.target.value, [3, 6]).slice(0, 11) })} /></label>}{msg("acn")}
+            <button className={cls("field sel", "gst")} onClick={() => setPick("gst")}><span className="k">Registered for GST</span><span className={b.gst == null ? "v ph" : "v"}>{b.gst == null ? "Choose one" : b.gst ? "Yes" : "No"}</span></button>{msg("gst")}
           </div>
           <div className="sec">
             <h2 className="sh">Business</h2>
-            <label className="field"><span className="k">{company ? "Trading name" : "Business or trading name"}</span><input value={b.name ?? ""} placeholder="The name customers see" onChange={(e) => set({ name: e.target.value })} /></label>
-            <button className="field sel" onClick={() => setPick("year")}><span className="k">Year started <span className="ts-opt">optional</span></span><span className={b.established ? "v" : "v ph"}>{b.established || "Select"}</span></button>
-            <label className="field"><span className="k">Street address</span><input autoComplete="address-line1" value={addr.street} placeholder="For example, 12 Smith Street" onChange={(e) => setAddr(e.target.value.replace(/,/g, ""), addr.town)} /></label>
-            <button className="field sel" onClick={() => setPick("town")}><span className="k">Town or suburb</span><span className={addr.town ? "v" : "v ph"}>{addr.town || "Select"}</span></button>
+            <label className={cls("field", "name")}><span className="k">{company ? "Trading name" : "Business or trading name"}</span><input value={b.name ?? ""} placeholder="The name customers see" onChange={(e) => set({ name: e.target.value })} /></label>{msg("name")}
+            <button className="field sel" onClick={() => setPick("year")}><span className="k">Year started <span className="ts-opt">optional</span></span><span className={b.established ? "v" : "v ph"}>{b.established || "Choose one"}</span></button>
+            <label className={cls("field", "street")}><span className="k">Street address</span><input autoComplete="address-line1" value={addr.street} placeholder="For example, 12 Smith Street" onChange={(e) => setAddr(e.target.value.replace(/,/g, ""), addr.town)} /></label>{msg("street")}
+            <button className={cls("field sel", "town")} onClick={() => setPick("town")}><span className="k">Town or suburb</span><span className={addr.town ? "v" : "v ph"}>{addr.town || "Choose one"}</span></button>{msg("town")}
             <div className="ts-phone">
               <button className="field sel" onClick={() => setPick("dial")}><span className="k">Code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
-              <label className="field"><span className="k">Business phone</span><input inputMode="tel" autoComplete="tel-national" value={b.phone ?? ""} placeholder="Mobile or landline" onChange={(e) => set({ phone: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
-            </div>
-            <label className="field"><span className="k">Business email</span><input type="email" inputMode="email" autoComplete="email" value={b.email ?? ""} placeholder="Email for customers" onChange={(e) => set({ email: e.target.value.trim() })} /></label>
+              <label className={cls("field", "phone")}><span className="k">Business phone</span><input inputMode="tel" autoComplete="tel-national" value={b.phone ?? ""} placeholder="Mobile or landline" onChange={(e) => set({ phone: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
+            </div>{msg("phone")}
+            <label className={cls("field", "email")}><span className="k">Business email</span><input type="email" inputMode="email" autoComplete="email" value={b.email ?? ""} placeholder="Email for customers" onChange={(e) => set({ email: e.target.value.trim() })} /></label>{msg("email")}
             <label className="field"><span className="k">Website <span className="ts-opt">optional</span></span><input inputMode="url" value={b.website ?? ""} placeholder="Your website" onChange={(e) => set({ website: e.target.value.trim() })} /></label>
           </div>
         </div>
-        {bar(editing ? "Save" : "Next", ok, save, why)}
+        {bar(editing ? "Save" : "Next", ok, save, why, () => { setErr(""); setBadAt(whyAt); window.setTimeout(() => document.querySelector(".ts-form .bad")?.scrollIntoView({ block: "center", behavior: "smooth" }), 30); })}
         {pick === "gst" && <SearchPicker title="Registered for GST" value={b.gst == null ? [] : [b.gst ? 1 : 0]} options={[{ id: 1, label: "Yes" }, { id: 0, label: "No" }]}
           onClose={() => setPick(null)} onChange={(v) => set({ gst: v[0] === 1 })} />}
         {pick === "year" && <SearchPicker title="Year started" placeholder="Search years" value={b.established ? [Number(b.established)] : []}

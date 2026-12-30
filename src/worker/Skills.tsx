@@ -456,13 +456,13 @@ export function AddCredential({ types, initial, onBack, onSaved }: { types: Cred
           <div className="cs-pic"><div className="cs-tilt">{shot(220)}</div></div>
           <div className="cs-fields">
             {got.ai && <span className="fill-note">{Icon.spark("#8a6d00")}Read from your {isPdf ? "file" : "photo"}</span>}
-            <button className="field sel" onClick={() => setPick("type")}><span className="k">Licence or certificate</span><span className={t ? "v w4" : "v ph"}>{t?.name ?? "Select"}</span></button>
+            <button className="field sel" onClick={() => setPick("type")}><span className="k">Licence or certificate</span><span className={t ? "v w4" : "v ph"}>{t?.name ?? "Choose one"}</span></button>
             {driver && <>
               <button className="cs-backshot" onClick={() => backCam.current?.click()}>
                 {backUrl ? <img src={backUrl} alt="Back of your licence" /> : <span className="cs-noback">{Icon.camera("var(--emerald)")}</span>}
                 <span><b>Back of your licence</b><small>{backUrl ? "Tap to retake" : "Take a photo of the back"}</small></span>
               </button>
-              <button className="field sel" onClick={() => setPick("class")}><span className="k">Class</span><span className={cls ? "v" : "v ph"}>{LICENCE_CLASSES.find(([c]) => c === cls)?.[1] ?? "Select"}</span></button>
+              <button className="field sel" onClick={() => setPick("class")}><span className="k">Class</span><span className={cls ? "v" : "v ph"}>{LICENCE_CLASSES.find(([c]) => c === cls)?.[1] ?? "Choose one"}</span></button>
             </>}
             <label className="field"><span className="k">{insurance ? "Policy number" : driver ? "Licence number" : "Number"}</span>
               <input value={got.number} onChange={(e) => setGot({ ...got, number: e.target.value })} autoCapitalize="characters" /></label>

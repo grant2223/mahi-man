@@ -95,7 +95,7 @@ function AddressScreen({ t, onBack, onSaved }: { t: MyTax; onBack: () => void; o
       <div className="screen-body tx">
         <label className="field"><span className="k">Street address</span><input value={street} onChange={(e) => setStreet(e.target.value)} placeholder="Number and street" autoComplete="street-address" /></label>
         <button className="field sel" onClick={() => setPick(true)}><span className="k">Suburb</span>
-          <span className={`v${suburb ? "" : " ph"}`}>{suburb ? `${suburb.name}${(list.find((x) => x.id === suburb.id)?.postcode ?? t.postcode) ? ` ${list.find((x) => x.id === suburb.id)?.postcode ?? t.postcode}` : ""}` : "Select"}</span></button>
+          <span className={`v${suburb ? "" : " ph"}`}>{suburb ? `${suburb.name}${(list.find((x) => x.id === suburb.id)?.postcode ?? t.postcode) ? ` ${list.find((x) => x.id === suburb.id)?.postcode ?? t.postcode}` : ""}` : "Choose one"}</span></button>
       </div>
       <div className="mn-foot ps-btns one"><button className="btn primary" disabled={busy} onClick={save}>{Icon.tick("currentColor", 20)}Save</button></div>
       {pick && <SearchPicker title="Suburb" placeholder="Search suburbs" options={list.map((s) => ({ id: s.id, label: s.name }))} value={suburb ? [suburb.id] : []}
