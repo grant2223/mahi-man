@@ -716,8 +716,8 @@ export function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwi
       {record && <CustomerRecord o={o} onBack={() => setRecord(false)} />}
       {viewing && cur && (
         <div className="of3-view" role="dialog" aria-label="Photos">
-          <button className="of3-icon" onClick={() => setViewing(false)} aria-label="Close">{Icon.x("#fff")}</button>
-          {cur.kind === "video" ? <video src={cur.url} controls autoPlay playsInline /> : <img src={cur.url} alt="" />}
+          <div className="of3-vbar"><button className="of3-close" onClick={() => setViewing(false)} aria-label="Close">{Icon.x("#fff", 22)}<span>Close</span></button></div>
+          <div className="of3-stage">{cur.kind === "video" ? <video src={cur.url} controls autoPlay playsInline /> : <img src={cur.url} alt="" />}</div>
           {items.length > 1 && <div className="of3-dots">{items.map((it, k) => <button key={it.url} className={k === idx ? "on" : ""} onClick={() => setIdx(k)} aria-label={`Photo ${k + 1}`} />)}</div>}
         </div>
       )}

@@ -131,9 +131,9 @@ export function WorkerProfile({ workerId, category = null, onBack, onBook }: { w
       </div>
       {onBook && p && <div className="bottombar pf-book"><button className="btn primary" onClick={onBook}>Book {biz ? biz.name : first}</button></div>}
       {playing && biz?.video && urls[biz.video] && (
-        <div className="bz-player" role="dialog" aria-label={`${biz.name}'s video`}>
-          <button className="bz-x" onClick={() => setPlaying(false)} aria-label="Close">{Icon.x("#fff", 24)}</button>
-          <video src={urls[biz.video]} poster={biz.poster && urls[biz.poster] ? urls[biz.poster] : undefined} autoPlay playsInline controls onEnded={() => setPlaying(false)} />
+        <div className="of3-view" role="dialog" aria-label={`${biz.name}'s video`}>
+          <div className="of3-vbar"><button className="of3-close" onClick={() => setPlaying(false)} aria-label="Close">{Icon.x("#fff", 22)}<span>Close</span></button></div>
+          <div className="of3-stage"><video src={urls[biz.video]} poster={biz.poster && urls[biz.poster] ? urls[biz.poster] : undefined} autoPlay playsInline controls onEnded={() => setPlaying(false)} /></div>
         </div>
       )}
     </Screen>

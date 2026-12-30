@@ -2117,9 +2117,12 @@ html.biz body::after { background: #101828 !important; }
 .of3-kv small { font-size: 13px; color: #667085; }
 .of3-kv b { font-size: 16px; font-weight: 700; color: #101828; }
 /* Full-screen photo viewer. */
-.of3-view { position: fixed; inset: 0; z-index: 95; display: flex; align-items: center; justify-content: center; background: #0b111c; }
-.of3-view > img, .of3-view > video { max-width: 100%; max-height: 100%; object-fit: contain; }
-.of3-view > .of3-icon { position: absolute; top: calc(var(--safe-top, 0px) + 8px); right: 10px; z-index: 2; }
+.of3-view { position: fixed; inset: 0; z-index: 95; display: flex; flex-direction: column; background: #0b111c; }
+/* Close sits in its own dark bar under the status bar, never on top of the photo where a bright sky hides it (30 Dec). */
+.of3-vbar { flex: none; display: flex; align-items: center; padding: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 6px) 12px 6px; }
+.of3-close { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 8px; border: 0; background: none; color: #fff; font: inherit; font-size: 17px; font-weight: 600; cursor: pointer; }
+.of3-stage { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding-bottom: calc(var(--safe-bottom, env(safe-area-inset-bottom, 0px)) + 56px); }
+.of3-stage > img, .of3-stage > video { max-width: 100%; max-height: 100%; object-fit: contain; }
 .of3-dots { position: absolute; bottom: calc(var(--safe-bottom, 0px) + 24px); left: 0; right: 0; display: flex; justify-content: center; gap: 4px; }
 .of3-dots button { width: 32px; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; position: relative; }
 .of3-dots button::after { content: ""; position: absolute; left: 12px; top: 12px; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.4); }

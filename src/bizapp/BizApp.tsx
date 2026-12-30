@@ -76,7 +76,9 @@ export function BizApp({ path }: { path: string }) {
   const [choosePlan, setChoosePlan] = useState(false);
   // Signed out: the front screen, or its Create account or Sign in screen.
   const [signIn, setSignIn] = useState<null | "in" | "up">(null);
-  const set = !!trade && joined(trade);
+  // Grant (admin) skips the business setup and sees every trade job (30 Dec).
+  const admin = !!profile?.is_admin;
+  const set = !!trade && (joined(trade) || admin);
   const work = useTradeWork(!!session && set);
   const leadMode = !!useLeadMode();
   setBizLeads(leadMode);
@@ -172,6 +174,7 @@ function LeadsTab({ trade: real, work: w, onChanged, leadMode, onGot }: { trade:
   const tr: TradeStatus = asPrem ? { ...real, plan: { plan: "premium", status: "active", billing: "year", renews_at: null, ...(real.plan ?? {}), premium: true } } : real;
   const work = asPrem ? { ...w, jobs: w.jobs.map((j) => ({ ...j, full_cents: j.lead_cents || 5000, lead_cents: 0, premium_only: false })) } : w;
   const trade = tr;
+  const admin = !!useSession().profile?.is_admin;
   const [open, setOpen] = useState<Offer | null>(null);
   // A lead just got: straight to the customer's details.
   const [got, setGot] = useState<{ job: LeadJob; c: LeadContact; pic?: string; was?: number; km?: number | null } | null>(null);
@@ -189,7 +192,7 @@ function LeadsTab({ trade: real, work: w, onChanged, leadMode, onGot }: { trade:
   const blocked = feesBlocked(trade);
   return (
     <div className="app biz-app">
-      <TradeFeed tab leads={leadMode} hero={<BizHero label="Leads" />} trade={trade} jobs={work.jobs} covers={work.covers} onBack={() => {}} ready={{ onChanged, onAbn: () => go("/profile?p=details"), onCreds: () => go("/profile?p=licences") }} onOpen={(o) => (blocked ? setFees(true) : setOpen(o))} onPay={() => setFees(true)} />
+      <TradeFeed tab noSetup={admin} leads={leadMode} hero={<BizHero label="Leads" />} trade={trade} jobs={work.jobs} covers={work.covers} onBack={() => {}} ready={{ onChanged, onAbn: () => go("/profile?p=details"), onCreds: () => go("/profile?p=licences") }} onOpen={(o) => (blocked ? setFees(true) : setOpen(o))} onPay={() => setFees(true)} />
       {open && <TradeJob o={open} trade={trade} onBack={() => setOpen(null)} onSent={() => { setOpen(null); onChanged(); work.poll(); go("/quotes", true); }}
         onGone={() => { setOpen(null); work.poll(); }} onCreds={() => go("/profile?p=licences")} onOwing={() => { setOpen(null); setFees(true); }}
         onTopUp={(need) => setTopUp(need)} onPremium={sellsBusiness ? () => setPrem(true) : undefined}

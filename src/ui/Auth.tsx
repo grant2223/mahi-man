@@ -130,6 +130,9 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     if (password && !isReview(email)) {
       const { data } = await sb.auth.getUser();
       const has = !!data.user?.user_metadata?.has_password;
+      // Grant (admin) signs in with his Mahi Man code and goes straight in, no password step (30 Dec).
+      const { data: me } = await sb.from("profiles").select("is_admin").eq("id", data.user?.id ?? "").maybeSingle();
+      if (!resetting && (me as { is_admin?: boolean } | null)?.is_admin) { await finish(); return; }
       if (resetting || !has) { setPw(""); setPwErr(""); setStep("setpw"); return; }
     }
     await finish();
@@ -264,8 +267,9 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
             <button className="btn primary block" style={{ marginTop: 20 }} disabled={busy} onClick={signInPw}>
               {busy && doing === "check" ? "Signing in…" : "Sign in"}
             </button>
-            <div className="pw-links one">
+            <div className="pw-links">
               <button className="link" disabled={busy} onClick={() => { setErr(""); setPwErr(""); setEmailErr(""); setStep("forgot"); }}>Forgot password?</button>
+              <button className="link" disabled={busy} onClick={() => { setErr(""); setPwErr(""); sendCode(); }}>{busy && doing === "send" ? "Sending…" : "Email me a code"}</button>
             </div>
           </> : <>
           <label className={err ? "field bad" : "field"}><span className="k">Email</span>

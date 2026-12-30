@@ -14,11 +14,11 @@ export function PhotoLink({ url, className, children, label = "Open photo" }: { 
     <>
       <button type="button" className={`photo-link ${className ?? ""}`} aria-label={label} onClick={() => url && setOpen(true)}>{children}</button>
       {open && url && createPortal(
-        <div className="photo-view" role="dialog" aria-label="Photo" onClick={() => setOpen(false)}>
-          <img src={url} alt="" onClick={(e) => e.stopPropagation()} />
-          <button type="button" className="photo-view-x" aria-label="Close" onClick={() => setOpen(false)}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#101828" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
-          </button>
+        <div className="of3-view" role="dialog" aria-label="Photo">
+          <div className="of3-vbar"><button type="button" className="of3-close" aria-label="Close" onClick={() => setOpen(false)}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg><span>Close</span>
+          </button></div>
+          <div className="of3-stage" onClick={() => setOpen(false)}><img src={url} alt="" onClick={(e) => e.stopPropagation()} /></div>
         </div>,
         document.body,
       )}

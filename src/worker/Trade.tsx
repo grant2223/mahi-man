@@ -277,7 +277,7 @@ export function FeeDue({ trade, onPay }: { trade: TradeStatus; onPay: () => void
   );
 }
 
-export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, onOpen, onPay, tab, hero, leads, ready }: { leads?: boolean; tab?: boolean; hero?: ReactNode; trade: TradeStatus; jobs: Offer[]; quotes?: MyOffer[]; onQuote?: (job: string) => void; covers: Record<string, string>; onBack: () => void; onOpen: (o: Offer) => void; ready: Ready; onPay?: () => void }) {
+export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, onOpen, onPay, tab, hero, leads, ready, noSetup }: { noSetup?: boolean; leads?: boolean; tab?: boolean; hero?: ReactNode; trade: TradeStatus; jobs: Offer[]; quotes?: MyOffer[]; onQuote?: (job: string) => void; covers: Record<string, string>; onBack: () => void; onOpen: (o: Offer) => void; ready: Ready; onPay?: () => void }) {
   const [view, setView] = useState<"jobs" | "quotes">("jobs");
   const waitingN = quotes.filter((m) => m.status === "pending" && new Date(m.expires_at).getTime() > Date.now()).length;
   return (
@@ -288,7 +288,7 @@ export function TradeFeed({ trade, jobs, quotes = [], onQuote, covers, onBack, o
           {!tab && <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button></div>}
           <h1>{tab ? "Leads" : "Jobs"}</h1>
         </section>}
-        {missing(trade).length > 0 && <div className="tj-sec"><TradeReady trade={trade} onAbn={ready?.onAbn} /></div>}
+        {!noSetup && missing(trade).length > 0 && <div className="tj-sec"><TradeReady trade={trade} onAbn={ready?.onAbn} /></div>}
         {onPay && <FeeDue trade={trade} onPay={onPay} />}
         {!tab && quotes.length > 0 && (
           <div className="wk-tabs" role="tablist">
@@ -508,8 +508,8 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
       )}
       {view != null && media[view] && (
         <div className="of3-view" role="dialog" aria-label="Photos and videos">
-          <button className="of3-icon" onClick={() => setView(null)} aria-label="Close">{Icon.x("#fff")}</button>
-          {media[view].kind === "video" ? <video src={media[view].url} controls autoPlay playsInline /> : <img src={media[view].url} alt="" />}
+          <div className="of3-vbar"><button className="of3-close" onClick={() => setView(null)} aria-label="Close">{Icon.x("#fff", 22)}<span>Close</span></button></div>
+          <div className="of3-stage">{media[view].kind === "video" ? <video src={media[view].url} controls autoPlay playsInline /> : <img src={media[view].url} alt="" />}</div>
           {media.length > 1 && <div className="of3-dots">{media.map((m, k) => <button key={k} className={k === view ? "on" : ""} onClick={() => setView(k)} aria-label={`${m.kind === "video" ? "Video" : "Photo"} ${k + 1}`} />)}</div>}
         </div>
       )}
