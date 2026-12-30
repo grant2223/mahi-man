@@ -141,8 +141,10 @@ export function Settings() {
   const nextLine = !s5 ? "" : !wh!.does.length ? "Next: add a skill so jobs can find you" : !s5.profile ? "Next: finish your profile" : !s5.online ? "Next: go online" : "Next: say you're available for a job";
   const nextAct = () => (!wh!.does.length ? setSub("skills") : !s5!.profile ? finishProfile() : !s5!.online ? goOnline() : go("/work", true));
 
-  // Dev server only: ?pv=a|b|c shows a new Profile layout for Grant to pick (30 Dec). Live apps keep the current one.
-  const pv = import.meta.env.DEV ? (new URLSearchParams(location.search).get("pv") ?? localStorage.getItem("mm-pv")) as string | null : null;
+  // The new Profile (30 Dec, Grant: "push build") is the Profile in Mahi Man. On the dev server ?pv=both or ?pv=c still
+  // forces the both-sides or customer-only view for checking.
+  const pvDev = import.meta.env.DEV ? (new URLSearchParams(location.search).get("pv") ?? localStorage.getItem("mm-pv")) as string | null : null;
+  const pv = pvDev ?? (isBizApp ? null : "d");
   const must: Must[] = [
     { key: "id", name: "ID check", done: profile.id_status === "verified", line: profile.id_status === "verified" ? "Verified" : idLabel, open: () => open("verify") },
     { key: "tax", name: "Tax details", done: !tax?.missing.length, line: tax?.missing.length ? `${tax.missing[0].replace(/^./, (c) => c.toUpperCase())} needed` : "All done", open: () => open("tax") },
