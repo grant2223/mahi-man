@@ -180,8 +180,9 @@ function JobWhen({ at, now, suburb, km, sub, plus }: { at?: string | null; now: 
         ? <span className="ova-cal now" aria-label="Needed now"><small><i aria-hidden="true" />Live</small><b>Now</b></span>
         : <span className="ova-cal" aria-label={dayTimeCap(at!)}><small>{d.toLocaleDateString("en-AU", { weekday: "short" })}</small><b>{d.getDate()}</b><small>{d.toLocaleDateString("en-AU", { month: "short" })}</small></span>}
       <span className="ova-txt">
-        <b>{live ? "As soon as you can" : time}</b>
-        <span>{suburb}{away && <em>{away}</em>}</span>
+        {/* Now jobs: the dark page already says Now, so the line beside it is just where (31 Dec, Grant: no long words). */}
+        {live ? <><b>{suburb}</b>{away && <span><em className="ova-solo">{away}</em></span>}</>
+          : <><b>{time}</b><span>{suburb}{away && <em>{away}</em>}</span></>}
       </span>
       {plus}
     </div>

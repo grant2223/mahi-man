@@ -3838,3 +3838,4 @@ html.biz body::after { background: #101828 !important; }
 .ova-cal.now small i { width: 7px; height: 7px; border-radius: 50%; background: #d2e34a; box-shadow: 0 0 0 0 rgba(210,227,74,.7); animation: ova-live 1.6s ease-out infinite; }
 .ova-cal.now b { font-size: 24px; color: #fff; }
 @keyframes ova-live { 0% { box-shadow: 0 0 0 0 rgba(210,227,74,.7); } 100% { box-shadow: 0 0 0 8px rgba(210,227,74,0); } }
+.ova-txt > span em.ova-solo { margin-left: 0; }
