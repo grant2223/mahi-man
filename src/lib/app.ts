@@ -27,7 +27,8 @@ export async function openBizApp() {
     const { data } = await sb.from("settings").select("value").eq("key", key).maybeSingle();
     url = typeof data?.value === "string" ? data.value : "";
   }
-  window.open(url || "https://mahiman.app/console", "_blank");
+  // The phone app only ever opens the store page, never the website or the console.
+  if (url) window.open(url, "_blank");
 }
 
 // Lets the stylesheet tell the two apps apart (the business app's status bar strip is dark ink, not green).

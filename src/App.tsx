@@ -95,7 +95,7 @@ function Routes() {
   // admin or the business console, whatever link, alert or Back press asks for it: they go home instead. The public
   // website never shows admin: /admin there goes to admin.mahiman.app.
   if (location.hostname.startsWith("admin.")) return <Admin />;
-  if (Capacitor.isNativePlatform() && /^\/(admin|console)(\/|$)/.test(path)) return <GoHome />;
+  if (Capacitor.isNativePlatform() && (/^\/(admin|console)(\/|$)/.test(path) || /^\/(business|tradies|services|partners|get)$/.test(path))) return <GoHome />;
   if (path.startsWith("/admin") && import.meta.env.DEV) return <Admin />;
   if (path.startsWith("/admin")) { location.replace("https://admin.mahiman.app" + path.replace(/^\/admin/, "") + location.search); return null; }
   // The business console: leads, billing and the business profile on a desktop, for businesses that take tradie leads.
