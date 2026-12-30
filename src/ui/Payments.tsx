@@ -9,52 +9,30 @@ import { go } from "../lib/router";
 import { money, money2, shrinkImage } from "../lib/format";
 import { Icon, Loading, Screen, SearchPicker, StepHero, useToast } from "./kit";
 import { ActionBar } from "./Completion";
-import { HistList, glyph, saveDocument, useHistory } from "./History";
+import { HistList, glyph, useHistory } from "./History";
 
-/* How customers pay Mahi Man: a booking fee per job (invoiced by bank transfer in the pilot), or Plus with no booking fees. Credit (gifts, cancellations) still pays fees first.
-   Every number comes from the live settings through my_payments(). */
+/* How customers pay Mahi Man: nothing for jobs under the Plus line, and Plus for bigger jobs. Workers are paid directly.
+   Credit (gifts) pays for Plus first. Every number comes from the live settings through my_payments(). */
 
 export interface PayDetails { gst?: string; trading_name?: string; legal_name?: string; abn?: string; payid?: string; bsb?: string; account?: string; account_name?: string }
-interface Line { date: string; job: string; who: string; cents: number }
-interface InvoiceRow { id: number; number: string; total: number; status: "due" | "claimed" | "paid"; issued_at: string; due_at: string }
 interface TopupRow { id: number; reference: string; amount: number; status: "requested" | "claimed"; created_at: string }
 interface PlusOrder { id: number; reference: string; amount: number; months: number; status: "requested" | "claimed" }
 export interface MyPayments {
   mode: string; card_live: boolean;
   rates: { payg: number; payg_min: number; payg_max?: number; plus_max?: number; topup: number; topup_min: number; plus: number; plus_min: number; plus_cents: number; plus_year: number; auto_topup: number; auto_below: number };
-  balance: number; gift_balance: number; gift_from: string | null; plan: "now" | "weekly" | "fortnightly"; payday: number; anchor: string | null;
+  balance: number; gift_balance: number; gift_from: string | null;
   plus_until: string | null; senior?: boolean; business?: boolean; plus_renew: boolean; plus_order: PlusOrder | null; auto_topup: boolean; card: string | null; pay: PayDetails;
-  next: { total: number; lines: Line[] }; invoices: InvoiceRow[]; log: { delta: number; kind: string; note: string; at: string }[]; topups: TopupRow[];
+  log: { delta: number; kind: string; note: string; at: string }[]; topups: TopupRow[];
   gifts: { id: number; amount: number; to: string; status: string; send_by: string; send_on: string; sent_at: string | null; redeemed: boolean }[];
 }
 
 const TZ = "Australia/Brisbane";
-const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const dayLong = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { weekday: "long", day: "numeric", month: "short", timeZone: TZ });
 // Plus end dates are a year out, so they always carry the year (Grant, 29 Dec: "Tue 23 Nov. When?").
 export const dayYear = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: TZ });
 export const dayShort = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { weekday: "short", day: "numeric", month: "short", timeZone: TZ }).replace(",", "");
 const isPlus = (p: MyPayments) => !!p.plus_until && new Date(p.plus_until) > new Date();
 const back = (to: string) => () => (history.length > 1 ? history.back() : go(to));
-
-// Brisbane has no daylight saving, so a date there is UTC+10.
-const brisDate = (ms = Date.now()) => { const d = new Date(ms + 10 * 3600_000); return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())); };
-const isoDay = (d: Date) => d.toISOString().slice(0, 10);
-const noonIso = (d: Date) => new Date(d.getTime() + 2 * 3600_000).toISOString(); // midday in Brisbane
-
-// The next payday an invoice will be due on. Invoices are made at 6pm the day before.
-export function nextPayday(p: Pick<MyPayments, "plan" | "payday" | "anchor">): Date | null {
-  if (p.plan === "now") return null;
-  const today = brisDate();
-  for (let i = 1; i <= 21; i++) {
-    const d = new Date(today.getTime() + i * 86400_000);
-    if (d.getUTCDay() !== p.payday) continue;
-    if (p.plan === "fortnightly" && p.anchor && Math.round((d.getTime() - Date.parse(`${p.anchor}T00:00:00Z`)) / 86400_000 / 7) % 2 !== 0) continue;
-    const madeAt = d.getTime() - 86400_000 + 8 * 3600_000; // 6pm Brisbane the day before, in UTC
-    if (madeAt > Date.now()) return d;
-  }
-  return null;
-}
 
 let claimed = false;
 // Gifts emailed to this account go into its wallet: checked once per app start.
@@ -89,10 +67,6 @@ function Waiting({ failed, onRetry }: { failed: boolean; onRetry: () => void }) 
 // Bank details the way people read them: BSB 084-472, ABN 17 640 157 811.
 export const fmtBsb = (v?: string) => { const d = (v ?? "").replace(/\D/g, ""); return d.length === 6 ? `${d.slice(0, 3)}-${d.slice(3)}` : v ?? ""; };
 export const fmtAbn = (v?: string) => { const d = (v ?? "").replace(/\D/g, ""); return d.length === 11 ? `${d.slice(0, 2)} ${d.slice(2, 5)} ${d.slice(5, 8)} ${d.slice(8)}` : v ?? ""; };
-
-const STATUS: Record<string, [string, string]> = { due: ["y", "To pay"], late: ["r", "Overdue"], claimed: ["", "Checking"], paid: ["g", "Paid"] };
-const invState = (i: { status: string; due_at: string }) => (i.status === "due" && new Date(i.due_at) < new Date() ? "late" : i.status);
-const Badge = ({ s }: { s: string }) => <span className={`badge ${STATUS[s]?.[0] ?? ""}`}>{STATUS[s]?.[1] ?? s}</span>;
 
 /* ---------- How you pay (was Pricing) ---------- */
 export function HowYouPay() {
@@ -137,37 +111,25 @@ export function HowYouPay() {
     </div>
   );
 }
-// The live booking fee and Plus prices, from the settings Admin edits.
-export function useBookingPrices() {
-  const [r, setR] = useState({ pct: 10, min: 200, max: 1000, year: 9900 });
+// The live Plus price, from the settings Admin edits.
+export function usePlusPrice() {
+  const [r, setR] = useState({ year: 9900 });
   useEffect(() => {
-    sb.from("settings").select("key,value").in("key", ["booking_fee_percent", "booking_fee_min_cents", "booking_fee_max_cents", "plus_year_cents"]).then(({ data }) => {
-      const m = Object.fromEntries((data ?? []).map((x) => [x.key, Number(x.value)]));
-      setR((c) => ({ pct: m.booking_fee_percent || c.pct, min: m.booking_fee_min_cents || c.min, max: m.booking_fee_max_cents || c.max, year: m.plus_year_cents || c.year }));
+    sb.from("settings").select("key,value").eq("key", "plus_year_cents").then(({ data }) => {
+      const y = Number((data ?? [])[0]?.value);
+      if (y > 0) setR({ year: y });
     });
   }, []);
   return r;
 }
 
 /* ---------- Payments (Settings) ---------- */
-const PLAN_OPTS = [
-  { id: "now", label: "Invoice me after each job" },
-  { id: "weekly", label: "Invoice me weekly, on my payday" },
-  { id: "fortnightly", label: "Invoice me every 2 weeks, on my payday" },
-];
-
 export function PaymentsPage() {
   const toast = useToast();
   const { p, reload, failed } = usePayments();
-  const [plan, setPlan] = useState<MyPayments["plan"]>("now");
-  const [payday, setPayday] = useState(3);
-  const [anchor, setAnchor] = useState<string | null>(null);
-  const [pick, setPick] = useState<"plan" | "payday" | "anchor" | null>(null);
-  const [busy, setBusy] = useState(false);
   const [askStop, setAskStop] = useState(false);
   const pr = usePlusRule();
   const [stopping, setStopping] = useState(false);
-  useEffect(() => { if (p) { setPlan(p.plan); setPayday(p.payday); setAnchor(p.anchor); } }, [p]);
   const { rows: histRows, failed: histFailed, reload: histReload } = useHistory("all", "all", 6);
   if (!p) return <Page title="Payments"><Waiting failed={failed} onRetry={reload} /></Page>;
 
@@ -180,30 +142,15 @@ export function PaymentsPage() {
     : p.senior ? "You have Plus free because you're 60 or over."
     : plus ? (renews ? `You have Plus. It renews on ${dayYear(p.plus_until!)}, paid from your credit.` : `You have Plus until ${dayYear(p.plus_until!)}.`)
     : p.balance > 0 ? "Your credit pays for Plus first." : "You pay your worker directly for each job.";
-  // Fortnightly needs to know which week: the next two of that weekday.
-  const anchorOpts = [7, 14].map((n) => { const t = brisDate(); const d = new Date(t.getTime() + 86400_000 * (((payday - t.getUTCDay() + 7) % 7) || 7)); return new Date(d.getTime() + (n - 7) * 86400_000); });
-  const dirty = plan !== p.plan || (plan !== "now" && payday !== p.payday) || (plan === "fortnightly" && anchor !== p.anchor);
-  const pd = nextPayday(p);
-  const save = async () => {
-    if (plan === "fortnightly" && !anchorOpts.some((d) => isoDay(d) === anchor)) { setPick("anchor"); return; }
-    setBusy(true);
-    try { await rpc("set_payment_plan", { p_plan: plan, p_payday: payday, p_anchor: plan === "fortnightly" ? anchor : null }); toast("Saved"); reload(); }
-    catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
-  };
   const hist = histRows;
   const tagC = <span className="ph-tag">Checking</span>, tagW = <span className="ph-tag">Not paid yet</span>;
   const soon: { key: string; icon: ReactNode; title: string; sub: string; amount: number; tag: ReactNode; open?: () => void }[] = [
-    ...p.invoices.filter((i) => i.status !== "paid").map((i) => { const st = invState(i); return { key: `i${i.id}`, icon: Icon.doc("var(--ink)"), title: `Invoice ${i.number}`,
-      sub: st === "claimed" ? "We're checking your transfer" : `${st === "late" ? "Was due" : "Due"} ${dayShort(i.due_at)}`, amount: i.total,
-      tag: st === "claimed" ? tagC : st === "late" ? <span className="ph-tag late">Overdue</span> : <span className="ph-tag">Due</span>, open: () => go(`/invoice/${i.id}`) }; }),
     ...p.topups.map((t) => ({ key: `t${t.id}`, icon: Icon.plus("var(--ink)"), title: "Top-up", sub: t.status === "claimed" ? "We're checking your transfer" : `Waiting for your transfer. Reference: ${t.reference}`,
       amount: t.amount, tag: t.status === "claimed" ? tagC : tagW, open: () => go(`/topup?id=${t.id}`) })),
     ...(p.plus_order && p.plus_order.status !== undefined ? [{ key: "plus", icon: Icon.star("var(--ink)"), title: "Mahi Man Plus", sub: p.plus_order.status === "claimed" ? "We're checking your transfer" : `Waiting for your transfer. Reference: ${p.plus_order.reference}`,
       amount: p.plus_order.amount, tag: p.plus_order.status === "claimed" ? tagC : tagW, open: () => go("/plus") }] : []),
     ...p.gifts.filter((g) => g.status === "requested" || g.status === "claimed").map((g) => ({ key: `g${g.id}`, icon: glyph("gift", "var(--ink)"), title: `Gift card for ${g.to}`,
       sub: g.status === "claimed" ? "We're checking your transfer" : "Waiting for your transfer", amount: g.amount, tag: g.status === "claimed" ? tagC : tagW, open: () => go(`/gifts/${g.id}`) })),
-    ...(p.next.total > 0 ? [{ key: "next", icon: Icon.clock("var(--ink)"), title: "Next invoice", sub: `${p.next.lines.length} job${p.next.lines.length === 1 ? "" : "s"}${pd ? `. Ready on ${dayShort(noonIso(new Date(pd.getTime() - 86400_000)))}` : ""}`,
-      amount: p.next.total, tag: null }] : []),
   ];
   const stopPlus = async () => {
     setAskStop(false); setStopping(true);
@@ -246,14 +193,7 @@ export function PaymentsPage() {
         {!hist ? <Loading failed={histFailed} onRetry={histReload} /> : hist.length ? <HistList rows={hist} /> : <p className="ph-none">Your payments will show here.</p>}
       </div>
 
-      {pr.on ? <div style={{ height: "calc(var(--safe-bottom) + 28px)" }} /> : <div className="seg seg-pad" style={{ gap: 8, marginBottom: "calc(var(--safe-bottom) + 28px)" }}>
-        <h2 className="sh">How you get invoiced</h2>
-        <span className="t14 light muted" style={{ marginBottom: 4 }}>We send you an invoice, and you pay it by bank transfer.</span>
-        <button className="cp-select" onClick={() => setPick("plan")}><span>{PLAN_OPTS.find((o) => o.id === plan)?.label}</span>{Icon.chevron("var(--muted)")}</button>
-        {plan !== "now" && <button className="cp-select" onClick={() => setPick("payday")}><span>Payday: {DAYS[payday]}</span>{Icon.chevron("var(--muted)")}</button>}
-        {plan === "fortnightly" && <button className="cp-select" onClick={() => setPick("anchor")}><span className={anchorOpts.some((d) => isoDay(d) === anchor) ? "" : "ph"}>{anchor && anchorOpts.some((d) => isoDay(d) === anchor) ? `Next payday: ${dayLong(noonIso(new Date(`${anchor}T00:00:00Z`)))}` : "Select your next payday"}</span>{Icon.chevron("var(--muted)")}</button>}
-        {dirty && <button className="btn primary" style={{ alignSelf: "flex-start", marginTop: 6 }} disabled={busy} onClick={save}>{busy ? "Saving…" : "Save"}</button>}
-      </div>}
+      <div style={{ height: "calc(var(--safe-bottom) + 28px)" }} />
 
       {askStop && (
         <Screen title="Stop the renewal" onBack={() => setAskStop(false)}>
@@ -270,9 +210,6 @@ export function PaymentsPage() {
           </div>
         </Screen>
       )}
-      {pick === "plan" && <SearchPicker title="How you're invoiced" options={PLAN_OPTS} value={[plan]} onClose={() => setPick(null)} onChange={(v) => setPlan(v[0] as MyPayments["plan"])} />}
-      {pick === "payday" && <SearchPicker title="Your payday" options={DAYS.map((d, i) => ({ id: i, label: d }))} value={[payday]} onClose={() => setPick(null)} onChange={(v) => { setPayday(Number(v[0])); setAnchor(null); }} />}
-      {pick === "anchor" && <SearchPicker title="Your next payday" options={anchorOpts.map((d) => ({ id: isoDay(d), label: dayLong(noonIso(d)) }))} value={anchor ? [anchor] : []} onClose={() => setPick(null)} onChange={(v) => setAnchor(String(v[0]))} />}
     </Page>
   );
 }
@@ -285,67 +222,6 @@ function Page({ title, children, onBack }: { title: string; children: ReactNode;
     </div>
   );
 }
-
-/* ---------- One invoice ---------- */
-interface InvoiceDetail { id: number; number: string; total: number; gst: number; status: string; issued_at: string; due_at: string; paid_at: string | null; to: string; pay: PayDetails; lines: Line[] }
-
-export function InvoicePage({ id }: { id: number }) {
-  const toast = useToast();
-  const { profile } = useSession();
-  const [showInv, setShowInv] = useState(false);
-  const [thanks, setThanks] = useState<PaidClaim | null>(null);
-  const [inv, setInv] = useState<InvoiceDetail | null>(null);
-  const [failed, setFailed] = useState(false);
-  const load = useCallback(() => { setFailed(false); return rpc<InvoiceDetail | null>("invoice_detail", { p_id: id }).then((d) => { if (d) setInv(d); else setFailed(true); }).catch(() => setFailed(true)); }, [id]);
-  useEffect(() => { load(); }, [load]);
-  if (!inv) return <Page title="Invoice" onBack={back("/payments")}><Waiting failed={failed} onRetry={load} /></Page>;
-  const st = invState(inv);
-  const pay = inv.pay ?? {};
-  const n = inv.lines.length;
-  if (thanks) return (
-    <div className="app pq">
-      <button className="back pq-back" onClick={() => setThanks(null)} aria-label="Back">{Icon.back("#101828")}</button>
-      <PaidThanks first={profile?.full_name?.split(" ")[0]} amount={inv.total} reference={inv.number} what={`Invoice ${inv.number}`} last="We mark the invoice as paid" claim={thanks} />
-      <div className="pq-foot"><button className="pq-gold" onClick={() => go("/payments", true)}><span>Done</span></button></div>
-    </div>
-  );
-  if ((st === "due" || st === "late") && !showInv) return (
-    <div className="app pq">
-      <button className="back pq-back" onClick={back("/payments")} aria-label="Back">{Icon.back("#101828")}</button>
-      <BankPay title={`Invoice ${inv.number}`} sub={`${n} item${n === 1 ? "" : "s"}, ${st === "late" ? "was due" : "due"} ${dayShort(inv.due_at)}`} amount={inv.total} pay={pay} reference={inv.number}
-        note="We confirm your payment within 24 hours, usually faster."
-        onConfirm={async (c) => { await rpc("invoice_claim_paid", { p_id: inv.id, ...claimArgs(c) }); setThanks(c); await load(); }}
-        onCancel={() => setShowInv(true)} cancelLabel="See the invoice" />
-    </div>
-  );
-  return (
-    <Page title={`Invoice ${inv.number}`} onBack={back("/payments")}>
-      <div className="iv-hero">
-        <span className="t15 light">{st === "paid" ? `Paid ${dayLong(inv.paid_at ?? inv.due_at)}` : st === "late" ? `Was due ${dayLong(inv.due_at)}` : `Due ${dayLong(inv.due_at)}`}</span>
-        <span className="iv-big">{money2(inv.total)}</span>
-        <Badge s={st} />
-        {st === "claimed" && <span className="t15 light" style={{ marginTop: 6 }}>Thanks. We'll mark the invoice as paid as soon as your payment arrives.</span>}
-      </div>
-      <div className="seg seg-pad" style={{ paddingBottom: 18 }}>
-        <h2 className="sh">{pay.gst === "yes" ? "Tax invoice" : "Invoice"}</h2>
-        <span className="t14 light muted">{pay.legal_name}{pay.trading_name ? `, trading as ${pay.trading_name}` : ""}{pay.abn ? `, ABN ${fmtAbn(pay.abn)}` : ""}<br />To {inv.to}. Issued {dayLong(inv.issued_at)}.</span>
-        <div style={{ marginTop: 10 }}>{inv.lines.map((l, i) => <div key={i} className="cp-row"><span>{dayShort(l.date)}, {l.job}{l.who ? `, ${l.who}` : ""}</span><span>{money2(l.cents)}</span></div>)}</div>
-        <div className="cp-total"><span>Total</span><span>{money2(inv.total)}</span></div>
-        {pay.gst === "yes" ? <div className="cp-row"><span className="light muted">Includes GST</span><span className="light muted">{money2(inv.gst)}</span></div>
-          : <div className="cp-row"><span className="light muted">No GST charged</span><span /></div>}
-      </div>
-      <div style={{ flex: 1 }} />
-      <ActionBar>
-        <button className="btn stone" style={{ flex: 1 }} onClick={() => savePdf(inv).catch(() => toast("We couldn't save the PDF. Please try again.", "err"))}>Save PDF</button>
-        {(st === "due" || st === "late") && (
-          <button className="btn primary" style={{ flex: 1 }} onClick={() => setShowInv(false)}>Pay</button>
-        )}
-      </ActionBar>
-    </Page>
-  );
-}
-
-const savePdf = (inv: InvoiceDetail) => saveDocument({ doc: "invoice", id: inv.id });
 
 /* ---------- Pay by bank transfer ----------
    One screen for every bank transfer (Plus, top-ups): what it's for and the amount, the details in the order banks ask
@@ -484,7 +360,7 @@ export function PaidThanks({ first, amount, reference, what, last, claim }: { fi
 }
 
 /* ---------- Get Plus ---------- */
-// Plus: $99 a year (a setting), no booking fees. There is no monthly Plus. In beta it's a bank transfer; card payments switch on when Stripe is connected.
+// Plus: $99 a year (a setting). There is no monthly Plus. In beta it's a bank transfer; card payments switch on when Stripe is connected.
 export function PlusPage() {
   const toast = useToast();
   const { profile, reload: reloadMe } = useSession();
@@ -520,7 +396,7 @@ export function PlusPage() {
           <p className="pq-lead">Plus is switched on for the next 24 hours while we check your transfer. Once your transfer arrives, Plus is yours.</p>
           <div className="pq-steps">
             <div><b className="pq-plus">+</b><span><b>Our team has been notified</b><small>We'll confirm your payment within 24 hours</small></span></div>
-            <div><b className="pq-plus">+</b><span><b>Use Plus straight away</b><small>{rule.on ? `Post and take jobs of ${money(rule.from)} or more, and get the best quality tradies` : "You pay no booking fees, and you get the best quality tradies on any job"}</small></span></div>
+            <div><b className="pq-plus">+</b><span><b>Use Plus straight away</b><small>{rule.on ? `Post and take jobs of ${money(rule.from)} or more, and get the best quality tradies` : "Get the best quality tradies on any job"}</small></span></div>
           </div>
           <div className="pq-foot"><button className="pq-gold" onClick={() => go("/")}><span>Post a job</span></button></div>
         </> : <>
@@ -555,7 +431,6 @@ export function PlusPage() {
       <div className="pq-perks seg">
         {rule.on && <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Jobs of {money(rule.from)} or more</b><small>Post them and take them. Jobs under {money(rule.from)} stay free for everyone</small></span></div>}
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Best quality tradies</b><small>Choose Best quality and only our top-rated, approved tradies quote on your job</small></span></div>
-        {!rule.on && <div><i className="pq-plus" aria-hidden="true">+</i><span><b>No booking fees</b><small>{p.senior ? "Plus is free for you because you're 60 or over" : `Save the ${money(p.rates.payg_min)} to ${money(p.rates.payg_max ?? 1000)} fee on every job you book`}</small></span></div>}
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Local offers</b><small>Discounts from local businesses, their thanks for supporting local people</small></span></div>
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Your open jobs go further</b><small>When you join, jobs you already have open go out to a wider area</small></span></div>
         <div><i className="pq-plus" aria-hidden="true">+</i><span><b>Your own Plus card</b><small>A gold member card in your name, right here in the app</small></span></div>
@@ -582,88 +457,13 @@ export function PlusPage() {
   );
 }
 
-/* ---------- Home: invoices to pay ---------- */
-interface DueInvoice { id: number; number: string; total_cents: number; due_at: string; status: string }
-export function useDueInvoices(enabled = true) {
-  const [list, setList] = useState<DueInvoice[]>([]);
-  useEffect(() => {
-    if (!enabled) return;
-    myId().then((uid) => sb.from("customer_invoices").select("id,number,total_cents,due_at,status").eq("customer_id", uid).eq("status", "due").order("due_at")).then(({ data }) => setList((data ?? []) as DueInvoice[]));
-  }, [enabled]);
-  // Posting pauses a few days after the due date; the home screen sends them to the invoice instead.
-  const paused = list.find((i) => new Date(i.due_at).getTime() < Date.now() - 3 * 86400_000) ?? null;
-  return { invoices: list, paused };
-}
-export function InvoiceBanner({ invoices }: { invoices: DueInvoice[] }) {
-  return (
-    <>
-      {invoices.map((i) => {
-        const late = new Date(i.due_at) < new Date();
-        return (
-          <button key={i.id} className="poster" style={{ background: late ? "#f6dcd9" : "#fbf3e4" }} onClick={() => go(`/invoice/${i.id}`)}>
-            {Icon.card(late ? "var(--danger)" : "#8a5a10")}
-            <span className="t">
-              <span className="t17 w5">Invoice {i.number}, {money2(i.total_cents)}</span>
-              <span className="small light muted">{late ? "This invoice is overdue. Pay it to keep booking." : `Due ${dayLong(i.due_at)}. Pay by bank transfer.`}</span>
-            </span>
-            {Icon.chevron("var(--faint)")}
-          </button>
-        );
-      })}
-    </>
-  );
-}
-
-/* ---------- Track: the fee on a finished direct-pay job ---------- */
-interface JobFee { amount_cents: number; from_balance_cents: number; tier: string; invoice_id: number | null; customer_invoices: { number: string; due_at: string; status: string } | null }
-export function useJobFee(jobId: string, enabled: boolean) {
-  const [fee, setFee] = useState<JobFee | null>(null);
-  useEffect(() => {
-    if (!enabled) return;
-    sb.from("customer_fees").select("amount_cents,from_balance_cents,tier,invoice_id,customer_invoices(number,due_at,status)").eq("job_id", jobId).maybeSingle()
-      .then(({ data }) => setFee(data as unknown as JobFee | null));
-  }, [jobId, enabled]);
-  return fee;
-}
-export function JobFeeSection({ fee }: { fee: JobFee }) {
-  const { p } = usePayments();
-  const owed = fee.amount_cents - fee.from_balance_cents;
-  const inv = fee.customer_invoices;
-  const title = (
-    <div className="iv-fee-top"><h2 className="sh">Mahi Man booking fee</h2><span className="iv-amt">{money2(fee.amount_cents)}</span></div>
-  );
-  // Fees come off credit first; whatever credit didn't cover goes on an invoice. Say plainly which happened.
-  const used = fee.from_balance_cents;
-  const hadCredit = !!p && (p.balance > 0 || p.log.some((l) => l.delta > 0));
-  if (owed <= 0) return <div className="iv-fee seg seg-pad">{title}<span className="t15 light">We took it from your credit{p ? `. You have ${money2(p.balance)} left.` : "."}</span></div>;
-  if (inv && inv.status !== "due") return <div className="iv-fee seg seg-pad">{title}<span className="t15 light">{used > 0 ? `${money2(used)} came from your credit. ` : ""}{inv.status === "paid" ? `${used > 0 ? `The other ${money2(owed)} was` : "It was"} paid on invoice ${inv.number}.` : `We're checking your transfer for invoice ${inv.number}.`}</span></div>;
-  if (inv) return (
-    <div className="iv-fee seg seg-pad">
-      {title}
-      {(used > 0 || hadCredit) && <span className="t15 light">{used > 0 ? `${money2(used)} came from your credit. You have ${money2(owed)} left to pay.` : "Your credit is $0, so this fee is on an invoice."}</span>}
-      <span className="t14 light muted">Invoice {inv.number}, due {dayLong(inv.due_at)}.</span>
-      {fee.invoice_id && <button className="btn primary" style={{ marginTop: 10 }} onClick={() => go(`/invoice/${fee.invoice_id}`)}>Pay {money(owed)}</button>}
-    </div>
-  );
-  if (!p) return null;
-  const pd = nextPayday(p);
-  return (
-    <div className="iv-fee seg seg-pad">
-      {title}
-      <span className="t15 light">{p.plan === "now" ? "This fee goes on your next invoice." : <>{p.plan === "fortnightly" ? "This fee goes on your fortnightly invoice" : "This fee goes on your weekly invoice"}{pd ? <>. The invoice is ready on {DAYS[(pd.getUTCDay() + 6) % 7]} and due on your payday, <b className="w5">{dayLong(noonIso(pd))}</b>.</> : "."}</>}</span>
-    </div>
-  );
-}
-
 /* ---------- Track: a finished job paid (all or part) by a gift card ---------- */
-export function GiftPaidSection({ worker, gift, rest, fee }: { worker: string; gift: number; rest: number; fee: JobFee | null }) {
+export function GiftPaidSection({ worker, gift, rest }: { worker: string; gift: number; rest: number }) {
   const { p } = usePayments();
-  const feeFromGift = fee && fee.from_balance_cents >= fee.amount_cents ? fee : null;
   return (
     <div className="iv-fee seg seg-pad">
-      <div className="iv-fee-top"><h2 className="sh">Paid from your gift</h2><span className="iv-amt">{money2(gift + (feeFromGift?.amount_cents ?? 0))}</span></div>
+      <div className="iv-fee-top"><h2 className="sh">Paid from your gift</h2><span className="iv-amt">{money2(gift)}</span></div>
       <div className="cp-row"><span>{worker}, for the job</span><span>{money2(gift)}</span></div>
-      {feeFromGift && <div className="cp-row"><span>Mahi Man booking fee</span><span>{money2(feeFromGift.amount_cents)}</span></div>}
       {rest > 0 && <div className="cp-row"><span className="w5">Pay {worker} the rest</span><span className="w5">{money2(rest)}</span></div>}
       {p && p.gift_balance > 0 && <div className="cp-row"><span className="light muted">Left on your gift card</span><span className="light muted">{money2(p.gift_balance)}</span></div>}
     </div>

@@ -1,7 +1,7 @@
 // Mahi Man: sends queued emails (public.email_queue) through Resend.
 // Runs when an email is queued, and every 15 minutes for anything still waiting.
 // Needs the Edge Function secret RESEND_API_KEY; until it's set, emails wait in the queue and go out once it is.
-// Invoices, reminders and receipts carry the tax invoice or receipt as a PDF attachment, built from the invoice itself.
+// Lead bills (invoices) and receipts carry the invoice or receipt as a PDF attachment, built from the email's own data.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { render, type Ctx, type Pay } from "./emails.ts";
 import { loadAssets, makePdf, type Assets, type DocData, type Line } from "./pdf.ts";
@@ -13,10 +13,6 @@ const KEY = Deno.env.get("RESEND_API_KEY");
 const FROM = "Mahi Man <noreply@mahiman.app>";
 const REPLY_TO = Deno.env.get("EMAIL_REPLY_TO") || "hello@mahiman.app";
 const SITE = Deno.env.get("SITE_URL") ?? "https://mahiman.app";
-const TZ = "Australia/Brisbane";
-
-const day = (iso: string | null | undefined) => iso
-  ? new Date(iso).toLocaleDateString("en-AU", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" }).replace(",", "") : "";
 
 async function settings(): Promise<Record<string, string>> {
   const { data } = await db.from("settings").select("key,value");
@@ -29,23 +25,12 @@ async function playLive(url: string): Promise<boolean> {
   try { const r = await fetch(url, { redirect: "follow" }); await r.body?.cancel(); return r.ok; } catch { return false; }
 }
 
-// The PDF for an invoice email, from the invoice in the database. Test emails without a real invoice use their own data.
+// The PDF for an invoice or receipt email, from the data queued with it (tradie lead bills, Plus, top-ups, gift cards).
 // deno-lint-ignore no-explicit-any
-async function docFor(kind: string, d: Record<string, any>, to: string, pay: Pay): Promise<DocData> {
-  const { data: inv } = await db.from("customer_invoices").select("id,number,customer_id,issued_at,due_at,total_cents,paid_at").eq("number", d.number).maybeSingle();
-  let lines: Line[] = d.lines ?? [], name = d.name ?? d.first ?? "", issued = d.issued ?? "", due = d.due ?? "", paid = d.paid_on ?? "", total = Number(d.total_cents);
-  if (inv) {
-    const { data: fees } = await db.from("customer_fees").select("amount_cents,from_balance_cents,created_at,jobs(title,finished_at,cancelled_at,worker_id)").eq("invoice_id", inv.id).order("created_at");
-    const workers = [...new Set((fees ?? []).map((f: any) => f.jobs?.worker_id).filter(Boolean))];
-    const { data: ws } = workers.length ? await db.from("profiles").select("id,full_name").in("id", workers) : { data: [] };
-    const firstOf = (id: string) => ((ws ?? []).find((w: any) => w.id === id)?.full_name ?? "").trim().split(/\s+/)[0] ?? "";
-    lines = (fees ?? []).map((f: any) => ({ date: day(f.jobs?.finished_at ?? f.jobs?.cancelled_at ?? f.created_at), job: f.jobs?.title ?? "Your job",
-      who: f.jobs?.worker_id ? firstOf(f.jobs.worker_id) : "", cents: f.amount_cents - f.from_balance_cents }));
-    const { data: prof } = await db.from("profiles").select("full_name").eq("id", inv.customer_id).maybeSingle();
-    name = prof?.full_name || name; issued = day(inv.issued_at); due = day(inv.due_at); paid = day(inv.paid_at) || paid; total = inv.total_cents;
-  }
+function docFor(kind: string, d: Record<string, any>, to: string, pay: Pay): DocData {
+  const lines: Line[] = d.lines ?? [], name = d.name ?? d.first ?? "", issued = d.issued ?? "", due = d.due ?? "", paid = d.paid_on ?? "", total = Number(d.total_cents);
   // A bank top-up, Plus or gift card: a payment receipt that names what it was for, not an invoice receipt.
-  if (kind === "receipt" && !inv && d.for)
+  if (kind === "receipt" && d.for)
     return { kind: "payment", title: d.for, heads: { job: "For", who: "" }, rows: [["Reference", d.number], ["Paid by", d.method ?? "Bank transfer"]],
       number: d.number, issued, paid_on: paid, method: d.method ?? "Bank transfer", to_name: name, to_email: to, lines, total_cents: total, pay };
   return kind === "receipt"
@@ -77,11 +62,10 @@ Deno.serve(async () => {
       const d = { ...(q.data ?? {}) };
       // deno-lint-ignore no-explicit-any
       let attachments: any[] | undefined;
-      if (["invoice", "invoice_reminder", "receipt"].includes(q.kind)) {
+      if (["invoice", "receipt"].includes(q.kind)) {
         assets ??= await loadAssets(SITE);
-        const doc = await docFor(q.kind, d, q.to_email, pay);
-        const { data: inv } = await db.from("customer_invoices").select("id").eq("number", d.number).maybeSingle();
-        d.id = inv?.id ?? d.id; d.due = doc.due ?? d.due; d.total_cents = doc.total_cents; d.lines = doc.lines; d.paid_on = doc.paid_on ?? d.paid_on;
+        const doc = docFor(q.kind, d, q.to_email, pay);
+        d.due = doc.due ?? d.due; d.total_cents = doc.total_cents; d.lines = doc.lines; d.paid_on = doc.paid_on ?? d.paid_on;
         const pdf = await makePdf(doc, assets);
         attachments = [{ filename: `${q.kind === "receipt" ? "Receipt" : "Invoice"} ${d.number}.pdf`, content: b64(pdf) }];
       }

@@ -9,10 +9,7 @@ import { dayTime, money } from "../lib/format";
 import { go } from "../lib/router";
 import { shareLink, SITE } from "../lib/share";
 import { WorkerProfile } from "../ui/WorkerProfile";
-import { AddCardScreen, CardMark, cardLabel, stripeFor } from "./Cards";
 import { useSession } from "../lib/session";
-import { api } from "../lib/supabase";
-import { money2 } from "../lib/format";
 import { VerifyFlow } from "../ui/Verify";
 import { JobLine, PostedView, postedAgo, useJobLook } from "./Posted";
 import { endsAnotherDay, inLine, timeLeft } from "../lib/quotes";
@@ -69,14 +66,13 @@ const RAISE = 1000;
 // A job for more than one person: how many, and who's booked so far. The customer picks each person from the same list.
 export interface TeamPicks { size: number; booked: { worker_id: string; full_name: string; photo_path: string | null }[] }
 
-export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt, searchingAt, feeDue = 0, feeInvoice = 0, onChosen, onCancel, onEdit, onTime, onBoosted, trade, best = false, cap = 5, closesAt = null, decideBy = null, widenedAt = null, team }: {
-  jobId: string; title: string; price: string; priceCents?: number; asap: boolean; startAt: string; searchingAt: string; feeDue?: number; feeInvoice?: number; onChosen: () => void; onCancel: () => void; onEdit: () => void; onTime: () => void; onBoosted: () => void;
+export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt, searchingAt, onChosen, onCancel, onEdit, onTime, onBoosted, trade, best = false, cap = 5, closesAt = null, decideBy = null, widenedAt = null, team }: {
+  jobId: string; title: string; price: string; priceCents?: number; asap: boolean; startAt: string; searchingAt: string; onChosen: () => void; onCancel: () => void; onEdit: () => void; onTime: () => void; onBoosted: () => void;
   trade?: boolean; cap?: number; closesAt?: string | null; decideBy?: string | null; widenedAt?: string | null; best?: boolean; team?: TeamPicks;
 }) {
   const { profile: me, reload } = useSession();
   const [verifying, setVerifying] = useState(false);
   const unverified = !!me && me.id_status !== "verified" && me.id_status !== "pending";
-  const [needCard, setNeedCard] = useState<Offer | null>(null);
   const toast = useToast();
   const now = useNow(1000);
   const [offers, setOffers] = useState<Offer[] | null>(null);
@@ -157,31 +153,16 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
     try {
       // A job for more than one person: each pick is booked on a job of its own (the listing itself is filled last).
       const slot = team ? await rpc<string>("team_slot", { p_job: jobId, p_worker: o.worker_id }) : jobId;
-      if (feeDue > 0) {
-        // The booking fee is charged to the saved card now; the worker is only booked once it goes through.
-        let r = await api<{ booked?: boolean; action?: string; client_secret?: string; publishable_key?: string }>("choose_worker", { job_id: slot, worker_id: o.worker_id });
-        if (r.action === "authenticate" && r.client_secret && r.publishable_key) {
-          const stripe = await stripeFor(r.publishable_key);
-          const res = await stripe?.handleNextAction({ clientSecret: r.client_secret });
-          if (!res || res.error) throw new Error(res?.error?.message ?? "Your bank didn't approve the payment. Try another card.");
-          r = await api("choose_worker", { job_id: slot, worker_id: o.worker_id });
-        }
-        if (!r.booked) throw new Error("The booking didn't go through. Please try again.");
-      } else {
-        await rpc("choose_offer", { p_job: slot, p_worker: o.worker_id });
-      }
+      await rpc("choose_offer", { p_job: slot, p_worker: o.worker_id });
       const left = team ? team.size - team.booked.length - 1 : 0;
       toast(left > 0 ? `${o.business_name ?? o.full_name.split(" ")[0]} is booked. Pick ${left} more.` : `${o.business_name ?? o.full_name.split(" ")[0]} is booked`);
       if (left > 0) setOffers((x) => (x ?? []).filter((y) => y.worker_id !== o.worker_id));
       onChosen();
     } catch (e) {
       const msg = errText(e);
-      if (/card|declined|bank/i.test(msg)) { setNeedCard(o); toast(msg, "err"); }
-      else {
-        toast(msg, "err");
-        // Only a reply that has run out or been taken leaves the list. Any other error keeps it, so they can try again.
-        if (/expired|no longer|taken|not available|isn't available|withdrawn|gone/i.test(msg)) setOffers((x) => (x ?? []).filter((y) => y.worker_id !== o.worker_id));
-      }
+      toast(msg, "err");
+      // Only a reply that has run out or been taken leaves the list. Any other error keeps it, so they can try again.
+      if (/expired|no longer|taken|not available|isn't available|withdrawn|gone/i.test(msg)) setOffers((x) => (x ?? []).filter((y) => y.worker_id !== o.worker_id));
     } finally { setBusy(null); }
   }
   async function ignore(o: Offer) {
@@ -346,19 +327,6 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
           </>
         )}
       </section>
-      {feeDue > 0 && shown.length > 0 && (
-        <div className="row" style={{ gap: 10, padding: "14px 16px", alignItems: "center", background: "var(--card)" }}>
-          {me?.card_last4 && <CardMark brand={me.card_brand} />}
-          <span className="t15 light" style={{ flex: 1 }}>
-            {me?.card_last4 ? <>Choosing someone charges the <b className="w5">{money2(feeDue)}</b> booking fee to {cardLabel(me)}.</> : <>Choosing someone charges the <b className="w5">{money2(feeDue)}</b> booking fee. You'll be asked to add a card first.</>}
-          </span>
-        </div>
-      )}
-      {feeInvoice > 0 && feeDue === 0 && shown.length > 0 && (
-        <div className="row" style={{ gap: 10, padding: "14px 16px", alignItems: "center", background: "var(--card)" }}>
-          <span className="t15 light" style={{ flex: 1 }}>Selecting someone adds your <b className="w5">{money2(feeInvoice)}</b> booking fee. We take it from your credit first, and the rest goes on your next invoice. You get it back if the job doesn't go ahead.</span>
-        </div>
-      )}
       {team && (
         <div className="seg seg-pad tm-team">
           <h2 className="sh">Your team</h2>
@@ -515,7 +483,6 @@ export function OffersView({ jobId, title, price, priceCents = 0, asap, startAt,
       {pickSort && <FilterScreen sortBy={sortBy} gender={gender} onClose={() => setPickSort(false)}
         onSave={(sb, g) => { setSortBy(sb); setGender(g); setOpenCard(null); setPickSort(false); }} />}
       {profile && <WorkerProfile workerId={profile} category={work[profile]?.category_id ?? null} onBack={() => setProfile(null)} />}
-      {needCard && <AddCardScreen onBack={() => setNeedCard(null)} onSaved={() => { const o = needCard; setNeedCard(null); window.setTimeout(() => choose(o), 200); }} />}
     </div>
   );
 }

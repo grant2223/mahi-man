@@ -1,5 +1,5 @@
 // Payment history: one list of everything money-related, newest first, the way banks and Airtasker show it.
-// Fees taken from credit, top-ups and their bonus, invoices, Plus and gift cards, each with its status and a receipt.
+// Credit, top-ups and their bonus, Plus and gift cards, each with its status and a receipt.
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { rpc, sb } from "../lib/supabase";
 import { go } from "../lib/router";
@@ -7,7 +7,7 @@ import { money2 } from "../lib/format";
 import { Icon, Loading, SearchPicker, useToast } from "./kit";
 import { ActionBar } from "./Completion";
 
-export type HistKind = "fee" | "topup" | "credit" | "invoice" | "plus" | "gift" | "gift_job" | "refund";
+export type HistKind = "fee" | "topup" | "credit" | "plus" | "gift" | "gift_job" | "refund";
 export type HistStatus = "done" | "checking" | "waiting" | "due" | "late";
 export interface HistRow {
   kind: HistKind; id: number | string; title: string; at: string; amount: number;
@@ -21,7 +21,7 @@ const month = (iso: string) => new Date(iso).toLocaleDateString("en-AU", { month
 
 export const KINDS: { id: "all" | HistKind; label: string }[] = [
   { id: "all", label: "Everything" }, { id: "topup", label: "Credit" },
-  { id: "invoice", label: "Invoices" }, { id: "plus", label: "Plus" }, { id: "gift", label: "Gift cards" },
+  { id: "plus", label: "Plus" }, { id: "gift", label: "Gift cards" },
 ];
 const PERIODS = [
   { id: "90", label: "Last 3 months" }, { id: "fy", label: "This financial year" }, { id: "lfy", label: "Last financial year" }, { id: "all", label: "All time" },
@@ -29,13 +29,13 @@ const PERIODS = [
 
 const giftIc = (c: string) => <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="8" width="18" height="13" rx="1" /><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S10 8 12 8zM12 8c2-4 6-4 6-1.5S14 8 12 8z" /></svg>;
 export const glyph = (k: HistKind, c: string) =>
-  k === "topup" || k === "credit" ? Icon.plus(c) : k === "invoice" ? Icon.doc(c) : k === "plus" ? Icon.star(c) : k === "gift" || k === "gift_job" ? giftIc(c)
+  k === "topup" || k === "credit" ? Icon.plus(c) : k === "plus" ? Icon.star(c) : k === "gift" || k === "gift_job" ? giftIc(c)
     : k === "refund" ? Icon.repeat(c) : Icon.card(c);
 const viaText = { credit: "From credit", bank: "Bank transfer", card: "Card", gift: "Gift card" } as const;
 const tag = (s: HistStatus) => s === "checking" ? <span className="ph-tag">Checking</span> : s === "waiting" ? <span className="ph-tag">Not paid yet</span>
   : s === "due" ? <span className="ph-tag">Due</span> : s === "late" ? <span className="ph-tag late">Overdue</span> : null;
 
-// Every PDF comes from the server's branded template (the same one the emailed invoices use), then is shared or downloaded.
+// Every PDF comes from the server's branded template (the same one the emailed receipts use), then is shared or downloaded.
 export async function saveDocument(body: Record<string, unknown>) {
   const { data, error } = await sb.functions.invoke("documents", { body });
   if (error || !data?.pdf) throw new Error(data?.error ?? "We couldn't make the PDF. Please try again.");
@@ -55,8 +55,7 @@ export async function saveDocument(body: Record<string, unknown>) {
 }
 
 export function openRow(r: HistRow) {
-  if (r.kind === "invoice") go(`/invoice/${r.id}`);
-  else if (r.kind === "gift") go(`/gifts/${r.id}`);
+  if (r.kind === "gift") go(`/gifts/${r.id}`);
   else go(`/payments/receipt/${r.kind}/${r.id}`);
 }
 

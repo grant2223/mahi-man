@@ -133,8 +133,7 @@ export async function rpc<T = unknown>(fn: string, args: Record<string, unknown>
 }
 
 // Pilot jobs: no card hold, the customer pays the worker directly.
-// Direct pay: the job price goes from customer to worker (bank transfer or cash), never through a card hold. A booking fee charged
-// when the worker was chosen doesn't change that.
+// Direct pay: the job price goes from customer to worker (bank transfer or cash), never through a card hold.
 // How the customer said they'd pay the worker when they posted the job.
 export const payWay = (j: { pay_method?: "cash" | "bank" | null }) => (j.pay_method === "cash" ? "in cash" : j.pay_method === "bank" ? "by bank transfer" : "by bank transfer or cash");
 export const isDirectPay = (j: { fee_cents: number; payment_intent_id: string | null }) => !j.payment_intent_id;

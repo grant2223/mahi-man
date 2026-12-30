@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { rpc, sb, type Category } from "../lib/supabase";
 import { money, jobPay } from "../lib/format";
-import { pctLabel } from "../lib/fee";
 import { usePlusRule, type PlusRule } from "../lib/plusRule";
 import { go } from "../lib/router";
 import { CatIcon, Icon, Logo } from "./kit";
@@ -38,9 +37,9 @@ const USES: [string, string, string][] = [
 ];
 
 // Every answer here is how the platform actually works (the terms and privacy policy say the same). Fees and windows come from the live settings.
-type Fee = { pct: number; min: number; max: number; plus: number; plusYear: number; cancel: number; soon: number; late: number; wait: number; window: number; s30: number; off: number; s90: number; lc30: number; fc30: number; pause: number;
+type Fee = { plus: number; plusYear: number; cancel: number; soon: number; late: number; wait: number; window: number; s30: number; off: number; s90: number; lc30: number; fc30: number; pause: number;
   wpct: number; wmax: number; pmonth: number; pyear: number; block: number; widen: number; tquiet: number; copyCustomer: string; copyWorker: string };
-const FEE0: Fee = { pct: 10, min: 200, max: 1000, plus: 825, plusYear: 9900, cancel: 2000, soon: 1000, late: 15, wait: 15, window: 120, s30: 3, off: 7, s90: 5, lc30: 3, fc30: 3, pause: 14,
+const FEE0: Fee = { plus: 825, plusYear: 9900, cancel: 2000, soon: 1000, late: 15, wait: 15, window: 120, s30: 3, off: 7, s90: 5, lc30: 3, fc30: 3, pause: 14,
   wpct: 10, wmax: 15000, pmonth: 0, pyear: 99900, block: 5000, widen: 10, tquiet: 48,
   // Marketing lines lead with what people get, never with fees. Admin edits the live ones.
   copyCustomer: "Find available help immediately, at a price you can afford.",
@@ -49,12 +48,12 @@ const FEE0: Fee = { pct: 10, min: 200, max: 1000, plus: 825, plusYear: 9900, can
 export function useSiteFees() {
   const [fee, setFee] = useState<Fee>(FEE0);
   useEffect(() => {
-    sb.from("settings").select("key,value").in("key", ["booking_fee_percent", "booking_fee_min_cents", "booking_fee_max_cents", "plus_cents", "plus_year_cents", "cancel_fee_cents", "worker_late_cancel_cents", "late_minutes",
+    sb.from("settings").select("key,value").in("key", ["plus_cents", "plus_year_cents", "cancel_fee_cents", "worker_late_cancel_cents", "late_minutes",
       "noshow_wait_minutes", "worker_cancel_window_minutes", "strikes_offline_30", "offline_days", "strikes_review_90", "customer_late_cancels_30", "customer_free_cancels_30", "customer_cancel_pause_days",
       "provider_fee_percent", "provider_fee_max_cents", "premium_month_cents", "premium_year_cents", "provider_block_owing_cents", "widen_after_minutes", "trade_quiet_hours", "copy_customer_line", "copy_worker_line"]).then(({ data }) => {
       const m = Object.fromEntries((data ?? []).map((r) => [r.key, Number(r.value)]));
       const t = Object.fromEntries((data ?? []).map((r) => [r.key, String(r.value ?? "")]));
-      setFee((f) => ({ pct: m.booking_fee_percent || f.pct, min: m.booking_fee_min_cents || f.min, max: m.booking_fee_max_cents || f.max, plus: m.plus_cents || f.plus, plusYear: m.plus_year_cents || f.plusYear,
+      setFee((f) => ({ plus: m.plus_cents || f.plus, plusYear: m.plus_year_cents || f.plusYear,
         cancel: m.cancel_fee_cents || f.cancel, soon: m.worker_late_cancel_cents || f.soon, late: m.late_minutes || f.late, wait: m.noshow_wait_minutes || f.wait,
         window: m.worker_cancel_window_minutes || f.window, s30: m.strikes_offline_30 || f.s30, off: m.offline_days || f.off, s90: m.strikes_review_90 || f.s90,
         lc30: m.customer_late_cancels_30 || f.lc30, fc30: m.customer_free_cancels_30 || f.fc30, pause: m.customer_cancel_pause_days || f.pause, wpct: m.provider_fee_percent || f.wpct, wmax: m.provider_fee_max_cents || f.wmax, pmonth: m.premium_month_cents || f.pmonth, pyear: m.premium_year_cents || f.pyear,
@@ -65,12 +64,13 @@ export function useSiteFees() {
   return fee;
 }
 // The two lines that say it all, wherever pricing is explained. The wording is edited in Admin, Settings, Wording;
-// {min} {max} {plus} {pct} {wmax} {premium} fill in from the live prices.
-const fill = (text: string, f: Fee) => text.replace(/\{(\w+)\}/g, (all, k: string) => ({ min: money(f.min), max: money(f.max), plus: money(f.plusYear), plusyear: money(f.plusYear),
+// {plus} {pct} {wmax} {premium} fill in from the live prices.
+const pctLabel = (pct: number) => `${Number.isInteger(pct) ? pct : pct.toFixed(1)}%`;
+const fill = (text: string, f: Fee) => text.replace(/\{(\w+)\}/g, (all, k: string) => ({ plus: money(f.plusYear), plusyear: money(f.plusYear),
   pct: pctLabel(f.wpct), wmax: money(f.wmax), premium: money(f.pyear), premiumyear: money(f.pyear) } as Record<string, string>)[k.toLowerCase()] ?? all);
 export const customerLine = (f: Fee) => fill(f.copyCustomer, f);
 export const workerLine = (f: Fee) => fill(f.copyWorker, f);
-// With the Plus rule on (16 Dec): helping-hand jobs under the line are free for everyone, bigger ones need Plus. No booking fees.
+// With the Plus rule on (16 Dec): helping-hand jobs under the line are free for everyone, bigger ones need Plus.
 const faq = (fee: Fee, pr: PlusRule): [string, [string, React.ReactNode][]][] => faqAll(fee, pr).map(([g, items]) => [g, items.filter((x): x is [string, React.ReactNode] => !!x)]);
 const faqAll = (fee: Fee, pr: PlusRule): [string, ([string, React.ReactNode] | false)[]][] => [
   ["Getting help", [

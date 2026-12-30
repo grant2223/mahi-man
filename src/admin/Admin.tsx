@@ -53,7 +53,7 @@ export function Admin() {
   const allowed = (t: Tab) => !!role && roleCan(role, TAB_AREA[t]);
   const [counts, setCounts] = useState({ top: 0, media: 0, ids: 0, reports: 0, problems: 0, licences: 0, fees: 0, strikes: 0, invoices: 0, partners: 0, money: 0, gifts: 0 });
   const recount = useCallback(async () => {
-    const [a, b, c, d, e, f, g, h, m1, m2, m3, m4, mq, tq] = await Promise.all([
+    const [a, b, c, d, e, f, g, h, m2, m3, m4, mq, tq] = await Promise.all([
       sb.from("id_checks").select("id", { count: "exact", head: true }).eq("status", "pending"),
       sb.from("reports").select("id", { count: "exact", head: true }).eq("status", "open"),
       sb.from("incidents").select("id", { count: "exact", head: true }).eq("resolved", false),
@@ -62,14 +62,13 @@ export function Admin() {
       sb.from("workers").select("id", { count: "exact", head: true }).eq("needs_review", true),
       sb.from("trade_orders").select("id", { count: "exact", head: true }).eq("status", "requested"),
       sb.from("partners").select("id", { count: "exact", head: true }).eq("status", "applied"),
-      sb.from("customer_invoices").select("id", { count: "exact", head: true }).eq("status", "claimed"),
       sb.from("topups").select("id", { count: "exact", head: true }).eq("status", "claimed"),
       sb.from("gift_cards").select("id", { count: "exact", head: true }).eq("status", "claimed"),
       sb.from("worker_payouts").select("id", { count: "exact", head: true }).eq("status", "due"),
       rpc<unknown[]>("admin_media_queue").catch(() => []),
       rpc<unknown[]>("admin_top_apps").catch(() => []),
     ]);
-    setCounts({ top: (tq as unknown[]).length, media: (mq as unknown[]).length, ids: a.count ?? 0, reports: b.count ?? 0, problems: c.count ?? 0, licences: d.count ?? 0, fees: e.count ?? 0, strikes: f.count ?? 0, invoices: g.count ?? 0, partners: h.count ?? 0, money: (m1.count ?? 0) + (m2.count ?? 0) + (m3.count ?? 0), gifts: m4.count ?? 0 });
+    setCounts({ top: (tq as unknown[]).length, media: (mq as unknown[]).length, ids: a.count ?? 0, reports: b.count ?? 0, problems: c.count ?? 0, licences: d.count ?? 0, fees: e.count ?? 0, strikes: f.count ?? 0, invoices: g.count ?? 0, partners: h.count ?? 0, money: (m2.count ?? 0) + (m3.count ?? 0), gifts: m4.count ?? 0 });
   }, []);
   useEffect(() => { if (profile?.is_admin) recount(); }, [profile?.is_admin, recount, tab]);
   // On a phone each table row becomes its own block, so every cell carries its column name.
@@ -176,7 +175,7 @@ export function Admin() {
 type Period = { done: number; cancelled: number; gmv: number; revenue: number; fill: number | null; wait: number | null; repeat: number | null; cancel: number | null; signups?: number; signup_customers?: number; signup_workers?: number };
 type Ov = {
   now: { waiting: number; longest_min: number | null; underway: number; on_way: number; online: number; approved: number; today_gmv: number; today_jobs: number; users?: number; workers?: number };
-  todo: { ids: number; ids_oldest_h: number | null; licences: number; reports: number; disputes: number; fees: number; strikes: number; tradies: number; partners: number; claimed: number; payouts: number; payouts_cents: number; late: number; late_cents: number };
+  todo: { ids: number; ids_oldest_h: number | null; licences: number; reports: number; disputes: number; fees: number; strikes: number; tradies: number; partners: number; claimed: number; payouts: number; payouts_cents: number };
   cur: Period; prev: Period; days: (Period & { day: string })[];
   targets: { fill: number; wait: number; repeat: number; cancel: number };
 };
@@ -225,7 +224,6 @@ function Overview({ open, allowed }: { open: (t: Tab, day?: string) => void; all
     ["reports", t.reports, "Reports", "People reported by others"],
     ["problems", t.disputes, "Disputes", "Problems on jobs to decide"],
     ["gifts", t.payouts, "Workers to pay", `${money2(t.payouts_cents)} from gift cards, due Friday`],
-    ["money", t.late, "Invoices overdue", money2(t.late_cents)],
     ["money", t.claimed, "Payments to confirm", "Customers say they've paid"],
     ["cancels", t.fees, "Cancellation fees", "Owed and not yet paid"],
     ["strikes", t.strikes, "Workers to review", "Too many strikes"],
@@ -379,7 +377,7 @@ function Jobs({ day, onAll }: { day: string | null; onAll: () => void }) {
         <thead><tr><th>Booked</th><th>Job</th><th>Where</th><th>Customer</th><th>Worker</th><th>Total</th><th>Status</th><th></th></tr></thead>
         <tbody>
           {rows.map((r) => {
-            const j = r as { id: string; title: string | null; created_at: string; status: string; price_cents: number; fee_cents: number; extra_cents: number; address: string; fee_status: string; payment_intent_id: string | null;
+            const j = r as { id: string; title: string | null; created_at: string; status: string; price_cents: number; extra_cents: number; address: string;
               job_types: { name: string; categories: { icon: string | null } | null }; suburbs: { name: string }; customer: { full_name: string } | null; worker: { profiles: { full_name: string } } | null };
             return (
               <tr key={j.id}>
@@ -388,24 +386,16 @@ function Jobs({ day, onAll }: { day: string | null; onAll: () => void }) {
                 <td>{j.address}, {j.suburbs.name}</td>
                 <td>{j.customer?.full_name}</td>
                 <td>{j.worker?.profiles.full_name ?? "—"}</td>
-                <td>{money2(j.price_cents + j.extra_cents + (j.payment_intent_id ? j.fee_cents : 0))}
-                  {!j.payment_intent_id && !["none", "void"].includes(j.fee_status) && <span className={`badge ${j.fee_status === "paid" ? "g" : ""}`} style={{ marginLeft: 6 }}>
-                    Fee {money2(j.fee_cents)} {FEE_LABEL[j.fee_status] ?? j.fee_status}</span>}</td>
+                <td>{money2(j.price_cents + j.extra_cents)}</td>
                 <td><span className={`badge ${STATUS_BADGE[j.status]}`}>{statusText(j.status)}</span></td>
                 <td><span className="row" style={{ gap: 6 }}>
                   {["searching", "accepted", "awaiting_payment"].includes(j.status) && (
                   <button className="btn stone small" onClick={async () => {
-                    if (!(await ask(j.fee_status === "paid" ? "Remove this job? It will be cancelled for both sides and the booking fee refunded." : "Remove this job? It will be cancelled for both sides."))) return;
+                    if (!(await ask("Remove this job? It will be cancelled for both sides."))) return;
                     try {
                       await rpc("admin_cancel_job", { p_job: j.id });
-                      if (j.fee_status === "paid") await api("admin_fee_refund", { job_id: j.id });
                     } catch (e) { alert((e as Error).message); } finally { load(); }
                   }}>Remove</button>)}
-                  {j.fee_status === "paid" && !["searching", "accepted", "awaiting_payment"].includes(j.status) && (
-                  <button className="btn stone small" onClick={async () => {
-                    if (!(await ask(`Refund the ${money2(j.fee_cents)} booking fee to the customer?`))) return;
-                    try { await api("admin_fee_refund", { job_id: j.id }); load(); } catch (e) { alert((e as Error).message); }
-                  }}>Refund fee</button>)}
                 </span></td>
               </tr>
             );
@@ -1546,28 +1536,19 @@ function Types() {
   );
 }
 
-// What each fee state means on the jobs list. Invoice mode: "when a worker's selected" until then, then invoiced or paid; void if it didn't go ahead.
-const FEE_LABEL: Record<string, string> = { paid: "paid", refunded: "refunded", due: "due", invoice: "when a worker's selected", invoiced: "invoiced", void: "given back" };
 
 // Settings in groups, each with a plain explanation. Money is shown in dollars; nothing saves until Save.
 type SetField = { k: string; label: string; hint?: string } & ({ t: "toggle"; on: string; off: string } | { t: "num"; unit: "%" | "$" | "hours" | "minutes" | "days" | "strikes" | "cancels" | "jobs" | "tradies" | "km" | "seats" | "years" | "stars" | "reviews" | "photos" | "customers" | "leads" } | { t: "text"; ph: string } | { t: "area"; ph: string } | { t: "steps" });
 const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
-  { title: "Payments", text: "Customers pay workers directly. The booking fee is billed when the customer selects a worker, with the rate the job was posted with, and paid by bank transfer on an invoice or from their balance. It's given back if the job doesn't go ahead.", fields: [
-    { k: "pilot_mode", label: "Pilot mode", hint: "Customers pay workers directly by bank transfer or cash, and Mahi Man fees are invoiced. Turn off to hold the full price on a card.", t: "toggle", on: "true", off: "false" },
-    { k: "fee_mode", label: "Charge the booking fee", hint: "After the pilot. While pilot mode is on, fees are always invoiced and paid by bank transfer.", t: "toggle", on: "invoice", off: "off" },
+  { title: "Payments", text: "Customers pay workers directly, by cash or bank transfer. Mahi Man takes nothing from the job: jobs under the Plus line are free, bigger ones need Plus.", fields: [
+    { k: "pilot_mode", label: "Pilot mode", hint: "Customers pay workers directly by bank transfer or cash. Turn off to hold the full price on a card.", t: "toggle", on: "true", off: "false" },
     { k: "stripe_publishable_key", label: "Stripe publishable key", hint: "Starts with pk_. Needed before card payments.", t: "text", ph: "pk_live_…" },
   ] },
-  { title: "Customers: booking fee and Plus", text: "Customers pay a booking fee when they select someone. Plus and customers 60 and over pay none. Invoices show GST only once you turn on Registered for GST under Payment details.", fields: [
-    { k: "booking_fee_percent", label: "Booking fee", hint: "A share of the job price. New jobs use it; jobs already posted keep theirs.", t: "num", unit: "%" },
-    { k: "booking_fee_min_cents", label: "Booking fee, minimum", t: "num", unit: "$" },
-    { k: "booking_fee_max_cents", label: "Booking fee, most", t: "num", unit: "$" },
+  { title: "Customers: Plus", text: "Jobs under the Plus line are free. Bigger jobs need Plus. Customers 60 and over get Plus free.", fields: [
     { k: "plus_year_cents", label: "Plus, per year", hint: "What Plus costs a year. Plus is yearly only, paid by bank transfer during beta.", t: "num", unit: "$" },
     { k: "plus_rule_on", label: "Bigger jobs need Plus", hint: "Customers and workers: jobs under the amount below are free; from it, posting or taking one needs Plus. Trade jobs aren't affected.", t: "toggle", on: "on", off: "off" },
     { k: "plus_from_cents", label: "Plus needed from", hint: "Jobs at or over this price.", t: "num", unit: "$" },
-    { k: "plus_upsell_jobs", label: "Offer Plus once a customer reaches this many jobs", hint: "Counted within a month, once they've paid booking fees. The offer shows once a month.", t: "num", unit: "jobs" },
-    { k: "invoice_due_days", label: "Invoice after each job is due in", t: "num", unit: "days" },
-    { k: "invoice_pause_days", label: "Posting pauses once overdue by", t: "num", unit: "days" },
-    { k: "fee_percent", label: "Fee when the card is held", hint: "Only used with pilot mode off.", t: "num", unit: "%" },
+    { k: "plus_upsell_jobs", label: "Offer Plus once a customer reaches this many jobs", hint: "Counted within a month. The offer shows once a month.", t: "num", unit: "jobs" },
   ] },
   { title: "Workers and businesses: fees and Premium", text: "One rule for everyone who works: a share of the agreed price, capped, invoiced when the customer selects them, with 7 days to pay. Premium pays none.", fields: [
     { k: "provider_fee_percent", label: "Mahi Man takes", hint: "A share of the agreed job price.", t: "num", unit: "%" },
@@ -1592,7 +1573,7 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "save_price_pct", unit: "%", label: "Save money: their quotes against the middle quote", hint: "100 means at or under the middle quote on the same jobs.", t: "num" },
     { k: "save_min_quotes", unit: "jobs", label: "Quotes against others before it counts", hint: "Until then they get Save money jobs.", t: "num" },
   ] },
-  { title: "Payment details", text: "Shown on every invoice and bank transfer. Customers pay to this account with the invoice number as the reference.", fields: [
+  { title: "Payment details", text: "Shown on every invoice and bank transfer. People pay to this account with the reference shown in the app.", fields: [
     { k: "pay_trading_name", label: "Trading name", t: "text", ph: "Mahi Man" },
     { k: "pay_legal_name", label: "Legal name", t: "text", ph: "Company Pty Ltd" },
     { k: "pay_abn", label: "ABN", t: "text", ph: "11 digits" },
@@ -1627,7 +1608,7 @@ const SETTING_GROUPS: { title: string; text: string; fields: SetField[] }[] = [
     { k: "copy_customer_line", label: "For customers", t: "text", ph: "Post it, and everyone available nearby gets alerted now…" },
     { k: "copy_worker_line", label: "For workers and businesses", t: "text", ph: "Jobs near you, straight to your phone…" },
   ] },
-  { title: "Licensed jobs", text: "Jobs with a licensed skill (set per skill in Skills). Businesses send a fixed price; the booking fee and the Mahi Man share work like every other job.", fields: [
+  { title: "Licensed jobs", text: "Jobs with a licensed skill (set per skill in Skills). Businesses send a fixed price, and the customer pays them directly.", fields: [
     { k: "qbcc_over_cents", label: "QBCC licence needed over", hint: "Quotes above this need a verified QBCC licence.", t: "num", unit: "$" },
     { k: "trade_quiet_hours", label: "A quote stays open for", t: "num", unit: "hours" },
   ] },
@@ -1737,7 +1718,7 @@ function Settings({ payDetails }: { payDetails: boolean }) {
     if (vals.stripe_publishable_key && !vals.stripe_publishable_key.startsWith("pk_")) return toast("The publishable key starts with pk_", "err");
     if (vals.pilot_mode === "false" && !vals.stripe_publishable_key) return toast("Add the Stripe publishable key before turning pilot mode off", "err");
     if (vals.testflight_url && !/^https:\/\/testflight\.apple\.com\/join\/\w+$/.test(vals.testflight_url)) return toast("The TestFlight link looks like https://testflight.apple.com/join/…", "err");
-    if ((vals.fee_mode === "invoice" || vals.pilot_mode === "true") && !vals.pay_payid?.trim() && !(vals.pay_bsb?.trim() && vals.pay_account?.trim())) return toast("Add a PayID or a BSB and account under Payment details before charging the fee", "err");
+    if (vals.pilot_mode === "true" && !vals.pay_payid?.trim() && !(vals.pay_bsb?.trim() && vals.pay_account?.trim())) return toast("Add a PayID or a BSB and account under Payment details before taking bank transfers", "err");
     if (vals.pay_abn?.trim() && !validAbn(vals.pay_abn)) return toast("That ABN doesn't look right. Check the 11 digits.", "err");
     if (vals.pay_bsb?.trim() && !/^\d{3}-?\d{3}$/.test(vals.pay_bsb.trim())) return toast("A BSB is 6 digits", "err");
     if (changed.includes("lead_prices")) { const bad = stepsProblem(vals.lead_prices); if (bad) return toast(bad, "err"); }
@@ -2366,9 +2347,9 @@ function PartnerDetail({ p, onBack, onChanged }: { p: PartnerRow; onBack: () => 
   );
 }
 
-// Every invoice in one place: customer booking fees, customer bank top-ups, worker fees, Premium and partner months.
+// Every invoice in one place: customer Plus and bank top-ups, gift cards, worker fees, Premium and partner months.
 // Match the reference on the bank statement, then mark it paid. "They say paid" means the customer confirmed they've paid.
-interface MoneyRow { kind: "invoice" | "topup" | "gift" | "plus" | "business" | "tradie" | "tradetopup" | "partner"; id: number; ref: string; who: string; what: string; item: string; amount: number; due: string; state: "due" | "late" | "claimed" | "paid"; paused: boolean; created: string; paid_at: string | null;
+interface MoneyRow { kind: "topup" | "gift" | "plus" | "business" | "tradie" | "tradetopup" | "partner"; id: number; ref: string; who: string; what: string; item: string; amount: number; due: string; state: "due" | "late" | "claimed" | "paid"; paused: boolean; created: string; paid_at: string | null;
   proof?: string | null; paid_on?: string | null; paid_part?: string | null; paid_from?: string | null; claimed_at?: string | null;
   receipt_sent_at?: string | null; receipt_sent_to?: string | null }
 interface MoneyData { rows: MoneyRow[]; due_week: number; due_week_n: number; late: number; late_n: number; paid_month: number; paid_month_n: number }
@@ -2386,8 +2367,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
     if (!(await ask(`Mark ${r.ref} paid? ${money2(r.amount)} from ${r.who}. This switches on what they paid for and emails their receipt.`))) return;
     setBusy(`${r.kind}${r.id}`);
     try {
-      if (r.kind === "invoice") await rpc("admin_invoice_set", { p_id: r.id, p_status: "paid" });
-      else if (r.kind === "topup") await rpc("admin_topup_paid", { p_id: r.id });
+      if (r.kind === "topup") await rpc("admin_topup_paid", { p_id: r.id });
       else if (r.kind === "tradetopup") await rpc("admin_trade_topup_paid", { p_id: r.id });
       else if (r.kind === "gift") await rpc("admin_gift_paid", { p_id: r.id });
       else if (r.kind === "plus") await rpc("admin_plus_paid", { p_id: r.id });
@@ -2402,7 +2382,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
   const [urls, setUrls] = useState<Record<string, string>>({});
   const [big, setBig] = useState<MoneyRow | null>(null);
   const [open, setOpen] = useState<MoneyRow | null>(null);
-  const KIND: Record<MoneyRow["kind"], string> = { invoice: "Invoice", topup: "Top-up", gift: "Gift card", plus: "Plus", business: "Business", tradie: "Worker fee", tradetopup: "Tradie credit", partner: "Partner" };
+  const KIND: Record<MoneyRow["kind"], string> = { topup: "Top-up", gift: "Gift card", plus: "Plus", business: "Business", tradie: "Worker fee", tradetopup: "Tradie credit", partner: "Partner" };
   const dayTime = (iso: string) => `${day(iso)}, ${new Date(iso).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit", timeZone: "Australia/Brisbane" }).toLowerCase()}`;
   useEffect(() => {
     const paths = (d?.rows ?? []).map((r) => r.proof).filter((x): x is string => !!x);
@@ -2455,7 +2435,7 @@ function MoneyInvoices({ onChanged }: { onChanged: () => void }) {
             {open.state === "paid" && (
               <div className="mn-sent">{Icon.tick("var(--emerald)", 22)}
                 <span><b>{open.receipt_sent_at ? "Receipt sent" : "Paid"}</b>
-                  <small>{open.receipt_sent_at ? `To ${open.receipt_sent_to}, ${dayTime(open.receipt_sent_at)}` : "Done"}{["topup", "plus", "gift", "invoice"].includes(open.kind) ? ". They got a Payment received alert." : ""}</small></span></div>
+                  <small>{open.receipt_sent_at ? `To ${open.receipt_sent_to}, ${dayTime(open.receipt_sent_at)}` : "Done"}{["topup", "plus", "gift"].includes(open.kind) ? ". They got a Payment received alert." : ""}</small></span></div>
             )}
             <dl className="mn-dl">
               <dt>Reference</dt><dd>{open.ref}</dd>

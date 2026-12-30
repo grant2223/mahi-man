@@ -4,7 +4,7 @@ import { useSession } from "../lib/session";
 import { go } from "../lib/router";
 import { money } from "../lib/format";
 import { Screen, useToast } from "../ui/kit";
-import { useBookingPrices } from "../ui/Payments";
+import { usePlusPrice } from "../ui/Payments";
 import { Wheel } from "../customer/Book";
 
 /* Work hours (Plus): each day a worker works has its own times, up to 3 a day (5 am to 9 am, then 6 pm to 10 pm).
@@ -59,7 +59,7 @@ function nextOnline(slots: Day[]) {
 export function WorkHours({ onBack, onSaved }: { onBack: () => void; onSaved?: (h: Hours | null) => void }) {
   const { profile } = useSession();
   const toast = useToast();
-  const prices = useBookingPrices();
+  const prices = usePlusPrice();
   const plus = !!profile?.plus_until && new Date(profile.plus_until) > new Date();
   const [slots, setSlots] = useState<Day[]>(START);
   const [had, setHad] = useState(false);

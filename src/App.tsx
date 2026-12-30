@@ -22,7 +22,7 @@ import { PayoutsDone, Privacy, Support, Terms, Unsubscribe } from "./ui/Legal";
 import { AddCodePage, ClaimPage, GiftPage, GiveHelpPage } from "./ui/Gifts";
 import { TrackLinkPage } from "./ui/Delivery";
 import { HistoryPage, ReceiptPage } from "./ui/History";
-import { HowYouPay, InvoicePage, PaymentsPage, PlusPage } from "./ui/Payments";
+import { HowYouPay, PaymentsPage, PlusPage } from "./ui/Payments";
 import { lastSide } from "./ui/SideSwitch";
 import { GetAppPage, Landing, WebShell } from "./ui/Landing";
 import { FinishProfile } from "./ui/Profile";
@@ -200,7 +200,7 @@ function Routes() {
     if (ready && !session) { go("/", true); return null; }
     return <Settings />;
   }
-  // Paying Mahi Man: balance, invoices and Plus. /topup only opens a top-up already waiting (new top-ups have ended). Invoice links come from alerts and emails.
+  // Paying Mahi Man: credit and Plus. /topup only opens a top-up already waiting (new top-ups have ended). Old /invoice links open Payments.
   const rc = path.match(/^\/payments\/receipt\/([a-z_]+)\/([\w-]+)$/);
   if (path === "/payments/history" || rc) {
     if (ready && !session) { go("/", true); return null; }
@@ -211,7 +211,7 @@ function Routes() {
   if (path === "/payments" || path === "/topup" || path === "/plus" || inv) {
     if (ready && !session) { go("/", true); return null; }
     if (!session) return null;
-    return inv ? <InvoicePage id={Number(inv[1])} /> : path === "/plus" ? <PlusPage /> : <PaymentsPage />;
+    return path === "/plus" ? <PlusPage /> : <PaymentsPage />;
   }
   if (path === "/verify") {
     if (ready && !session) { go("/", true); return null; }

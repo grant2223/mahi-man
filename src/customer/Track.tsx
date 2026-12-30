@@ -12,7 +12,7 @@ import { Capacitor } from "@capacitor/core";
 // In the app, Home is the app's home. In a browser (a business opening its job from the console) it is the console.
 const HOME = Capacitor.isNativePlatform() ? "/" : "/console";
 import { elapsed, firstName, initials, money, money2 } from "../lib/format";
-import { Icon, InfoButton, Loading, Logo, Screen, SearchPicker, Tile, sure, useNow, useToast } from "../ui/kit";
+import { Icon, Loading, Logo, Screen, SearchPicker, Tile, sure, useNow, useToast } from "../ui/kit";
 import { JobLine, postedAgo, useJobLook } from "./Posted";
 import { ReportScreen as ReportUser } from "../ui/Report";
 import { ChatScreen } from "../ui/Chat";
@@ -24,7 +24,7 @@ import { Stops, textLink, trackUrl, useDelivery } from "../ui/Delivery";
 import { AlertsAsk } from "../ui/AlertsAsk";
 import { alertsState, askedFor } from "../lib/push";
 import { FeePayScreen, useOwed, type OwedFee } from "./Fees";
-import { GiftPaidSection, JobFeeSection, useJobFee } from "../ui/Payments";
+import { GiftPaidSection } from "../ui/Payments";
 import { ActionBar, DisputeView, DoneHero, JobLeg, Note, PriceRows, ProblemScreen, ReviewView, reviewSkipped, showPayid } from "../ui/Completion";
 
 interface PayDetails { payid: string | null; bsb: string | null; account_number: string | null; account_name: string }
@@ -91,8 +91,6 @@ export function Track({ id }: { id: string }) {
   const owedHere = owed.find((f) => f.job_id === id) ?? null;
   const [paying, setPaying] = useState(false);
   const rules = useRules();
-  // The Mahi Man booking fee on this job, once it's been billed.
-  const jobFee = useJobFee(id, !!job && ["invoiced", "paid"].includes(job.fee_status ?? ""));
 
   const load = useCallback(async () => {
     const { data } = await sb.from("jobs").select("*").eq("id", id).single();
@@ -147,8 +145,8 @@ export function Track({ id }: { id: string }) {
   const direct = isDirectPay(job);
   const wName = biz || (worker ? firstName(worker.full_name) : "Your worker");
   const pendingExtra = extras.find((e) => e.status === "pending");
-  // What the job costs. On direct-pay jobs the booking fee was charged separately when the worker was chosen.
-  const total = job.price_cents + job.extra_cents + (direct ? 0 : job.fee_cents);
+  // What the job costs: the job price and any approved extras. Mahi Man adds nothing.
+  const total = job.price_cents + job.extra_cents;
 
   async function confirm() {
     setBusy(true);
@@ -170,7 +168,7 @@ export function Track({ id }: { id: string }) {
   if (job.status === "searching") {
     return (
       <>
-        <OffersView best={job.priority === "best"} jobId={id} title={jobName} price={priceWords(job)} priceCents={job.price_cents} feeDue={job.fee_status === "due" ? job.fee_cents : 0} feeInvoice={job.fee_status === "invoice" ? job.fee_cents : 0} asap={job.asap} startAt={job.start_at}
+        <OffersView best={job.priority === "best"} jobId={id} title={jobName} price={priceWords(job)} priceCents={job.price_cents} asap={job.asap} startAt={job.start_at}
           searchingAt={job.searching_at ?? job.created_at} onBoosted={load} onChosen={load} onCancel={() => setScreen("cancel")} onEdit={() => setScreen("edit")} onTime={() => setScreen("time")}
           trade={!!job.trade} cap={job.quote_cap ?? 5} closesAt={job.closes_at ?? null} decideBy={job.decide_by ?? null} widenedAt={job.widened_at ?? null}
           team={(job.team_size ?? 1) > 1 && !job.team_id ? { size: job.team_size!, booked: mates } : undefined} />
@@ -251,7 +249,7 @@ export function Track({ id }: { id: string }) {
         )}
         {/* The price is already in the header; the breakdown only when there's more than the job price. */}
         {(approved.length > 0 || gift > 0) && <PriceRows jobName={jobName} priceCents={job.price_cents} extras={approved} totalLabel={gift > 0 ? "Job price" : `Pay ${wName}`} rate={rateLine(job)} />}
-        {gift > 0 && <GiftPaidSection worker={wName} gift={gift} rest={rest} fee={jobFee} />}
+        {gift > 0 && <GiftPaidSection worker={wName} gift={gift} rest={rest} />}
         {!giftAll && job.pay_method !== "cash" && <div className="seg seg-pad">
           <h2 className="sh">How to pay {wName}</h2>
           <div className="cp-payid">
@@ -268,7 +266,6 @@ export function Track({ id }: { id: string }) {
             : <button className="btn stone small" onClick={() => setScreen("chat")}>Message{unreadMsgs > 0 && <b className="msg-n">{unreadMsgs}</b>}</button>}
           </div>
         </div>}
-        {jobFee && !(gift > 0 && jobFee.from_balance_cents >= jobFee.amount_cents) && <JobFeeSection fee={jobFee} />}
         <AfterJobOffer jobId={id} />
         {giftAll ? <Note icon="lock">{`You have nothing to pay. We pay ${wName} on the Friday after you tell us the job is done. If you don't tell us, the job closes as done after 2 days. If you're not happy, report the problem first.`}</Note>
         : <Note icon="clock">{paid
@@ -472,28 +469,6 @@ export function Track({ id }: { id: string }) {
           </div>
         )}
 
-        {jobFee && job.status !== "finished" && (
-          <div className="seg seg-pad" style={{ gap: 4 }}>
-            <div className="row between tk-fee"><h2 className="sh">Booking fee</h2><span className="t17 w5">{money2(jobFee.amount_cents)}</span></div>
-            <span className="small light muted" style={{ lineHeight: 1.45 }}>
-              {jobFee.amount_cents <= jobFee.from_balance_cents ? "Paid from your credit."
-                : jobFee.customer_invoices ? `${jobFee.from_balance_cents > 0 ? `${money2(jobFee.from_balance_cents)} from your credit, ${money2(jobFee.amount_cents - jobFee.from_balance_cents)} ${jobFee.customer_invoices.status === "paid" ? "paid" : "to pay"}` : jobFee.customer_invoices.status === "paid" ? "Paid" : "To pay"} on invoice ${jobFee.customer_invoices.number}. You can find it in Profile, under Money, then History.`
-                : "This fee goes on your next invoice. You can find it in Profile, under Money, then History."}
-            </span>
-          </div>
-        )}
-        {(job.fee_status === "paid" || job.fee_status === "refunded") && !jobFee && (
-          <div className="seg seg-pad" style={{ gap: 4 }}>
-            <div className="row between tk-fee"><h2 className="sh">Booking fee</h2><span className="t17 w5">{money2(job.fee_cents)}</span></div>
-            <span className="small light muted" style={{ lineHeight: 1.45 }}>
-              {job.fee_status === "refunded"
-                ? "Refunded to your card. The refund can take 5 to 10 days to show."
-                : ["accepted", "searching"].includes(job.status)
-                  ? <>Paid. We've emailed you a receipt. <InfoButton title="If the job doesn't go ahead" text={`If ${wName} cancels or doesn't turn up, you can choose someone else without paying a new booking fee.\n\nIf the job never gets done, we refund the booking fee.`} /></>
-                  : "Paid. We've emailed you a receipt."}
-            </span>
-          </div>
-        )}
         {pendingExtra && (
           <div className="seg seg-pad" style={{ gap: 10 }}>
             <h2 className="sh">{wName} is asking for {money2(pendingExtra.amount_cents)} more</h2>
@@ -611,7 +586,7 @@ export function Track({ id }: { id: string }) {
 interface CancelTerms {
   kind: "free" | "fee" | "late" | "no_show" | "new_time" | "not_moving" | "started" | "unposted";
   fee_cents?: number; set_off_at?: string; minutes_late?: number; worker: string | null; eta_at: string | null; eta_reason: string | null;
-  booking_fee_cents: number; card: string | null; payments_live: boolean;
+  card: string | null; payments_live: boolean;
   posted_at?: string; cancels_30?: number; cancel_limit?: number; pause_days?: number;
 }
 const mins = (n: number | null | undefined) => `${n ?? 0} minute${n === 1 ? "" : "s"}`;
@@ -710,11 +685,11 @@ function CancelScreen({ job, title, onBack, onDone }: { job: Job; title: string;
   const nth = (t.cancels_30 ?? 0) + 1, limit = t.cancel_limit ?? 3, days = t.pause_days ?? 7;
   const items: { icon: ReactNode; head: string; body: string; warn?: boolean }[] = [];
   if (t.kind === "fee") {
-    items.push({ icon: Icon.warn("#b8860b"), warn: true, head: `Cancelling costs ${money(t.fee_cents ?? 0)}`, body: `${W} set off at ${hm(t.set_off_at)}. The fee goes to ${w} for their time${t.booking_fee_cents ? ", and the booking fee isn't refunded" : ""}.${t.card && t.payments_live ? ` Charged to your ${t.card}.` : ""}` });
+    items.push({ icon: Icon.warn("#b8860b"), warn: true, head: `Cancelling costs ${money(t.fee_cents ?? 0)}`, body: `${W} set off at ${hm(t.set_off_at)}. The fee goes to ${w} for their time.${t.card && t.payments_live ? ` Charged to your ${t.card}.` : ""}` });
   } else {
     const free = t.kind === "new_time" ? `${W} changed the time to ${hm(t.eta_at)}, so it's free.` : t.kind === "not_moving" ? `${W} hasn't moved in 10 minutes, so it's free.`
       : unposted ? "The job isn't posted yet, so nothing is charged." : job.worker_id ? `${W} hasn't set off yet, so nothing is charged.` : "Nobody has taken the job yet, so nothing is charged.";
-    items.push({ icon: Icon.tick("var(--emerald)", 22), head: "Free to cancel", body: free + (t.booking_fee_cents ? ` Your ${money2(t.booking_fee_cents)} booking fee is refunded.` : "") });
+    items.push({ icon: Icon.tick("var(--emerald)", 22), head: "Free to cancel", body: free });
   }
   if (unposted) items.push({ icon: Icon.tick("var(--emerald)", 22), head: "This doesn't count as a cancellation", body: "Only jobs you've posted count towards your cancellations." });
   else items.push(job.worker_id

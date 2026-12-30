@@ -274,7 +274,7 @@ Deno.serve(async (req) => {
         }
         return ok({});
       }
-      // ---------- Saved card for the booking fee ----------
+      // ---------- Saved card (Plus, gift cards, cancellation fees) ----------
       case "card_setup": {
         const s = stripe();
         const customer = await customerFor(user.id, user.email ?? "", me?.full_name ?? "");
@@ -362,54 +362,14 @@ Deno.serve(async (req) => {
         await admin.rpc("gift_mark_paid", { p_id: Number(body.gift_id), p_intent: pi.id });
         return ok({ done: true });
       }
-      // Charge the booking fee to the saved card, then book the worker. If booking fails, the fee goes straight back.
+      // Book the worker. Kept for older app builds; Mahi Man charges no fee here, so it is the same as choose_offer.
       case "choose_worker": {
-        const { data: job } = await admin.from("jobs").select("*").eq("id", body.job_id).eq("customer_id", user.id).single();
+        const { data: job } = await admin.from("jobs").select("id,status").eq("id", body.job_id).eq("customer_id", user.id).single();
         if (!job) return fail("Job not found");
         if (job.status !== "searching") return fail("This job already has someone");
-        let charged: string | null = null;
-        if (job.fee_status === "due" && job.fee_cents > 0) {
-          const s = stripe();
-          let pi = job.fee_payment_intent ? await s.paymentIntents.retrieve(job.fee_payment_intent) : null;
-          if (!pi || !["succeeded", "requires_action", "processing"].includes(pi.status)) {
-            if (!me?.card_pm) return fail("Add a card for the booking fee");
-            try {
-              pi = await s.paymentIntents.create({
-                amount: job.fee_cents, currency: "aud", customer: me.stripe_customer_id, payment_method: me.card_pm,
-                off_session: true, confirm: true, receipt_email: user.email ?? undefined,
-                description: `Mahi Man booking fee: ${job.title ?? "a job"}`, metadata: { job_id: job.id, kind: "booking_fee" },
-                statement_descriptor_suffix: "MAHI MAN",
-              });
-            } catch (e) {
-              const err = e as { code?: string; raw?: { payment_intent?: { id: string; client_secret: string } } };
-              if (err.code === "authentication_required" && err.raw?.payment_intent) {
-                await admin.from("jobs").update({ fee_payment_intent: err.raw.payment_intent.id }).eq("id", job.id);
-                return ok({ action: "authenticate", client_secret: err.raw.payment_intent.client_secret, publishable_key: await setting("stripe_publishable_key") });
-              }
-              return fail("Your card was declined. Add another card and try again.");
-            }
-          }
-          if (pi.status === "requires_action") {
-            await admin.from("jobs").update({ fee_payment_intent: pi.id }).eq("id", job.id);
-            return ok({ action: "authenticate", client_secret: pi.client_secret, publishable_key: await setting("stripe_publishable_key") });
-          }
-          if (pi.status !== "succeeded") return fail("The payment is still going through. Try again in a moment.");
-          await admin.from("jobs").update({ fee_status: "paid", fee_payment_intent: pi.id, fee_paid_at: new Date().toISOString() }).eq("id", job.id);
-          charged = pi.id;
-        }
         const { error } = await userClient.rpc("choose_offer", { p_job: job.id, p_worker: body.worker_id });
-        if (error) {
-          if (charged) {
-            await stripe().refunds.create({ payment_intent: charged }, { idempotencyKey: `fee-undo-${charged}` });
-            await admin.from("jobs").update({ fee_status: "due", fee_payment_intent: null, fee_paid_at: null }).eq("id", job.id);
-          }
-          return fail(error.message);
-        }
-        if (charged && me && !me.card_keep && me.card_pm) {
-          await stripe().paymentMethods.detach(me.card_pm).catch(() => {});
-          await admin.from("profiles").update({ card_pm: null, card_brand: null, card_last4: null, card_exp: null, card_keep: true }).eq("id", user.id);
-        }
-        return ok({ booked: true, fee_cents: charged ? job.fee_cents : 0 });
+        if (error) return fail(error.message);
+        return ok({ booked: true, fee_cents: 0 });
       }
       case "admin_fee_refund": {
         if (!(await can("people", "money"))) return fail("Your staff role can't do this", 403);

@@ -1621,7 +1621,7 @@ function TradieJobs({ fresh, quotes, failed, ts, focus, onChanged, onOpen }: { f
 }
 
 // ---------- Businesses that book work (Mahi Man for Business) ----------
-interface BJob { closed?: boolean; repeat?: boolean; cover_path?: string | null; worker_photo?: string | null; on_way?: boolean; arrived?: boolean; id: string; job: string; suburb: string | null; status: string; trade: boolean; posted_by: string; mine: boolean; worker: string | null; when: string; asap: boolean; posted_at: string; cents: number; replies: number; fee_saved_cents: number }
+interface BJob { closed?: boolean; repeat?: boolean; cover_path?: string | null; worker_photo?: string | null; on_way?: boolean; arrived?: boolean; id: string; job: string; suburb: string | null; status: string; trade: boolean; posted_by: string; mine: boolean; worker: string | null; when: string; asap: boolean; posted_at: string; cents: number; replies: number }
 const BSTATE = (j: BJob): [string, string] =>
   j.status === "searching" ? (j.replies ? [`${j.replies} to choose from`, "act"] : j.closed ? ["No replies yet", "act"] : [j.trade ? "Waiting for quotes" : "Finding someone", "wait"])
   : j.status === "accepted" ? ["Booked", "ok"] : j.status === "in_progress" ? ["Working now", "ok"]
@@ -2635,7 +2635,7 @@ function SuLicences({ onStatus }: { onStatus: () => void }) {
 export function OverviewPreview() {
   const q = new URLSearchParams(location.search), empty = q.get("empty") === "1";
   const d = (h: number) => new Date(Date.now() + h * 3600000).toISOString();
-  const J = (x: Partial<BJob>): BJob => ({ id: Math.random().toString(36).slice(2), job: "Barista", suburb: "Cairns City", status: "searching", trade: false, posted_by: "Nina", mine: true, worker: null, when: d(24), asap: false, posted_at: d(-48), cents: 18000, replies: 0, fee_saved_cents: 0, ...x });
+  const J = (x: Partial<BJob>): BJob => ({ id: Math.random().toString(36).slice(2), job: "Barista", suburb: "Cairns City", status: "searching", trade: false, posted_by: "Nina", mine: true, worker: null, when: d(24), asap: false, posted_at: d(-48), cents: 18000, replies: 0, ...x });
   const jobs: BJob[] = empty ? [] : [J({ job: "Barista, Saturday morning", replies: 3 }), J({ job: "Kitchen hand", status: "finished", worker: "Sam Lee", posted_at: d(-100), cents: 16000 }),
     J({ job: "Waiting staff, Friday night", status: "accepted", worker: "Aroha Smith", when: d(30), cents: 24000, posted_at: d(-300) }), J({ job: "Dishwashing", status: "accepted", worker: "Ben Tran", when: d(60), cents: 12000, posted_at: d(-700) }),
     J({ job: "Front counter", status: "confirmed", worker: "Mia Chen", posted_at: d(-1000), cents: 20000 })];

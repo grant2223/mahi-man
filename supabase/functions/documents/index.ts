@@ -1,4 +1,4 @@
-// Mahi Man documents: the app's invoice, receipt and statement PDFs, on the same branded template as the emailed ones.
+// Mahi Man documents: the app's receipt and statement PDFs, on the same branded template as the emailed ones.
 // Reads through the signed-in customer's own database functions, so nobody can get someone else's document.
 import { createClient } from "npm:@supabase/supabase-js@2.49.4";
 import { loadAssets, makePdf, type Assets, type DocData, type Line, type Pay } from "./pdf.ts";
@@ -28,15 +28,7 @@ Deno.serve(async (req) => {
     const base = { to_name: me?.full_name ?? "", to_email: user.email ?? "", pay };
     let doc: DocData, name: string;
 
-    if (body.doc === "invoice") {
-      const { data: inv, error } = await db.rpc("invoice_detail", { p_id: Number(body.id) });
-      if (error || !inv) return json({ error: "Invoice not found" }, 404);
-      const lines: Line[] = (inv.lines ?? []).map((l: { date: string; job: string; who: string; cents: number }) => ({ date: dayS(l.date), job: l.job, who: l.who, cents: l.cents }));
-      doc = inv.status === "paid"
-        ? { ...base, kind: "receipt", number: inv.number, issued: dayS(inv.issued_at), paid_on: dayS(inv.paid_at), method: "Bank transfer", lines, total_cents: inv.total }
-        : { ...base, kind: "invoice", number: inv.number, issued: dayS(inv.issued_at), due: dayS(inv.due_at), lines, total_cents: inv.total };
-      name = `Mahi-Man-${inv.number}.pdf`;
-    } else if (body.doc === "receipt") {
+    if (body.doc === "receipt") {
       const { data: r, error } = await db.rpc("payment_receipt", { p_kind: String(body.kind), p_id: String(body.id) });
       if (error || !r) return json({ error: "Receipt not found" }, 404);
       const number = r.ref ?? `MM-${String(body.kind).toUpperCase()}-${body.id}`;

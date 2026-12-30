@@ -7,7 +7,7 @@ import { Icon, Loading, SearchPicker, useToast } from "./kit";
 import { BankPay, claimArgs, fmtAbn, type PayDetails } from "./Payments";
 
 /* Mahi Man for Business: one yearly plan. The owner and up to the plan's number of staff post and select on one account,
-   with no booking fees on any job (fee_quote), ABN-only workers if they switch it on (worker_eligible), and a statement
+   with Plus on every job, ABN-only workers if they switch it on (worker_eligible), and a statement
    for every month with every job and every worker's ABN. Paid by bank transfer, checked by the money team, like Plus. */
 
 interface Staff { email: string; name: string | null; joined: boolean }

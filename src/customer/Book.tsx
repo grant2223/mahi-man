@@ -1,11 +1,10 @@
 import { web } from "../lib/webAsset";
 import { tradePhoto } from "../lib/catPhotos";
-import { connFee, pctLabel } from "../lib/fee";
 import { Sym } from "../ui/Sym";
 import { AlertsBell } from "../ui/Alerts";
 import { areaSuburbs } from "../lib/suburbs";
 import { FeePayScreen, OwedBanner, useOwed, type OwedFee } from "./Fees";
-import { claimGifts, InvoiceBanner, useBookingPrices, useDueInvoices, usePayments } from "../ui/Payments";
+import { claimGifts, usePlusPrice, usePayments } from "../ui/Payments";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { currentPosition } from "../lib/trip";
 import { namesMatch, useJobNames } from "../lib/jobNames";
@@ -23,7 +22,6 @@ import { DIAL_CODES, badMobile } from "../lib/people";
 import { VoiceScreen, voiceSupported } from "../ui/Voice";
 import { JobCamera } from "../ui/JobCamera";
 import { PayScreen } from "./Pay";
-import { AddCardScreen, cardLabel } from "./Cards";
 import { lc } from "../worker/Skills";
 import { loadMapKit } from "../ui/LiveMap";
 import { SetSide, SideSwitch } from "../ui/SideSwitch";
@@ -101,16 +99,8 @@ export function Book() {
       .then(({ data }) => { setWorkTypes((data ?? []) as WorkType[]); setLists((n) => n + 1); });
   }, []);
   const [suburbs, setSuburbs] = useState<Suburb[]>([]);
-  const [fee, setFee] = useState(20);
+  // Pilot: customers pay the worker directly (cash or bank transfer). Mahi Man takes nothing from the job.
   const [pilot, setPilot] = useState(true);
-  const [feeSetting, setFeeMode] = useState("off");
-  // Fees always apply. During the pilot they're invoiced and paid by bank transfer; after it, the fee setting decides (card through Stripe).
-  const feeMode = pilot ? "invoice" : feeSetting;
-  const [cardScreen, setCardScreen] = useState(false);
-  const cardAdded = useRef(false);
-  const [feePct, setFeePct] = useState(20);
-  const [feeMin, setFeeMin] = useState(500);
-  const [feeMax, setFeeMax] = useState(1000);
   // The half-written job survives the app closing (its photos already do); a draft over a day old starts fresh.
   const [d, setD] = useState<Draft>(() => { try { const j = JSON.parse(localStorage.getItem(DRAFT_KEY) || sessionStorage.getItem(DRAFT_KEY) || "{}"); if (j.savedAt && Date.now() - j.savedAt > 864e5) { draftMedia.clear(); return blank; } delete j.savedAt; return { ...blank, ...j }; } catch { return blank; } });
   const [media, setMedia] = useState<(DraftItem & { url: string })[]>([]);
@@ -169,11 +159,8 @@ export function Book() {
   useEffect(() => {
     sb.from("job_types").select("*").eq("active", true).eq("custom_price", true).order("sort").then(({ data }) => setTypes((data ?? []) as JobType[]));
     sb.from("categories").select("*").eq("active", true).order("sort").then(({ data }) => setCats((data ?? []) as Category[]));
-    sb.from("settings").select("key,value").in("key", ["fee_percent", "pilot_mode", "booking_fee_percent", "booking_fee_min_cents", "booking_fee_max_cents", "fee_mode"]).then(({ data }) => {
-      for (const r of data ?? []) {
-        if (r.key === "fee_percent") setFee(Number(r.value)); if (r.key === "pilot_mode") setPilot(r.value === "true"); if (r.key === "fee_mode") setFeeMode(r.value);
-        if (r.key === "booking_fee_percent") setFeePct(Number(r.value)); if (r.key === "booking_fee_min_cents") setFeeMin(Number(r.value)); if (r.key === "booking_fee_max_cents") setFeeMax(Number(r.value));
-      }
+    sb.from("settings").select("key,value").eq("key", "pilot_mode").then(({ data }) => {
+      for (const r of data ?? []) if (r.key === "pilot_mode") setPilot(r.value === "true");
     });
     draftMedia.all().then((items) => setMedia(items.map((m) => ({ ...m, url: URL.createObjectURL(m.blob) }))));
   }, []);
@@ -212,32 +199,14 @@ export function Book() {
   const unit = d.priceUnit === "hour" || d.priceUnit === "day" || d.priceUnit === "visit" ? d.priceUnit : "fixed";
   const qty = unit === "fixed" ? 1 : d.unitQty ?? 1;
   const jobCents = unit === "fixed" ? d.priceCents : Math.round(d.priceCents * qty);
-  const total = jobCents + Math.round((jobCents * fee) / 100);
-  // Invoice mode: the booking fee is billed when the customer selects a worker, at the rate their plan gives them.
-  const { p: payInfo } = usePayments(feeMode === "invoice" && !!session);
-  const invoiceFee = (() => {
-    if (feeMode !== "invoice" || isTrade) return null;
-    const r = payInfo?.rates ?? { payg: feePct, payg_min: feeMin, payg_max: feeMax, plus: 0, plus_min: 0, plus_max: 0 };
-    const amt = (pct: number, min: number, max?: number) => connFee(jobCents, pct, min, max);
-    const plan = (payInfo?.plan ?? "now") as "now" | "weekly" | "fortnightly";
-    if (payInfo?.senior) return { cents: 0, pct: 0, min: false, lo: 0, hi: 0, from: "senior" as const };
-    if (payInfo?.business) return { cents: 0, pct: 0, min: false, lo: 0, hi: 0, from: "business" as const };
-    if (payInfo && payInfo.plus_until && new Date(payInfo.plus_until) > new Date()) {
-      const c = amt(r.plus, r.plus_min, r.plus_max);
-      return { cents: c, pct: r.plus, min: c === r.plus_min && c > Math.round((jobCents * r.plus) / 100), lo: r.plus_min, hi: r.plus_max, from: payInfo.balance >= c ? "balance" as const : plan };
-    }
-    const c = amt(r.payg, r.payg_min, r.payg_max);
-    const min = c === r.payg_min && c > Math.round((jobCents * r.payg) / 100);
-    if (payInfo && payInfo.balance >= c) return { cents: c, pct: r.payg, min, lo: r.payg_min, hi: r.payg_max, from: "balance" as const };
-    return { cents: c, pct: r.payg, min, lo: r.payg_min, hi: r.payg_max, from: plan };
-  })();
-  // The rule the shown booking fee comes from: its share of the job, its lowest amount and its cap.
-  const feeRule = invoiceFee ? { pct: invoiceFee.pct, lo: invoiceFee.lo, hi: invoiceFee.hi ?? null } : { pct: feePct, lo: feeMin, hi: feeMax };
-  const bookingFee = feeMode === "on_choose" && !isTrade ? connFee(jobCents, feePct, feeMin, feeMax) : 0;
+  const total = jobCents;
+  // Business accounts count as Plus (my_payments says which account this is).
+  const { p: payInfo } = usePayments(!!session);
+  const isBusiness = !!payInfo?.business;
   const plusNow = !!profile?.plus_until && new Date(profile.plus_until) > new Date();
   // Jobs of $100 or more are for Plus members (Business accounts count as Plus). Trade jobs are left out: tradies pay for leads.
   const rule = usePlusRule();
-  const plusGate = !isTrade && rule.on && jobCents >= rule.from && !plusNow && invoiceFee?.from !== "business";
+  const plusGate = !isTrade && rule.on && jobCents >= rule.from && !plusNow && !isBusiness;
   const [plusAsk, setPlusAsk] = useState(false);
   const photos = media.filter((m) => m.kind === "photo");
   const video = media.find((m) => m.kind === "video") ?? null;
@@ -468,9 +437,8 @@ export function Book() {
       if (!pc?.phone) { setNeedPhone(true); return; }
     }
     // No selfie or ID before posting: both are asked on the Your job is posted screen, and the ID within the hours set in Admin.
-    if (bookingFee > 0 && !profile?.card_last4 && !cardAdded.current) { setCardScreen(true); return; }
     // Customers can book a few jobs before verifying their ID (Admin, Settings); after that, verify first and the job posts straight after.
-    // Their 2nd job this month: what they've paid in booking fees, and Plus. Once a month; Not now posts the job.
+    // Their 2nd job this month: Plus. Once a month; Not now posts the job.
     if (!upsellDone.current) {
       upsellDone.current = true;
       const s = await upsellStatus().catch(() => null);
@@ -515,7 +483,7 @@ export function Book() {
         await draftMedia.clear();
         go(`/job/${id}`);
       };
-      if (isTrade || feeMode === "invoice") await finish(); else setPayJob(id);
+      if (isTrade || pilot) await finish(); else setPayJob(id);
     } catch (e) {
       const m = errText(e);
       if (m.startsWith("PLUS_NEEDED")) setPlusAsk(true); else setErr(m);
@@ -549,7 +517,6 @@ export function Book() {
       </div>
     )}
     {upsell && <UpsellScreen kind="plus" s={upsell} onSelect={() => { setUpsell(null); go("/plus"); }} onLater={() => { setUpsell(null); book(); }} />}
-    {cardScreen && <AddCardScreen onBack={() => setCardScreen(false)} onSaved={() => { cardAdded.current = true; setCardScreen(false); window.setTimeout(book, 300); }} />}
     {needPhone && (
       <Screen title="Your mobile" onBack={() => setNeedPhone(false)}>
         <div className="screen-body" style={{ padding: "20px 16px" }}>
@@ -645,7 +612,7 @@ export function Book() {
     const r = isTrade ? (pickedType?.price_lo_cents && pickedType.price_mid_cents && pickedType.price_hi_cents ? [pickedType.price_lo_cents, pickedType.price_mid_cents, pickedType.price_hi_cents] : null) : jt?.range_lo_cents && jt.range_mid_cents && jt.range_hi_cents ? [jt.range_lo_cents, jt.range_mid_cents, jt.range_hi_cents] : null;
     const bands: [number, number][] | null = r ? [[r[0], r[1]], [r[1], Math.round((r[1] + r[2]) / 2)], [Math.round((r[1] + r[2]) / 2), r[2]]] : null;
     // Best quality comes with Plus and with Business.
-    const bestLocked = isTrade && !plusNow && invoiceFee?.from !== "business";
+    const bestLocked = isTrade && !plusNow && !isBusiness;
     // A level nobody can take yet can't be picked, so the job never goes out to no one. While there are no tradies at all, nothing is held back.
     const none = (v: Level) => isTrade && !!levelN && levelN.better > 0 && levelN[v] === 0;
     const pick = (v: Level) => {
@@ -712,7 +679,7 @@ export function Book() {
   // before the budget; Lugg picks the crew before the price). One question per screen, one tap moves on (GOV.UK "one thing per page").
   if (path === "/book/w-people") {
     if (isTrade) { go("/book/when-where", true); return null; }
-    const team = plusNow || !!payInfo?.business;
+    const team = plusNow || isBusiness;
     const n = d.people ?? 1;
     const setN = (v: number) => setD({ ...d, people: Math.min(10, Math.max(1, v)) });
     const next = () => { if (n > 1 && !team) { go("/plus"); return; } go("/book/w-price"); };
@@ -817,12 +784,6 @@ export function Book() {
             </>}
             {plusGate && !asking && <button className="pr-need" onClick={() => go("/plus")}><i>+</i>Plus job</button>}
           </>;
-        })()}
-        {(() => {
-          const free = invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow || !(invoiceFee ? invoiceFee.cents > 0 : bookingFee > 0);
-          // With the Plus rule on there's no booking fee: jobs under $100 are free and bigger ones come with Plus.
-          if (rule.on) return null;
-          return <FeeRow free={free} plan={invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow} cents={invoiceFee ? invoiceFee.cents : bookingFee} job={jobCents} rule={feeRule} />;
         })()}
         {postOverlays}
       </WalkShell>
@@ -930,9 +891,6 @@ export function Book() {
           // The job's own title comes first (a re-posted "Kitchen tap repair" showed as "Plumbing work").
           const jobName = d.title?.trim() || (isTrade && tradeSkill ? [tradeSkill.name, pickedType?.name].filter(Boolean).join(", ") : "") || jobSkills.map((k) => k.name).join(", ") || cat?.name || "The job";
           const when = d.asap ? "Now" : new Date(d.startAt).toLocaleString("en-AU", { weekday: "long", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
-          // The booking fee Mahi Man charges. Invoiced (bank transfer) in the pilot, by card after it.
-          const connCents = invoiceFee ? invoiceFee.cents : bookingFee > 0 ? bookingFee : connFee(jobCents, feePct, feeMin, feeMax);
-          const connCharged = !isTrade && (invoiceFee ? true : bookingFee > 0);
           return (<>
             {/* Check and post: the job, then four plain rows. Lists, skills and the rest live in Edit. */}
             <div className="wk-head">
@@ -991,8 +949,6 @@ export function Book() {
                   return past.length > 0 && <button className="qk-row" onClick={() => setPickWho("people")}>{Icon.person("var(--emerald)")}<span>Who</span><b>{first ? `Ask ${chosen.map((p) => p.full_name.split(" ")[0]).join(", ")} first` : "Anyone nearby"}</b>{Icon.chevron("var(--muted)")}</button>;
                 })()}
                 <button className="qk-row" onClick={() => setPickRepeat(true)}>{Icon.repeat("var(--emerald)")}<span>Repeat</span><b className={d.repeatWeeks ? "" : "ph"}>{REPEATS.find((r) => r.v === (d.repeatWeeks ?? 0))!.label}</b>{Icon.chevron("var(--muted)")}</button>
-                {!rule.on && <FeeRow free={invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow || !connCharged || connCents <= 0} plan={invoiceFee?.from === "senior" || invoiceFee?.from === "business" || plusNow} cents={connCents} job={jobCents} rule={feeRule} />}
-                {bookingFee > 0 && session && <button className="qk-row" onClick={() => setCardScreen(true)}>{Icon.card("var(--emerald)")}<span>Card</span><b>{profile?.card_last4 ? cardLabel(profile) : "Add a card"}</b>{Icon.chevron("var(--muted)")}</button>}
               </>)}
             </section>
           </>);
@@ -1012,7 +968,7 @@ export function Book() {
                 }}>{Icon.cancel("currentColor")}Throw away</button></>
               : <><button className="btn stone" onClick={() => setDiscard(true)}>{Icon.cancel("currentColor")}Cancel</button>
                 <button className="btn primary" disabled={busy} onClick={book}>
-                  {busy ? "Posting…" : photoCount === 0 ? "Add a photo" : session && bookingFee > 0 && !profile?.card_last4 ? "Add a card" : <>Post my job {Icon.arrow("#fff")}</>}
+                  {busy ? "Posting…" : photoCount === 0 ? "Add a photo" : <>Post my job {Icon.arrow("#fff")}</>}
                 </button></>}
           </div>
           <span className="ck-terms">{discard ? "This job and its photos will be deleted." : <>By posting, you agree to the <a href="/terms" onClick={(e) => { e.preventDefault(); go("/terms"); }}>terms and conditions</a>.</>}</span>
@@ -1174,7 +1130,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   const onPlus = !!me?.plus_until && new Date(me.plus_until) > new Date();
   const [signIn, setSignIn] = useState(false);
   const [signUp, setSignUp] = useState(false);
-  const bp = useBookingPrices();
+  const bp = usePlusPrice();
   const plusPrice = `${money(bp.year)} a year`;
   const [recent, setRecent] = useState<Recent[] | null>(null);
   useEffect(() => {
@@ -1217,7 +1173,6 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
   };
 
   const { owed, reload: reloadOwed } = useOwed(!!uid);
-  const { invoices, paused } = useDueInvoices(!!uid);
   useEffect(() => { if (uid) claimGifts(); }, [uid]);
   const [paying, setPaying] = useState<OwedFee | null>(null);
 
@@ -1251,7 +1206,7 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
         <img className="mascot" src="/mascot.png" alt="" />
         <h1 className="home-h">Get Help On Demand</h1>
         <p className="home-sub">Make your life easier</p>
-        {!soon && <button className="post-btn home-post" onClick={() => (!signedIn ? setSignUp(true) : owed.length ? setPaying(owed[0]) : paused ? go(`/invoice/${paused.id}`) : onStart())}>
+        {!soon && <button className="post-btn home-post" onClick={() => (!signedIn ? setSignUp(true) : owed.length ? setPaying(owed[0]) : onStart())}>
           <span>Post a job now</span>
           {Icon.arrow("#0b3d2c")}
         </button>}
@@ -1259,7 +1214,6 @@ function PostHome({ cats, signedIn, uid, onStart }: { cats: Category[]; signedIn
       </section>
 
       <OwedBanner owed={owed} onPay={setPaying} />
-      <InvoiceBanner invoices={invoices} />
       {paying && <FeePayScreen fee={paying} onBack={() => setPaying(null)} onPaid={() => { setPaying(null); reloadOwed(); }} />}
       {soon && <ComingSoon side="help" />}
       {/* In an area that isn't open yet you can't post, but your own jobs (live, repeats, recent) still show. */}
@@ -2158,26 +2112,6 @@ const PAY_METHODS = [
   { id: "cash", label: "Pay by cash", short: "Cash", hint: "Have the cash ready when they finish." },
   { id: "bank", label: "Pay via bank transfer", short: "Bank transfer", hint: "Their PayID or bank account details appear when the job is done." },
 ] as const;
-
-// The booking fee in plain words, as one row: what it is, and how it was worked out. Tap ? for How payment works.
-function FeeRow({ free, plan = false, cents, job, rule }: { free: boolean; plan?: boolean; cents: number; job: number; rule: { pct: number; lo: number; hi?: number | null } }) {
-  const none = free || cents <= 0;
-  const share = Math.round((job * rule.pct) / 100);
-  // The lowest fee or the cap decides the amount when the share of the job price is under or over them.
-  const how = cents === rule.lo && cents > share ? `The lowest booking fee is ${money2(rule.lo)}.`
-    : rule.hi != null && rule.hi > 0 && cents === rule.hi && cents < share ? `The booking fee is capped at ${money2(rule.hi)}.`
-    : `This is ${pctLabel(rule.pct)} of the job price.`;
-  return (
-    <div className="tk-row fee-row">
-      <Sym name="receipt_long" />
-      <span className="t">
-        <b>{none ? "No booking fee on this job" : `Booking fee: ${money2(cents)}`}</b>
-        {none ? plan && <span>Your plan covers the booking fee.</span> : <span>{how}</span>}
-      </span>
-      <button className="ck-i" onClick={() => go("/pricing")} aria-label="How payment works">{Icon.help("currentColor", 22)}</button>
-    </div>
-  );
-}
 
 // Change a posted job while it's still open (nobody booked yet). The same fields as posting, filled in with the job.
 // Photos stay as posted. Saving tells anyone who already said they're free what changed.

@@ -1,5 +1,5 @@
 import { TaxDetails, useTax } from "./Tax";
-import { useBookingPrices } from "./Payments";
+import { usePlusPrice } from "./Payments";
 import { AboutEdit, ContactEdit, NameEdit, SuburbEdit } from "./Profile";
 import { GENDERS, showPhone } from "../lib/people";
 import { Capacitor } from "@capacitor/core";
@@ -50,7 +50,7 @@ export function Settings() {
   const { session, profile, reload, ready } = useSession();
   const toast = useToast();
   const [hub, setHub] = useState<Hub | null>(null);
-  const plusPrices = useBookingPrices();
+  const plusPrices = usePlusPrice();
   const [sub, setSub] = useState<Sub>(() => { const q = new URLSearchParams(location.search); return q.has("tax") ? "tax" : q.has("skills") ? "skills" : q.has("money") ? "money" : null; });
   // One level of memory: a screen opened from Money, Work or Account goes back there, not to the Profile tab.
   const [from, setFrom] = useState<Sub>(null);

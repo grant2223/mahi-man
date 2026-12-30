@@ -7,7 +7,7 @@ import { Icon, Screen, useToast } from "../ui/kit";
 import { ActionBar } from "../ui/Completion";
 import { useCardsOn } from "../lib/cards";
 
-/* Saved card for the booking fee. Card details go straight to Stripe; Mahi Man only keeps the brand and last 4 digits. */
+/* Saved card for Mahi Man purchases (Plus, gift cards). Card details go straight to Stripe; Mahi Man only keeps the brand and last 4 digits. */
 
 const stripeCache: Record<string, Promise<Stripe | null>> = {};
 export const stripeFor = (pk: string) => (stripeCache[pk] ??= loadStripe(pk));
@@ -126,7 +126,7 @@ export function PaymentMethods({ onBack }: { onBack: () => void }) {
           <div className="screen-body" style={{ background: "var(--card)", display: "flex", flexDirection: "column", paddingTop: 16 }}>
             <div className="seg seg-pad">
               <h2 className="sh">Remove {cardLabel(p)}?</h2>
-              <span className="t16 light" style={{ lineHeight: 1.5, paddingBottom: 10 }}>You'll need to add a card again before your next booking fee is charged.</span>
+              <span className="t16 light" style={{ lineHeight: 1.5, paddingBottom: 10 }}>You'll need to add a card again before your next card purchase.</span>
             </div>
             <div style={{ flex: 1 }} />
             <ActionBar>
