@@ -311,8 +311,10 @@ export function Book() {
   const suburbFor = (locality: string | null | undefined, lat: number, lng: number) => {
     const byName = locality ? suburbs.find((x) => x.name.toLowerCase() === locality.toLowerCase()) : undefined;
     if (byName) return byName;
-    return [...(suburbs as (Suburb & { lat: number; lng: number })[])].filter((x) => x.lat != null)
+    const near = [...(suburbs as (Suburb & { lat: number; lng: number })[])].filter((x) => x.lat != null)
       .sort((a, b) => ((a.lat - lat) ** 2 + (a.lng - lng) ** 2) - ((b.lat - lat) ** 2 + (b.lng - lng) ** 2))[0];
+    // Only when it's really close (about 20 km): a place far away never gets a suburb from the other side of the region.
+    return near && (near.lat - lat) ** 2 + (near.lng - lng) ** 2 < 0.04 ? near : undefined;
   };
   // A place from Apple Maps into the draft: street number and street, and the suburb.
   type Place = { coordinate: { latitude: number; longitude: number }; subThoroughfare?: string; thoroughfare?: string; locality?: string; name?: string };
@@ -372,14 +374,22 @@ export function Book() {
       search.autocomplete(q, (e: unknown, r: { results?: { displayLines: string[] }[] }) => {
         if (seq !== sugSeq.current) return;
         if (e || !r?.results) return setAddrSug([]);
-        setAddrSug(r.results.slice(0, 5).map((x) => ({ line1: x.displayLines[0] ?? "", line2: x.displayLines[1] ?? "", raw: x })));
+        // Apple's region is only a hint, so drop places in another state (Doncaster, VIC came up for a Cairns job).
+        const st = (area as { state?: string } | null)?.state;
+        const inState = st ? r.results.filter((x) => !x.displayLines[1] || new RegExp(`\\b${st}\\b`, "i").test(x.displayLines[1]) || !/\b(NSW|VIC|QLD|SA|WA|TAS|NT|ACT)\b/.test(x.displayLines[1])) : r.results;
+        setAddrSug(inState.slice(0, 5).map((x) => ({ line1: x.displayLines[0] ?? "", line2: x.displayLines[1] ?? "", raw: x })));
       }, { language: "en-AU", limitToCountries: country, ...region });
     }, 250);
   };
-  const pickSuggestion = async (raw: unknown, line1: string) => {
+  const pickSuggestion = async (raw: unknown, line1: string, line2 = "") => {
     const mk = await loadMapKit();
     if (!mk) return;
-    new mk.Search({ language: "en-AU" }).search(raw, (e: unknown, r: { places?: Place[] }) => { if (!e && r?.places?.length) applyPlace(r.places[0], line1); });
+    // Look up exactly what they tapped ("12 Maple St, Holloways Beach, QLD"), near their area: a bare lookup found a
+    // different 12 Maple St in the bush and set the suburb to Sundown.
+    const country = area?.country ?? "AU";
+    const region = area?.lat != null ? { region: new mk.CoordinateRegion(new mk.Coordinate(area.lat, area.lng), new mk.CoordinateSpan(3, 3)) } : {};
+    const q = line2 ? `${line1}, ${line2}` : raw;
+    new mk.Search({ language: "en-AU", limitToCountries: country, ...region }).search(q, (e: unknown, r: { places?: Place[] }) => { if (!e && r?.places?.length) applyPlace(r.places[0], line1); });
   };
   const addPicked = async (list: FileList | File[] | null) => {
     const all = Array.from(list ?? []);
@@ -862,12 +872,12 @@ export function Book() {
           <label className={whereAt === "addr" ? "field big bad" : "field big"}><input ref={addrBox} value={d.address} placeholder="Street address" autoComplete="street-address" onChange={(e) => { setNeedNumber(false); setErr(""); typeAddress(e.target.value); }} />
             {needNumber && <small className="em">{needNumber === "number" ? "Add your street number" : "Type your street address"}</small>}</label>
           {whereAt === "addr" && <p className="pf-badmsg wk-badmsg" role="alert">{err}</p>}
-          <button className={whereAt === "sub" ? "field big sel bad" : "field big sel"} onClick={() => setPickSuburb(true)}><span className={suburb ? "v" : "v ph"}>{suburb?.name ?? "Suburb"}</span></button>
+          {addrSug.length > 0 && (
+          <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw, x.line1, x.line2)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
+          )}
+          <button className={whereAt === "sub" ? "field big sel bad" : "field big sel"} onClick={() => { setAddrSug([]); setPickSuburb(true); }}><span className={suburb ? "v" : "v ph"}>{suburb?.name ?? "Suburb"}</span></button>
           {whereAt === "sub" && <p className="pf-badmsg wk-badmsg" role="alert">{err}</p>}
         </div>
-        {addrSug.length > 0 && (
-          <div className="wk-sug">{addrSug.map((x, k) => <button key={k} onClick={() => pickSuggestion(x.raw, x.line1)}>{Icon.pin("var(--muted)")}<span><b>{x.line1}</b><small>{x.line2}</small></span></button>)}</div>
-        )}
         {isDelivery && <>
           <Who other={!!d.pickupOther} name={d.pickupName ?? ""} phone={d.pickupPhone ?? ""} label="Pick up from"
             onChange={(o, n, ph) => { setErr(""); setD({ ...d, pickupOther: o, pickupName: n, pickupPhone: ph }); }} />
