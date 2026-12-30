@@ -3,6 +3,68 @@
 The standard every screen of the app, console, admin and website is checked against before it ships. A premium, global
 brand in app form: simple, sleek, easy to understand in one look. If a screen breaks a line below, it does not ship.
 
+## 0. Who it's for and what they need (read before designing anything, 30 Dec)
+Every screen is built from this section, not from guesses or from another company's app. If something on a screen doesn't
+serve one of the needs below, it doesn't go on the screen.
+
+### The two audiences and their colours
+- **Customers** (Get help): people getting help at home. Colour: **emerald**.
+- **Workers** (Do work): people taking jobs from their phone straight away. The main purpose of the app. Colour: **lime**
+  `#d2e34a`, dark ink on lime, dark navy cards with lime accents (the Do work look).
+- Gold is Plus only. Emerald never appears as the accent on a worker screen, lime never on a customer screen.
+  Help, Profile and every other shared screen take the colour of the audience it is showing, never its own.
+- Sole traders quoting trade jobs are workers whose trade side is part of their own work. Businesses use the console.
+- One person can be both. Their Profile shows one side at a time (customer first) with one "Switch to worker" /
+  "Switch to customer" button. Never two sides on one screen, never a pair of big tab buttons.
+
+### What the real numbers say (live data, test accounts left out, 30 Dec 2026)
+- 40 people. 31 signed up as workers, 30 of them in the last 30 days.
+- Of those 31 workers: 25 set a suburb, 16 added a photo, 8 picked the jobs they do, 8 checked their ID, 8 added PayID or
+  bank, 3 have ever gone online, 1 has done a job.
+- 2 customers have posted 4 jobs. 1 was done, 2 were never taken.
+- So the problem right now is **workers who sign up and stop**: no jobs picked, no photo, no ID, never online. And jobs
+  that nobody takes. Every worker screen's first job is to get the worker set up and online; every customer screen's
+  first job is to get their job taken.
+- The app doesn't yet record which screens people open, so nothing here is based on taps. When it does, update this.
+
+### What each person comes to do, most important first
+**Worker**
+1. Get set up so jobs can reach them: jobs they do (skills), photo, ID check, suburb and distance, driver licence for
+   driving jobs, PayID or bank for transfer jobs. Tax details and work hours only with Plus.
+2. Find and take jobs (Do work tab, never the Profile).
+3. See what they've earned and when they're paid (Money).
+4. Look good to customers: ratings in the five categories (on time, prepared, quality, communication, friendliness),
+   reviews, past job photos, their page as customers see it.
+5. Get booked directly with their QR card.
+6. Get help getting more work (worker Help, lime).
+
+**Customer**
+1. Post a job and get it taken fast (Get help tab).
+2. Pick the right person: ID tick, ratings, past work.
+3. Book the same people again (Your people).
+4. Pay after the job, see payments and receipts (Money).
+5. Their own rating as a customer (as described, prepared, paid, respect), so jobs get taken quicker.
+6. Get help finding the right people faster (customer Help, emerald).
+
+**Both:** Plus (the real member card for members, "Get the best. Go Plus." for everyone else); account settings behind the gear.
+
+### Profile, built from the above
+- Top, in the side's colour: photo with a pencil (the one way to edit name, photo, mobile, birthday), first name and tick,
+  suburb, three figures (worker: Rating, Jobs, Recommend; customer: Rating, Jobs posted, People), gear for settings,
+  and the Switch button only for someone who is both.
+- Then, only while something is missing: **Get set up**, each item on its own with a small Add, done items ticked.
+- Then the ways in for that side (worker: Money, Your work, QR card, Your page; customer: Your jobs, Money, Your people).
+- Worker: earnings, ratings by category with the latest review, past job photos. Customer: Your people faces, their rating.
+- Plus card. Help for that side.
+- Never on the Profile: online switch, jobs near you or a map (Do work has them), a grid of detail text, levels that
+  mean nothing, explanations under figures.
+- Section titles are always bigger and darker than what sits under them.
+
+### Help
+- One audience per Help screen, in its colour: workers "Get more work", customers "Get the right help, faster".
+- Advice first, then the questions people really ask, one list, no tabs. Written like a person talking, never stiff.
+- Every answer matches the Terms of use and the money rules (workers keep 100%, pay after the job, cash or bank transfer).
+
 ## 1. Locked lines (never change, never reword)
 - Home headline: **Get Help On Demand**, with **Make your life easier** under it. Always together.
 - Plus: **Get the best. Go Plus.** Plus is never pitched as "no booking fees". "No booking fees" may only appear as one item
@@ -133,6 +195,8 @@ brand in app form: simple, sleek, easy to understand in one look. If a screen br
 |---|---|
 | Brand, primary buttons, ticks | Emerald `#0b6b4f` (`--emerald`), hero gradient `--hero` |
 | Main call to action on the hero | Lime `#d2e34a` (`--lime`) |
+| Workers (Do work and every worker view) | Lime `#d2e34a`, dark ink, navy cards with lime (section 0) |
+| Customers (Get help and every customer view) | Emerald (section 0) |
 | Plus only | Gold `#f5c518` (`--gold`), the gold card |
 | Text | Ink `#2a2d32`, muted `#6b6960` |
 | Line between sections | #e6e9ed, 1px |

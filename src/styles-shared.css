@@ -3643,3 +3643,15 @@ html.biz body::after { background: #101828 !important; }
 .pw .pw-set h2 { font-size: 21px !important; }
 .pw .pw-rate .cat .l, .pw .pw-set .grid span { color: #475467 !important; font-weight: 600 !important; }
 .pw-hero .seg2 { cursor: pointer; }
+/* Profile v8 (30 Dec): one switch, ways in. */
+.pw-hero .swap { position: absolute; top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 18px); left: 14px; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border: 0; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 800; cursor: pointer; }
+.pw-hero.w .swap { background: rgba(16,24,40,.1); color: #101828; }
+.pw-hero.c .swap { background: rgba(255,255,255,.18); color: #fff; }
+.pw-hero { padding-top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 60px) !important; }
+.pw-ways { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 22px 12px 0; }
+.pw-ways button { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 2px; border: 0; background: none; font: inherit; text-align: center; cursor: pointer; color: #101828; }
+.pw-ways.w svg { color: #6b7d00; } .pw-ways.c svg { color: var(--emerald); }
+.pw-ways svg { margin-bottom: 4px; }
+.pw-ways b { font-size: 14px; font-weight: 800; color: #101828; }
+.pw-ways small { font-size: 12px; font-weight: 600; color: #667085; line-height: 15px; }
+.pw-ways small.red { color: #d92d20; }
