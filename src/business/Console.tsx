@@ -2427,7 +2427,7 @@ export function BusinessSetup({ who, use, setUse, d, email, onChanged, onOpen, o
     <>
       <ConsoleSetup who={acct?.name || d.biz?.name || who} s={s} onLater={onLater} at={at} setAt={(k) => { setErr(""); setAt(k); }} onUse={(x) => { setUse(x); }} art={at === "business" ? undefined : art[at]}
         title={at === "business" ? "Your business details" : undefined}
-        why={at === "business" ? "Then you're in to look around. Your ABN is checked later, before your first job." : undefined}
+        why={at === "business" ? "Fill these in and your console opens straight away. We check your ABN before your first job." : undefined}
         onNext={onNext} nextLabel={busy ? "Saving…" : at === "business" ? "Get started" : at === "plan" ? (s.plan !== "none" ? "Continue" : `Pay ${price} by bank transfer`) : undefined} err={err}>
         {at === "business" && <SuBizForm f={f} bad={bad} work={u.work} set={(x) => { setErr(""); setBad((o) => { const n = { ...o }; for (const k of Object.keys(x)) delete n[(k === "dial" || k === "country" ? "phone" : k) as keyof typeof bad]; return n; }); setF({ ...f, ...x }); }} />}
         {at === "trades" && <SuTrades refApi={tradeRef} onErr={setErr} />}
