@@ -80,8 +80,8 @@ const authOpen = (d: number) => { openAuth += d; window.dispatchEvent(new Custom
 export const signingIn = () => openAuth > 0;
 
 export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle, password = isBizApp, start = "in" }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker" | "business"; nameTitle?: string;
-  /* Mahi Man for Business and the business console: email and password first, with an emailed code as the other way in.
-     Mahi Man customers and workers keep the emailed code only. */
+  /* The business console: email and password first, with an emailed code as the other way in.
+     Mahi Man and Mahi Man for Business: the emailed code only, the same easy way in for every tradie (Grant, 30 Dec). */
   password?: boolean;
   /** Business sign-in: open on Sign in or on Create account. Each is its own screen, with one link to swap. */
   start?: "in" | "up" }) {
@@ -219,7 +219,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
         <div className="wk-auth-top">
           <button className="wk-auth-back" onClick={back} aria-label="Back">{Icon.back("var(--ink)")}</button>
           {/* Signing in is not a set of steps: no step bar (Grant, 29 Dec). Creating an account keeps it. */}
-          {password && mode === "in" ? <div /> : <div className="wk-prog" style={{ gridTemplateColumns: "repeat(3, 1fr)" }} aria-label={`Sign up, step ${stepNo} of 3`}>
+          {(mode === "in" && password) || isBizApp ? <div /> : <div className="wk-prog" style={{ gridTemplateColumns: "repeat(3, 1fr)" }} aria-label={`Sign up, step ${stepNo} of 3`}>
             {[1, 2, 3].map((i) => <i key={i} className={i <= stepNo ? "on" : ""} />)}
           </div>}
           <button className="wk-auth-back" onClick={() => go("/support")} aria-label="Help">{Icon.help("var(--ink)", 22)}</button>
