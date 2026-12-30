@@ -1,5 +1,7 @@
 import { PasswordPage } from "./Auth";
-import { ProfileFront, type Must } from "./ProfileNext";
+import { ProfileFront, HelpCentre, type Must } from "./ProfileNext";
+import { WorkHours } from "../worker/WorkHours";
+import { WorkerProfile } from "./WorkerProfile";
 import { WorkPastJobs } from "../worker/PastJobs";
 import { TaxDetails, useTax } from "./Tax";
 import { usePlusPrice } from "./Payments";
@@ -42,7 +44,7 @@ interface Hub {
     licences: { n: number; pending: number; next: { name: string; expiry: string } | null } | null;
   };
 }
-type Sub = null | "edit" | "money" | "work" | "tradie" | "tax" | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete" | "password" | "history" | "setup";
+type Sub = null | "edit" | "money" | "work" | "tradie" | "tax" | "account" | "card" | "verify" | "payid" | "skills" | "creds" | "cards" | "reliability" | "licence" | "vehicles" | "people" | "delete" | "password" | "history" | "setup" | "hours" | "public" | "help";
 
 // The chat-bubble mark used beside a number that's on WhatsApp.
 export const waMark = (s = 18) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="#1a9c4a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0 }}><path d="M4 20l1.4-4A8 8 0 1 1 8 18.6z" /><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1c-1-.5-2-1.5-2.5-2.5l1-1-1-2z" fill="#1a9c4a" stroke="none" /></svg>;
@@ -145,6 +147,9 @@ export function Settings() {
     { key: "pay", name: "Payment details", done: !!paySet, line: paySet ? "PayID or bank set" : "Add a PayID or bank account", open: () => open("payid") },
   ];
   const subs = (<>
+      {sub === "hours" && <WorkHours onBack={close} onSaved={() => { close(); loadWorker(); }} />}
+      {sub === "public" && <WorkerProfile workerId={profile.id} onBack={close} />}
+      {sub === "help" && <HelpCentre worker={worker} onBack={close} open={(x) => open(x as Sub)} />}
       {sub === "history" && <Screen title="History" onBack={close}><div className="pn-hist"><WorkPastJobs /></div></Screen>}
       {sub === "setup" && <Screen title="Get paid" onBack={close}>
         <p className="pn-lead">Finish these and you can be paid for every job.</p>
@@ -152,10 +157,12 @@ export function Settings() {
       </Screen>}
   </>);
   if (pv) return (
-    <div className="app pr p5 pz">
+    <div className="app pr p5 pw">
       <ProfileFront variant={pv ?? ""} photo={profile.photo_path} name={card?.full_name ?? profile.full_name ?? ""} age={card?.age ?? null} verified={profile.id_status === "verified"}
         place={[place.suburb, place.area].filter(Boolean).join(", ")} worker={worker} plus={plus} plusPrice={plusPrices.year} wh={wh} recPct={recPct} credit={bal}
-        jobsPosted={hub?.jobs_total ?? 0} must={must} open={(x) => open(x)} end={<>{!isBizApp && <GetBizApp />}<div className="p5-end" /></>} />
+        jobsPosted={hub?.jobs_total ?? 0} must={must} open={(x) => open(x)}
+        reviewed={card?.reviewed ?? 0} joined={profile.created_at} payday={hub?.worker?.payday ?? null} online={!!wh?.online} onlineBusy={onlineBusy}
+        onOnline={async (on) => { if (on) return goOnline(); setOnlineBusy(true); try { await rpc("set_online", { p_online: false }); toast("You're offline"); loadWorker(); } catch (e) { toast(errText(e)); } setOnlineBusy(false); }} end={<>{!isBizApp && <GetBizApp />}<div className="p5-end" /></>} />
       <TabBar on="you" />
       {(sub === "account" || sub === "edit") && <Account edit={sub === "edit"} prefs={hub?.prefs ?? null} onPrefs={(p) => setHub((h) => (h ? { ...h, prefs: p } : h))}
         onBack={() => { setSub(null); load(); loadWorker(); }} onOpen={open} />}
@@ -387,6 +394,7 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
   const chev = Icon.chevron("var(--faint)");
   const ic = (d: ReactNode, c = "var(--emerald)") => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
   const A = {
+    help: ic(<><circle cx="12" cy="12" r="9" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" /></>),
     person: ic(<><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7" /></>),
     phone: ic(<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2" />),
     pin: ic(<><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>),
@@ -509,6 +517,7 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
           <h2 className="p5-h sh">Settings</h2>
           {pushSupported() && <button className="p5-li" onClick={() => setAlerts(true)}>{A.bell}<span>Alerts</span><small>{[saved.jobs && worker && "Jobs", saved.messages && "Messages", saved.offers && "Offers"].filter(Boolean).join(", ") || "Off"}</small>{chev}</button>}
           <button className="p5-li" onClick={() => onOpen("password")}>{A.lock}<span>Password</span>{chev}</button>
+          <button className="p5-li" onClick={() => onOpen("help")}>{A.help}<span>Help centre</span>{chev}</button>
           <button className="p5-li" onClick={() => go("/terms")}>{A.doc}<span>Terms of use</span>{chev}</button>
           <button className="p5-li" onClick={() => go("/privacy")}>{A.doc}<span>Privacy policy</span>{chev}</button>
         </section>

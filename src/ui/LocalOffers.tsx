@@ -174,7 +174,7 @@ function PlusLocked() {
 // - an ID-style portrait photo, name and member number, so staff can match the person;
 // - Active with Valid until, so a lapsed member is plain to see; the card is the brand's gold Plus card.
 // Under it, three bare icons tell counter staff what to check. Membership only, no discount on it.
-function PlusPass({ onClose }: { onClose: () => void }) {
+export function PlusPass({ onClose }: { onClose: () => void }) {
   const { profile } = useSession();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => { const t = setInterval(() => setNow(new Date()), 1000); return () => clearInterval(t); }, []);
