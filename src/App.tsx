@@ -59,6 +59,12 @@ if (Capacitor.isNativePlatform() && typeof MutationObserver !== "undefined") {
   if (document.body) start(); else addEventListener("DOMContentLoaded", start);
 }
 
+// The phone apps never show admin or the business console: a link or alert that asks for one lands on home instead.
+function GoHome() {
+  useEffect(() => { go("/", true); }, []);
+  return null;
+}
+
 function GetRedirect() {
   useEffect(() => {
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent);
@@ -85,8 +91,13 @@ function Routes() {
   // everything else shared still open from the routes below.
   if (isBizApp && (path === "/" || /^\/(leads|quotes|profile|billing|credit)$/.test(path) || path === "/messages" || path.startsWith("/messages/"))) return <BizApp path={path === "/" ? "/leads" : path} />;
   if (path === "/reset") return Capacitor.isNativePlatform() ? <div className="app"><ResetPassword onDone={() => go("/", true)} /></div> : <WebShell><div className="app"><ResetPassword onDone={() => go("/", true)} /></div></WebShell>;
-  // Admin lives on its own address (admin.mahiman.app) and opens for anyone with the admin role. /admin keeps working on the main site until that address is connected.
-  if (location.hostname.startsWith("admin.") || path.startsWith("/admin")) return <Admin />;
+  // Admin lives ONLY on admin.mahiman.app, and that address shows only admin (30 Dec: Grant). The phone apps never show
+  // admin or the business console, whatever link, alert or Back press asks for it: they go home instead. The public
+  // website never shows admin: /admin there goes to admin.mahiman.app.
+  if (location.hostname.startsWith("admin.")) return <Admin />;
+  if (Capacitor.isNativePlatform() && /^\/(admin|console)(\/|$)/.test(path)) return <GoHome />;
+  if (path.startsWith("/admin") && import.meta.env.DEV) return <Admin />;
+  if (path.startsWith("/admin")) { location.replace("https://admin.mahiman.app" + path.replace(/^\/admin/, "") + location.search); return null; }
   // The business console: leads, billing and the business profile on a desktop, for businesses that take tradie leads.
   if (import.meta.env.DEV && path === "/setup-preview") return <SetupPreview />;
   if (import.meta.env.DEV && path === "/overview-preview") return <OverviewPreview />;
