@@ -6500,9 +6500,9 @@ button.tk-row { cursor: pointer; }
 .px-count { display: flex; align-items: center; justify-content: space-between; margin: 48px 4px 0; }
 .px-count > button { width: 56px; height: 56px; display: grid; place-items: center; border: 1.5px solid #cfd6dc; border-radius: 50%; background: #fff; cursor: pointer; }
 .px-count > button:disabled { opacity: .3; cursor: default; }
-.px-count span { display: flex; flex-direction: column; align-items: center; }
-.px-count b { font-size: 88px; font-weight: 800; letter-spacing: -3px; line-height: 1; color: var(--ink); }
-.px-count small { margin-top: 6px; font-size: 18px; color: #667085; }
+.px-count span { display: flex; align-items: baseline; gap: 8px; } /* "2 people" reads as one phrase: no giant number beside small words */
+.px-count b { font-size: 32px; font-weight: 700; line-height: 1; color: var(--ink); }
+.px-count small { font-size: 20px; color: var(--ink); }
 .px-alt { display: block; margin: 40px auto 0; padding: 10px 14px; border: 0; background: none; font: inherit; font-size: 16px; font-weight: 600; color: var(--emerald); cursor: pointer; }
 .wk-body p.px-note { text-align: center; margin-top: 32px; }
 /* A job for more than one person: the team so far, faces in a row (26 Dec). */
