@@ -11,6 +11,7 @@
     "ios": "npm run build && npx cap sync ios",
     "android": "npm run build && npx cap sync android",
     "build:business": "tsc -b && VITE_APP=business vite build --outDir dist-business",
+    "build:app": "tsc -b && VITE_TARGET=app vite build --outDir dist-app",
     "ios:business": "npm run build:business && CAP_APP=business npx cap sync ios",
     "android:business": "npm run build:business && CAP_APP=business npx cap sync android",
     "capacitor:copy:after": "node scripts/trim-native.mjs"

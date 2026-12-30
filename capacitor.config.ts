@@ -7,7 +7,7 @@ const biz = process.env.CAP_APP === "business";
 const config: CapacitorConfig = {
   appId: biz ? "com.mahiman.business" : "com.mahiman.app",
   appName: biz ? "Mahi Man Biz" : "Mahi Man",
-  webDir: biz ? "dist-business" : "dist",
+  webDir: biz ? "dist-business" : "dist-app",
   backgroundColor: biz ? "#d2e34a" : "#0B6B4F",
   ios: {
     ...(biz ? { path: "apps/business/ios" } : {}),

@@ -13,11 +13,9 @@ import { MessagesPage } from "./ui/Messages";
 import { Track } from "./customer/Track";
 import { MyJobs } from "./customer/MyJobs";
 import { Work } from "./worker/Work";
-import { Admin } from "./admin/Admin";
 import { Settings } from "./ui/Settings";
 import { isBizApp } from "./lib/app";
 import { BizApp } from "./bizapp/BizApp";
-import { Console, SetupPreview, OverviewPreview, SignupPreview } from "./business/Console";
 import { BusinessAccountPage, sellsBusiness } from "./ui/BusinessAccount";
 import { AuthScreen, signingIn } from "./ui/Auth";
 import { VerifyPage } from "./ui/Verify";
@@ -33,9 +31,19 @@ import { lastSide } from "./ui/SideSwitch";
 import { GetAppPage, Landing, WebShell } from "./ui/Landing";
 import { FinishProfile } from "./ui/Profile";
 const nameOf = (p: unknown) => String((p as { first_name?: string } | null)?.first_name ?? "").trim();
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { sb } from "./lib/supabase";
 import { startPush } from "./lib/push";
+
+// The phone apps are built WITHOUT admin and the business console (30 Dec, Grant: "It's an APP"). In an app build
+// these are empty, so none of their code is inside the app at all; only the website and admin.mahiman.app carry them.
+const APP_BUILD = import.meta.env.VITE_TARGET === "app" || import.meta.env.VITE_APP === "business";
+const Nothing = () => null;
+const Admin = APP_BUILD ? Nothing : lazy(() => import("./admin/Admin").then((m) => ({ default: m.Admin })));
+const Console = APP_BUILD ? Nothing : lazy(() => import("./business/Console").then((m) => ({ default: m.Console })));
+const SetupPreview = APP_BUILD ? Nothing : lazy(() => import("./business/Console").then((m) => ({ default: m.SetupPreview })));
+const OverviewPreview = APP_BUILD ? Nothing : lazy(() => import("./business/Console").then((m) => ({ default: m.OverviewPreview })));
+const SignupPreview = APP_BUILD ? Nothing : lazy(() => import("./business/Console").then((m) => ({ default: m.SignupPreview })));
 
 void startPush();
 startOpens();
@@ -212,7 +220,7 @@ export default function App() {
   return (
     <SessionProvider>
       <ToastProvider>
-        <Routes />
+        <Suspense fallback={null}><Routes /></Suspense>
       </ToastProvider>
     </SessionProvider>
   );
