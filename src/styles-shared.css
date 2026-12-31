@@ -3845,3 +3845,15 @@ html.biz body::after { background: #101828 !important; }
 /* Job photos explain the job (31 Dec, Grant): one photo fills the width; several scroll as big frames. */
 .of3-text + .of3-pics button { width: 240px; height: 180px; border-radius: 18px; }
 .of3-text + .of3-pics button:only-child { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+/* Job screen (31 Dec, Grant): the title stands clear of when and where: bigger, with more room under it, and the
+   when line a step down. A job wanted now: the bolt pulses gently like an alert. */
+.of3-body .of3-hero .of3-name { font-size: 30px; letter-spacing: -0.6px; }
+.ova { margin-top: 24px; }
+.ova-txt > b { font-size: 19px; font-weight: 700; }
+.ova-txt > span { font-size: 15px; font-weight: 600; }
+.ova-cal.now { position: relative; overflow: visible; }
+.ova-cal.now::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 0 rgba(210,227,74,.55); animation: ova-alert 1.8s ease-out infinite; pointer-events: none; }
+.ova-cal.now svg { animation: ova-bolt 1.8s ease-in-out infinite; }
+@keyframes ova-alert { 0% { box-shadow: 0 0 0 0 rgba(31,52,16,.45); } 100% { box-shadow: 0 0 0 12px rgba(31,52,16,0); } }
+@keyframes ova-bolt { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .ova-cal.now::after, .ova-cal.now svg { animation: none; } }
