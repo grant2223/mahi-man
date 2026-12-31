@@ -1,7 +1,7 @@
 import { signOutScope } from "./faceid";
 import { Capacitor } from "@capacitor/core";
 import { rpc, sb } from "./supabase";
-import { go } from "./router";
+import { openLink } from "./exits";
 import { APP, isBizApp } from "./app";
 
 // Phone alerts in the iPhone and Android apps (Apple's push service and Firebase). The website never asks.
@@ -78,8 +78,8 @@ export async function startPush() {
       try { await rpc("confirm_tomorrow", { p_job: d.job }); } catch { /* the job screen shows what happened */ }
     }
     // "Can't make it" and "Ignore" open the job instead of acting straight away: both ask "Are you sure?" in the app first.
-    if (d.url && d.url.startsWith("/")) go(d.url);
-    else if (d.url && d.url.startsWith("https://")) window.open(d.url, "_blank");
+    // Never a web page: admin, console and website links stay in the app (lib/exits.ts).
+    openLink(d.url);
   });
   // Already allowed: make sure this phone is registered to whoever is signed in.
   if ((await P.checkPermissions()).receive === "granted") { await androidChannel(); await P.register(); }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { rpc, sb, errText } from "../lib/supabase";
 import { areaSuburbs } from "../lib/suburbs";
+import { inPhoneApp } from "../lib/exits";
 import { Icon, Loading, Screen, SearchPicker, useToast, WhyScreen } from "./kit";
 
 /* Tax details for workers and tradies. Mahi Man reports what they earn to the ATO twice a year (Sharing Economy Reporting Regime).
@@ -61,7 +62,9 @@ export function TaxDetails({ onBack, onBank }: { onBack: () => void; onBank: () 
           {!changed && t.abn && t.abn_name && <div className={`tx-abn${t.abn_status === "active" ? "" : " off"}`}>{t.abn_status === "active" ? Icon.tick("var(--emerald)", 18) : Icon.x("currentColor")}<span>{t.abn_name}, {t.abn_status === "active" ? "active" : "cancelled"}</span></div>}
           {row("Bank account", bank, "Add your bank account", { go: onBank })}
         </div>
-        {!abnNow && <button className="arrow-link tx-get" onClick={() => window.open("https://www.abr.gov.au/business-super-funds-charities/applying-abn", "_blank")}>Get a free ABN {Icon.arrow("currentColor")}</button>}
+        {/* The app never opens a website (Grant, 31 Dec): it says where to get one instead of linking to it. */}
+        {!abnNow && (import.meta.env.VITE_TARGET === "app" || import.meta.env.VITE_APP === "business" || inPhoneApp() ? <p className="tx-get muted light">No ABN? You can get one free at abr.gov.au.</p>
+          : <button className="arrow-link tx-get" onClick={() => window.open("https://www.abr.gov.au/business-super-funds-charities/applying-abn", "_blank")}>Get a free ABN {Icon.arrow("currentColor")}</button>)}
       </div>
       <div className="mn-foot ps-btns one"><button className="btn primary" disabled={busy || !changed} onClick={save}>{Icon.tick("currentColor", 20)}Save</button></div>
       {info && <Screen title="Why we ask" onBack={() => setInfo(false)}><div className="screen-body of-info">
