@@ -185,6 +185,7 @@ ${ctx.play ? `<td class="stack" valign="top" width="50%" style="padding-left:6px
   if (kind === "weekly_update") return weekly(d, ctx);
   // A new version in the store: the weekly email's look for their side, with Update now in place of the news.
   if (kind === "app_update") return weekly(d, ctx);
+  if (kind === "welcome") return weekly({ ...d, welcome: d.welcome ?? {} }, ctx);
 
   throw new Error(`Unknown email: ${kind}`);
 }
@@ -218,7 +219,7 @@ function weekly(d: Record<string, any>, ctx: Ctx): { subject: string; html: stri
         btnBg: C.lime, btnInk: ink, btn: "Open the app", tint: "#eef7f2", dot: C.emerald, dotInk: "#ffffff", label: "GET HELP",
         photo: "hero/home-help.jpg", head: "Ideas to book",
         kinds: [["hero/barber.jpg", "Barbers"], ["hero/training.jpg", "Trainers"], ["work/dogtraining.jpg", "Pets"], ["work/tutoring.jpg", "Tutors"], ["hero/cleaning.jpg", "Cleaning"], ["hero/moving.jpg", "Moving"]] };
-  const items: string[] = (up ? [] : Array.isArray(d.items) ? d.items : []).filter((t: string) => t?.trim()).slice(0, 3);
+  const items: string[] = (up || d.welcome ? [] : Array.isArray(d.items) ? d.items : []).filter((t: string) => t?.trim()).slice(0, 3);
   const head = (t: string) => `<div style="margin:0 0 4px;font-size:18px;line-height:24px;font-weight:800;letter-spacing:0.7px;text-transform:uppercase;color:${ink}">${t}</div>`;
   const row = (t: string, i: number) => { const c = t.indexOf(":"); const ti = c > 0 ? t.slice(0, c).trim() : t.trim(), sub = c > 0 ? t.slice(c + 1).trim() : "";
     const top = i ? `border-top:1px solid ${line};` : "";
@@ -235,10 +236,24 @@ ${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:
   const badges = (biz
     ? [d.biz_ios && badge({ href: d.biz_ios, img: "app-store", w: 128 }), d.biz_android && badge({ href: d.biz_android, img: "google-play", w: 130 })]
     : [apple && badge(apple), ctx.play && badge({ href: ctx.play, img: "google-play", w: 130 })]).filter(Boolean).join("");
-  const st = up ? `Update ${appName}` : biz ? (d.title_biz || "Get trade leads near you") : work ? (d.title_work || "Pick up work near you") : (d.title || "Get Help On Demand");
+  // The welcome email (welcome): the steps they still have to do, in the order that gets them going fastest.
+  const wel: Record<string, boolean> | null = d.welcome ?? null;
+  const welSteps: [string, string][] = !wel ? [] : (work ? [
+    ["alerts", "Turn on job alerts|Jobs near you buzz your phone. Tap Allow when the app asks."],
+    ["skills", "Pick the work you do|You see every job that matches your work and your area."],
+    ["photo", "Add your photo|People pick a face they can see."],
+    ["id", "Check your ID|Customers see your verified tick. It keeps everyone safe."],
+    ["online", "Tap I'm available|Jobs come to you while you're available."],
+  ] : [
+    ["alerts", "Turn on alerts|Know the moment someone is keen to help."],
+    ["photo", "Add your photo|People say yes faster to a face they can see."],
+    ["id", "Check your ID|Workers see your verified tick. It keeps everyone safe."],
+    ["post", "Post your first job|Add a photo and say when. People nearby say they're keen."],
+  ] as [string, string][]).filter(([k]) => !wel[k]).map(([, t]) => t.split("|") as [string, string]);
+  const st = wel ? "Welcome to Mahi Man" : up ? `Update ${appName}` : biz ? (d.title_biz || "Get trade leads near you") : work ? (d.title_work || "Pick up work near you") : (d.title || "Get Help On Demand");
   const title = esc(st);
   // The locked line: "Get Help On Demand" always has "Make your life easier" under it.
-  const subline = up ? `Version ${up.version ?? "new"} is in ${up.store}. Here is what you get.` : biz ? (d.title_biz ? "" : "Leads, quotes and billing, all in Mahi Man for Business.") : work ? (d.title_work ? "" : "Jobs near you come straight to your phone.") : (d.title ? "" : "Make your life easier");
+  const subline = wel ? (work ? "Get set up once, then jobs near you come straight to your phone." : "Get set up once, then help is a tap away.") : up ? `Version ${up.version ?? "new"} is in ${up.store}. Here is what you get.` : biz ? (d.title_biz ? "" : "Leads, quotes and billing, all in Mahi Man for Business.") : work ? (d.title_work ? "" : "Jobs near you come straight to your phone.") : (d.title ? "" : "Make your life easier");
   const px = `class="px" style="padding-left:32px;padding-right:32px`;
   const sec = (bg: string, inner: string, pt = 32, pb = 24) => `<tr><td ${px};${bg ? `background:${bg};` : ""}padding-top:${pt}px;padding-bottom:${pb}px">${inner}</td></tr>`;
   const go = (href: string, label: string) => `<a href="${href}" style="display:inline-block;margin-top:8px;padding:12px 22px;background:${C.emerald};font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${label}</a>`;
@@ -315,12 +330,17 @@ ${Number(d.premium_year) ? `<div style="margin-top:2px;font-size:14px;line-heigh
   const upgrade = biz ? (d.premium ? "" : premiumBand)
     : d.plus ? "" : plusBand(work ? (plusOn ? "Bigger jobs<br>come with Plus." : "Get the best.<br>Go Plus.") : "Get the best.<br>Go Plus.");
 
+  const welRow = ([t, s]: [string, string], i: number) => row(`${t}: ${s}`, i);
+  const welcome = wel ? sec("", head(welSteps.length === 1 ? "One step to go" : `${welSteps.length} quick steps`) + rowsOf(welSteps.map(welRow))
+    + go(`${site}/get`, "Get set up"), 32, 24)
+    + sec(T.tint, `<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">STAY SAFE</div>
+<div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:600;color:${ink}">${work ? "Keep messages in the app, and only take jobs you're happy with." : "Keep messages in the app, and look for the verified tick."}</div>`, 24, 24) : "";
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>@media (max-width:520px){ .px{padding-left:20px!important;padding-right:20px!important} .h1{font-size:28px!important;line-height:36px!important} .pbt{font-size:21px!important;line-height:26px!important} }</style></head>
 <body style="margin:0;padding:0;background:#eef2f6;font-family:${M};color:${ink};-webkit-font-smoothing:antialiased">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(up ? (news.length ? news.map((x) => x.t).join(", ") + "." : `The new version of ${appName} is ready.`) : items[0] ?? "What's new on Mahi Man this week.")}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(up ? (news.length ? news.map((x) => x.t).join(", ") + "." : `The new version of ${appName} is ready.`) : d.welcome ? (work ? "Get set up once, then jobs near you come straight to your phone." : "Get set up once, then help is a tap away.") : items[0] ?? "What's new on Mahi Man this week.")}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f6"><tr><td align="center" style="padding:0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff">
 ${up ? `<tr><td ${px};padding-top:24px;padding-bottom:20px">
@@ -348,15 +368,15 @@ ${badges && !up ? `<div style="margin-top:16px;font-size:12px;line-height:16px;f
 </td></tr>
 `}
 ${up ? "" : `<tr><td style="padding:0;line-height:0"><img src="${site}/${T.photo}" width="600" alt="" style="display:block;border:0;width:100%;height:auto"></td></tr>`}
-${up ? whatsNew + upgrade : work ? upgrade + basics : meet + offer + upgrade}
+${wel ? welcome + upgrade : up ? whatsNew + upgrade : work ? upgrade + basics : meet + offer + upgrade}
 ${items.length ? sec(work ? "" : T.tint, head(biz ? "New for tradies" : work ? "New for workers" : "New on Mahi Man") + rowsOf(items.map(row)), 32, 16) : ""}
-${work || up ? "" : `<tr><td ${px};padding-top:32px;padding-bottom:8px"><div style="padding:0 0 16px">${head(T.head)}</div>
+${work || up || wel ? "" : `<tr><td ${px};padding-top:32px;padding-bottom:8px"><div style="padding:0 0 16px">${head(T.head)}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 -4px;width:calc(100% + 8px)"><tr>${T.kinds.slice(0, 3).map(tile).join("")}</tr><tr>${T.kinds.slice(3).map(tile).join("")}</tr></table></td></tr>`}
-${footer(site, { biz, badges, social, group: ctx.social?.group, unsub, why: up ? "You get this email because you use Mahi Man." : "You get this weekly email because you use Mahi Man." })}
+${footer(site, { biz, badges, social, group: ctx.social?.group, unsub, why: up || wel ? "You get this email because you joined Mahi Man." : "You get this weekly email because you use Mahi Man." })}
 </table></td></tr></table></body></html>`;
   // The subject leads with the first piece of news, so it says what is actually new.
   const lead = items[0] ? items[0].split(":")[0].trim() : "";
-  return { subject: up ? (news[0] ? `Update ${appName}: ${news[0].t.charAt(0).toLowerCase()}${news[0].t.slice(1)}` : `Update ${appName}: the new version is ready`) : lead ? `New on Mahi Man: ${lead}` : `Mahi Man: ${st}`, html };
+  return { subject: wel ? `Welcome to Mahi Man, ${d.first || "there"}` : up ? (news[0] ? `Update ${appName}: ${news[0].t.charAt(0).toLowerCase()}${news[0].t.slice(1)}` : `Update ${appName}: the new version is ready`) : lead ? `New on Mahi Man: ${lead}` : `Mahi Man: ${st}`, html };
 }
 
 // Tells a sole trader or business to get Mahi Man for Business (29 Dec, in the tradie weekly email's look): the dark
