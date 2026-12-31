@@ -82,10 +82,11 @@ export const signingIn = () => openAuth > 0;
 
 const faceIcon = <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M7 3H5a2 2 0 0 0-2 2v2M17 3h2a2 2 0 0 1 2 2v2M7 21H5a2 2 0 0 1-2-2v-2M17 21h2a2 2 0 0 0 2-2v-2M9 9v1.5M15 9v1.5M12 9v4.5h-1M9.5 16.5a4 4 0 0 0 5 0" /></svg>;
 
-export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle, password = true, start = "in" }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker" | "business"; nameTitle?: string;
-  /* Mahi Man for Business and the business console: email and password first, with an emailed code as the other way in.
-     Mahi Man customers and workers keep the emailed code only. */
+export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = true, quick, nameTitle, password = true, start = "in", signup = true }: { title: string; reason: string; need?: string[]; onDone: () => void; onBack: () => void; askProfile?: boolean; quick?: "customer" | "worker" | "business"; nameTitle?: string;
+  /* Email and password first everywhere, with an emailed code as the other way in. */
   password?: boolean;
+  /** The admin site: sign in only, no new accounts. */
+  signup?: boolean;
   /** Business sign-in: open on Sign in or on Create account. Each is its own screen, with one link to swap. */
   start?: "in" | "up" }) {
   const [step, setStep] = useState<"start" | "code" | "name" | "forgot" | "setpw" | "faceid">("start");
@@ -203,7 +204,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
     setResetting(forgot || (step === "code" && resetting));
     if (isReview(e)) { setCode(""); setStep("code"); window.setTimeout(() => codeRef.current?.focus(), 200); return; }
     const reset = forgot || (step === "code" && resetting);
-    const { error } = await sb.auth.signInWithOtp({ email: e, options: { shouldCreateUser: !reset } });
+    const { error } = await sb.auth.signInWithOtp({ email: e, options: { shouldCreateUser: !reset && signup } });
     if (error && reset && /signups? not allowed|not found|user/i.test(error.message)) throw new Error("We couldn't find an account with that email. Check it, or choose Create an account.");
     if (error) throw new Error(/rate|seconds/i.test(error.message) ? "Wait a minute, then send the code again." : /validate email|invalid format|email address/i.test(error.message) ? "That email address doesn't look right. Please check it." : error.message);
     setCode(""); setStep("code");
@@ -297,7 +298,7 @@ export function AuthScreen({ title, reason, need, onDone, onBack, askProfile = t
             {busy && doing === "send" ? "Sending…" : "Email me a code"}
           </button>
           </>}
-          {password && <p className="au-swap">{mode === "up" ? "Already have an account?" : "New to Mahi Man?"}{" "}
+          {password && signup && <p className="au-swap">{mode === "up" ? "Already have an account?" : "New to Mahi Man?"}{" "}
             <button className="link" disabled={busy} onClick={() => { setMode(mode === "up" ? "in" : "up"); setErr(""); setPwErr(""); setEmailErr(""); }}>{mode === "up" ? "Sign in" : "Create an account"}</button></p>}
           <p className="t14 muted" style={{ margin: "14px 0 0", lineHeight: 1.5 }}>{password ? "" : "New here? This creates your account. "}By continuing, you agree to the{" "}
             <a className="au-legal" href="/terms" onClick={(e) => { e.preventDefault(); go("/terms"); }}>Terms</a> and{" "}
