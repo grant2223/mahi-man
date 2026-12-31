@@ -3860,3 +3860,6 @@ html.biz body::after { background: #101828 !important; }
 /* Wanted now page (31 Dec, Grant): emerald with a sharp, tall white bolt. */
 .ova-cal.now { background: linear-gradient(180deg, #12a06e, var(--emerald)); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 6px 16px rgba(4,120,87,.32); }
 @keyframes ova-alert { 0% { box-shadow: 0 0 0 0 rgba(4,120,87,.45); } 100% { box-shadow: 0 0 0 12px rgba(4,120,87,0); } }
+/* Job pending: pay a step under the title and the when (type order, 31 Dec). */
+.of3-body .of3-hero .wt2-pay { margin-top: 16px; }
+.of3-body .of3-hero .wt2-pay > b { font-size: 22px; font-weight: 700; letter-spacing: -0.2px; }

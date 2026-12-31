@@ -723,7 +723,7 @@ export function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwi
             const [p, u] = o.trade || o.ask_price ? ["", ""] : pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents, ask_price: o.ask_price });
             // Payment option as one short word with its icon (31 Dec, Grant): Cash, Bank, Card, Quote.
             const [ic, word]: [SymName, string] = o.trade ? ["request_quote", "Quote"] : o.pay_method === "cash" ? ["payments", "Cash"] : o.pay_method === "bank" ? ["account_balance", "Bank"] : pilot ? ["payments", "Customer"] : ["credit_card", "Card"];
-            return <span className="of-paybar"><b>{o.trade ? "Quote" : o.ask_price ? "Your price" : <>{p}{u && <em> {u}</em>}</>}</b><small><Sym name={ic} size={16} color="#475467" />{word}</small></span>;
+            return <span className="of-paybar"><b>{o.trade ? "Quote" : o.ask_price ? "Your price" : <>{p}{u && <em> {u}</em>}</>}</b>{!o.trade && <small><Sym name={ic} size={16} color="#475467" />{word}</small>}</span>;
           })()}
           <button className="btn of-pass" onClick={onPass}>Pass</button>
           {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => (isBizApp ? go("/work/trade") : void openBizApp())}>{full ? "Full" : o.can_reply === false ? "Closed" : isBizApp ? "Quote on this job" : "Open the Business app"}</button> :
@@ -781,7 +781,7 @@ export function WaitingScreen({ o, asap, onWithdraw, onClose }: { o: MyOffer; as
           </div>
           {/* Same when and where as the job screen (31 Dec, Grant), then the pay. */}
           <JobWhen at={o.can_come_at} now={!!asap} suburb={o.suburb} sub={asap && o.eta_minutes ? `You're ${o.eta_minutes} min away` : undefined} />
-          <div className="of3-pay"><b>{money(o.pay_cents)}</b>{o.pay_unit === "hour" && <small> an hour</small>}</div>
+          <div className="of3-pay wt2-pay"><b>{money(o.pay_cents)}</b>{o.pay_unit === "hour" && <small> an hour</small>}</div>
         </div>
         <div className="of3-card">
           <div className="of3-by wt2-by">
