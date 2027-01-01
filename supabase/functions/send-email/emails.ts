@@ -186,6 +186,8 @@ ${ctx.play ? `<td class="stack" valign="top" width="50%" style="padding-left:6px
   if (kind === "welcome") return weekly({ ...d, welcome: d.welcome ?? {} }, ctx);
   // The second email for workers, once they're set up and verified: how jobs come to them.
   if (kind === "welcome_ready") return weekly({ ...d, side: "work", welcome: d.welcome ?? {}, ready: true }, ctx);
+  // A reminder for workers who haven't verified yet: a few hours after email 1, then two days later (d.n = 1 or 2).
+  if (kind === "verify_reminder") return weekly({ ...d, side: "work", welcome: d.welcome ?? {}, nudge: Number(d.n) || 1 }, ctx);
 
   throw new Error(`Unknown email: ${kind}`);
 }
@@ -239,12 +241,12 @@ ${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:
   // The welcome email (welcome), sent when someone signs up. They already have the app (you can't sign up without it),
   // so it never asks them to get it. Customers: thanks, share it, follow us. Workers: fill in everything to get the most work.
   const wel: Record<string, boolean> | null = d.welcome ?? null;
-  const ready = !!wel && !!d.ready;
-  const st = ready ? (d.first ? `You're ready, ${d.first}` : "You're ready for work") : wel ? (d.first ? `Welcome, ${d.first}` : "Welcome") : up ? `Update ${appName}` : biz ? (d.title_biz || "Get trade leads near you") : work ? (d.title_work || "Pick up work near you") : (d.title || "Get Help On Demand");
+  const ready = !!wel && !!d.ready, nudge = wel ? Number(d.nudge) || 0 : 0;
+  const st = nudge ? (nudge > 1 ? (d.first ? `Jobs are waiting, ${d.first}` : "Jobs are waiting") : (d.first ? `Get verified, ${d.first}` : "Get verified")) : ready ? (d.first ? `You're ready, ${d.first}` : "You're ready for work") : wel ? (d.first ? `Welcome, ${d.first}` : "Welcome") : up ? `Update ${appName}` : biz ? (d.title_biz || "Get trade leads near you") : work ? (d.title_work || "Pick up work near you") : (d.title || "Get Help On Demand");
   const title = esc(st);
   // The locked line: "Get Help On Demand" always has "Make your life easier" under it.
-  const eyebrow = ready ? "YOU'RE VERIFIED" : wel ? (work ? "YOU'RE ON THE TEAM" : "WELCOME TO MAHI MAN") : "";
-  const subline = ready ? "Here's how jobs come to you." : wel ? (work ? "Thanks for joining us. We're here to help you thrive." : "We're so glad you're here. Good local people, whenever you need a hand.") : up ? `Version ${up.version ?? "new"} is in ${up.store}. Here is what you get.` : biz ? (d.title_biz ? "" : "Leads, quotes and billing, all in Mahi Man for Business.") : work ? (d.title_work ? "" : "Jobs near you come straight to your phone.") : (d.title ? "" : "Make your life easier");
+  const eyebrow = nudge ? "ONE STEP LEFT" : ready ? "YOU'RE VERIFIED" : wel ? (work ? "YOU'RE ON THE TEAM" : "WELCOME TO MAHI MAN") : "";
+  const subline = nudge ? (nudge > 1 ? "Verify your ID and you can start taking jobs near you." : "It takes two minutes, then you can start taking jobs.") : ready ? "Here's how jobs come to you." : wel ? (work ? "Thanks for joining us. We're here to help you thrive." : "We're so glad you're here. Good local people, whenever you need a hand.") : up ? `Version ${up.version ?? "new"} is in ${up.store}. Here is what you get.` : biz ? (d.title_biz ? "" : "Leads, quotes and billing, all in Mahi Man for Business.") : work ? (d.title_work ? "" : "Jobs near you come straight to your phone.") : (d.title ? "" : "Make your life easier");
   const px = `class="px" style="padding-left:32px;padding-right:32px`;
   const sec = (bg: string, inner: string, pt = 32, pb = 24) => `<tr><td ${px};${bg ? `background:${bg};` : ""}padding-top:${pt}px;padding-bottom:${pb}px">${inner}</td></tr>`;
   const go = (href: string, label: string) => `<a href="${href}" style="display:inline-block;margin-top:12px;padding:12px 22px;border-radius:12px;background:${C.emerald};font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${label}</a>`;
@@ -339,14 +341,14 @@ ${Number(d.premium_year) ? `<div style="margin-top:2px;font-size:14px;line-heigh
 ${line ? `<div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${line}</div>` : ""}</td></tr>
 <tr><td ${px};background:#ffffff;padding-top:8px;padding-bottom:40px">${inner}</td></tr>`;
   // Each step shows the real app screen for it, with the step, a title and one line beside it.
-  const screen = (n: number, img: string, t: string, line: string) => { const right = n % 2 === 0;
+  const screen = (n: number, img: string, t: string, line: string) => { const right = n > 0 && n % 2 === 0;
     const pic = `<td valign="middle" width="160" style="width:160px"><img src="https://srcbzszaiorjztprleux.supabase.co/storage/v1/object/public/brand/email/${img}.png" width="160" alt="" style="display:block;border:0;width:160px;height:auto"></td>`;
     const words = `<td valign="middle" style="${right ? "padding-right:12px" : "padding-left:12px"}">
-<div style="font-size:12px;line-height:16px;font-weight:800;letter-spacing:0.96px;color:${work ? "#5f6b12" : C.emerald}">STEP ${n}</div>
-<div style="margin-top:4px;font-size:20px;line-height:26px;font-weight:800;color:${ink}">${t}</div>
+${n ? `<div style="font-size:12px;line-height:16px;font-weight:800;letter-spacing:0.96px;color:${work ? "#5f6b12" : C.emerald}">STEP ${n}</div>` : ""}
+<div style="margin-top:${n ? 4 : 0}px;font-size:20px;line-height:26px;font-weight:800;color:${ink}">${t}</div>
 <div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:400;color:#2a2d32">${line}</div></td>`;
     return `<tr><td style="padding-top:${n > 1 ? 24 : 20}px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${right ? words + pic : pic + words}</tr></table></td></tr>`; };
-  const screens = (xs: [string, string, string][]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${xs.map((x, k) => screen(k + 1, ...x)).join("")}</table>`;
+  const screens = (xs: [string, string, string][]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${xs.map((x, k) => screen(xs.length > 1 ? k + 1 : 0, ...x)).join("")}</table>`;
   const signoff = card(`<table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle" style="padding-right:14px"><img src="${site}/mahi-head.png" width="56" height="56" alt="" style="display:block;border:0"></td>
 <td valign="middle"><div style="font-size:16px;line-height:24px;font-weight:400;color:#2a2d32">${work ? "We can't wait to see you thrive." : "We're here whenever you need a hand."} Questions? Just reply to this email.</div>
 <div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:700;color:${ink}">The Mahi Man team</div></td></tr></table>`);
@@ -361,7 +363,9 @@ ${line ? `<div style="margin-top:6px;font-size:16px;line-height:24px;font-weight
     ["iphone-work-jobs", "Jobs come to you", "Jobs near you buzz your phone, with the pay and the suburb."],
     ["iphone-work-job", "Tap I'm available", "See what they need first. If they pick you, you get the address."],
     ["iphone-work-paid", "Keep 100%", "Get paid in cash or by bank. No fees, ever."]]) + cta(`${site}/work`, "Go online now"));
-  const welcome = !wel ? "" : gap + (ready ? readyFor + gap + signoff : work
+  const verify = section("Two minutes, then you're in", "You can take jobs once your ID is verified.", screens([
+    ["iphone-work-setup", "Photo and ID", "Add your photo, then your passport or driver licence and a selfie. We usually check it within a few hours."]]) + cta(`${site}/work`, "Verify my ID"));
+  const welcome = !wel ? "" : gap + (nudge ? verify + gap + signoff : ready ? readyFor + gap + signoff : work
     ? setUp + gap + section("Popular jobs", "Pick up work you're good at.", grid + more("And hundreds more, from standing in line to bookkeeping.")) + gap + signoff
     : section("How it works", "Help in three easy steps.", screens([
         ["iphone-help-post", "Post your job", "A few words and a photo. You set the price."],
@@ -378,7 +382,7 @@ ${line ? `<div style="margin-top:6px;font-size:16px;line-height:24px;font-weight
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>@media (max-width:520px){ .px{padding-left:20px!important;padding-right:20px!important} .h1{font-size:28px!important;line-height:36px!important} .pbt{font-size:21px!important;line-height:26px!important} }</style></head>
 <body style="margin:0;padding:0;background:#eef2f6;font-family:${M};color:${ink};-webkit-font-smoothing:antialiased">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(up ? (news.length ? news.map((x) => x.t).join(", ") + "." : `The new version of ${appName} is ready.`) : d.ready ? "You're all set up and verified. Here's how jobs come to you." : d.welcome ? (work ? "Thanks for joining us. We're here to help you thrive." : "We're so glad you're here. Good local people, whenever you need a hand.") : items[0] ?? "What's new on Mahi Man this week.")}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
+<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(up ? (news.length ? news.map((x) => x.t).join(", ") + "." : `The new version of ${appName} is ready.`) : d.nudge ? "Verify your ID in two minutes, then start taking jobs near you." : d.ready ? "You're all set up and verified. Here's how jobs come to you." : d.welcome ? (work ? "Thanks for joining us. We're here to help you thrive." : "We're so glad you're here. Good local people, whenever you need a hand.") : items[0] ?? "What's new on Mahi Man this week.")}&#8203;&nbsp;&#8203;&nbsp;&#8203;&nbsp;</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef2f6"><tr><td align="center" style="padding:0">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff">
 ${up ? `<tr><td ${px};padding-top:24px;padding-bottom:20px">
@@ -418,7 +422,7 @@ ${footer(site, { biz, badges: wel ? "" : badges, social: wel ? [] : social, grou
 </table></td></tr></table></body></html>`;
   // The subject leads with the first piece of news, so it says what is actually new.
   const lead = items[0] ? items[0].split(":")[0].trim() : "";
-  return { subject: ready ? `You're ready for work, ${d.first || "there"}` : wel ? `Welcome to ${work ? "the team" : "Mahi Man"}, ${d.first || "there"}` : up ? (news[0] ? `Update ${appName}: ${news[0].t.charAt(0).toLowerCase()}${news[0].t.slice(1)}` : `Update ${appName}: the new version is ready`) : lead ? `New on Mahi Man: ${lead}` : `Mahi Man: ${st}`, html };
+  return { subject: nudge ? (nudge > 1 ? `Jobs near you are waiting, ${d.first || "there"}` : `One step left: verify your ID, ${d.first || "there"}`) : ready ? `You're ready for work, ${d.first || "there"}` : wel ? `Welcome to ${work ? "the team" : "Mahi Man"}, ${d.first || "there"}` : up ? (news[0] ? `Update ${appName}: ${news[0].t.charAt(0).toLowerCase()}${news[0].t.slice(1)}` : `Update ${appName}: the new version is ready`) : lead ? `New on Mahi Man: ${lead}` : `Mahi Man: ${st}`, html };
 }
 
 // Tells a sole trader or business to get Mahi Man for Business (29 Dec, in the tradie weekly email's look): the dark
