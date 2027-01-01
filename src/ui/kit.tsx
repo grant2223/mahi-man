@@ -216,7 +216,7 @@ export function Screen({ title, onBack, children, right, why, whyTitle, tone = "
         <button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button>
         <h3>{title}</h3>
         {right}
-        {why && <button className="of-i" onClick={() => setWhyOpen(true)} aria-label="Why we ask">{Icon.info("#fff", 22)}</button>}
+        {why && <button className="of-i" onClick={() => setWhyOpen(true)} aria-label="Why we ask">{Icon.info(tone === "lime" ? "#101828" : "#fff", 22)}</button>}
       </div>
       {children}
       {whyOpen && why && <WhyScreen text={why} title={whyTitle} onBack={() => setWhyOpen(false)} />}

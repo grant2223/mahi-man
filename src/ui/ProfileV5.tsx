@@ -7,7 +7,6 @@ import { useCardsOn } from "../lib/cards";
 import { useLeads } from "../lib/leads";
 import { CatIcon, Icon, Screen } from "./kit";
 import { useTax } from "./Tax";
-import { WorkPastJobs } from "../worker/PastJobs";
 import { WorkHours, hoursLine, type Hours } from "../worker/WorkHours";
 import { Badge, LEVELS, NearMap, type Driving, type TradeWork, type WorkerHomeData } from "./ProfileHome";
 
@@ -80,6 +79,17 @@ export function Step({ n, of, warn, title, line, tone, btn, soft, onClick, img }
 
 /* ---------- Money ---------- */
 type Pay = { payid: string | null; bsb: string | null; account_number: string | null };
+// One row on the worker's Money and Your work pages: a bare icon, what it is, where it stands, and Edit or Add right there.
+export function W2Row({ icon, title, line, act, red, gold, onClick }: { icon: ReactNode; title: string; line: string; act?: string; red?: boolean; gold?: boolean; onClick: () => void }) {
+  return (
+    <button className="w2-row" onClick={onClick}>
+      {ln(icon, 26, gold ? "#b8860b" : "#101828")}
+      <span className="t"><b>{title}</b>{line && <small className={red ? "red" : ""}>{line}</small>}</span>
+      {act ? <em>{act}</em> : Icon.chevron("#98a2b3")}
+    </button>
+  );
+}
+
 export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onBack, onCards, onPayid, onTax }: {
   balance: number; gift: number; plus: boolean; worker: boolean; earnedMonth: number; trade: TradeWork | null; onBack: () => void; onCards: () => void; onPayid: () => void; onTax: () => void;
 }) {
@@ -109,6 +119,41 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
   const paid = !!pay && (!!pay.payid?.trim() || ((pay.bsb ?? "").replace(/\D/g, "").length === 6 && (pay.account_number ?? "").replace(/\D/g, "").length >= 5));
   const taxLeft = tax?.missing.length ?? 0;
   const top = Math.max(1, ...(weeks ?? []));
+  if (worker) return (
+    // A worker's money (Grant, 2 Jan 2027: cleaner, like the Profile front). Uber Driver and DoorDash earnings: one dark card
+    // with the month and the weeks, then how you get paid, each with Edit right there, then gift cards and Plus.
+    <Screen title="Money" tone="lime" onBack={() => { if (location.search.includes("money")) history.replaceState(null, "", location.pathname); onBack(); }}>
+      <div className="screen-body w2">
+        <section className="w2-dark">
+          <small>Earned this month</small>
+          <b className="big">{money(earnedMonth)}</b>
+          <span className="w2-bars" aria-hidden="true">{(weeks ?? Array(8).fill(0)).map((c, i) => (
+            <span key={i}><em>{c ? `$${Math.round(c / 100)}` : ""}</em><i className={i === 7 ? "on" : ""} style={{ height: `${c ? Math.max(8, (c / top) * 100) : 4}%` }} /></span>
+          ))}</span>
+          <span className="w2-axis"><small>8 weeks ago</small><small>This week</small></span>
+          {(balance > 0 || gift > 0) && <span className="w2-pair"><small>Credit</small><b>{money(balance)}</b></span>}
+        </section>
+
+        <h2 className="w2-h">Getting paid</h2>
+        <div className="w2-rows">
+          <W2Row icon={P.money} title={pay?.payid ? "PayID" : pay?.bsb ? "Bank account" : "PayID or bank"}
+            line={pay == null ? "" : pay.payid ? pay.payid : pay.bsb ? `BSB ${String(pay.bsb).replace(/^(\d{3})(\d{3})$/, "$1-$2")}, account ending ${String(pay.account_number ?? "").slice(-3)}` : "Cash for now. Add one for bank transfers."}
+            act={paid ? "Edit" : "Add"} onClick={onPayid} />
+          <W2Row icon={P.jobs} title="Tax details" line={taxLeft ? `${tax!.missing[0].replace(/^./, (c) => c.toUpperCase())} needed` : "All done"} red={taxLeft > 0} act={taxLeft ? "Add" : "Edit"} onClick={onTax} />
+          <W2Row icon={<path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6M9 16h3" />} title="Receipts" line="Every job and payment" onClick={() => leave("/payments")} />
+          {trade?.tradie && <W2Row icon={P.biz} title={trade.plan === "premium" ? "Premium" : "How you pay"} line={trade.plan === "premium" ? (leadsOn ? "Every lead is free" : "Quoting is free") : trade.plan ? (leadsOn ? "You pay per lead" : "You pay per job") : "Choose how you pay to start quoting"}
+            red={!trade.plan} act={trade.plan ? "Edit" : "Choose"} onClick={() => leave("/work?trade=plan")} />}
+        </div>
+
+        <h2 className="w2-h">Gift cards and Plus</h2>
+        <div className="w2-rows">
+          <W2Row icon={P.gift} title="Buy a gift card" line="Send help to someone you know" onClick={() => leave("/gift")} />
+          <W2Row icon={<path d="M4 12h16M14 6l6 6-6 6" />} title="Redeem a gift card" line="Add a code to your credit" onClick={() => leave("/gift-code")} />
+          <W2Row icon={P.star} title="Plus" line={plus ? "You're a member" : "Get the best. Go Plus."} gold onClick={() => leave("/plus")} />
+        </div>
+      </div>
+    </Screen>
+  );
   return (
     <Screen title="Money" onBack={() => { if (location.search.includes("money")) history.replaceState(null, "", location.pathname); onBack(); }} right={<button className="p5-hist" onClick={() => leave("/payments")}>Payments</button>}>
       <div className="screen-body p5">
@@ -157,58 +202,63 @@ export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds
   const driveLine = !drive ? "" : drive.status === "verified" ? "Licensed" : drive.status === "pending" ? "Being checked" : drive.status === "expired" ? "Expired" : drive.status ? "Send again" : "Add licence";
   const busyMax = Math.max(0, ...(d.busy ?? []));
   return (
-    <Screen title="Work" onBack={onBack} whyTitle="How your level grows" why="Your level grows with every job you do well. Customers see your Turns up score and reviews. You only get jobs for the skills you add.">
-      <div className="screen-body p5">
+    // Your work (Grant, 2 Jan 2027: clean and clear like the Profile front). Uber Pro and DoorDash Dasher ratings: the level on
+    // one dark card, then the skills as bare icons, where you work on the map, and your details with Edit on each.
+    <Screen title="Your work" tone="lime" onBack={onBack} whyTitle="How your level grows" why="Your level grows with every job you do well. Customers see your Turns up score and reviews. You only get jobs for the skills you add.">
+      <div className="screen-body w2">
         {!d.steps.profile && onFinish && <Step n={0} of={1} title="Finish your profile" line="Jobs reach you once it's done" tone="red" btn="Finish" onClick={onFinish} />}
-        <section className="p5-panel p5-lv">
-          <div className="top"><Badge name="tick" on={d.done > 0} s={48} /><div><b>{d.done > 0 ? LEVELS[li][1] : "New"}</b><small>Your level grows with every job you do well</small></div></div>
-          <button className="bar" onClick={onReliability}><span>Turns up</span><i><u style={{ width: `${d.turns_up ?? 0}%` }} /></i><em>{d.turns_up == null ? "New" : `${d.turns_up}%`}</em></button>
-          <div className="bar"><span>Recommended</span><i><u style={{ width: `${recPct ?? 0}%` }} /></i><em>{recPct == null ? "New" : `${recPct}%`}</em></div>
-          <div className="bar"><span>Jobs done</span><i><u style={{ width: `${next ? Math.min(100, (d.done / next[0]) * 100) : 100}%` }} /></i><em>{d.done}</em></div>
+        <section className="w2-dark">
+          <span className="w2-lv"><Badge name="tick" on={d.done > 0} s={44} /><span><small>Your level</small><b>{d.done > 0 ? LEVELS[li][1] : "New"}</b></span></span>
+          {next && <span className="w2-next">{next[0] - d.done} more job{next[0] - d.done === 1 ? "" : "s"} to {next[1]}</span>}
+          <span className="w2-meters">
+            <button onClick={onReliability}><small>Turns up</small><b>{d.turns_up == null ? "New" : `${d.turns_up}%`}</b><i><u style={{ width: `${d.turns_up ?? 0}%` }} /></i></button>
+            <span><small>Recommend</small><b>{recPct == null ? "New" : `${recPct}%`}</b><i><u style={{ width: `${recPct ?? 0}%` }} /></i></span>
+            <span><small>Jobs done</small><b>{d.done}</b><i><u style={{ width: `${next ? Math.min(100, (d.done / next[0]) * 100) : 100}%` }} /></i></span>
+          </span>
         </section>
 
-        <h2 className="p5-h sh p5-hed">Your skills<button className="btn small primary" onClick={onSkills}>Edit</button></h2>
-        <div className="p5-skills">
-          {d.does.map((c) => <button key={c.name} onClick={onSkills}><CatIcon name={c.icon} size={40} color="var(--emerald)" /><b>{c.name.replace(" removal", "")}</b></button>)}
-          <button className="add" onClick={onSkills}>{ln(P.plus, 30)}<b>Add skill</b></button>
+        <h2 className="w2-h">Your skills<button onClick={onSkills}>Edit</button></h2>
+        <div className="w2-skills">
+          {d.does.slice(0, 7).map((c) => <button key={c.name} onClick={onSkills}><CatIcon name={c.icon} size={30} color="#101828" /><b>{c.name.replace(" removal", "")}</b></button>)}
+          <button className="more" onClick={onSkills}>{d.does.length > 7 ? <><b className="n">+{d.does.length - 7}</b><b>more</b></> : <>{ln(P.plus, 30, "#101828")}<b>Add skill</b></>}</button>
         </div>
 
-        <section className="p5-panel p5-map">
+        <h2 className="w2-h">Where you work<button onClick={onArea}>Edit</button></h2>
+        <button className="w2-map" onClick={onArea}>
           <NearMap me={d.me} near={d.near} />
-          <button className="p5-tx" onClick={onArea}>
-            <span className="w"><b>{d.area ?? "Your area"}{radius ? `, ${radius} km` : ""}</b><small>{d.near.length ? `${d.near.length} job${d.near.length === 1 ? "" : "s"} near you now` : "No open jobs right now"}. Job alerts are {alertsOn ? "on" : "off"}.</small></span>
-            {Icon.chevron("var(--faint)")}
-          </button>
-          {!d.online && <div className="go"><button className="btn primary" disabled={onlineBusy} onClick={onOnline}>{onlineBusy ? "Going online…" : "Go online"}</button></div>}
-        </section>
+          <span className="t"><b>{d.area ?? "Your area"}{radius ? `, ${radius} km` : ""}</b><small>{d.near.length ? `${d.near.length} job${d.near.length === 1 ? "" : "s"} near you now` : "No open jobs right now"}</small></span>
+        </button>
+        {!d.online && <div className="w2-go"><button className="btn primary" disabled={onlineBusy} onClick={onOnline}>{onlineBusy ? "Going online…" : "Go online"}</button></div>}
 
-        <div className="p5-sqs">
-          <Sq icon={ln(P.cert)} name="Licences" line={creds ? `${creds} verified, add more` : checking ? "Being checked" : "Add a licence"} tone={creds ? "ok" : undefined} onClick={onCreds} />
-          <Sq icon={ln(P.car)} name="Driving" line={driveLine} tone={drive?.status === "verified" ? "ok" : drive?.status === "expired" || drive?.status === "retake" || drive?.status === "rejected" ? "red" : undefined} onClick={onDrive} />
-          <Sq icon={ln(<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>)} name="Work hours" line={hoursLine(hrs) || "Go online on a schedule"} tone={hrs?.on ? "ok" : undefined} onClick={() => setHoursOpen(true)} />
-          <Sq icon={ln(P.chart)} name="Busy times" line="Where the work is" onClick={() => setBusy(true)} />
+        <h2 className="w2-h">Your details</h2>
+        <div className="w2-rows">
+          <W2Row icon={P.car} title="Driver licence" line={driveLine === "Add licence" ? "Add it to take driving jobs" : drive?.status === "verified" && drive.expiry ? `Licensed until ${new Date(drive.expiry).toLocaleDateString("en-AU", { month: "short", year: "numeric" })}` : driveLine}
+            red={drive?.status === "expired" || drive?.status === "retake" || drive?.status === "rejected"} act={drive?.status ? "Edit" : "Add"} onClick={onDrive} />
+          <W2Row icon={P.cert} title="Licences and tickets" line={creds ? `${creds} verified` : checking ? "Being checked" : "White Card, RSA, first aid and more"} act={creds || checking ? "Edit" : "Add"} onClick={onCreds} />
+          <W2Row icon={<><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>} title="Work hours" line={hoursLine(hrs) || "Go online on a schedule"} act={hrs?.on ? "Edit" : "Add"} onClick={() => setHoursOpen(true)} />
+          <W2Row icon={P.chart} title="Busy times" line="When and where the work is" onClick={() => setBusy(true)} />
         </div>
-        <WorkPastJobs />
       </div>
       {hoursOpen && <WorkHours onBack={() => setHoursOpen(false)} onSaved={setHrs} />}
       {busy && (
-        <Screen title="Busy times" onBack={() => setBusy(false)}>
-          <div className="screen-body p5">
-            {busyMax > 0 ? (
-              <section className="p5-panel p5-chart">
-                <div className="h"><b>Jobs by day</b><small>Busiest: {DAY_NAMES[(d.busy ?? []).indexOf(busyMax)]}{d.busy_part ? ` ${d.busy_part}` : ""}</small></div>
-                <div className="bars days">{(d.busy ?? []).map((n, i) => <i key={i} className={n === busyMax ? "on" : ""} style={{ height: `${Math.max(4, (n / busyMax) * 100)}%` }}><em>{DAYS[i]}</em></i>)}</div>
-              </section>
-            ) : <section className="p5-panel p5-empty"><b>Not enough jobs yet</b><small>Busy times will show once jobs come in near you.</small></section>}
+        <Screen title="Busy times" tone="lime" onBack={() => setBusy(false)}>
+          <div className="screen-body w2">
+            <section className="w2-dark">
+              <small>Busiest</small>
+              <b className="big">{busyMax > 0 ? `${DAY_NAMES[(d.busy ?? []).indexOf(busyMax)]}${d.busy_part ? ` ${d.busy_part}s` : "s"}` : "Not enough jobs yet"}</b>
+              {busyMax > 0 && <span className="w2-bars" aria-hidden="true">{(d.busy ?? []).map((n, i) => (
+                <span key={i}><em>{n || ""}</em><i className={n === busyMax ? "on" : ""} style={{ height: `${n ? Math.max(8, (n / busyMax) * 100) : 4}%` }} /><small className="w2-day">{DAYS[i]}</small></span>
+              ))}</span>}
+            </section>
             {d.popular.length > 0 && <>
-              <h2 className="p5-h sh">Popular this week</h2>
-              <section className="p5-panel">{d.popular.map((p) => (
-                <div key={p.name} className="p5-li"><CatIcon name={p.icon} size={26} color="var(--emerald)" /><span>{p.name}</span>{p.mine ? <b>{p.n}</b> : <button className="btn small primary" onClick={onSkills}>Add</button>}</div>
-              ))}</section>
+              <h2 className="w2-h">Popular this week</h2>
+              <div className="w2-rows">{d.popular.map((p) => (
+                <button key={p.name} className="w2-row" onClick={onSkills}><CatIcon name={p.icon} size={26} color="#101828" /><span className="t"><b>{p.name}</b><small>{p.n} job{p.n === 1 ? "" : "s"}</small></span>{p.mine ? <small className="w2-yours">Yours</small> : <em>Add</em>}</button>
+              ))}</div>
             </>}
             {d.suburbs.length > 0 && <>
-              <h2 className="p5-h sh">Where the work is</h2>
-              <section className="p5-panel">{d.suburbs.map((p) => <div key={p.name} className="p5-li">{ln(P.pin, 24)}<span>{p.name}</span><b>{p.n}</b></div>)}</section>
+              <h2 className="w2-h">Where the work is</h2>
+              <div className="w2-rows">{d.suburbs.map((p) => <div key={p.name} className="w2-row">{ln(P.pin, 26, "#101828")}<span className="t"><b>{p.name}</b><small>{p.n} job{p.n === 1 ? "" : "s"}</small></span></div>)}</div>
             </>}
           </div>
         </Screen>

@@ -2,7 +2,7 @@ import { TopChecked, type TopCheck } from "../worker/TopTradie";
 import { useEffect, useRef, useState } from "react";
 import { avatarUrl, mediaUrls, rpc, type Work, type WorkPhoto, workPhotoUrls, plain } from "../lib/supabase";
 import { CatIcon, Icon, Loading, Screen } from "./kit";
-import { VerifiedTick, TopBadge } from "../customer/Offers";
+import { VerifiedTick } from "../customer/Offers";
 import type { Scores } from "./Ratings";
 import { useSession } from "../lib/session";
 import { heart } from "../customer/People";
@@ -51,6 +51,7 @@ export function WorkerProfile({ workerId, category = null, onBack, onBook }: { w
   const rec = p?.scores?.reviewed ? `${p.scores.recommended}` : "New";
   const biz = p?.business ?? null;
   const [playing, setPlaying] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   return (
     <Screen title={biz ? "Business" : p ? `${first}'s work` : "Their work"} onBack={onBack}
@@ -89,36 +90,48 @@ export function WorkerProfile({ workerId, category = null, onBack, onBook }: { w
             <div><b>{p.turns_up != null ? `${p.turns_up}%` : "New"}</b><small>Turns up</small></div>
           </div>
           {p.top_checks?.length ? <div style={{ padding: "0 20px" }}><TopChecked checks={p.top_checks} /></div> : null}
-          {p.sections.map((s, i) => {
-            const big = i === 0 || s.category_id === category;
-            const pics = s.photos.filter((x) => urls[x.path]);
+          {/* Their work, all together (Grant, 2 Jan 2027): photos first, then what customers said, then what they do.
+              Airbnb host and Thumbtack pro pages: one strip of photos, one strip of reviews, the services as icons.
+              Never a heading and a line for every kind of work. */}
+          {(() => {
+            const ordered = [...p.sections].sort((a, b) => Number(b.category_id === category) - Number(a.category_id === category) || b.jobs - a.jobs || b.reviewed - a.reviewed || Number(!!b.years) - Number(!!a.years));
+            const pics = ordered.flatMap((s) => s.photos).filter((x) => urls[x.path]);
             const own = pics.length > 0 && pics.every((x) => x.src === "work");
-            const line = [
-              s.jobs ? `${s.jobs} job${s.jobs === 1 ? "" : "s"}` : "New here",
-              s.recommended ? `${s.recommended} thumbs up` : "",
-              yearsLine(s.years),
-            ].filter(Boolean).join(", ");
-            return (
-              <section key={s.category_id} className={big ? "pf-sec" : "pf-sec small"}>
-                <h2 className="sh"><CatIcon name={s.icon} size={big ? 24 : 22} color="var(--emerald)" />{s.category}{s.category_id === category && <em>Your job</em>}</h2>
-                {s.top && !p.top_checks?.length && <TopBadge />}
-                <div className="pf-line">{line}</div>
+            const reviews = ordered.flatMap((s) => s.reviews.map((r) => ({ ...r, cat: s.category }))).sort((a, b) => b.at.localeCompare(a.at));
+            const mine = category != null ? p.sections.find((s) => s.category_id === category) : undefined;
+            const shown = showAll ? ordered : ordered.slice(0, 9);
+            return (<>
+              {pics.length > 0 && <section className="pf2">
+                <h2 className="pf2-h">Photos of {first}'s work</h2>
                 {own && <span className="pf-added">{Icon.camera("var(--ink)")}Added by {first}. These photos aren't from Mahi Man jobs.</span>}
-                {pics.length > 0 && <Swipe pics={pics} urls={urls} small={!big} />}
-                {big && s.reviews.map((r) => (
-                  <div key={r.at} className="pf-rv"><q>{r.comment}</q><span>{r.who}{r.job ? `, ${lcFirst(r.job)}` : ""}{r.suburb ? ` in ${r.suburb}` : ""}</span></div>
-                ))}
-                {big && (s.skills.length > 0 || s.gear.length > 0) && (
-                  <div className="pf-kv">
-                    {s.skills.length > 0 && <><b>Does:</b> {s.skills.map(lcFirst).join(", ")}<br /></>}
-                    {s.gear.length > 0 && <><b>Brings:</b> {s.gear.map(lcFirst).join(", ")}</>}
-                  </div>
-                )}
+                <Swipe pics={pics} urls={urls} />
+              </section>}
+              {reviews.length > 0 && <section className="pf2">
+                <h2 className="pf2-h">What customers say<em>{reviews.length}</em></h2>
+                <div className={reviews.length === 1 ? "pf2-rvs one" : "pf2-rvs"}>{reviews.map((r) => (
+                  <figure key={r.at + r.who} className="pf2-rv"><q>{r.comment}</q>
+                    <figcaption><i aria-hidden="true">{r.who.charAt(0)}</i><span><b>{r.who}</b><small>{[r.job, r.suburb].filter(Boolean).join(", ")}</small></span></figcaption></figure>
+                ))}</div>
+              </section>}
+              {mine && (mine.skills.length > 0 || mine.gear.length > 0) && <section className="pf2">
+                <h2 className="pf2-h">For your job</h2>
+                <div className="pf-kv">
+                  {mine.skills.length > 0 && <><b>Does:</b> {mine.skills.map(lcFirst).join(", ")}<br /></>}
+                  {mine.gear.length > 0 && <><b>Brings:</b> {mine.gear.map(lcFirst).join(", ")}</>}
+                </div>
+              </section>}
+              <section className="pf2">
+                <h2 className="pf2-h">What {first} does<em>{p.sections.length}</em></h2>
+                <div className="pf2-does">{shown.map((s) => {
+                  const line = [s.jobs ? `${s.jobs} job${s.jobs === 1 ? "" : "s"}` : "", yearsLine(s.years)].filter(Boolean).join(", ");
+                  return <span key={s.category_id} className={s.category_id === category ? "on" : ""}><CatIcon name={s.icon} size={30} color="var(--emerald)" /><b>{s.category}</b>{s.category_id === category ? <small className="y">Your job</small> : line ? <small>{line}</small> : null}</span>;
+                })}</div>
+                {ordered.length > 9 && <button className="pf2-more" onClick={() => setShowAll(!showAll)}>{showAll ? "Show less" : `See all ${ordered.length}`}</button>}
               </section>
-            );
-          })}
-          <section className="pf-sec small">
-            <h2 className="sh">{Icon.shieldTick("var(--emerald)")}Checked by Mahi Man</h2>
+            </>);
+          })()}
+          <section className="pf2">
+            <h2 className="pf2-h">Checked by Mahi Man</h2>
             {/* One line per check, each with its tick: easier to read than one long sentence. */}
             <div className="pf-checks">
               {[p.verified ? "ID verified" : "ID not checked yet",

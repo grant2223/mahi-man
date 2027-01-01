@@ -2975,7 +2975,9 @@ html.biz body::after { background: #101828 !important; }
 .chat2 .bubble.me:is(*, .x.x.x) { background: linear-gradient(180deg, #13916a, #0d6b4d); color: #fff; box-shadow: 0 6px 14px -10px rgba(13,107,77,.8); }
 .chat2-row.end.me .bubble:is(*, .x.x.x) { border-bottom-right-radius: 6px; }
 .chat2 .bubble.pic:is(*, .x.x.x) { padding: 3px; }
-.chat2 .bubble.pic img:is(*, .x.x.x) { border-radius: 17px; }
+.chat2 .bubble.pic img:is(*, .x.x.x) { display: block; width: 200px; height: 240px; max-width: 60vw; object-fit: cover; border-radius: 17px; }
+/* A photo in a chat is a small thumbnail; a tap opens it full screen (Grant, 2 Jan 2027). */
+.chat2-closes { margin: 0; padding: 6px 16px 0; text-align: center; font-size: 13px; color: #667085; }
 .chat2-row .chat-time { font-size: 12px; line-height: 16px; color: #98a2b3; }
 .chat2-row:not(.me) .chat-time { margin-left: 36px; }
 .chat2-foot { background: #fff; box-shadow: 0 -10px 24px -18px rgba(16,24,40,.35); position: relative; z-index: 1; }
@@ -3863,3 +3865,120 @@ html.biz body::after { background: #101828 !important; }
 /* Job pending: pay a step under the title and the when (type order, 31 Dec). */
 .of3-body .of3-hero .wt2-pay { margin-top: 16px; }
 .of3-body .of3-hero .wt2-pay > b { font-size: 22px; font-weight: 700; letter-spacing: -0.2px; }
+
+/* ---------- Profile polish (Grant, 2 Jan 2027) ---------- */
+/* Earnings bars: the amount sits above its bar in its own line, so it never runs into the total. */
+.pw .pw-money .bars > span:is(*, .x.x) { display: flex; flex-direction: column !important; justify-content: flex-end; gap: 4px; }
+.pw .pw-money .bars .col { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.pw .pw-money .bars .col i { max-height: 100%; }
+.pw .pw-money .bars em:is(*, .x.x) { height: 14px; line-height: 14px; }
+.pw .pw-money .bars:is(*, .x.x) { height: 130px !important; }
+
+/* Set-up and Your details: done items say Edit, a checked ID says Verified. */
+.pw-set .grid .ok small { flex: none; font-size: 13px; font-weight: 700; color: #98a2b3; }
+.pw-set .grid .ok small.ed { color: #101828; }
+.pw-set.c .grid .ok small.ed { color: var(--emerald); }
+.pw-set .grid .ok.fixed { display: flex; align-items: center; gap: 8px; min-width: 0; height: 40px; border-bottom: 1px solid #eaecf0; }
+.pw-set .grid > :nth-last-child(-n+2):nth-child(odd), .pw-set .grid > :last-child { border-bottom: 0 !important; }
+.pw-set.w .grid .ok.fixed i { background: #d2e34a; border-color: #d2e34a; color: #101828; }
+.pw-set.c .grid .ok.fixed i { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+
+/* Worker Money and Your work: white page, one dark card, then sections of rows with a bare icon and Edit. */
+.screen-body.w2 { padding: 16px 0 calc(var(--safe-bottom, 0px) + 32px); background: #fff; overflow-y: auto; }
+.w2-dark { display: flex; flex-direction: column; margin: 0 16px; padding: 20px 20px 18px; border-radius: 22px; color: #fff;
+  background: linear-gradient(160deg, #1b2a3d, #0f1a2b); box-shadow: 0 16px 32px -18px rgba(15,26,43,.7), inset 0 1px 0 rgba(255,255,255,.08); }
+.w2-dark small { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.66); }
+.w2-dark .big { margin-top: 4px; font-size: 34px; line-height: 40px; font-weight: 800; }
+.w2-bars { display: flex; align-items: stretch; gap: 8px; height: 120px; margin-top: 16px; }
+.w2-bars > span { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; min-width: 0; }
+.w2-bars em { height: 14px; font-style: normal; font-size: 11px; line-height: 14px; font-weight: 700; color: rgba(255,255,255,.85); white-space: nowrap; }
+.w2-bars i { width: 100%; max-width: 24px; border-radius: 6px; background: rgba(210,227,74,.35); }
+.w2-bars i.on { background: #d2e34a; box-shadow: 0 0 18px -2px rgba(210,227,74,.6); }
+.w2-axis { display: flex; justify-content: space-between; margin-top: 8px; }
+.w2-axis small { font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+.w2-pair { display: flex; flex-direction: column; gap: 2px; margin-top: 14px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.14); }
+.w2-pair b { font-size: 17px; font-weight: 700; }
+.w2-h { display: flex; align-items: center; justify-content: space-between; margin: 28px 20px 6px; font-size: 20px; line-height: 26px; font-weight: 800; color: #101828; }
+.w2-h button { padding: 6px 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 800; color: #101828; cursor: pointer; }
+.w2-rows { margin: 0 20px; }
+.w2-row { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 0; border: 0; border-bottom: 1px solid #eaecf0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.w2-row:last-child { border-bottom: 0; }
+.w2-row > svg { flex: none; }
+.w2-row .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.w2-row .t b { font-size: 16px; line-height: 22px; font-weight: 700; color: #101828; }
+.w2-row .t small { font-size: 14px; line-height: 19px; color: #667085; overflow: hidden; text-overflow: ellipsis; }
+.w2-row .t small.red { color: #d92d20; font-weight: 600; }
+.w2-row em { flex: none; font-style: normal; font-size: 14px; font-weight: 800; color: #101828; }
+/* Your work */
+.w2-lv { display: flex; align-items: center; gap: 14px; }
+.w2-lv > span { display: flex; flex-direction: column; gap: 2px; }
+.w2-lv b { font-size: 26px; line-height: 30px; font-weight: 800; }
+.w2-next { margin-top: 10px; font-size: 14px; font-weight: 700; color: #d2e34a; }
+.w2-meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(255,255,255,.14); }
+.w2-meters > * { display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0; background: none; font: inherit; text-align: left; color: #fff; }
+.w2-meters button { cursor: pointer; }
+.w2-meters small { font-size: 11px; }
+.w2-meters b { font-size: 20px; line-height: 24px; font-weight: 800; }
+.w2-meters i { display: block; height: 6px; margin-top: 2px; border-radius: 3px; background: rgba(255,255,255,.14); overflow: hidden; }
+.w2-meters u { display: block; height: 100%; border-radius: 3px; background: #d2e34a; }
+.w2-skills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px 8px; margin: 10px 16px 0; }
+.w2-skills button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.w2-skills b { max-width: 100%; font-size: 13px; line-height: 16px; font-weight: 700; color: #101828; text-align: center; overflow-wrap: anywhere; }
+.w2-skills .more b.n { font-size: 22px; line-height: 30px; font-weight: 800; }
+.w2-map { display: block; width: calc(100% - 32px); margin: 10px 16px 0; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.w2-map > :first-child { border-radius: 20px; overflow: hidden; }
+.w2-map .t { display: flex; flex-direction: column; gap: 2px; padding: 12px 4px 0; }
+.w2-map .t b { font-size: 16px; font-weight: 700; color: #101828; }
+.w2-map .t small { font-size: 14px; color: #667085; }
+.w2-go { margin: 14px 16px 0; } .w2-go .btn { width: 100%; }
+
+/* Your page: photos, reviews, then what they do as bare icons. */
+.screen-body.pf .pf2 { margin: 0 20px; padding: 24px 0 4px; }
+.pf2-h { display: flex; align-items: baseline; gap: 8px; margin: 0 0 12px; font-size: 20px; line-height: 26px; font-weight: 800; color: #101828; }
+.pf2-h em { font-style: normal; font-size: 15px; font-weight: 700; color: #98a2b3; }
+.pf2 .bz-sw { margin: 0; border-radius: 20px; overflow: hidden; }
+.pf2-rvs { display: flex; gap: 12px; margin: 0 -20px; padding: 0 20px 8px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.pf2-rv { flex: none; width: calc(100% - 24px); max-width: 340px; margin: 0; padding: 18px; box-sizing: border-box; border-radius: 20px; scroll-snap-align: start;
+  background: linear-gradient(160deg, #f1faf5, #e3f4ea); box-shadow: 0 10px 22px -18px rgba(15,107,79,.55), inset 0 1px 0 #fff; }
+.pf2-rv q { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; font-size: 16px; line-height: 23px; color: #101828; }
+.pf2-rv figcaption { display: flex; align-items: center; gap: 10px; margin-top: 14px; }
+.pf2-rv figcaption i { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 800; color: #fff; background: var(--emerald); }
+.pf2-rv figcaption span { display: flex; flex-direction: column; min-width: 0; }
+.pf2-rv figcaption b { font-size: 15px; font-weight: 700; color: #101828; }
+.pf2-rv figcaption small { font-size: 13px; color: #667085; }
+.pf2-does { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px 10px; }
+.pf2-does > span { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; min-width: 0; }
+.pf2-does b { font-size: 14px; line-height: 18px; font-weight: 700; color: #101828; overflow-wrap: anywhere; }
+.pf2-does small { font-size: 13px; color: #667085; }
+.pf2-does small.y { color: var(--emerald); font-weight: 700; }
+.pf2-more { display: block; margin: 18px auto 0; padding: 8px 0; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 800; color: var(--emerald); cursor: pointer; }
+.screen-body.pf .pf2 + .pf-sec { margin-top: 20px; }
+/* Your details: one item a line, so every name reads in full with Edit beside it. */
+.pw .pw-set .grid:is(*, .x) { grid-template-columns: 1fr; }
+.pw .pw-set .grid > *:is(*, .x) { height: 46px !important; border-bottom: 1px solid #eaecf0 !important; }
+.pw .pw-set .grid > :last-child:is(*, .x) { border-bottom: 0 !important; }
+.pw .pw-set .grid span:not(.ok):is(*, .x) { font-size: 15px; }
+.pw .pw-set .grid .ok > span:is(*, .x) { font-size: 15px; color: #101828 !important; }
+.pw .pw-set .grid .ok small:is(*, .x) { font-size: 14px; }
+.w2-map .pr-map:is(*, .x.x) { margin: 0; width: 100%; height: 170px; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 22px -16px rgba(16,24,40,.45); }
+.pf2-rvs.one .pf2-rv { width: 100%; max-width: none; }
+.pf2 .pf-checks { margin-top: 0; }
+/* The worker's own screens from Profile: lime head, ink buttons and switches (worker screens are never the customer green). */
+.wk-tone { display: contents; }
+.wk-tone .screen-head.brand:not(.danger):not(.ink) { background: linear-gradient(180deg, #e3ef7a, #d2e34a) !important; box-shadow: none !important; }
+.wk-tone .screen-head.brand:not(.danger):not(.ink) h3 { color: #101828 !important; }
+.wk-tone .screen-head.brand:not(.danger):not(.ink) .back svg, .wk-tone .screen-head.brand:not(.danger):not(.ink) .back svg * { fill: #101828 !important; }
+.wk-tone .screen-head.brand:not(.danger):not(.ink) .of-i svg, .wk-tone .screen-head.brand:not(.danger):not(.ink) .of-i svg * { fill: #101828 !important; }
+.wk-tone .btn.primary:not(:disabled) { background: #101828 !important; color: #fff !important; }
+.wk-tone .btn.primary:disabled { background: #d0d5dd !important; color: #fff !important; }
+.wk-tone [role="switch"][aria-checked="true"], .wk-tone .switch.on, .wk-tone .tog.on { background: #101828 !important; }
+.c-tone { display: contents; }
+.wk-tone .wh-ico, .wk-tone .wh-time:not(:disabled) { color: #101828 !important; }
+.wk-tone .wh-next i { background: #a3b81f !important; }
+.wk-tone .cs-take { background: #101828 !important; box-shadow: 0 10px 22px -14px rgba(16,24,40,.6) !important; }
+.wk-tone .cs-pdf svg, .wk-tone .cs-pdf svg * { fill: #101828 !important; }
+.wk-tone .cs-pdf { color: #101828 !important; }
+.w2-bars small.w2-day { margin-top: 2px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; color: rgba(255,255,255,.7); }
+.w2-row small.w2-yours { flex: none; font-size: 14px; font-weight: 700; color: #98a2b3; }
+div.w2-row { cursor: default; }
+.pf2 .bz-count:is(*, .x.x) { background: none !important; border-radius: 0 !important; padding: 0 !important; color: #fff; font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,.6); }

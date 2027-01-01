@@ -151,7 +151,6 @@ export function Settings() {
     { key: "pay", name: "Payment details", done: !!paySet, line: paySet ? "PayID or bank set" : "Add a PayID or bank account", open: () => open("payid") },
   ];
   const subs = (<>
-      {sub === "hours" && <WorkHours onBack={close} onSaved={() => { close(); loadWorker(); }} />}
       {sub === "public" && <WorkerProfile workerId={profile.id} onBack={close} />}
       {sub === "helpc" && <HelpCentre worker={false} onBack={close} open={(x: string) => (x.startsWith("/") ? go(x) : open(x as Sub))} />}
       {sub === "contact" && <ContactEdit onBack={close} onDone={(m) => { close(); toast(m); }} />}
@@ -172,6 +171,8 @@ export function Settings() {
       <TabBar on="you" />
       {(sub === "account" || sub === "edit") && <Account edit={sub === "edit"} prefs={hub?.prefs ?? null} onPrefs={(p) => setHub((h) => (h ? { ...h, prefs: p } : h))}
         onBack={() => { setSub(null); load(); loadWorker(); }} onOpen={open} />}
+      {/* The worker's own screens take the worker colour, lime, never the customer green (Grant, 2 Jan 2027). */}
+      <div className={worker ? "wk-tone" : "c-tone"}>
       {sub === "money" && <MoneyPage balance={bal} gift={gift} plus={plus} worker={worker} earnedMonth={wh?.earned_month ?? 0} trade={isBizApp ? tw : null}
         onBack={() => { setSub(null); load(); }} onCards={() => open("cards")} onPayid={() => open("payid")} onTax={() => open("tax")} />}
       {sub === "work" && wh && <WorkPage d={wh} drive={drive} radius={radius} alertsOn={hub?.prefs?.jobs ?? true} onlineBusy={onlineBusy} onOnline={goOnline} onBack={() => { setSub(null); loadWorker(); if (location.search.includes("work")) history.replaceState(null, "", "/settings"); }}
@@ -181,13 +182,15 @@ export function Settings() {
       {sub === "tax" && <TaxDetails onBack={() => { close(); if (location.search.includes("tax")) history.replaceState(null, "", "/settings"); }} onBank={() => open("payid")} />}
       {sub === "card" && <ShareCard onBack={close} />}
       {sub === "payid" && <AbnStep onBack={close} onSaved={() => { close(); toast("Saved"); loadWorker(); }} />}
-      {sub === "cards" && <PaymentMethods onBack={close} />}
       {sub === "reliability" && <Reliability onBack={close} />}
       {sub === "skills" && <JobsAndSkills onBack={() => { close(); load(); loadWorker(); }} />}
-      {sub === "people" && <PeopleScreen onBack={close} />}
       {sub === "licence" && <AddDriverLicence onBack={close} onSaved={() => { close(); loadDrive(); }} />}
       {sub === "vehicles" && <AreaStep onBack={close} onSaved={() => { close(); toast("Saved"); loadDrive(); loadWorker(); }} />}
       {sub === "creds" && <Credentials onBack={() => { close(); load(); loadWorker(); }} />}
+      {sub === "hours" && <WorkHours onBack={close} onSaved={() => { close(); loadWorker(); }} />}
+      </div>
+      {sub === "cards" && <PaymentMethods onBack={close} />}
+      {sub === "people" && <PeopleScreen onBack={close} />}
       {sub === "delete" && <DeleteAccount onBack={close} />}
       {sub === "password" && <PasswordPage onBack={close} />}
       {sub === "verify" && <VerifyFlow onClose={() => { close(); reload(); loadWorker(); }} />}
@@ -270,6 +273,7 @@ export function Settings() {
       {sub === "licence" && <AddDriverLicence onBack={close} onSaved={() => { close(); loadDrive(); }} />}
       {sub === "vehicles" && <AreaStep onBack={close} onSaved={() => { close(); toast("Saved"); loadDrive(); loadWorker(); }} />}
       {sub === "creds" && <Credentials onBack={() => { close(); load(); loadWorker(); }} />}
+      {sub === "hours" && <WorkHours onBack={close} onSaved={() => { close(); loadWorker(); }} />}
       {sub === "delete" && <DeleteAccount onBack={close} />}
       {sub === "password" && <PasswordPage onBack={close} />}
       {sub === "verify" && <VerifyFlow onClose={() => { close(); reload(); loadWorker(); }} />}

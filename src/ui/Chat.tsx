@@ -50,11 +50,22 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
   // Without a worker given, the thread is the booked worker's.
   // Messages close once a job is done or called off (the database stops them), so say so instead of a box that can't send.
   const [closed, setClosed] = useState<string | null>(null);
+  const [closesAt, setClosesAt] = useState(0);
+  // When the hour is up, the chat closes on screen too.
   useEffect(() => {
-    sb.from("jobs").select("worker_id,status").eq("id", jobId).single().then(({ data }) => {
+    if (!closesAt) return;
+    const t = setTimeout(() => setClosed("Job done"), Math.max(0, closesAt - Date.now()));
+    return () => clearTimeout(t);
+  }, [closesAt]);
+  useEffect(() => {
+    sb.from("jobs").select("worker_id,status,confirmed_at,finished_at").eq("id", jobId).single().then(({ data }) => {
       if (!workerId) setThread((data?.worker_id as string | null) ?? null);
       const st = String(data?.status ?? "");
-      setClosed(["confirmed", "refunded"].includes(st) ? "Job done"
+      // A done job keeps its messages open for an hour, in case something comes up (Grant, 2 Jan 2027).
+      const doneAt = Date.parse(String(data?.confirmed_at ?? data?.finished_at ?? ""));
+      const shut = st === "confirmed" && doneAt ? doneAt + 3600e3 : 0;
+      if (st === "confirmed" && shut > Date.now()) { setClosed(null); setClosesAt(shut); }
+      else setClosed(["confirmed", "refunded"].includes(st) ? "Job done"
         : ["cancelled", "expired"].includes(st) ? "Job called off" : null);
     });
     if (workerId) setThread(workerId);
@@ -197,6 +208,7 @@ export function ChatScreen({ jobId, me, otherName, otherPhoto, sub, onBack, onVi
         <span>Messages are closed.</span>
         {onViewJob && <button className="btn primary" onClick={onViewJob}>View job</button>}
       </div> : <div className="chat2-foot">
+        {closesAt > 0 && <p className="chat2-closes">Job done. Messages close at {time(new Date(closesAt).toISOString())}.</p>}
         {!!quick?.length && <div className="chat2-quick">{quick.map((q) => <button key={q} disabled={busy} onClick={() => void send(undefined, q)}>{q}</button>)}</div>}
         <div className="chat-compose chat2-compose">
           {rec ? <>

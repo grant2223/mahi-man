@@ -1,9 +1,10 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import QRCode from "qrcode";
-import { avatarUrl, firstPhoto, mediaUrls, rpc, sb } from "../lib/supabase";
+import { avatarUrl, confirmWrite, errText, firstPhoto, mediaUrls, rpc, sb } from "../lib/supabase";
 import { useSession } from "../lib/session";
 import { showPhone } from "../lib/people";
-import { money } from "../lib/format";
+import { money, shrinkImage } from "../lib/format";
+import { useToast } from "./kit";
 import { go } from "../lib/router";
 import { type WorkerHomeData } from "./ProfileHome";
 import { CUSTOMER_KEYS, WORKER_KEYS, type Scores } from "./Ratings";
@@ -91,7 +92,22 @@ export function ProfileFront(p: FrontProps) {
   // How workers rated them as a customer: the categories customers are rated on.
   const [cs, setCs] = useState<Scores | null>(null);
   // Mobile lives in profile_contact, the same place the Account page reads it.
-  const { session } = useSession();
+  const { session, reload } = useSession();
+  const toast = useToast();
+  // The photo changes straight from here: tap it, pick one, saved (Grant, 2 Jan 2027: no Settings, then Edit, then Photo).
+  const picIn = useRef<HTMLInputElement>(null);
+  const pickPhoto = () => picIn.current?.click();
+  const savePhoto = async (f: File | undefined) => {
+    if (!f || !session) return;
+    try {
+      const blob = await shrinkImage(f, 800);
+      const path = `${session.user.id}/face-${Date.now()}.jpg`;
+      const up = await sb.storage.from("avatars").upload(path, blob, { contentType: "image/jpeg" });
+      if (up.error) throw up.error;
+      await confirmWrite(sb.from("profiles").update({ photo_path: path }).eq("id", session.user.id).select("id"));
+      await reload(); toast("Photo saved");
+    } catch (e) { toast(errText(e, "We couldn't save your photo."), "err"); }
+  };
   const [mob, setMob] = useState<string | null | undefined>(undefined);
   useEffect(() => { if (session) sb.from("profile_contact").select("phone,dial").eq("id", session.user.id).maybeSingle().then(({ data }) => setMob(data?.phone ? showPhone(data.phone, data.dial) : null)); }, [session]);
   const pic = avatarUrl(p.photo);
@@ -122,8 +138,8 @@ export function ProfileFront(p: FrontProps) {
   // To-dos, Fiverr and Uber documents: what stops them getting paid or getting jobs, in order. One button for the next one.
   const mustOf = (k: Must["key"]) => p.must.find((m) => m.key === k);
   const wTodos = [
-    { k: "id", name: "ID check", done: !!mustOf("id")?.done, open: () => mustOf("id")?.open() },
-    { k: "photo", name: "Photo", done: !!p.photo, open: () => p.open("edit") },
+    { k: "id", name: "ID check", done: !!mustOf("id")?.done, open: () => mustOf("id")?.open(), fixed: true },
+    { k: "photo", name: "Photo", done: !!p.photo, open: pickPhoto },
     { k: "pay", name: "Payment details", done: !!mustOf("pay")?.done, open: () => mustOf("pay")?.open() },
     { k: "skills", name: "Skills", done: !!w?.does.length, open: () => p.open("skills") },
     { k: "licence", name: "Driver licence", done: p.licence === "verified", open: () => p.open("licence") },
@@ -133,9 +149,9 @@ export function ProfileFront(p: FrontProps) {
     ] : []),
   ];
   const cTodos = [
-    { k: "photo", name: "Photo", done: !!p.photo, open: () => p.open("edit") },
+    { k: "photo", name: "Photo", done: !!p.photo, open: pickPhoto },
     { k: "mobile", name: "Mobile", done: !!mob, open: () => p.open("contact") },
-    { k: "id", name: "ID check", done: p.verified, open: () => p.open("verify") },
+    { k: "id", name: "ID check", done: p.verified, open: () => p.open("verify"), fixed: true },
   ];
   const todos = W ? wTodos : cTodos;
   const left = todos.filter((t) => !t.done);
@@ -161,7 +177,7 @@ export function ProfileFront(p: FrontProps) {
           {W ? "Switch to customer" : "Switch to worker"}
         </button>
       )}
-      <button className="ava" onClick={() => p.open("edit")} aria-label="Change your photo">{pic ? <img src={pic} alt="" /> : <i>{first[0]}</i>}<span className="pen" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg></span></button>
+      <button className="ava" onClick={pickPhoto} aria-label="Change your photo">{pic ? <img src={pic} alt="" /> : <i>{first[0]}</i>}<span className="pen" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg></span></button>
       <h1>{first}{p.verified && <VerifiedTick s={24} />}</h1>
       {p.place && <span className="where">{p.place}</span>}
       {W ? (
@@ -195,23 +211,23 @@ export function ProfileFront(p: FrontProps) {
       </button>
     )}
 
-    {/* Get set up: every item on its own, ticked or with a small Add. Gone once it's all done. */}
-    {left.length > 0 && (
-      <section className={`pw-set ${W ? "w" : "c"}`}>
-        <h2>Get set up<em>{todos.length - left.length} of {todos.length}</em></h2>
-        {left.map((t) => (
-          <button key={t.k} className="miss" onClick={t.open}><i aria-hidden="true" /><span>{t.name}</span><em>Add</em></button>
-        ))}
-        <span className="grid">
-          {todos.filter((t) => t.done).map((t) => (
-            <button key={t.k} className="ok" onClick={t.open}>
-              <i aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></i>
-              <span>{t.name}</span>
-            </button>
-          ))}
-        </span>
-      </section>
-    )}
+    {/* Get set up, then Your details once it's all done. Every item opens straight to its own edit screen: missing ones
+        say Add, done ones say Edit (Grant, 2 Jan 2027). A checked ID can't be changed, so it just says Verified. */}
+    <section className={`pw-set ${W ? "w" : "c"}`}>
+      <h2>{left.length ? "Get set up" : "Your details"}{left.length > 0 && <em>{todos.length - left.length} of {todos.length}</em>}</h2>
+      {left.map((t) => (
+        <button key={t.k} className="miss" onClick={t.open}><i aria-hidden="true" /><span>{t.name}</span><em>Add</em></button>
+      ))}
+      <span className="grid">
+        {todos.filter((t) => t.done).map((t) => {
+          const tick = <i aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></i>;
+          return "fixed" in t && t.fixed
+            ? <span key={t.k} className="ok fixed">{tick}<span>{t.name}</span><small>Verified</small></span>
+            : <button key={t.k} className="ok" onClick={t.open}>{tick}<span>{t.name}</span><small className="ed">Edit</small></button>;
+        })}
+      </span>
+      <input ref={picIn} type="file" accept="image/*" hidden onChange={(e) => { void savePhoto(e.target.files?.[0]); e.target.value = ""; }} />
+    </section>
 
     {W && (<>
 
@@ -231,7 +247,7 @@ export function ProfileFront(p: FrontProps) {
           <span className={`vs${earn.now >= earn.before ? " up" : ""}`}>{earn.now === earn.before ? `Same as ${earn.label}` : `${earn.now > earn.before ? "+" : "−"}${money(Math.abs(earn.now - earn.before))} vs ${earn.label}`}</span>
         </button>
         {earn.bars.length > 1 && (
-          <span className="bars" aria-hidden="true">{earn.bars.map((c, i) => <span key={i}><em>{c.v ? `$${Math.round(c.v / 100)}` : ""}</em><i className={i === earn.bars.length - 1 ? "on" : ""} style={{ height: `${c.v ? Math.max(10, (c.v / earn.top) * 100) : 4}%` }} /><small>{c.l}</small></span>)}</span>
+          <span className="bars" aria-hidden="true">{earn.bars.map((c, i) => <span key={i}><em>{c.v ? `$${Math.round(c.v / 100)}` : ""}</em><span className="col"><i className={i === earn.bars.length - 1 ? "on" : ""} style={{ height: `${c.v ? Math.max(10, (c.v / earn.top) * 100) : 4}%` }} /></span><small>{c.l}</small></span>)}</span>
         )}
         <span className="all"><button onClick={() => p.open("money")}>All earnings</button><button onClick={() => go("/payments")}>Receipts</button></span>
         {(d?.pending || p.payday?.on || p.credit > 0) ? (
