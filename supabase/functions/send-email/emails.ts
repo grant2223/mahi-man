@@ -58,7 +58,6 @@ ${badges ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr>${bad
 // The footer on every Mahi Man email (Grant, 29 Dec: "where's the social media and the links?"): the lockup and the
 // locked line, the store badges, the ways into the website, the socials as icons, and why they get it with email settings.
 export function footer(site: string, o: { badges?: string; social?: [string, string][]; group?: string; unsub?: string; why?: string; biz?: boolean }) {
-  const link = (href: string, t: string) => `<a href="${href}" style="display:inline-block;margin:0 20px 10px 0;font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${t}</a>`;
   const small = `font-size:12px;line-height:18px;font-weight:400;color:#9fb5aa`;
   return `<tr><td class="px" style="padding:36px 32px 32px;background:#0a2a1e;background-image:radial-gradient(110% 120% at 100% 0%,#13704f 0%,#0a2a1e 55%,#061a12 100%)">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="36" height="36" alt="" style="display:block;border:0"></td>
@@ -68,8 +67,7 @@ export function footer(site: string, o: { badges?: string; social?: [string, str
 ${o.social?.length ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 0 -6px"><tr>${o.social.map(([n, u]) => `<td style="padding:0 6px"><a href="${esc(u)}"><img src="${site}/email/${n.toLowerCase()}.png" width="36" height="36" alt="Mahi Man on ${n}" style="display:block;border:0"></a></td>`).join("")}
 ${o.group ? `<td valign="middle" style="padding:0 6px 0 10px"><a href="${esc(o.group)}" style="font-size:14px;line-height:20px;font-weight:600;color:${C.lime};text-decoration:none">Join our Cairns jobs group</a></td>` : ""}</tr></table>` : ""}
 ${o.badges ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 0 -5px"><tr>${o.badges}</tr></table>` : ""}
-<div style="margin-top:24px">${link(`${site}/`, "Get help")}${link(`${site}/work`, "Do work")}${link(`${site}/offers`, "Offers")}${link(`${site}/plus`, "Plus")}${link(`${site}/business`, "For business")}${link(`${site}/help`, "Help")}</div>
-<div style="margin-top:24px;${small}">${o.why ?? "You get this email because you use Mahi Man."}</div>
+<div style="margin-top:28px;${small}">${o.why ?? "You get this email because you use Mahi Man."}</div>
 <div style="margin-top:6px;${small}">${o.unsub ? `<a href="${esc(o.unsub)}" style="color:#d9e6df;text-decoration:underline">Email settings</a>&nbsp;&nbsp;&nbsp;` : ""}<a href="${site}/privacy" style="color:#d9e6df;text-decoration:underline">Privacy</a>&nbsp;&nbsp;&nbsp;<a href="${site}/terms" style="color:#d9e6df;text-decoration:underline">Terms</a></div>
 <div style="margin-top:6px;${small}">Mahi Man, Cairns, Queensland</div>
 </td></tr>`;
@@ -85,7 +83,7 @@ function socials(ctx: Ctx, d: Record<string, any>): [string, string][] {
 // Pieces
 const p = (t: string, extra = "") => `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;font-weight:300;color:${C.body};${extra}">${t}</p>`;
 const btn = (href: string, label: string, kind: "primary" | "quiet" = "primary") =>
-  `<a href="${esc(href)}" style="display:inline-block;padding:15px 24px;border-radius:4px;font-size:16px;font-weight:500;line-height:1;text-decoration:none;${kind === "primary" ? `background:${C.emerald};color:#ffffff` : `background:${C.ground};color:${C.ink}`}">${label}</a>`;
+  `<a href="${esc(href)}" style="display:inline-block;padding:15px 24px;border-radius:12px;font-size:16px;font-weight:500;line-height:1;text-decoration:none;${kind === "primary" ? `background:${C.emerald};color:#ffffff` : `background:${C.ground};color:${C.ink}`}">${label}</a>`;
 const fallback = (href: string) => `<p style="margin:14px 0 0;font-size:13px;line-height:1.5;font-weight:300;color:${C.muted}">Button not working? Open <a href="${esc(href)}" style="color:${C.emerald};word-break:break-all">${esc(href.replace(/^https?:\/\//, ""))}</a></p>`;
 const rule = `<div style="height:1px;background:${C.line};margin:26px 0 22px;line-height:1px">&nbsp;</div>`;
 const h2 = (t: string) => `<div style="margin:0 0 12px;font-size:19px;font-weight:600;letter-spacing:-0.3px;color:${C.ink}">${t}</div>`;
@@ -251,7 +249,7 @@ ${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:
   const subline = wel ? (work ? "Thanks for making yourself available. We can't wait to help you thrive." : "We're so glad you're here. Let's make your life easier.") : up ? `Version ${up.version ?? "new"} is in ${up.store}. Here is what you get.` : biz ? (d.title_biz ? "" : "Leads, quotes and billing, all in Mahi Man for Business.") : work ? (d.title_work ? "" : "Jobs near you come straight to your phone.") : (d.title ? "" : "Make your life easier");
   const px = `class="px" style="padding-left:32px;padding-right:32px`;
   const sec = (bg: string, inner: string, pt = 32, pb = 24) => `<tr><td ${px};${bg ? `background:${bg};` : ""}padding-top:${pt}px;padding-bottom:${pb}px">${inner}</td></tr>`;
-  const go = (href: string, label: string) => `<a href="${href}" style="display:inline-block;margin-top:8px;padding:12px 22px;background:${C.emerald};font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${label}</a>`;
+  const go = (href: string, label: string) => `<a href="${href}" style="display:inline-block;margin-top:12px;padding:12px 22px;border-radius:12px;background:${C.emerald};font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${label}</a>`;
   const rowsOf = (r: string[]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${r.join("")}</table>`;
   const sep = (i: number) => i ? `border-top:1px solid ${line};` : "";
 
@@ -297,13 +295,12 @@ ${go(`${site}/offers`, "See the offer")}`) : "";
   // Plus (customers and workers) or Premium (tradies), on every email unless they already have it, in the app's own
   // designs: the Plus band (deep emerald, the gold member card, Join Plus) and the Premium band (gold, a trade photo).
   const dol = (c: unknown) => `$${Math.round(Number(c) / 100).toLocaleString("en-AU")}`;
-  const plusOn = d.plus_on === "on" && Number(d.plus_from) > 0;
   const plusBand = (t: string) => `<tr><td bgcolor="#063a2a" style="padding:0;background:#063a2a;background-image:radial-gradient(90% 140% at 100% 0%,#0f7a57 0%,#063a2a 50%,#021a12 100%)">
 <a href="${site}/plus" style="display:block;text-decoration:none"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td ${px.replace("padding-right:32px", "padding-right:0")};padding-top:28px;padding-bottom:28px" valign="middle">
-<div class="pbt" style="font-size:26px;line-height:31px;font-weight:700;letter-spacing:-0.3px;color:#ffffff">${t.split("<br>").map((l) => `<span style="white-space:nowrap">${l}</span>`).join("<br>")}</div>
+<div class="pbt" style="font-size:24px;line-height:28px;font-weight:700;letter-spacing:-0.3px;color:#ffffff">${t.split("<br>").map((l) => `<span style="white-space:nowrap">${l}</span>`).join("<br>")}</div>
 ${Number(d.plus_year) ? `<div style="margin:4px 0 0;font-size:15px;line-height:20px;font-weight:600;color:rgba(255,255,255,.82)">${dol(d.plus_year)} a year</div>` : ""}
-<span style="display:inline-block;margin-top:16px;padding:10px 16px;background:#f5c518;font-size:15px;line-height:20px;font-weight:600;color:#14211c">Join Plus</span></td>
+<span style="display:inline-block;margin-top:16px;padding:10px 16px;border-radius:12px;background:#f5c518;font-size:15px;line-height:20px;font-weight:600;color:#14211c">Join Plus</span></td>
 <td valign="middle" align="right" width="40%" style="padding:12px 0 12px 0"><img src="${site}/email/plus-card.png" width="250" alt="Mahi Man Plus member card" style="display:block;border:0;width:100%;max-width:250px;height:auto"></td>
 </tr></table></a></td></tr>`;
   const premiumBand = `<tr><td bgcolor="#f6d98a" ${px};padding-top:24px;padding-bottom:24px;background:#f6d98a;background-image:linear-gradient(140deg,#fff3cf,#f6d98a)">
@@ -312,7 +309,7 @@ ${Number(d.plus_year) ? `<div style="margin:4px 0 0;font-size:15px;line-height:2
 <td valign="middle"><div style="font-size:12px;line-height:16px;font-weight:800;letter-spacing:0.96px;color:#8a5a00">PREMIUM</div>
 <div style="margin-top:2px;font-size:17px;line-height:22px;font-weight:800;color:#3b2a00">No lead fees, and jobs of ${dol(Number(d.premium_over) + 1)} and up</div>
 ${Number(d.premium_year) ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:#6b4e10">${dol(d.premium_year)} a year</div>` : ""}
-<span style="display:inline-block;margin-top:10px;padding:8px 14px;background:#3b2a00;font-size:14px;line-height:20px;font-weight:600;color:#ffffff">See Premium</span></td>
+<span style="display:inline-block;margin-top:10px;padding:8px 14px;border-radius:12px;background:#3b2a00;font-size:14px;line-height:20px;font-weight:600;color:#ffffff">See Premium</span></td>
 </tr></table></a></td></tr>`;
   // The update email: each new thing with a picture of that screen, then the fixes, so people know why to update.
   const feat = (x: { t: string; s: string; img?: string }, i: number) => `<tr>${x.img ? `<td valign="middle" width="136" style="padding:18px 0;${sep(i)}"><img src="${site}/${esc(x.img)}" width="120" height="120" alt="" style="display:block;border:0;width:120px;height:120px;border-radius:18px;box-shadow:0 6px 16px rgba(11,107,79,.18)"></td>` : ""}
@@ -323,43 +320,42 @@ ${Number(d.premium_year) ? `<div style="margin-top:2px;font-size:14px;line-heigh
 <table role="presentation" cellpadding="0" cellspacing="0">${fixes.map((f) => `<tr><td valign="top" width="26" style="padding-top:8px;font-size:15px;line-height:22px;font-weight:700;color:${C.emerald}">&#10003;</td><td valign="top" style="padding-top:8px;font-size:15px;line-height:22px;font-weight:400;color:${ink}">${esc(f)}</td></tr>`).join("")}</table>` : "")
     , 32, 32) : "";
   const upgrade = biz ? (d.premium ? "" : premiumBand)
-    : d.plus ? "" : plusBand(work ? (plusOn ? "Bigger jobs<br>come with Plus." : "Get the best.<br>Go Plus.") : "Get the best.<br>Go Plus.");
+    : d.plus ? "" : plusBand("Get the best.<br>Go Plus.");
 
   const welRow = ([t, s]: [string, string], i: number) => row(`${t}: ${s}`, i);
   // Thirty kinds of work, everyday to professional, so people see Mahi Man helps with anything (BRAND.md 2).
   const jobs: [string, string][] = [["hero/errands.jpg", "Grocery runs"], ["hero/cleaning.jpg", "Cleaning"], ["hero/assembly.jpg", "Flat-pack"],
-    ["hero/moving.jpg", "Moving"], ["work/laundry.jpg", "Ironing"], ["work/organising.jpg", "Sorting out"], ["hero/barber.jpg", "Barbers"],
-    ["hero/training.jpg", "Trainers"], ["site/biz-more-salons.jpg", "Hair"], ["work/dogtraining.jpg", "Dog training"], ["work/housesit.jpg", "House sitting"],
-    ["work/tutoring.jpg", "Tutors"], ["work/music.jpg", "Music lessons"], ["work/swim.jpg", "Swimming"], ["work/sport.jpg", "Coaching"],
-    ["work/dance.jpg", "Dance"], ["work/entertainment.jpg", "Face painting"], ["work/hospitality.jpg", "Baristas"], ["work/bakers.jpg", "Cakes"],
-    ["work/florist.jpg", "Flowers"], ["work/weddings.jpg", "Weddings"], ["work/xmas.jpg", "Decorating"], ["work/painting.jpg", "Painting"],
-    ["site/trade-landscaping.jpg", "Gardening"], ["work/trees.jpg", "Tree work"], ["hero/plumbing.jpg", "Plumbing"], ["hero/electrical.jpg", "Electrical"],
-    ["hero/mechanic.jpg", "Mechanics"], ["work/driving.jpg", "Driving lessons"], ["work/translation.jpg", "Languages"]];
-  const pic = ([img, label]: [string, string]) => `<td valign="top" width="33%" style="padding:0 5px 20px"><img src="${site}/${img}" width="170" height="100" alt="${label}" style="display:block;border:0;width:100%;height:100px;object-fit:cover;border-radius:14px">
-<div style="margin-top:8px;font-size:14px;line-height:20px;font-weight:600;color:${ink}">${label}</div></td>`;
-  const grid = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px -5px 0;width:calc(100% + 10px);table-layout:fixed">${jobs.map((_, i) => i % 3 ? "" : `<tr>${jobs.slice(i, i + 3).map(pic).join("")}</tr>`).join("")}</table>`;
+    ["hero/moving.jpg", "Moving"], ["work/laundry.jpg", "Ironing"], ["hero/barber.jpg", "Barbers"], ["hero/training.jpg", "Trainers"],
+    ["work/dogtraining.jpg", "Dog training"], ["work/housesit.jpg", "House sitting"], ["work/tutoring.jpg", "Tutors"], ["work/music.jpg", "Music"],
+    ["work/swim.jpg", "Swim lessons"], ["work/dance.jpg", "Dance"], ["work/entertainment.jpg", "Face painting"], ["work/hospitality.jpg", "Baristas"],
+    ["work/bakers.jpg", "Cakes"], ["work/florist.jpg", "Flowers"], ["work/weddings.jpg", "Weddings"], ["work/painting.jpg", "Painting"],
+    ["site/trade-landscaping.jpg", "Gardening"], ["hero/plumbing.jpg", "Plumbing"], ["hero/electrical.jpg", "Electrical"], ["hero/mechanic.jpg", "Mechanics"],
+    ["work/driving.jpg", "Driving"]];
+  const pic = ([img, label]: [string, string]) => `<td valign="top" width="33%" align="center" style="padding:0 8px 18px"><img src="${site}/${img}" width="160" height="84" alt="${label}" style="display:block;border:0;width:100%;height:84px;object-fit:cover;border-radius:14px">
+<div style="margin-top:8px;font-size:14px;line-height:20px;font-weight:600;color:${ink};text-align:center;white-space:nowrap">${label}</div></td>`;
+  const grid = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px -8px 0;width:calc(100% + 16px);table-layout:fixed">${jobs.map((_, i) => i % 3 ? "" : `<tr>${jobs.slice(i, i + 3).map(pic).join("")}</tr>`).join("")}</table>`;
   const lbl = (t: string) => `<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">${t}</div>`;
-  const big = (t: string) => `<div style="margin-top:8px;font-size:20px;line-height:28px;font-weight:700;letter-spacing:-0.2px;color:${ink}">${t}</div>`;
+  const big = (t: string) => `<div style="margin-top:6px;font-size:18px;line-height:24px;font-weight:800;color:${ink}">${t}</div>`;
   const small = (t: string) => `<div style="margin-top:4px;font-size:15px;line-height:22px;font-weight:400;color:${grey}">${t}</div>`;
   const shareText = encodeURIComponent(`Have a look at Mahi Man. Get help with anything, or earn helping people near you: ${site}`);
-  const follow = social.length ? sec("", lbl("FOLLOW US") + big(work ? "New jobs, tips and updates" : "Local offers and updates")
-    + `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0 0 -6px"><tr>${social.map(([n, u]) => `<td style="padding:0 6px"><a href="${esc(u)}"><img src="${site}/email/${n.toLowerCase()}.png" width="44" height="44" alt="Mahi Man on ${n}" style="display:block;border:0"></a></td>`).join("")}</tr></table>`, 32, 32) : "";
-  const wh = (t: string) => `<div style="margin:0;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-0.3px;color:${ink}">${t}</div>`;
-  const wsub = (t: string) => `<div style="margin-top:6px;font-size:15px;line-height:22px;font-weight:400;color:${grey}">${t}</div>`;
-  const story = (t: string) => `<div style="margin-top:10px;font-size:16px;line-height:26px;font-weight:400;color:${ink}">${t}</div>`;
-  const more = (t: string) => `<div style="margin-top:0;font-size:15px;line-height:22px;font-weight:400;color:${grey}">${t}</div>`;
-  const signoff = (t: string) => sec("", story(t) + `<div style="margin-top:14px;font-size:16px;line-height:24px;font-weight:700;color:${ink}">The Mahi Man team</div>`, 28, 32);
+  const follow = social.length ? sec("", head("Follow us")
+    + `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:14px 0 0 -6px"><tr>${social.map(([n, u]) => `<td style="padding:0 6px"><a href="${esc(u)}"><img src="${site}/email/${n.toLowerCase()}.png" width="44" height="44" alt="Mahi Man on ${n}" style="display:block;border:0"></a></td>`).join("")}</tr></table>`, 32, 32) : "";
+  const wh = (t: string) => `<div style="margin:0;font-size:18px;line-height:24px;font-weight:800;letter-spacing:0.72px;text-transform:uppercase;color:${ink}">${t}</div>`;
+  const wsub = (t: string) => `<div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:400;color:${grey}">${t}</div>`;
+  const story = (t: string) => `<div style="margin-top:12px;font-size:16px;line-height:24px;font-weight:400;color:#2a2d32">${t}</div>`;
+  const more = (t: string) => `<div style="margin-top:2px;font-size:16px;line-height:24px;font-weight:400;color:${grey}">${t}</div>`;
+  const signoff = (t: string) => sec("", story(t) + `<div style="margin-top:12px;font-size:16px;line-height:24px;font-weight:600;color:${ink}">The Mahi Man team</div>`, 24, 36);
   const welcome = !wel ? "" : work
     ? sec("", wh("Thanks for joining us") + story("People near you need a hand every day, and now you can be the one who helps.") + story("Earn extra money, fit work around your week, or make a full-time living. We're here to help you thrive."), 40, 36)
       + sec(T.tint, lbl("LAST WEEK") + big("A Mahi Man worker made over $700 from a few jobs."), 28, 28)
       + sec("", wh("Work you can do") + wsub("The more you can do, the more jobs come your way.") + grid + more("Accountants, acupuncture, standing in line, and hundreds more."), 40, 36)
       + (welSteps.length ? sec("", wh("Let's get you more work") + wsub("These help customers pick you. Open Mahi Man, then Profile.") + rowsOf(welSteps.map(welRow)), 8, 36) : "")
-      + sec(T.tint, lbl("STAY SAFE") + `<div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:600;color:${ink}">Keep messages in the app, and only take jobs you're happy with.</div>`, 24, 24)
+      + sec(T.tint, lbl("STAY SAFE") + big("Keep messages in the app, and only take jobs you're happy with."), 28, 28)
       + signoff("We're so glad to have you. Let's get you your first job.")
     : sec("", wh("Thanks for joining us") + story("Whatever you need done, we help you find good people near you, faster.") + story("Everyone is ID checked and rated by people like you. You pay when it's done."), 40, 12)
       + sec("", wh("What can we help with?") + wsub("Big or small, just ask.") + grid + more("Accountants, acupuncture, standing in line for you, and hundreds more."), 28, 36)
       + sec(T.tint, lbl("KNOW SOMEONE WE COULD HELP?") + big("Share Mahi Man with them")
-        + `<a href="sms:&body=${shareText}" style="display:inline-block;margin-top:14px;padding:12px 22px;background:${C.emerald};font-size:15px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">Send them a text</a>`, 28, 28)
+        + `<a href="sms:&body=${shareText}" style="display:inline-block;margin-top:16px;padding:12px 22px;border-radius:12px;background:${C.emerald};font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">Send them a text</a>`, 28, 28)
       + signoff("Thanks for being part of the Mahi Man community. We're here whenever you need a hand.");
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
@@ -388,8 +384,8 @@ ${up ? `<tr><td ${px};padding-top:24px;padding-bottom:20px">
 <td valign="middle" style="padding-left:9px;font-size:20px;font-weight:800;letter-spacing:-0.26px;color:${T.on}">Mahi Man</td></tr></table></td>
 ${wel ? "" : `<td valign="middle" align="right" style="font-size:14px;line-height:20px;font-weight:600;color:${T.sub}">Hi ${esc(d.first || "there")}</td>`}</tr></table>
 <div class="h1" style="margin-top:36px;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:${T.on}">${title}</div>
-${subline ? `<div style="margin-top:${wel ? 12 : 8}px;font-size:${wel ? 17 : 16}px;line-height:${wel ? 26 : 24}px;font-weight:400;color:${T.sub}">${esc(subline)}</div>` : ""}
-${wel ? "" : `<div style="margin-top:24px"><a href="${up ? esc(up.url) : `${site}/get${biz ? "?app=business" : ""}`}" style="display:inline-block;padding:14px 26px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a></div>`}
+${subline ? `<div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${esc(subline)}</div>` : ""}
+${wel ? "" : `<div style="margin-top:24px"><a href="${up ? esc(up.url) : `${site}/get${biz ? "?app=business" : ""}`}" style="display:inline-block;padding:14px 26px;border-radius:12px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a></div>`}
 ${badges && !up && !wel ? `<div style="margin-top:16px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${T.sub}">NOT ON YOUR PHONE YET?</div><table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0 -5px"><tr>${badges}</tr></table>` : ""}
 </td></tr>
 `}
@@ -429,7 +425,7 @@ function bizApp(d: Record<string, any>, ctx: Ctx): { subject: string; html: stri
 <td valign="middle" align="right" style="font-size:14px;line-height:20px;font-weight:600;color:#c5ccd6">Hi ${esc(d.first || "there")}</td></tr></table>
 <div class="h1" style="margin-top:36px;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:#ffffff">Get trade leads near you</div>
 <div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:#c5ccd6">Your trade work now has its own app: Mahi Man for Business. Leads, quotes and billing in one place, free to get.</div>
-<div style="margin-top:24px"><a href="${site}/get?app=business" style="display:inline-block;padding:14px 26px;background:${C.lime};font-size:16px;line-height:20px;font-weight:600;color:${ink};text-decoration:none">Get Mahi Man for Business</a></div>
+<div style="margin-top:24px"><a href="${site}/get?app=business" style="display:inline-block;padding:14px 26px;border-radius:12px;background:${C.lime};font-size:16px;line-height:20px;font-weight:600;color:${ink};text-decoration:none">Get Mahi Man for Business</a></div>
 ${badges ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0 0 -5px"><tr>${badges}</tr></table>` : ""}
 </td></tr>
 <tr><td style="padding:0;line-height:0"><img src="${site}/hero/plumbing.jpg" width="600" alt="" style="display:block;border:0;width:100%;height:auto"></td></tr>
