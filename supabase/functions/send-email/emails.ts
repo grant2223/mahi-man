@@ -245,7 +245,7 @@ ${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:
     ["skills", "Add every skill you have|More skills, more jobs that match you."],
     ["pay", "Add your PayID or bank|Only for jobs paid by bank transfer. Cash jobs don't need it."],
   ] as [string, string][]).filter(([k]) => !wel[k]).map(([, t]) => t.split("|") as [string, string]);
-  const st = wel ? `Welcome to Mahi Man, ${d.first || "there"}` : up ? `Update ${appName}` : biz ? (d.title_biz || "Get trade leads near you") : work ? (d.title_work || "Pick up work near you") : (d.title || "Get Help On Demand");
+  const st = wel ? (d.first ? `Welcome, ${d.first}` : "Welcome to Mahi Man") : up ? `Update ${appName}` : biz ? (d.title_biz || "Get trade leads near you") : work ? (d.title_work || "Pick up work near you") : (d.title || "Get Help On Demand");
   const title = esc(st);
   // The locked line: "Get Help On Demand" always has "Make your life easier" under it.
   const subline = wel ? (work ? "Thanks for making yourself available. We can't wait to help you thrive." : "We're so glad you're here. Let's make your life easier.") : up ? `Version ${up.version ?? "new"} is in ${up.store}. Here is what you get.` : biz ? (d.title_biz ? "" : "Leads, quotes and billing, all in Mahi Man for Business.") : work ? (d.title_work ? "" : "Jobs near you come straight to your phone.") : (d.title ? "" : "Make your life easier");
@@ -335,27 +335,29 @@ ${Number(d.premium_year) ? `<div style="margin-top:2px;font-size:14px;line-heigh
     ["work/florist.jpg", "Flowers"], ["work/weddings.jpg", "Weddings"], ["work/xmas.jpg", "Decorating"], ["work/painting.jpg", "Painting"],
     ["site/trade-landscaping.jpg", "Gardening"], ["work/trees.jpg", "Tree work"], ["hero/plumbing.jpg", "Plumbing"], ["hero/electrical.jpg", "Electrical"],
     ["hero/mechanic.jpg", "Mechanics"], ["work/driving.jpg", "Driving lessons"], ["work/translation.jpg", "Languages"]];
-  const pic = ([img, label]: [string, string]) => `<td valign="top" width="20%" style="padding:0 3px 12px"><img src="${site}/${img}" width="100" height="72" alt="${label}" style="display:block;border:0;width:100%;height:72px;object-fit:cover;border-radius:12px">
-<div style="margin-top:6px;font-size:12px;line-height:16px;font-weight:600;color:${ink}">${label}</div></td>`;
-  const grid = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px -3px 0;width:calc(100% + 6px);table-layout:fixed">${[0, 5, 10, 15, 20, 25].map((i) => `<tr>${jobs.slice(i, i + 5).map(pic).join("")}</tr>`).join("")}</table>`;
+  const pic = ([img, label]: [string, string]) => `<td valign="top" width="33%" style="padding:0 5px 20px"><img src="${site}/${img}" width="170" height="100" alt="${label}" style="display:block;border:0;width:100%;height:100px;object-fit:cover;border-radius:14px">
+<div style="margin-top:8px;font-size:14px;line-height:20px;font-weight:600;color:${ink}">${label}</div></td>`;
+  const grid = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:20px -5px 0;width:calc(100% + 10px);table-layout:fixed">${jobs.map((_, i) => i % 3 ? "" : `<tr>${jobs.slice(i, i + 3).map(pic).join("")}</tr>`).join("")}</table>`;
   const lbl = (t: string) => `<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">${t}</div>`;
-  const big = (t: string) => `<div style="margin-top:6px;font-size:19px;line-height:26px;font-weight:800;color:${ink}">${t}</div>`;
+  const big = (t: string) => `<div style="margin-top:8px;font-size:20px;line-height:28px;font-weight:700;letter-spacing:-0.2px;color:${ink}">${t}</div>`;
   const small = (t: string) => `<div style="margin-top:4px;font-size:15px;line-height:22px;font-weight:400;color:${grey}">${t}</div>`;
   const shareText = encodeURIComponent(`Have a look at Mahi Man. Get help with anything, or earn helping people near you: ${site}`);
-  const follow = social.length ? sec("", lbl("FOLLOW US") + big(work ? "New jobs, tips and updates" : "New people, local offers and updates")
+  const follow = social.length ? sec("", lbl("FOLLOW US") + big(work ? "New jobs, tips and updates" : "Local offers and updates")
     + `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0 0 -6px"><tr>${social.map(([n, u]) => `<td style="padding:0 6px"><a href="${esc(u)}"><img src="${site}/email/${n.toLowerCase()}.png" width="44" height="44" alt="Mahi Man on ${n}" style="display:block;border:0"></a></td>`).join("")}</tr></table>`, 32, 32) : "";
-  const story = (t: string) => `<div style="margin-top:8px;font-size:16px;line-height:25px;font-weight:400;color:${ink}">${t}</div>`;
-  const more = (t: string) => `<div style="margin-top:2px;font-size:15px;line-height:22px;font-weight:600;color:${ink}">${t}</div>`;
+  const wh = (t: string) => `<div style="margin:0;font-size:22px;line-height:28px;font-weight:700;letter-spacing:-0.3px;color:${ink}">${t}</div>`;
+  const wsub = (t: string) => `<div style="margin-top:6px;font-size:15px;line-height:22px;font-weight:400;color:${grey}">${t}</div>`;
+  const story = (t: string) => `<div style="margin-top:10px;font-size:16px;line-height:26px;font-weight:400;color:${ink}">${t}</div>`;
+  const more = (t: string) => `<div style="margin-top:0;font-size:15px;line-height:22px;font-weight:400;color:${grey}">${t}</div>`;
   const signoff = (t: string) => sec("", story(t) + `<div style="margin-top:14px;font-size:16px;line-height:24px;font-weight:700;color:${ink}">The Mahi Man team</div>`, 28, 32);
   const welcome = !wel ? "" : work
-    ? sec("", head("Thanks for joining us") + story("People near you need a hand every day, and now you can be the one who helps. Pick up a few jobs for extra money, fit work around your week, or turn it into a full-time living. However you want to use it, we're here to help you thrive."), 32, 24)
+    ? sec("", wh("Thanks for joining us") + story("People near you need a hand every day, and now you can be the one who helps.") + story("Earn extra money, fit work around your week, or make a full-time living. We're here to help you thrive."), 40, 36)
       + sec(T.tint, lbl("LAST WEEK") + big("A Mahi Man worker made over $700 from a few jobs."), 28, 28)
-      + sec("", head("Work you can do") + small("The more you can do, the more jobs come your way.") + grid + more("Accountants, acupuncture, errands, standing in line, and hundreds more."), 32, 28)
-      + (welSteps.length ? sec("", head("Let's get you more work") + small("These help customers pick you. Open Mahi Man, then Profile.") + rowsOf(welSteps.map(welRow)), 24, 28) : "")
+      + sec("", wh("Work you can do") + wsub("The more you can do, the more jobs come your way.") + grid + more("Accountants, acupuncture, standing in line, and hundreds more."), 40, 36)
+      + (welSteps.length ? sec("", wh("Let's get you more work") + wsub("These help customers pick you. Open Mahi Man, then Profile.") + rowsOf(welSteps.map(welRow)), 8, 36) : "")
       + sec(T.tint, lbl("STAY SAFE") + `<div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:600;color:${ink}">Keep messages in the app, and only take jobs you're happy with.</div>`, 24, 24)
       + signoff("We're so glad to have you. Let's get you your first job.")
-    : sec("", head("Thanks for joining us") + story("Mahi Man is here to make your life easier. Whatever you need done, we help you find good people near you, faster. Everyone who takes a job has their ID checked and is rated by people like you, and you only pay when it's done."), 32, 24)
-      + sec("", head("What can we help with?") + small("Big or small, just ask.") + grid + more("Accountants, acupuncture, standing in line for you, and hundreds more."), 24, 28)
+    : sec("", wh("Thanks for joining us") + story("Whatever you need done, we help you find good people near you, faster.") + story("Everyone is ID checked and rated by people like you. You pay when it's done."), 40, 12)
+      + sec("", wh("What can we help with?") + wsub("Big or small, just ask.") + grid + more("Accountants, acupuncture, standing in line for you, and hundreds more."), 28, 36)
       + sec(T.tint, lbl("KNOW SOMEONE WE COULD HELP?") + big("Share Mahi Man with them")
         + `<a href="sms:&body=${shareText}" style="display:inline-block;margin-top:14px;padding:12px 22px;background:${C.emerald};font-size:15px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">Send them a text</a>`, 28, 28)
       + signoff("Thanks for being part of the Mahi Man community. We're here whenever you need a hand.");
@@ -384,9 +386,9 @@ ${up ? `<tr><td ${px};padding-top:24px;padding-bottom:20px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td valign="middle"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="32" height="32" alt="" style="display:block;border:0"></td>
 <td valign="middle" style="padding-left:9px;font-size:20px;font-weight:800;letter-spacing:-0.26px;color:${T.on}">Mahi Man</td></tr></table></td>
-<td valign="middle" align="right" style="font-size:14px;line-height:20px;font-weight:600;color:${T.sub}">Hi ${esc(d.first || "there")}</td></tr></table>
+${wel ? "" : `<td valign="middle" align="right" style="font-size:14px;line-height:20px;font-weight:600;color:${T.sub}">Hi ${esc(d.first || "there")}</td>`}</tr></table>
 <div class="h1" style="margin-top:36px;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:${T.on}">${title}</div>
-${subline ? `<div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${esc(subline)}</div>` : ""}
+${subline ? `<div style="margin-top:${wel ? 12 : 8}px;font-size:${wel ? 17 : 16}px;line-height:${wel ? 26 : 24}px;font-weight:400;color:${T.sub}">${esc(subline)}</div>` : ""}
 ${wel ? "" : `<div style="margin-top:24px"><a href="${up ? esc(up.url) : `${site}/get${biz ? "?app=business" : ""}`}" style="display:inline-block;padding:14px 26px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a></div>`}
 ${badges && !up && !wel ? `<div style="margin-top:16px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${T.sub}">NOT ON YOUR PHONE YET?</div><table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0 -5px"><tr>${badges}</tr></table>` : ""}
 </td></tr>
