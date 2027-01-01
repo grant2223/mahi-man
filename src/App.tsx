@@ -37,12 +37,12 @@ import { startPush } from "./lib/push";
 // these are empty, so none of their code is inside the app at all; only the website and admin.mahiman.app carry them.
 const APP_BUILD = import.meta.env.VITE_TARGET === "app" || import.meta.env.VITE_APP === "business";
 const Nothing = () => null;
-// Website pages are not in Mahi Man for Business either: it never opens them (bizTarget sends their links to Leads).
-const BIZ_BUILD = import.meta.env.VITE_APP === "business";
-const PartnerPage = BIZ_BUILD ? Nothing : lazy(() => import("./ui/PartnerPage").then((m) => ({ default: m.PartnerPage })));
-const TradiesPage = BIZ_BUILD ? Nothing : lazy(() => import("./ui/Tradies").then((m) => ({ default: m.TradiesPage })));
-const ServicesPage = BIZ_BUILD ? Nothing : lazy(() => import("./ui/Services").then((m) => ({ default: m.ServicesPage })));
-const BusinessPage = BIZ_BUILD ? Nothing : lazy(() => import("./ui/Business").then((m) => ({ default: m.BusinessPage })));
+// Website pages are not in either phone app (31 Dec, Grant: you cannot go out of the app). Mahi Man sends their links
+// home; Mahi Man for Business sends them to Leads (bizTarget).
+const PartnerPage = APP_BUILD ? Nothing : lazy(() => import("./ui/PartnerPage").then((m) => ({ default: m.PartnerPage })));
+const TradiesPage = APP_BUILD ? Nothing : lazy(() => import("./ui/Tradies").then((m) => ({ default: m.TradiesPage })));
+const ServicesPage = APP_BUILD ? Nothing : lazy(() => import("./ui/Services").then((m) => ({ default: m.ServicesPage })));
+const BusinessPage = APP_BUILD ? Nothing : lazy(() => import("./ui/Business").then((m) => ({ default: m.BusinessPage })));
 const Admin = APP_BUILD ? Nothing : lazy(() => import("./admin/Admin").then((m) => ({ default: m.Admin })));
 const Console = APP_BUILD ? Nothing : lazy(() => import("./business/Console").then((m) => ({ default: m.Console })));
 const SetupPreview = APP_BUILD ? Nothing : lazy(() => import("./business/Console").then((m) => ({ default: m.SetupPreview })));
@@ -57,7 +57,7 @@ startFaceId();
 // Dev server only: localStorage "mm-dev-app" = "1" shows the phone app's screens in a desktop browser, for checking designs.
 const devApp = import.meta.env.DEV && (() => { try { return localStorage.getItem("mm-dev-app") === "1"; } catch { return false; } })();
 // The phone app, or the dev server showing app screens: every route checks this one thing, so testing matches the phone.
-const inApp = Capacitor.isNativePlatform() || devApp;
+const inApp = APP_BUILD || Capacitor.isNativePlatform() || devApp;
 
 // Phone app: the status bar clock and battery turn dark on the lime Do work page (white is unreadable on lime),
 // and white everywhere else (emerald strip). Follows the page as screens open and close.
@@ -134,9 +134,9 @@ function Routes() {
   // admin or the business console, whatever link, alert or Back press asks for it: they go home instead. The public
   // website never shows admin: /admin there goes to admin.mahiman.app.
   if (location.hostname.startsWith("admin.")) return <Admin />;
-  if (inApp && (/^\/(admin|console)(\/|$)/.test(path) || /^\/(business|tradies|services|partners|get)(\/account)?$/.test(path))) return <GoHome />;
+  if (inApp && (/^\/(admin|console)/.test(path) || /^\/(business|tradies|services|partners|get)(\/account)?$/.test(path))) return <GoHome />;
   if (path.startsWith("/admin") && import.meta.env.DEV) return <Admin />;
-  if (path.startsWith("/admin")) { location.replace("https://admin.mahiman.app" + path.replace(/^\/admin/, "") + location.search); return null; }
+  if (!APP_BUILD && path.startsWith("/admin")) { location.replace("https://admin.mahiman.app" + path.replace(/^\/admin/, "") + location.search); return null; }
   // The business console: leads, billing and the business profile on a desktop, for businesses that take tradie leads.
   if (import.meta.env.DEV && path === "/setup-preview") return <SetupPreview />;
   if (import.meta.env.DEV && path === "/overview-preview") return <OverviewPreview />;

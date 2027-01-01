@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { mediaUrls, rpc } from "../lib/supabase";
 import { useSession } from "../lib/session";
-import { go } from "../lib/router";
+import { openLink } from "../lib/exits";
 import { Loading, Screen } from "./kit";
 
 /* Alerts: every alert the app sends also lands here, so nothing is lost if someone has phone alerts blocked.
@@ -88,7 +88,8 @@ export function AlertsScreen({ onClose }: { onClose: () => void }) {
     if (!a.read_at) rpc("alerts_read", { p_id: a.id }).then(ping).catch(() => {});
     onClose();
     // A store page (update the app, get Mahi Man for Business) opens in the store; everything else is a screen here.
-    if (a.url) { if (/^https:\/\//.test(a.url)) window.open(a.url, "_blank"); else go(a.url); }
+    // Never a web page: admin, console and website links stay in the app (lib/exits.ts).
+    openLink(a.url);
   };
   const groups: [string, Alert[]][] = [];
   for (const a of list ?? []) {

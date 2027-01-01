@@ -14,6 +14,17 @@ serve one of the needs below, it doesn't go on the screen.
 - Gold is Plus only. Emerald never appears as the accent on a worker screen, lime never on a customer screen.
   Help, Profile and every other shared screen take the colour of the audience it is showing, never its own.
 - Sole traders quoting trade jobs are workers whose trade side is part of their own work. Businesses use the console.
+
+### Mahi Man is for any service, not only trades (31 Dec, Grant)
+- Customers post any job: home help, cleaning, moving, trades, a mobile food truck, an accountant, any professional
+  service they need done or quoted. Never write as if Mahi Man is a tradie app.
+- Name the people who do the work by what the job needs, never "tradies" as the catch-all: "local businesses" for
+  quote jobs, "helpers" for jobs taken on the spot, or the job's own kind ("cleaners", "accountants") when known.
+- Messages to customers open warm and professional ("Thanks for posting your job."), never with bad news first
+  ("There are no ... available"). Say what is happening, then what they get: the job is taken or quoted inside
+  Mahi Man, so promise an alert, never "we'll be in touch".
+- Notifications and emails are marketing, not system notices: conversational and human, the way a friendly local
+  business would text you. Never literal or robotic ("There are no X available", "This kind of work").
 - One person can be both. Their Profile shows one side at a time (customer first) with one "Switch to worker" /
   "Switch to customer" button. Never two sides on one screen, never a pair of big tab buttons.
 
@@ -83,6 +94,25 @@ serve one of the needs below, it doesn't go on the screen.
   only needed for bank-transfer jobs.
 - No middle dot "·". Use a comma.
 - Nothing ever shows undefined, NaN, null, "$0" for a quote job, or an empty name.
+
+### How we talk to customers and workers (1 Jan 2027, Grant: read before writing any email, alert or screen)
+We talk to people like a friendly local who is on their side, never like a system. Thank them, encourage them, and tell
+them how we'll help. Warm and human first, then the facts. Never cold instructions.
+- **Customers: our story is "we're here to make your life easier."** We help them find good people faster, safer
+  and more reliably: ID checked, rated by people like them, pay when it's done. Thank them for joining and for being
+  part of the community, and tell them we're here whenever they need a hand.
+- **Workers: our story is "we want to help you thrive."** Thank them for joining and for making themselves available.
+  Mahi Man can be extra money, casual or part-time work around their week, or a full-time living. Encourage them, and
+  tell them how to get more work (skills, photo, ID) as help we're giving, not as a to-do list.
+- **Show how big it is.** Mahi Man helps with anything, so whenever we show the kinds of work, show lots (20 to 30 with
+  real photos, everyday to professional: groceries, standing in line, flat-pack, barbers, trainers, tutors, accountants,
+  acupuncture) and say there are hundreds more. Never a handful.
+- Sign off as people: "The Mahi Man team".
+
+### Type order on a job (31 Dec, Grant)
+- 1 the job name is the title and the biggest text; 2 when (day and time) next, dark and bold but smaller;
+  3 where, regular weight; then pay and the rest, quieter again. Never make the price or anything else bigger or
+  louder than the title or the when. Only one thing per level is heavy: if everything is bold, nothing stands out.
 
 ## 3. One purpose per screen
 - Each screen does one job. Jobs near you finds jobs. Get help home shows how to get help and what is live now. The Plus page

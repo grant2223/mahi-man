@@ -3754,3 +3754,112 @@ html.biz body::after { background: #101828 !important; }
 .uu .uu-panel .mu-bar .l { grid-area: l; } .uu .uu-panel .mu-bar .n { grid-area: n; } .uu .uu-panel .mu-bar .p { grid-area: p; }
 .uu .uu-panel .mu-bar .track { grid-area: t; height: 8px; }
 .uu .uu-panel .mu-bars { gap: 12px; }
+
+/* Admin Jobs: a job no one on Mahi Man does yet in that area. Coloured words, never a badge. */
+.admin .adm-noone { display: block; margin-top: 6px; color: #b45309; font-weight: 600; font-size: 12px; }
+
+/* Jobs list: the day and time lead, dark and bold (31 Dec, Grant). */
+.jl2-sub .jl2-when { color: #101828; font-weight: 700; }
+.jl2-sub .jl2-where { color: #344054; font-weight: 600; }
+
+/* Job screen type order (31 Dec, Grant): 1 the job name is the title, biggest; 2 when (day and time); 3 where;
+   then pay and the rest in the strip. Each step is smaller and lighter than the one before. */
+.of3-body .of3-hero .of3-name { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; line-height: 1.15; color: #12210a; }
+.of3-body .of3-hero .of3-when { margin-top: 10px; }
+.of3-body .of3-hero .of3-when > b { font-size: 21px; font-weight: 700; letter-spacing: -0.2px; line-height: 1.2; color: #12210a; }
+.of3-body .of3-hero .of3-where { margin-top: 4px; font-size: 16px; font-weight: 500; color: rgba(18,33,10,.72); }
+.of3-band .of3-facts b { font-size: 16px; font-weight: 600; color: #1d2939; }
+.of3-band .of3-facts small { font-weight: 500; color: #6b7280; }
+/* Jobs list, same order: job name, then when (dark), then where and price (quiet). */
+.jl2-sub .jl2-when { color: #101828; font-weight: 600; font-size: 15px; }
+.jl2-sub .jl2-where { color: #667085; font-weight: 400; }
+.jl2-p { font-size: 15px; font-weight: 500; color: #667085; }
+
+/* Job screen key facts (31 Dec, Grant): when, where, pay as icon rows under the title. No lines, no boxes. */
+.of3-keys { list-style: none; margin: 18px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 14px; }
+.of3-keys li { display: flex; align-items: flex-start; gap: 14px; }
+.of3-keys li > svg { flex: none; width: 22px; height: 22px; margin-top: 1px; }
+.of3-keys li > span:not(.of3-pluscard) { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.of3-keys b { font-size: 17px; font-weight: 600; line-height: 1.3; color: #12210a; }
+.of3-keys li:first-child b { font-size: 19px; font-weight: 700; }
+.of3-keys b em { font-style: normal; font-weight: 500; font-size: 15px; color: rgba(18,33,10,.7); }
+.of3-keys small { font-size: 14px; font-weight: 500; line-height: 1.35; color: rgba(18,33,10,.68); }
+.of3-keys .of3-pluscard { margin-left: auto; }
+
+/* Job screen when and where (option A, 31 Dec, Grant): a calendar page for the day, the time and area beside it. */
+.ova { display: flex; align-items: flex-start; gap: 16px; margin-top: 18px; }
+.ova-cal { flex: none; width: 72px; padding: 8px 0 9px; display: flex; flex-direction: column; align-items: center; border-radius: 18px;
+  background: linear-gradient(180deg, #ffffff, #f6f9ec); box-shadow: inset 0 1px 0 #fff, 0 6px 16px rgba(60,80,10,.16); }
+.ova-cal small { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #5b6b1f; }
+.ova-cal b { font-size: 30px; font-weight: 800; line-height: 1.05; color: #12210a; }
+.ova-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; padding-top: 2px; }
+.ova-txt > b { font-size: 22px; font-weight: 700; line-height: 1.2; color: #12210a; }
+.ova-txt > span { font-size: 16px; font-weight: 600; color: #12210a; }
+.ova-txt > span em { font-style: normal; font-weight: 500; color: rgba(18,33,10,.66); margin-left: 8px; }
+.ova-txt .ova-pay { margin-top: 6px; font-weight: 500; color: rgba(18,33,10,.7); }
+.ova-txt .ova-pay strong { font-weight: 700; color: #12210a; margin-right: 8px; }
+.ova .of3-pluscard { margin-left: auto; }
+
+/* Job screen (31 Dec, Grant): the customer is the author of "What they need"; pay sits beside the button. */
+.ofq-by { display: flex; align-items: center; gap: 10px; margin: 2px 0 12px; padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+.ofq-by .of3-face { position: relative; flex: none; }
+.ofq-by b { font-size: 15px; font-weight: 600; color: #101828; }
+.ofq-by small { font-size: 14px; font-weight: 500; color: #667085; }
+.ofq-by small i { font-style: normal; color: #f5b400; margin-right: 3px; }
+.of-btns.of-btns-pay { align-items: center; }
+.of-paybar { flex: none; display: flex; flex-direction: column; gap: 1px; margin-right: auto; padding-right: 8px; }
+.of-paybar b { font-size: 20px; font-weight: 700; line-height: 1.15; color: #101828; }
+.of-paybar b em { font-style: normal; font-size: 14px; font-weight: 500; color: #667085; }
+.of-paybar small { font-size: 13px; font-weight: 500; color: #667085; white-space: nowrap; }
+.of-btns-pay .of-pass { flex: none; width: auto; padding: 0 14px; border: 0; background: none; box-shadow: none; color: #475467; font-weight: 600; }
+.of-btns-pay .btn.primary, .of-btns-pay .of-gold { flex: 1 1 auto; min-width: 0; }
+:is(*, .of-btns).of-btns.of-btns-pay { display: flex; gap: 6px; }
+.of3-body .of3-card:empty { height: 26px; }
+.of3-body .of3-card:empty + .of3-tab { margin-top: 0; padding-top: 14px !important; border-top: 0; }
+
+/* 31 Dec, Grant: Posted by above What they need; a taller pay bar with the amount a step up and a short payment word with its icon. */
+.ofq-by { width: 100%; gap: 12px; margin: 0 0 6px; text-align: left; }
+.ofq-who { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.ofq-who b { font-size: 15px; font-weight: 600; color: #101828; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ofq-who small { font-size: 13px; font-weight: 500; color: #667085; }
+.ofq-score { flex: none; font-size: 14px; font-weight: 600; color: #475467; }
+.ofq-score i { font-style: normal; color: #f5b400; margin-right: 3px; }
+.of-bar:has(.of-btns-pay) { padding-top: 14px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+.of-btns-pay .btn.primary, .of-btns-pay .of-gold { min-height: 56px; }
+.of-paybar { gap: 3px; }
+.of-paybar b { font-size: 24px; font-weight: 800; letter-spacing: -0.3px; }
+.of-paybar small { display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 600; color: #475467; }
+.of-paybar small svg { flex: none; }
+.of-bar:has(.of-btns-pay) { padding-top: 18px; padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+
+/* A job wanted now: the calendar page turns dark with a live dot and "Now" (31 Dec, Grant: mostly on demand). */
+.ova-cal.now { justify-content: center; gap: 2px; min-height: 78px; background: linear-gradient(180deg, #1f3410, #12210a); box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 6px 16px rgba(18,33,10,.3); }
+.ova-cal.now small { display: flex; align-items: center; gap: 5px; color: #d2e34a; }
+.ova-cal.now small i { width: 7px; height: 7px; border-radius: 50%; background: #d2e34a; box-shadow: 0 0 0 0 rgba(210,227,74,.7); animation: ova-live 1.6s ease-out infinite; }
+.ova-cal.now b { font-size: 24px; color: #fff; }
+@keyframes ova-live { 0% { box-shadow: 0 0 0 0 rgba(210,227,74,.7); } 100% { box-shadow: 0 0 0 8px rgba(210,227,74,0); } }
+.ova-txt > span em.ova-solo { margin-left: 0; }
+.ova-cal.now small { font-size: 11px; letter-spacing: .06em; }
+.of3-text + .of3-pics { margin-top: 14px; }
+.ova-cal.now { min-height: 78px; }
+/* Job photos explain the job (31 Dec, Grant): one photo fills the width; several scroll as big frames. */
+.of3-text + .of3-pics button { width: 240px; height: 180px; border-radius: 18px; }
+.of3-text + .of3-pics button:only-child { width: 100%; height: auto; aspect-ratio: 4 / 3; }
+/* Job screen (31 Dec, Grant): the title stands clear of when and where: bigger, with more room under it, and the
+   when line a step down. A job wanted now: the bolt pulses gently like an alert. */
+.of3-body .of3-hero .of3-name { font-size: 30px; letter-spacing: -0.6px; }
+.ova { margin-top: 24px; }
+.ova-txt > b { font-size: 19px; font-weight: 700; }
+.ova-txt > span { font-size: 15px; font-weight: 600; }
+.ova-cal.now { position: relative; overflow: visible; }
+.ova-cal.now::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: 0 0 0 0 rgba(210,227,74,.55); animation: ova-alert 1.8s ease-out infinite; pointer-events: none; }
+.ova-cal.now svg { animation: ova-bolt 1.8s ease-in-out infinite; }
+@keyframes ova-alert { 0% { box-shadow: 0 0 0 0 rgba(31,52,16,.45); } 100% { box-shadow: 0 0 0 12px rgba(31,52,16,0); } }
+@keyframes ova-bolt { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .ova-cal.now::after, .ova-cal.now svg { animation: none; } }
+/* Wanted now page (31 Dec, Grant): emerald with a sharp, tall white bolt. */
+.ova-cal.now { background: linear-gradient(180deg, #12a06e, var(--emerald)); box-shadow: inset 0 1px 0 rgba(255,255,255,.22), 0 6px 16px rgba(4,120,87,.32); }
+@keyframes ova-alert { 0% { box-shadow: 0 0 0 0 rgba(4,120,87,.45); } 100% { box-shadow: 0 0 0 12px rgba(4,120,87,0); } }
+/* Job pending: pay a step under the title and the when (type order, 31 Dec). */
+.of3-body .of3-hero .wt2-pay { margin-top: 16px; }
+.of3-body .of3-hero .wt2-pay > b { font-size: 22px; font-weight: 700; letter-spacing: -0.2px; }

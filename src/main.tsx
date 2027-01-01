@@ -60,8 +60,8 @@ if (import.meta.env.DEV && location.pathname === "/dev/workerjob") {
 } else
 // Dev server only: /dev/screens?s=offline|payments|offers|past|done shows that real screen with sample data (nothing is read or saved).
 if (import.meta.env.DEV && location.pathname === "/dev/screens") {
-  Promise.all([import("./lib/supabase"), import("./lib/session"), import("./ui/kit"), import("./worker/Offline"), import("./ui/Payments"), import("./ui/LocalOffers"), import("./worker/PastJobs"), import("./ui/Chat"), import("./customer/Book"), import("./customer/Track"), import("./bizapp/BizApp")])
-    .then(([{ sb }, { SessionCtx }, { ToastProvider }, { Offline }, { PaymentsPage }, { OffersPage }, { WorkPastJobs: PastJobs }, { ChatScreen }, { Book }, { Track }, { BizApp }]) => {
+  Promise.all([import("./lib/supabase"), import("./lib/session"), import("./ui/kit"), import("./worker/Offline"), import("./ui/Payments"), import("./ui/LocalOffers"), import("./worker/PastJobs"), import("./ui/Chat"), import("./customer/Book"), import("./customer/Track"), import("./bizapp/BizApp"), import("./worker/Work"), import("./worker/Signup"), import("./worker/Skills")])
+    .then(([{ sb }, { SessionCtx }, { ToastProvider }, { Offline }, { PaymentsPage }, { OffersPage }, { WorkPastJobs: PastJobs }, { ChatScreen }, { Book }, { Track }, { BizApp }, { Work, OfferScreen }, { Signup }, { JobsAndSkills }]) => {
     const d = (n: number) => new Date(Date.now() + n * 86400e3).toISOString();
     const rows: Record<string, unknown> = {
       worker_offline_summary: { missed_count: 0, missed_cents: 0, missed: [], days: [6, 2, 1, 2, 3, 4, 1], busy_day: 1, busy_part: "evening", last_paid_cents: 5000, alarm_at: null, week_cents: 5000, week_jobs: 1, month_cents: 27000, month_jobs: 4 },
@@ -75,6 +75,12 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
         { id: 92, title: "2 for 1 bunches of fresh flowers", business: "Sample florist", type: "Flowers", km: 3.4, photo: "/work/florist.jpg", featured: false, until: "2027-02-14" },
         { id: 93, title: "$10 off your first dance class", business: "Sample dance studio", type: "Classes", km: 4.8, photo: "/work/dance.jpg", featured: false, until: null }],
       areas: [{ id: 1, name: "Cairns", active: true }],
+      // A worker (Do work, s=work): set up, with jobs near them.
+      worker_status: { steps: { photo: true, id_and_bank: true, abn: true, area: true, jobs: true }, approved: true, suspended: false, pilot: false, id_status: "verified", id_note: null },
+      available_jobs_v2: [
+        { id: "o1", job_name: "Sort and pack a wardrobe", category: "Home help", suburb: "Edge Hill", distance_km: 2.7, earn_cents: 8000, max_hours: 2, asap: true, start_at: d(0), details: "Sort clothes into keep, give away and bin, then pack the keep pile into boxes.", included: ["Sorting", "Packing"], excluded: [], cover_path: "/work/organising.jpg", photo_count: 1, video_path: null, customer_id: "c1", customer_name: "Nina", customer_photo: null, customer_verified: true, customer_rating: 4.9, customer_jobs: 6, customer_since: d(-200), others_keen: 1, invited_me: false, pay_method: "bank" },
+        { id: "o2", job_name: "Two-bedroom unit clean", category: "Cleaning", suburb: "Parramatta Park", distance_km: 1.7, earn_cents: 9000, max_hours: 3, asap: true, start_at: d(0), details: "", included: [], excluded: [], cover_path: "/hero/cleaning.jpg", photo_count: 1, video_path: null, customer_id: "c2", customer_name: "Sam", customer_photo: null, customer_verified: true, customer_rating: 5, customer_jobs: 3, customer_since: d(-90), others_keen: 0, invited_me: false },
+        { id: "o3", job_name: "Build a flat-pack bookshelf", category: "Handy jobs", suburb: "Whitfield", distance_km: 3.3, earn_cents: 7000, max_hours: 2, asap: true, start_at: d(0), details: "", included: [], excluded: [], cover_path: "/hero/assembly.jpg", photo_count: 1, video_path: null, customer_id: "c3", customer_name: "Aroha", customer_photo: null, customer_verified: true, customer_rating: 4.8, customer_jobs: 2, customer_since: d(-30), others_keen: 0, invited_me: false }],
       job_types: [{ id: 1, name: "Handy jobs", slug: "handy", active: true }], suburbs: { name: "Cairns City", lat: -16.92, lng: 145.77, areas: { state: "QLD", country: "AU" } },
       person_card: [{ id: "x", full_name: "Grant Goes", avatar_url: null, rating: 5, jobs_done: 12 }], job_photos: [], extra_requests: [], reviews: null,
       // A set-up tradie on pay per lead (Business app Billing and Credit), with the live prices and packs.
@@ -87,21 +93,29 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
         log: [{ delta: 27500, kind: "topup", note: "Top-up TU-48", at: d(-10) }, { delta: -5000, kind: "lead", note: "Hot water system, Edge Hill", at: d(-8) }, { delta: -2000, kind: "lead", note: "Leaking tap, Manunda", at: d(-3) }, { delta: -7000, kind: "lead", note: "Blocked drain, Earlville", at: d(-1) }] },
       jobs: [{ id: "j1", title: "Child-proof cabinet and mirror", status: "confirmed", price_cents: 5000, extra_cents: 0, start_at: d(0), job_media: [{ path: "/hero/electrical.jpg", kind: "photo", sort: 0 }], worker_id: "w" }],
     };
-    const chain = (table: string): unknown => { const r = table === "settings" ? [{ key: "leads_on", value: "on" }, { key: "lead_prices", value: JSON.stringify((rows.my_leads as { prices: unknown }).prices) }] : table === "job_types" && q === "track" ? (rows.job_types as unknown[])[0] : table === "jobs" && q === "home" ? [{ ...(rows.jobs as Record<string, unknown>[])[0], status: "accepted", customer_id: "w", on_way_at: d(0) }] : table === "jobs" && q === "done" ? { worker_id: "w", status: "confirmed" } : table === "jobs" && q === "track" ? { id: "j1", title: "Child-proof cabinet and mirror", status: "accepted", customer_id: "w", worker_id: "x", job_type_id: 1, suburb_id: 1, price_cents: 5000, extra_cents: 0, fee_cents: 0, accepted_at: d(0), on_way_at: d(0), start_at: d(0), asap: true, address: "4 Lake Street, Cairns City", lat: -16.92, lng: 145.77, profiles: { first_name: "Grant", full_name: "Grant G" } } : rows[table] ?? null;
-      const c: Record<string, unknown> = {}; for (const m of ["select", "eq", "in", "or", "order", "limit", "neq", "gte", "lte", "is", "not", "update", "insert", "match", "filter"]) c[m] = () => c;
-      c.single = () => c; c.maybeSingle = () => c; c.then = (f: (x: unknown) => unknown) => Promise.resolve({ data: r, error: null }).then(f); return c; };
+    const chain = (table: string): unknown => { const r = q === "work" && table !== "settings" ? null : table === "settings" ? [{ key: "leads_on", value: "on" }, { key: "lead_prices", value: JSON.stringify((rows.my_leads as { prices: unknown }).prices) }] : table === "job_types" && q === "track" ? (rows.job_types as unknown[])[0] : table === "jobs" && q === "home" ? [{ ...(rows.jobs as Record<string, unknown>[])[0], status: "accepted", customer_id: "w", on_way_at: d(0) }] : table === "jobs" && q === "done" ? { worker_id: "w", status: "confirmed" } : table === "jobs" && q === "track" ? { id: "j1", title: "Child-proof cabinet and mirror", status: "accepted", customer_id: "w", worker_id: "x", job_type_id: 1, suburb_id: 1, price_cents: 5000, extra_cents: 0, fee_cents: 0, accepted_at: d(0), on_way_at: d(0), start_at: d(0), asap: true, address: "4 Lake Street, Cairns City", lat: -16.92, lng: 145.77, profiles: { first_name: "Grant", full_name: "Grant G" } } : rows[table] ?? null;
+      const c: Record<string, unknown> = {}; for (const m of ["select", "eq", "in", "or", "order", "limit", "neq", "gte", "lte", "gt", "lt", "is", "not", "update", "insert", "upsert", "delete", "match", "filter", "ilike", "range", "contains"]) c[m] = () => c;
+      let one = false; c.single = () => { one = true; return c; }; c.maybeSingle = c.single;
+      c.then = (f: (x: unknown) => unknown) => Promise.resolve({ data: q === "work" && r === null ? (one ? null : []) : r, error: null }).then(f); return c; };
     const q = new URLSearchParams(location.search).get("s") ?? "offline";
-    (sb as unknown as { rpc: unknown }).rpc = (fn: string) => Promise.resolve({ data: rows[fn] ?? null, error: null });
-    (sb as unknown as { from: unknown }).from = chain;
+    (sb as unknown as { rpc: unknown }).rpc = (fn: string) => Promise.resolve({ data: rows[fn] ?? (q === "work" ? [] : null), error: null });
+    const realFrom = sb.from.bind(sb);
+    const mineRows: Record<string, unknown> = { worker_job_types: [{ job_type_id: -1, years: 3 }], worker_skills: [], worker_credentials: [] };
+    (sb as unknown as { from: unknown }).from = q === "skills" ? (t: string) => ["job_types", "skills", "credential_types", "categories"].includes(t) ? realFrom(t) : (() => { const c: Record<string, unknown> = {}; for (const m of ["select", "eq", "in", "order"]) c[m] = () => c; c.then = (f: (x: unknown) => unknown) => Promise.resolve({ data: mineRows[t] ?? [], error: null }).then(f); return c; })() : chain;
+    if (q === "skills") (sb.auth as unknown as { getSession: unknown }).getSession = () => Promise.resolve({ data: { session: { user: { id: "w" } } }, error: null });
     const realStorage = sb.storage.from.bind(sb.storage);
     (sb.storage as unknown as { from: unknown }).from = (b: string) => b === "job-media" ? { createSignedUrls: (ps: string[]) => Promise.resolve({ data: ps.map((p) => ({ path: p, signedUrl: p })) }) } : realStorage(b);
     const session = { user: { id: "w", email: "dev@example.com" } };
-    const profile = { id: "w", first_name: "Grant", plus_until: q === "home" ? null : "2027-11-22T23:49:18Z" };
-    const body = q === "home" ? <Book /> : q === "track" ? <Track id="j1" /> : q === "payments" ? <PaymentsPage /> : q === "offers" ? <OffersPage /> : q === "past" ? <div className="screen-body p5"><PastJobs /></div>
+    const profile = { id: "w", first_name: "Sam", is_worker: true, plus_until: q === "home" ? null : "2027-11-22T23:49:18Z" };
+    const offer = (rows.available_jobs_v2 as never[])[0];
+    const body = q === "work" ? <Work /> : q === "setup" ? <Signup steps={{ photo: false, id_and_bank: false, abn: true, area: true, jobs: false }} pilot={false} idStatus={"none" as never} idNote={null} onChanged={() => {}} />
+      : q === "skills" ? <JobsAndSkills onBack={() => {}} />
+      : q === "offer" ? <OfferScreen o={offer} pilot={false} trade={null as never} onBack={() => {}} onPass={() => {}} onOffered={() => {}} onGone={() => {}} onOwing={() => {}} />
+      : q === "home" ? <Book /> : q === "track" ? <Track id="j1" /> : q === "payments" ? <PaymentsPage /> : q === "offers" ? <OffersPage /> : q === "past" ? <div className="screen-body p5"><PastJobs /></div>
       : q === "billing" || q === "credit" ? <BizApp path={"/" + q} />
       : q === "done" ? <ChatScreen jobId="00000000-0000-0000-0000-000000000000" me="w" otherName="Aimi S." sub="Child-proof cabinet and mirror" quick={[]} onBack={() => {}} onViewJob={() => {}} />
       : <div className="screen-body"><Offline /></div>;
-    createRoot(document.getElementById("root")!).render(<SessionCtx.Provider value={{ session, profile, ready: true, reload: async () => {} } as never}><ToastProvider>{q === "payments" || q === "offers" || q === "home" || q === "track" || q === "billing" || q === "credit" ? body : <div className="app">{body}</div>}</ToastProvider></SessionCtx.Provider>);
+    createRoot(document.getElementById("root")!).render(<SessionCtx.Provider value={{ session, profile, ready: true, reload: async () => {} } as never}><ToastProvider>{q === "work" || q === "payments" || q === "offers" || q === "home" || q === "track" || q === "billing" || q === "credit" ? body : <div className="app">{body}</div>}</ToastProvider></SessionCtx.Provider>);
   });
 } else
 // Dev server only: /dev/chat shows the real message screen (nothing is sent: there is no job behind it).
