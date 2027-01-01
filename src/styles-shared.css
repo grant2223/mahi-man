@@ -3982,3 +3982,33 @@ html.biz body::after { background: #101828 !important; }
 .w2-row small.w2-yours { flex: none; font-size: 14px; font-weight: 700; color: #98a2b3; }
 div.w2-row { cursor: default; }
 .pf2 .bz-count:is(*, .x.x) { background: none !important; border-radius: 0 !important; padding: 0 !important; color: #fff; font-weight: 700; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+/* Your details: a bare icon, the name, where it stands under it, then Edit or Add. */
+.pw-set .list { display: flex; flex-direction: column; }
+.pw-set .it { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 62px; padding: 8px 0; border: 0; border-bottom: 1px solid #eaecf0; background: none; font: inherit; text-align: left; color: #101828; cursor: pointer; }
+.pw-set span.it { cursor: default; }
+.pw-set .it:last-child { border-bottom: 0; }
+.pw-set .it > svg { flex: none; color: #101828; }
+.pw-set.c .it > svg { color: var(--emerald); }
+.pw-set .it.need > svg { color: #d92d20; }
+.pw-set .it .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pw-set .it .t b { font-size: 16px; line-height: 21px; font-weight: 700; }
+.pw-set .it .t small { font-size: 14px; line-height: 18px; color: #667085; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pw-set .it .t small.need { color: #d92d20; font-weight: 600; }
+.pw-set .it em { flex: none; font-style: normal; font-size: 14px; font-weight: 800; color: #101828; }
+.pw-set.c .it em { color: var(--emerald); }
+.pw-set .it em.ok { color: #98a2b3; font-weight: 700; }
+.pw-set .it.need em { padding: 6px 14px; border-radius: 999px; background: #101828; color: #fff; }
+.pw-set.c .it.need em { background: var(--emerald); }
+/* The dark card at the top of Tax details and Getting paid: the mascot in the corner, the state big. */
+.w2-dark { position: relative; overflow: hidden; }
+.w2-dark .w2-mas { position: absolute; right: -8px; bottom: -14px; width: 104px; pointer-events: none; }
+.w2-dark .w2-sub { max-width: 66%; margin-top: 6px; font-size: 14px; line-height: 19px; color: rgba(255,255,255,.78); }
+.w2-dark.tx-top, .w2-dark.gp-top { margin: 0 0 18px; min-height: 132px; box-sizing: border-box; }
+.w2-dark.tx-top .big, .w2-dark.gp-top .big { max-width: 70%; font-size: 28px; line-height: 34px; }
+.screen-body.tx { padding-top: 16px; }
+.screen-body.tx .w2-dark.tx-top { margin: 0 16px 14px; }
+.tx-r .of-k { display: flex; align-items: center; gap: 12px; }
+.tx-ic { flex: none; color: #101828; }
+.screen-body.tx .w2-dark.tx-top:is(*, .x) { margin: 0 0 14px; }
+.tx-r .of-k { white-space: nowrap; }
+.wk-tone .tx-get, .wk-tone .arrow-link { color: #101828 !important; }

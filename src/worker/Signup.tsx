@@ -196,7 +196,13 @@ export function AbnStep({ onBack, onSaved }: { onBack: () => void; onSaved: () =
   return (
     <Screen title="Getting paid" onBack={onBack}>
       <div className="screen-body" style={{ padding: 16, background: "var(--card)" }}>
-        <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>For bank transfer jobs, customers pay straight into your account when the job is done. They only see these details at that point.</p>
+        {/* How customers pay them now, on the one dark card at the top (BRAND.md 4), not a paragraph on white. */}
+        <section className="w2-dark gp-top">
+          <img className="w2-mas" src="/mascot.png" alt="" />
+          <small>Customers pay you by</small>
+          <b className="big">{payid.trim() ? "PayID" : digits(bsb) && digits(acct) ? "Bank transfer" : "Cash"}</b>
+          <span className="w2-sub">{payid.trim() || digits(bsb) ? "They only see your details once a job is done." : "Add a PayID or bank account to take bank transfer jobs."}</span>
+        </section>
         <label className="field"><span className="k">PayID (your mobile or email)</span><input value={payid} onChange={(e) => setPayid(e.target.value)} placeholder="Mobile or email" autoCapitalize="none" /></label>
         <div className="or-line"><span>or</span></div>
         <div className="row" style={{ gap: 10 }}>

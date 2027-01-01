@@ -10,7 +10,7 @@ import { type WorkerHomeData } from "./ProfileHome";
 import { CUSTOMER_KEYS, WORKER_KEYS, type Scores } from "./Ratings";
 import { VerifiedTick } from "../customer/Offers";
 import { usePeople } from "../customer/People";
-import { type Hours } from "../worker/WorkHours";
+import { hoursLine, type Hours } from "../worker/WorkHours";
 import { PlusPass } from "./LocalOffers";
 import { MemberCard } from "./MemberCard";
 import { P } from "./ProfileV5";
@@ -137,6 +137,20 @@ export function ProfileFront(p: FrontProps) {
 
   // To-dos, Fiverr and Uber documents: what stops them getting paid or getting jobs, in order. One button for the next one.
   const mustOf = (k: Must["key"]) => p.must.find((m) => m.key === k);
+  // Every item carries its own bare icon and where it stands, never a line of text on white (BRAND.md 4).
+  const IC: Record<string, ReactNode> = {
+    id: <><rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="11" r="2.3" /><path d="M5.8 16c.7-1.6 1.8-2.4 3.2-2.4s2.5.8 3.2 2.4M14.5 10h4M14.5 13h3" /></>,
+    photo: <><path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" /></>,
+    pay: P.money, skills: P.work, licence: P.car, tax: P.jobs,
+    hours: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
+    mobile: <path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2" />,
+  };
+  const lineOf: Record<string, string> = {
+    id: "Checked by Mahi Man", photo: "Customers see it on your jobs", pay: mustOf("pay")?.line ?? "", tax: mustOf("tax")?.line ?? "",
+    skills: w?.does.length ? `${w.does.length} kind${w.does.length === 1 ? "" : "s"} of work` : "Add what you do",
+    licence: p.licence === "verified" ? "Licensed" : p.licence === "pending" ? "Being checked" : "For driving jobs",
+    hours: hoursLine(d?.hours ?? null) || "Go online on a schedule", mobile: mob ?? "For job alerts",
+  };
   const wTodos = [
     { k: "id", name: "ID check", done: !!mustOf("id")?.done, open: () => mustOf("id")?.open(), fixed: true },
     { k: "photo", name: "Photo", done: !!p.photo, open: pickPhoto },
@@ -215,15 +229,13 @@ export function ProfileFront(p: FrontProps) {
         say Add, done ones say Edit (Grant, 2 Jan 2027). A checked ID can't be changed, so it just says Verified. */}
     <section className={`pw-set ${W ? "w" : "c"}`}>
       <h2>{left.length ? "Get set up" : "Your details"}{left.length > 0 && <em>{todos.length - left.length} of {todos.length}</em>}</h2>
-      {left.map((t) => (
-        <button key={t.k} className="miss" onClick={t.open}><i aria-hidden="true" /><span>{t.name}</span><em>Add</em></button>
-      ))}
-      <span className="grid">
-        {todos.filter((t) => t.done).map((t) => {
-          const tick = <i aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></i>;
-          return "fixed" in t && t.fixed
-            ? <span key={t.k} className="ok fixed">{tick}<span>{t.name}</span><small>Verified</small></span>
-            : <button key={t.k} className="ok" onClick={t.open}>{tick}<span>{t.name}</span><small className="ed">Edit</small></button>;
+      <span className="list">
+        {[...left, ...todos.filter((t) => t.done)].map((t) => {
+          const icon = <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{IC[t.k]}</svg>;
+          const body = <span className="t"><b>{t.name}</b><small className={t.done ? "" : "need"}>{t.done ? lineOf[t.k] : t.k === "id" ? "Needed before you take jobs" : "Not added yet"}</small></span>;
+          return "fixed" in t && t.fixed && t.done
+            ? <span key={t.k} className="it">{icon}{body}<em className="ok">Verified</em></span>
+            : <button key={t.k} className={t.done ? "it" : "it need"} onClick={t.open}>{icon}{body}<em>{t.done ? "Edit" : "Add"}</em></button>;
         })}
       </span>
       <input ref={picIn} type="file" accept="image/*" hidden onChange={(e) => { void savePhoto(e.target.files?.[0]); e.target.value = ""; }} />

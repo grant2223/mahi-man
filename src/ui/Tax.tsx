@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { rpc, sb, errText } from "../lib/supabase";
 import { areaSuburbs } from "../lib/suburbs";
 import { inPhoneApp } from "../lib/exits";
@@ -34,9 +34,17 @@ export function TaxDetails({ onBack, onBank }: { onBack: () => void; onBank: () 
   const name = [t.first_name, t.last_name].filter(Boolean).join(" ");
   const address = t.street && t.suburb ? `${t.street}, ${t.suburb}${t.postcode ? ` ${t.postcode}` : ""}` : null;
   const bank = t.bsb ? `${t.bsb.replace(/^(\d{3})(\d{3})$/, "$1-$2")}${t.account_end ? `, ending ${t.account_end}` : ""}` : t.payid ? `PayID ${t.payid}` : null;
+  // Every row carries its own bare icon (BRAND.md 4: never words alone on white).
+  const ic = (d: ReactNode) => <svg className="tx-ic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+  const ICONS: Record<string, ReactNode> = {
+    "Legal name": <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7" /></>,
+    "Date of birth": <path d="M4 21h16M5 21v-8h14v8M12 13V9M12 6.5a1.5 1.5 0 0 0 0-3" />,
+    "Home address": <><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z" /><circle cx="12" cy="10" r="2.5" /></>,
+    "Bank account": <><rect x="2.5" y="6" width="19" height="13" rx="2" /><path d="M2.5 10h19M6.5 15h4" /></>,
+  };
   const row = (k: string, v: string | null, empty: string, opts: { go?: () => void; lock?: boolean } = {}) => (
     <button className={`of-r tx-r${opts.lock ? " lock" : ""}`} onClick={opts.go} disabled={!opts.go}>
-      <span className="of-k">{k}</span>
+      <span className="of-k">{ic(ICONS[k])}{k}</span>
       <span className={`of-v${v ? "" : " tx-need"}`}>{v ?? empty}{opts.lock ? Icon.lock("var(--faint)") : Icon.chevron("var(--faint)")}</span>
     </button>
   );
@@ -52,11 +60,18 @@ export function TaxDetails({ onBack, onBank }: { onBack: () => void; onBank: () 
   return (
     <Screen title="Tax details" onBack={onBack} right={<button className="of-i" onClick={() => setInfo(true)} aria-label="Why we ask">{Icon.info("#fff", 22)}</button>}>
       <div className="screen-body tx">
+        {/* Where their tax details stand, on the one dark card at the top. */}
+        <section className="w2-dark tx-top">
+          <img className="w2-mas" src="/mascot.png" alt="" />
+          <small>Tax details</small>
+          <b className="big">{t.missing.length ? `${t.missing[0].replace(/^./, (c) => c.toUpperCase())} needed` : "All done"}</b>
+          <span className="w2-sub">Reported to the ATO twice a year. Nobody else sees them.</span>
+        </section>
         <div className="of-list">
           {row("Legal name", name || null, "From your ID check", { lock: true })}
           {row("Date of birth", t.birth_date ? dob(t.birth_date) : null, "From your ID check", { lock: true })}
           {row("Home address", address, "Add your address", { go: () => setAddr(true) })}
-          <label className="of-r tx-r"><span className="of-k">{t.tradie ? "ABN" : "ABN (if you have one)"}</span>
+          <label className="of-r tx-r"><span className="of-k">{ic(<><path d="M6 3h9l4 4v14H6z" /><path d="M9 11h7M9 15h7" /></>)}{t.tradie ? "ABN" : "ABN (if you have one)"}</span>
             <input className="of-v of-in" inputMode="numeric" value={abnNow} placeholder={t.tradie ? "Required for licensed jobs" : "Optional"} maxLength={14}
               onChange={(e) => setAbn(e.target.value.replace(/[^\d ]/g, ""))} /></label>
           {!changed && t.abn && t.abn_name && <div className={`tx-abn${t.abn_status === "active" ? "" : " off"}`}>{t.abn_status === "active" ? Icon.tick("var(--emerald)", 18) : Icon.x("currentColor")}<span>{t.abn_name}, {t.abn_status === "active" ? "active" : "cancelled"}</span></div>}
