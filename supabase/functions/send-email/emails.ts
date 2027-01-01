@@ -240,10 +240,11 @@ ${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:
   // so it never asks them to get it. Customers: thanks, share it, follow us. Workers: fill in everything to get the most work.
   const wel: Record<string, boolean> | null = d.welcome ?? null;
   const ready = !!wel && !!d.ready;
-  const st = ready ? (d.first ? `You're ready for work, ${d.first}` : "You're ready for work") : wel ? (work ? (d.first ? `Welcome to the team, ${d.first}` : "Welcome to the team") : (d.first ? `Welcome to Mahi Man, ${d.first}` : "Welcome to Mahi Man")) : up ? `Update ${appName}` : biz ? (d.title_biz || "Get trade leads near you") : work ? (d.title_work || "Pick up work near you") : (d.title || "Get Help On Demand");
+  const st = ready ? (d.first ? `You're ready, ${d.first}` : "You're ready for work") : wel ? (d.first ? `Welcome, ${d.first}` : "Welcome") : up ? `Update ${appName}` : biz ? (d.title_biz || "Get trade leads near you") : work ? (d.title_work || "Pick up work near you") : (d.title || "Get Help On Demand");
   const title = esc(st);
   // The locked line: "Get Help On Demand" always has "Make your life easier" under it.
-  const subline = ready ? "You're all set up and verified. Here's how jobs come to you." : wel ? (work ? "Thanks for joining us. We're here to help you thrive." : "We're so glad you're here. Good local people, whenever you need a hand.") : up ? `Version ${up.version ?? "new"} is in ${up.store}. Here is what you get.` : biz ? (d.title_biz ? "" : "Leads, quotes and billing, all in Mahi Man for Business.") : work ? (d.title_work ? "" : "Jobs near you come straight to your phone.") : (d.title ? "" : "Make your life easier");
+  const eyebrow = ready ? "YOU'RE VERIFIED" : wel ? (work ? "YOU'RE ON THE TEAM" : "WELCOME TO MAHI MAN") : "";
+  const subline = ready ? "Here's how jobs come to you." : wel ? (work ? "Thanks for joining us. We're here to help you thrive." : "We're so glad you're here. Good local people, whenever you need a hand.") : up ? `Version ${up.version ?? "new"} is in ${up.store}. Here is what you get.` : biz ? (d.title_biz ? "" : "Leads, quotes and billing, all in Mahi Man for Business.") : work ? (d.title_work ? "" : "Jobs near you come straight to your phone.") : (d.title ? "" : "Make your life easier");
   const px = `class="px" style="padding-left:32px;padding-right:32px`;
   const sec = (bg: string, inner: string, pt = 32, pb = 24) => `<tr><td ${px};${bg ? `background:${bg};` : ""}padding-top:${pt}px;padding-bottom:${pb}px">${inner}</td></tr>`;
   const go = (href: string, label: string) => `<a href="${href}" style="display:inline-block;margin-top:12px;padding:12px 22px;border-radius:12px;background:${C.emerald};font-size:14px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">${label}</a>`;
@@ -338,36 +339,38 @@ ${Number(d.premium_year) ? `<div style="margin-top:2px;font-size:14px;line-heigh
 ${line ? `<div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${line}</div>` : ""}</td></tr>
 <tr><td ${px};background:#ffffff;padding-top:8px;padding-bottom:40px">${inner}</td></tr>`;
   // Each step shows the real app screen for it, with the step, a title and one line beside it.
-  const screen = (n: number, img: string, t: string, line: string) => `<tr><td style="padding-top:${n > 1 ? 28 : 24}px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-<td valign="middle" width="140" style="width:140px"><img src="https://srcbzszaiorjztprleux.supabase.co/storage/v1/object/public/brand/email/${img}.png" width="140" alt="" style="display:block;border:0;width:140px;height:auto"></td>
-<td valign="middle" style="padding-left:16px">
-<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">STEP ${n}</div>
+  const screen = (n: number, img: string, t: string, line: string) => { const right = n % 2 === 0;
+    const pic = `<td valign="middle" width="160" style="width:160px"><img src="https://srcbzszaiorjztprleux.supabase.co/storage/v1/object/public/brand/email/${img}.png" width="160" alt="" style="display:block;border:0;width:160px;height:auto"></td>`;
+    const words = `<td valign="middle" style="${right ? "padding-right:12px" : "padding-left:12px"}">
+<div style="font-size:12px;line-height:16px;font-weight:800;letter-spacing:0.96px;color:${work ? "#5f6b12" : C.emerald}">STEP ${n}</div>
 <div style="margin-top:4px;font-size:20px;line-height:26px;font-weight:800;color:${ink}">${t}</div>
-<div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:400;color:#2a2d32">${line}</div></td></tr></table></td></tr>`;
+<div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:400;color:#2a2d32">${line}</div></td>`;
+    return `<tr><td style="padding-top:${n > 1 ? 24 : 20}px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${right ? words + pic : pic + words}</tr></table></td></tr>`; };
   const screens = (xs: [string, string, string][]) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${xs.map((x, k) => screen(k + 1, ...x)).join("")}</table>`;
   const signoff = card(`<table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle" style="padding-right:14px"><img src="${site}/mahi-head.png" width="56" height="56" alt="" style="display:block;border:0"></td>
 <td valign="middle"><div style="font-size:16px;line-height:24px;font-weight:400;color:#2a2d32">${work ? "We can't wait to see you thrive." : "We're here whenever you need a hand."} Questions? Just reply to this email.</div>
 <div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:700;color:${ink}">The Mahi Man team</div></td></tr></table>`);
   // Workers get two emails: on sign-up, welcome and get set up (photo, ID, skills), then the popular jobs; once
   // they're set up and verified, You're ready for work, which shows how jobs come to them. Customers get one.
+  const cta = (href: string, label: string) => `<div style="margin-top:28px"><a href="${href}" style="display:inline-block;padding:16px 28px;border-radius:12px;background:${work ? C.lime : C.emerald};font-size:16px;line-height:20px;font-weight:700;color:${work ? ink : "#ffffff"};text-decoration:none">${label}</a></div>`;
   const setUp = section("Get set up", "Do these first, so you can start taking jobs.", screens([
     ["iphone-work-setup", "Photo and ID", "Add your photo and verify your ID. We usually check it within a few hours."],
-    ["iphone-work-skills", "Pick your skills", "Tick the work you're happy to do, and add cards like a White Card."]]));
-  const readyFor = section("How jobs come to you", "Four steps, all in Do work.", screens([
+    ["iphone-work-skills", "Pick your skills", "Tick the work you're happy to do, and add cards like a White Card."]]) + cta(`${site}/work`, "Set up my profile"));
+  const readyFor = section("How jobs come to you", "From going online to getting paid.", screens([
     ["iphone-work-online", "Go online", "Tap the switch at the top of Do work. Go offline whenever you like."],
     ["iphone-work-jobs", "Jobs come to you", "Jobs near you buzz your phone, with the pay and the suburb."],
     ["iphone-work-job", "Tap I'm available", "See what they need first. If they pick you, you get the address."],
-    ["iphone-work-paid", "Get paid, keep it all", "You keep 100% of the pay, in cash or by bank."]]));
-  const welcome = !wel ? "" : ready ? readyFor + gap + signoff : work
+    ["iphone-work-paid", "Keep 100%", "Get paid in cash or by bank. No fees, ever."]]) + cta(`${site}/work`, "Go online now"));
+  const welcome = !wel ? "" : gap + (ready ? readyFor + gap + signoff : work
     ? setUp + gap + section("Popular jobs", "Pick up work you're good at.", grid + more("And hundreds more, from standing in line to bookkeeping.")) + gap + signoff
     : section("How it works", "Help in three easy steps.", screens([
         ["iphone-help-post", "Post your job", "A few words and a photo. You set the price."],
         ["iphone-help-pick", "Pick who you like", "See who's free, their photos, reviews and ID check."],
-        ["iphone-help-pay", "Pay when it's done", "Check the work, then pay them directly."]]))
+        ["iphone-help-pay", "Pay when it's done", "Check the work, then pay them directly."]]) + cta(`${site}/`, "Post my first job"))
       + gap + section("Popular jobs", "Whatever you need, someone's near.", grid + more("And hundreds more, from standing in line to accountants."))
       + gap + section("Know someone who needs a hand?", "Send them Mahi Man. It's free to join.", `<img src="${site}/work/eldercare.jpg" width="536" alt="" style="display:block;border:0;width:100%;height:auto;border-radius:16px;margin-top:16px">
 <a href="sms:&body=${shareText}" style="display:inline-block;margin-top:20px;padding:14px 24px;border-radius:12px;background:${C.emerald};font-size:16px;line-height:20px;font-weight:600;color:#ffffff;text-decoration:none">Send it to a friend</a>`)
-      + gap + signoff;
+      + gap + signoff);
   const welPlus = wel ? upgrade : "";
   const welFollow = wel && social.length ? gap + section("Follow us", "", `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0 0 -6px"><tr>${social.map(([n, u]) => `<td style="padding:0 6px"><a href="${esc(u)}"><img src="${site}/email/${n.toLowerCase()}.png" width="48" height="48" alt="Mahi Man on ${n}" style="display:block;border:0"></a></td>`).join("")}</tr></table>`) : "";
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -391,13 +394,17 @@ ${up ? `<tr><td ${px};padding-top:24px;padding-bottom:20px">
 <div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:rgba(255,255,255,.85)">It's in ${esc(up.store)} now.</div>
 <div style="margin-top:22px"><a href="${esc(up.url)}" style="display:inline-block;padding:14px 28px;border-radius:14px;background:${C.lime};font-size:16px;line-height:20px;font-weight:700;color:${ink};text-decoration:none">Update now</a></div>
 <div style="margin-top:28px;line-height:0;text-align:center"><img src="${site}/email/app-${biz ? "biz" : work ? "work" : "help"}.png" width="260" alt="The new ${esc(appName)} app" style="display:inline-block;border:0;width:260px;max-width:78%;height:auto"></div>
-</td></tr></table></td></tr>` : `<tr><td ${px};${T.band};padding-top:24px;padding-bottom:32px">
+</td></tr></table></td></tr>` : `<tr><td ${px};${T.band};padding-top:24px;padding-bottom:${wel ? 0 : 32}px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td valign="middle"><table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="32" height="32" alt="" style="display:block;border:0"></td>
 <td valign="middle" style="padding-left:9px;font-size:20px;font-weight:800;letter-spacing:-0.26px;color:${T.on}">Mahi Man</td></tr></table></td>
 ${wel ? "" : `<td valign="middle" align="right" style="font-size:14px;line-height:20px;font-weight:600;color:${T.sub}">Hi ${esc(d.first || "there")}</td>`}</tr></table>
-<div class="h1" style="margin-top:36px;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:${T.on}">${title}</div>
-${subline ? `<div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${esc(subline)}</div>` : ""}
+${wel ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px"><tr><td valign="middle" style="padding-bottom:28px">
+<div style="font-size:12px;line-height:16px;font-weight:800;letter-spacing:0.96px;color:${T.sub}">${eyebrow}</div>
+<div class="h1" style="margin-top:6px;font-size:34px;line-height:40px;font-weight:800;letter-spacing:-0.6px;color:${T.on}">${title}</div>
+<div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${esc(subline)}</div></td>
+<td valign="bottom" width="120" style="width:120px;line-height:0"><img src="${site}/mascot.png" width="120" alt="" style="display:block;border:0;width:120px;height:auto"></td></tr></table>` : `<div class="h1" style="margin-top:36px;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:${T.on}">${title}</div>
+${subline ? `<div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${esc(subline)}</div>` : ""}`}
 ${wel ? "" : `<div style="margin-top:24px"><a href="${up ? esc(up.url) : `${site}/get${biz ? "?app=business" : ""}`}" style="display:inline-block;padding:14px 26px;border-radius:12px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a></div>`}
 ${badges && !up && !wel ? `<div style="margin-top:16px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${T.sub}">NOT ON YOUR PHONE YET?</div><table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0 -5px"><tr>${badges}</tr></table>` : ""}
 </td></tr>
