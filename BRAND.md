@@ -95,6 +95,20 @@ serve one of the needs below, it doesn't go on the screen.
 - No middle dot "·". Use a comma.
 - Nothing ever shows undefined, NaN, null, "$0" for a quote job, or an empty name.
 
+### How we talk to customers and workers (1 Jan 2027, Grant: read before writing any email, alert or screen)
+We talk to people like a friendly local who is on their side, never like a system. Thank them, encourage them, and tell
+them how we'll help. Warm and human first, then the facts. Never cold instructions.
+- **Customers: our story is "we're here to make your life easier."** We help them find good people faster, safer
+  and more reliably: ID checked, rated by people like them, pay when it's done. Thank them for joining and for being
+  part of the community, and tell them we're here whenever they need a hand.
+- **Workers: our story is "we want to help you thrive."** Thank them for joining and for making themselves available.
+  Mahi Man can be extra money, casual or part-time work around their week, or a full-time living. Encourage them, and
+  tell them how to get more work (skills, photo, ID) as help we're giving, not as a to-do list.
+- **Show how big it is.** Mahi Man helps with anything, so whenever we show the kinds of work, show lots (20 to 30 with
+  real photos, everyday to professional: groceries, standing in line, flat-pack, barbers, trainers, tutors, accountants,
+  acupuncture) and say there are hundreds more. Never a handful.
+- Sign off as people: "The Mahi Man team".
+
 ### Type order on a job (31 Dec, Grant)
 - 1 the job name is the title and the biggest text; 2 when (day and time) next, dark and bold but smaller;
   3 where, regular weight; then pay and the rest, quieter again. Never make the price or anything else bigger or
