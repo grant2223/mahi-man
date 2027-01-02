@@ -6750,3 +6750,95 @@ button.tm-face { border: 0; background: none; padding: 0; font: inherit; cursor:
 
 /* Admin Settings: a longer text, like the weekly email's news (one update per line). */
 .admin .adm-main textarea.set-text.set-area { height: auto; min-height: 112px; padding: 10px 12px; line-height: 1.5; resize: vertical; font: inherit; font-size: 15px; }
+
+/* ---------- Business console, 2 Jan 2027: the same checks as the apps ----------
+   Sentence-case labels (never small capitals), labels as coloured words (never chips), no box in a box, no grey tiles
+   around rows (a thin line between them), figures that never break mid-word, and the page never scrolls sideways. */
+.adm-label { text-transform: none !important; letter-spacing: 0 !important; }
+.bzc.bzc.bzc .adm-label { font-size: 13px !important; font-weight: 700 !important; background: none !important; text-transform: none !important; letter-spacing: 0 !important; }
+.bzc .cx-modebar b { padding: 0 !important; background: none !important; border-radius: 0 !important; text-transform: none !important; letter-spacing: 0 !important; font-size: 14px !important; font-weight: 800; color: inherit !important; }
+.bzc .cx-modebar.work b { color: #10241b !important; }
+.bzc .cx-panel h2, .bzc .bz-card h2, .bzc .bz-h2, .bzc .cx-h3, .bzc main h2 { text-transform: none !important; letter-spacing: 0 !important; }
+.bzc .ov-list h2 span { background: none !important; padding: 0 !important; min-width: 0 !important; border-radius: 0 !important; font-size: 15px !important; font-weight: 800; color: #4d5a0c !important; }
+.bzc.mode-help .ov-list h2 span { color: #0b5f43 !important; }
+/* Figures: the cards sit straight on the page, never inside another box, and fill the row however many there are. */
+.bzc.bzc .cx-body > section.cx-kfig { border: 0 !important; box-shadow: none !important; background: none !important; border-radius: 0 !important; padding: 0 !important; }
+.bzc.bzc .cx-kfig, .bzc.bzc .cx-kfig.five { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)) !important; }
+.bzc.bzc .cx-kfig b { overflow-wrap: normal !important; word-break: normal !important; }
+/* Rows in a list: a thin line between them, never a grey tile. */
+.bzc .bz-prices > div, .bzc .bz-prices > div:nth-child(odd) { background: none !important; border-radius: 0 !important; padding: 12px 0 !important; border-bottom: 1px solid rgba(16,24,40,.08); }
+.bzc .bz-prices > div:last-child { border-bottom: 0; }
+/* The page title never sticks over the content as it scrolls (the mode strip already stays at the top). */
+.bzc .cx-top { position: static !important; }
+/* A lead: the job name is the biggest words, and the price is a word, not a giant number. */
+.bzc.bzc .bz-dbody h2 { font-size: 22px !important; line-height: 1.25; font-weight: 800; }
+.bzc .bz-buy { background: linear-gradient(135deg, rgba(13,107,74,.06), rgba(210,227,74,.12)); }
+.bzc .bz-buy > b { font-size: 20px !important; letter-spacing: 0; white-space: nowrap; }
+/* Chart value labels sit above their point, as words, not inside the dot. */
+.bzc .ov-pv { position: absolute; transform: translate(-50%, calc(-100% - 14px)); font-style: normal; font-size: 13px; font-weight: 800; color: #fff; white-space: nowrap; pointer-events: none; }
+@media (max-width: 860px) {
+  .bzc.bzc .cx-kfig, .bzc.bzc .cx-kfig.five { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .bzc.bzc .cx-kfig > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .bzc.bzc .cx-kfig b { font-size: 22px !important; }
+  /* The menu on a phone: words with a bar under the open page, never a filled pill. */
+  .bzc.bzc.bzc .cx-nav .adm-link, .bzc.bzc.bzc .cx-nav .adm-link.on { background: none !important; box-shadow: none !important; border-radius: 0 !important; border-bottom: 2px solid transparent; padding: 0 4px !important; }
+  .bzc.bzc.bzc .cx-nav .adm-link.on { border-bottom-color: #0d6b4a !important; font-weight: 800 !important; color: #10241b !important; }
+  .bzc .cx-nav .adm-group { gap: 18px !important; }
+  .bzc .cx-nav { gap: 18px !important; }
+  .bzc .cx-nav .adm-count { background: none !important; color: #4d5a0c !important; padding: 0 !important; min-width: 0 !important; font-weight: 800; }
+}
+.bzc .bz-buy { grid-template-columns: minmax(0, 1fr) auto !important; gap: 2px 20px !important; }
+.bzc .bz-buy > b { grid-column: 1; grid-row: 1; }
+.bzc .bz-buy > span { grid-column: 1; grid-row: 2; font-size: 14px; color: #475467; }
+.bzc .bz-buy > .btn { grid-column: 2; grid-row: 1 / span 2; }
+.bzc .bz-list button .t { flex: 1 1 auto; min-width: 0; }
+.bzc .bz-list button .r { flex: 0 0 auto; max-width: 96px; text-align: right; }
+.bzc .bz-list button .r b { font-size: 14px !important; line-height: 1.25; white-space: normal; }
+.bzc.bzc .cx-modebar { z-index: 30 !important; }
+/* A lead you got: the customer's name is the biggest words; messages sit under their details until the window is wide enough for three columns. */
+.bzc.bzc .bz-contact h2 { font-size: 22px !important; line-height: 1.25; font-weight: 800; }
+.bzc .bz-send { display: flex; gap: 10px; }
+.bzc .bz-send input { flex: 1 1 auto; min-width: 0; }
+.bzc .bz-send .btn { flex: none; }
+@media (max-width: 1440px) {
+  .bzc .bz-split.three { grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); }
+  .bzc .bz-split.three > .bz-msgs { grid-column: 2; }
+}
+.bzc .bz-thread.none { min-height: 0 !important; height: auto !important; padding: 8px 0 !important; }
+.bzc .ov-say > small { text-transform: none !important; letter-spacing: 0 !important; font-size: 14px !important; }
+/* Jobs you posted: lane headings in sentence case, and one button colour (the brand's) in every lane. */
+.bzc .cx-lane-h span { text-transform: none !important; letter-spacing: 0 !important; font-size: 14px !important; }
+.bzc.bzc .cx-lane .cx-li > .btn { background: linear-gradient(180deg, #11805a, #0b5f43) !important; color: #fff !important; }
+.bzc .cx-li b { white-space: normal !important; overflow: hidden !important; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; line-height: 1.25; }
+@media (max-width: 860px) {
+  .bzc .bz-list button { grid-template-columns: 64px minmax(0, 1fr) auto !important; gap: 12px !important; }
+  .bzc .bz-list button .ph { width: 64px !important; height: 64px !important; }
+  .bzc .bz-list button .t b { font-size: 16px !important; }
+  .bzc .bz-list button .r { max-width: 84px; }
+}
+@media (max-width: 860px) {
+  .bzc .bz-split, .bzc .bz-split.three { grid-template-columns: minmax(0, 1fr) !important; }
+  .bzc .bz-split.three > .bz-msgs { grid-column: auto !important; }
+  .bzc .bz-leads .bz-detail { scroll-margin-top: 64px; }
+}
+@media (max-width: 860px) {
+  .bzc .bz-buy { grid-template-columns: minmax(0, 1fr) !important; padding: 18px 20px !important; }
+  .bzc .bz-buy > b { white-space: normal; }
+  .bzc .bz-buy > .btn { grid-column: 1; grid-row: 3; width: 100%; justify-content: center; margin-top: 12px; }
+  .bzc .bz-facts { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 14px 16px !important; }
+  .bzc .bz-facts > span { padding: 0 !important; min-height: 0 !important; }
+}
+/* Phone: the Premium card sits under its words at the width of the screen, and two-choice buttons never cut their words. */
+@media (max-width: 860px) {
+  .bzc .cx-zone.cx-gold:is(*, .x.x.x.x.x.x) { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; overflow: hidden; }
+  .bzc .cx-gold .pm3-card:is(*, .x.x) { width: 100% !important; max-width: 300px; margin: 20px auto 4px !important; }
+  .bzc .bz-seg.bz-seg:has(> button:nth-child(2)) { grid-template-columns: minmax(0, 1fr) !important; }
+}
+@media (max-width: 860px) {
+  .bzc .cx-top .cx-act { flex-wrap: wrap !important; gap: 10px !important; }
+  .bzc .cx-top .cx-act .cx-search { flex: 1 1 100% !important; }
+  .bzc .cx-top .cx-act > .btn { flex: 1 1 100%; justify-content: center; }
+}
+/* Setup steps: a bare tick when done (no filled circle behind it), a thin ring while still to do. */
+.bzc.bzc .ov-step.done .ov-tick { border: 0 !important; background: none !important; box-shadow: none !important; }
+.bzc .bz-facts { gap: 14px 16px !important; } .bzc .bz-facts > span { padding-top: 0 !important; padding-bottom: 0 !important; min-height: 0 !important; }

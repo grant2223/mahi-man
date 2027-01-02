@@ -226,7 +226,7 @@ export function StatementView() {
   const [s, setS] = useState<Statement | null>(null);
   const [failed, setFailed] = useState(false);
   const [tries, setTries] = useState(0);
-  useEffect(() => { setS(null); setFailed(false); rpc<Statement>("business_statement", { p_month: month }).then(setS).catch(() => setFailed(true)); }, [month, tries]);
+  useEffect(() => { setS(null); setFailed(false); rpc<Statement | null>("business_statement", { p_month: month }).then((x) => setS(x ?? { business: null, abn: null, month, jobs: [] })).catch(() => setFailed(true)); }, [month, tries]);
   const total = (s?.jobs ?? []).reduce((t, j) => t + (j.cents ?? 0), 0);
   const download = () => {
     if (!s) return;

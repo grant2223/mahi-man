@@ -258,7 +258,7 @@ function LeadsOverview({ live, steps, done, name, email, newCount, onOpen }: { l
         <div className="ov-prog"><i style={{ width: `${(done / SETUP_TOTAL) * 100}%` }} /></div>
         {rows.map(([t, sub, ok, btn, act], i) => (
           <div key={t} className={`ov-step${ok ? " done" : ""}`}>
-            <span className="ov-tick">{ok ? Icon.tick("#fff", 14) : null}</span>
+            <span className="ov-tick">{ok ? Icon.tick("#0d6b4a", 22) : null}</span>
             <span><b>{t}</b><small>{sub}</small></span>
             {!ok && <button className={`btn ${i === at ? "primary" : "stone"} small`} onClick={act}>{btn}</button>}
           </div>))}
@@ -281,18 +281,21 @@ function LeadsOverview({ live, steps, done, name, email, newCount, onOpen }: { l
               <span><b>{j.customer}</b><small>{j.title}{j.suburb ? `, ${j.suburb}` : ""}</small><em>{dayLabel(j.got_at)}</em></span></div>))}</div>}
       </OvList>
     </div>
-    <section>
+    {credit?.leads_free ? <section>
+      <h2 className="cx-h3">Leads you got by week</h2>
+      <Bars weeks={byWeek(mine ?? [], (j) => j.got_at, () => 1)} label="Leads you got by week" count />
+    </section> : <section>
       <h2 className="cx-h3">Spent on leads by week</h2>
       <Bars weeks={byWeek(mine ?? [], (j) => j.got_at, (j) => j.cents ?? 0)} label="Spent on leads by week" />
-    </section>
+    </section>}
   </>;
 }
 
 // What a lead shows in a list: Premium only for the big jobs, Free on Premium, or its price.
-const leadPrice = (o: Offer) => o.premium_only ? "Premium only" : o.lead_cents === 0 ? "Free" : o.lead_cents != null ? $(o.lead_cents) : "";
+const leadPrice = (o: Offer) => o.premium_only ? "Premium only" : o.lead_cents === 0 ? (o as Offer & { big?: boolean }).big ? "Free with Premium" : "Free" : o.lead_cents != null ? $(o.lead_cents) : "";
 
 // Lead prices from the live tiers (lead_prices), up to the Premium-only line (premium_only_over_cents).
-function Prices({ prices, over }: { prices: Leads["prices"]; over: number }) {
+function Prices({ prices, over, premium }: { prices: Leads["prices"]; over: number; premium?: boolean }) {
   const dollarsDown = (c: number) => $(Math.floor(c / 100) * 100);
   const rows: [string, string][] = [];
   let lo = 0;
@@ -302,7 +305,7 @@ function Prices({ prices, over }: { prices: Leads["prices"]; over: number }) {
     rows.push([lo === 0 ? `Jobs under ${$(hi + 1)}` : `${$(lo)} to ${dollarsDown(hi)}`, p.cents ? $(p.cents) : "Free"]);
     lo = hi + 1;
   }
-  rows.push([`${$(over + 1)} and up`, "Premium only"]);
+  rows.push([`${$(over + 1)} and up`, premium ? "Free with Premium" : "Premium only"]);
   return <div className="bz-prices">{rows.map(([k, v]) => <div key={k}><span>{k}</span><b>{v}</b></div>)}</div>;
 }
 
@@ -361,6 +364,8 @@ function LeadsPage({ leadsOn, onCount, onTopUp, onPremium }: { leadsOn: boolean;
   const qs = (quotes ?? []).map((q) => ({ ...q, id: q.job_id }));
   const list = tab === "new" ? fresh : leadsOn ? mine : quotes ? qs : null;
   useEffect(() => { if (list && list.length && !list.some((x) => x.id === sel)) setSel(list[0].id); if (list && !list.length) setSel(null); }, [tab, list?.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  // On a phone the lead opens under the list, so a tap takes them straight to it.
+  const pick = (id: string) => { setSel(id); if (window.matchMedia("(max-width: 860px)").matches) requestAnimationFrame(() => document.querySelector(".bz-leads .bz-detail")?.scrollIntoView({ behavior: "smooth", block: "start" })); };
   const got = (id: string) => { setTab("yours"); setSel(id); load(); };
   return (
     <div className="bz-leads">
@@ -378,7 +383,7 @@ function LeadsPage({ leadsOn, onCount, onTopUp, onPremium }: { leadsOn: boolean;
             {tab === "new" ? (fresh ?? []).map((o) => {
               const cover = covers[(o as Offer & { cover_path?: string | null }).cover_path ?? ""];
               return (
-                <button key={o.id} className={sel === o.id ? "on" : ""} onClick={() => setSel(o.id)}>
+                <button key={o.id} className={sel === o.id ? "on" : ""} onClick={() => pick(o.id)}>
                   <span className="ph" style={cover ? { backgroundImage: `url("${cover}")` } : undefined} />
                   <span className="t"><b>{o.job_name}</b><small>{o.suburb}</small></span>
                   <span className="r"><b>{leadPrice(o)}</b></span>
@@ -387,14 +392,14 @@ function LeadsPage({ leadsOn, onCount, onTopUp, onPremium }: { leadsOn: boolean;
             }) : !leadsOn ? qs.map((q) => {
               const cover = covers[q.cover_path ?? ""];
               return (
-                <button key={q.id} className={sel === q.id ? "on" : ""} onClick={() => setSel(q.id)}>
+                <button key={q.id} className={sel === q.id ? "on" : ""} onClick={() => pick(q.id)}>
                   <span className="ph" style={cover ? { backgroundImage: `url("${cover}")` } : undefined} />
                   <span className="t"><b>{q.title}</b><small>{q.suburb}, {QUOTE_STATE[q.status] ?? q.status}</small></span>
                   <span className="r"><b>{$(q.pay_cents)}</b></span>
                 </button>
               );
             }) : (mine ?? []).map((j) => (
-              <button key={j.id} className={sel === j.id ? "on" : ""} onClick={() => setSel(j.id)}>
+              <button key={j.id} className={sel === j.id ? "on" : ""} onClick={() => pick(j.id)}>
                 <span className="ph" style={covers[j.photos[0]] ? { backgroundImage: `url("${covers[j.photos[0]]}")` } : undefined} />
                 <span className="t"><b>{j.customer}</b><small>{j.title}{j.suburb ? `, ${j.suburb}` : ""}</small></span>
                 <span className="r"><small>{dayLabel(j.got_at)}</small></span>
@@ -413,13 +418,14 @@ function LeadsPage({ leadsOn, onCount, onTopUp, onPremium }: { leadsOn: boolean;
 function Photos({ jobId, paths }: { jobId?: string; paths?: string[] }) {
   const [urls, setUrls] = useState<string[]>([]);
   const [i, setI] = useState(0);
+  const [done, setDone] = useState(false);
   useEffect(() => {
-    setI(0);
-    const go2 = (p: string[]) => mediaUrls(p).then((u) => setUrls(p.map((x) => u[x]).filter(Boolean)));
+    setI(0); setDone(false);
+    const go2 = (p: string[]) => mediaUrls(p).then((u) => setUrls(p.map((x) => u[x]).filter(Boolean))).finally(() => setDone(true));
     if (paths) { go2(paths); return; }
     if (jobId) sb.from("job_media").select("path,sort").eq("job_id", jobId).eq("kind", "photo").order("sort").then(({ data }) => go2(((data ?? []) as { path: string }[]).map((r) => r.path)));
   }, [jobId, paths?.join(",")]); // eslint-disable-line react-hooks/exhaustive-deps
-  if (!urls.length) return <div className="bz-pic empty" />;
+  if (!urls.length) return done ? null : <div className="bz-pic empty" />;
   return (
     <div className="bz-pic" style={{ backgroundImage: `url("${urls[i]}")` }}>
       {urls.length > 1 && <>
@@ -494,8 +500,11 @@ function NewLead({ o, onGot, onGone, onTopUp, onPremium }: { o: Offer; onGot: (i
           <button className="btn primary" onClick={onPremium}>See Premium {Icon.arrow("#fff")}</button>
         </div>
         : cents === 0 ? <div className="bz-buy">
-          <b>Free</b>
-          <span>{credit?.premium && !credit.leads_free ? "On Premium, every lead is free." : "This lead is free."}</span>
+          <b>{(o as Offer & { big?: boolean }).big ? "Free with Premium" : "Free"}</b>
+          <span>{(o as Offer & { big?: boolean }).big && credit?.free_premium ? freeLeft(credit.free_left, credit.free_quotes)
+            : (o as Offer & { big?: boolean }).big ? "You're a Premium member"
+            : credit?.premium && !credit.leads_free ? "Every lead is free on Premium"
+            : `Leads are free on jobs under ${$((credit?.premium_over ?? 99999) + 1)}`}</span>
           <button className="btn primary" disabled={busy} onClick={get}>{busy ? "Getting it" : "Get this lead"} {Icon.arrow("#fff")}</button>
         </div>
         : <div className="bz-buy">
@@ -510,21 +519,24 @@ function NewLead({ o, onGot, onGone, onTopUp, onPremium }: { o: Offer; onGot: (i
 
 function YourLead({ j }: { j: LeadJob }) {
   const [c, setC] = useState<Contact | null>(null);
-  useEffect(() => { setC(null); rpc<Contact>("lead_contact", { p_job: j.id }).then(setC).catch(() => {}); }, [j.id]);
+  const [cFailed, setCFailed] = useState(false);
+  const loadC = () => { setC(null); setCFailed(false); rpc<Contact>("lead_contact", { p_job: j.id }).then(setC).catch(() => setCFailed(true)); };
+  useEffect(loadC, [j.id]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <>
       <div className="bz-detail bz-contact">
         <h2>{j.customer}</h2>
         <span className="bz-meta">{j.title}. You got this lead {dayLabel(j.got_at).toLowerCase() === "today" ? "today" : `on ${dayLabel(j.got_at)}`} at {new Date(j.got_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</span>
-        <dl>
-          <dt>Phone</dt><dd>{c?.phone ?? "–"}</dd>
-          <dt>Email</dt><dd>{c?.email ?? "–"}</dd>
-          <dt>Address</dt><dd>{[c?.address, c?.suburb && `${c.suburb} ${c.postcode ?? ""}`].filter(Boolean).join(", ") || "–"}</dd>
-        </dl>
-        <div className="bz-btns">
-          <a className="btn primary" href={c?.phone ? `tel:${c.phone.replace(/\s/g, "")}` : undefined}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2" /></svg>Call</a>
-          <a className="btn stone" href={c?.email ? `mailto:${c.email}` : undefined}>{Icon.mail("var(--ink)")}Email</a>
-        </div>
+        {/* Their details, once loaded: a row only for what they gave, and Try again if it didn't load (never a dash). */}
+        {cFailed ? <p className="bz-meta">Their details didn't load. <button className="ov-link" onClick={loadC}>Try again</button></p> : !c ? <Loading /> : <dl>
+          {c.phone && <><dt>Phone</dt><dd>{c.phone}</dd></>}
+          {c.email && <><dt>Email</dt><dd>{c.email}</dd></>}
+          {(c.address || c.suburb) && <><dt>Address</dt><dd>{[c.address, c.suburb && `${c.suburb} ${c.postcode ?? ""}`.trim()].filter(Boolean).join(", ")}</dd></>}
+        </dl>}
+        {c && <div className="bz-btns">
+          {c.phone && <a className="btn primary" href={`tel:${c.phone.replace(/\s/g, "")}`}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2" /></svg>Call</a>}
+          {c.email && <a className="btn stone" href={`mailto:${c.email}`}>{Icon.mail("var(--ink)")}Email</a>}
+        </div>}
         <Thumbs paths={j.photos} />
         <Facts rows={[["Job", j.types.join(", ") || null], ["Job size", j.band ? `${$k(j.band[0])} to ${$k(j.band[1])}` : null], ["How big", j.size], ["When", whenText(j.asap, j.start_at)]]} />
         {j.details && <p className="bz-quote">"{j.details}"</p>}
@@ -570,7 +582,8 @@ function Messages({ jobId, first }: { jobId: string; first: string }) {
     <div className="bz-detail bz-msgs">
       <h2 className="sh">Messages</h2>
       <span className="bz-meta">{first} sees these in the Mahi Man app</span>
-      <div className="bz-thread">
+      <div className={msgs.length ? "bz-thread" : "bz-thread none"}>
+        {!msgs.length && <p className="bz-meta">No messages yet. Send {first} a message to say when you can come.</p>}
         {msgs.map((m) => (
           <div key={m.id} className={m.sender_id === me ? "me" : "them"}>
             <p>{m.body}</p><small>{new Date(m.created_at).toLocaleTimeString("en-AU", { hour: "numeric", minute: "2-digit" })}</small>
@@ -619,16 +632,14 @@ function CreditBilling({ onPremium }: { onPremium: () => void }) {
     <section className="cx-kfig">
       <div><small>{credit.leads_free ? "Leads" : "Credit"}</small><b>{credit.leads_free ? "Free" : $(credit.balance)}</b><span>{credit.leads_free ? (credit.premium ? "On every job" : `On jobs under ${$(credit.premium_over + 1)}`) : credit.premium ? "On Premium, leads cost you nothing" : "Leads come off your credit"}</span></div>
       <div><small>Leads this month</small><b>{mine ? month.length : "–"}</b><span>{credit.leads_free ? `Leads you got in ${new Date().toLocaleString("en-AU", { month: "long" })}` : `${$(month.reduce((t, j) => t + (j.cents ?? 0), 0))} from your credit`}</span></div>
-      <div><small>Your plan</small><b>{credit.premium ? "Premium" : credit.leads_free ? "Free" : "Pay per lead"}</b><span>{credit.free_premium ? freeLeft(credit.free_left, credit.free_quotes) : credit.leads_free ? `Premium for jobs of ${$(credit.premium_over + 1)} and up` : credit.premium ? "Every lead is free" : "Top up when you like"}</span></div>
+      {(credit.premium || !credit.leads_free) && <div><small>Your plan</small><b>{credit.premium ? "Premium" : "Pay per lead"}</b><span>{credit.free_premium ? freeLeft(credit.free_left, credit.free_quotes) : credit.premium ? "Jobs of every size" : "Top up when you like"}</span></div>}
     </section>
     {open && (
       <Panel title={open.status === "claimed" ? "Checking your transfer" : "Waiting for your transfer"} sub={open.status === "claimed" ? "Your credit goes on once it lands, usually within 24 hours." : `${$(open.pay_cents)} for ${$(open.credit_cents)} of credit, reference ${open.reference}.`}
         right={open.status === "requested" ? <button className="btn primary" onClick={() => setPaying(open)}>{Icon.card("#fff")}Pay {$(open.pay_cents)}</button> : undefined}><span /></Panel>
     )}
-    {credit.premium ? (
-      <section className="cx-band green"><span><b>{credit.free_premium ? "You're on Premium, free" : "You're on Premium"}</b><small>{credit.free_premium ? `${freeLeft(credit.free_left, credit.free_quotes)} on jobs of ${$(credit.premium_over + 1)} and up.` : credit.leads_free ? `You can get jobs of ${$(credit.premium_over + 1)} and up.` : `Every lead is free, and you can get jobs of ${$(credit.premium_over + 1)} and up.`}</small></span>
-        <button className="btn stone" onClick={onPremium}>See Premium</button></section>
-    ) : credit.leads_free ? (
+    {/* On Premium the figures above already say so, and Premium has its own page in the menu. */}
+    {credit.premium ? null : credit.leads_free ? (
       <section className="cx-band green"><span><b>Leads are free</b><small>{`On jobs under ${$(credit.premium_over + 1)}. Jobs of ${$(credit.premium_over + 1)} and up are for Premium members.`}</small></span>
         <button className="btn stone" onClick={onPremium}>See Premium</button></section>
     ) : (
@@ -644,13 +655,13 @@ function CreditBilling({ onPremium }: { onPremium: () => void }) {
     )}
     <div className="bz-cols">
       <section className="bz-pn bz-box">
-        <h2 className="bz-h2 sh">Lead prices</h2><p className="bz-meta">The price depends on the size of the job</p>
-        {l ? <Prices prices={l.prices} over={credit.premium_over} /> : <Loading />}
+        <h2 className="bz-h2 sh">Lead prices</h2><p className="bz-meta">{credit.leads_free ? "What a lead costs, by the size of the job" : "The price depends on the size of the job"}</p>
+        {l ? <Prices prices={l.prices} over={credit.premium_over} premium={credit.premium} /> : <Loading />}
       </section>
       <section className="bz-pn bz-box">
-        <h2 className="bz-h2 sh">History</h2><p className="bz-meta">Top-ups and the leads you got</p>
-        {credit.log.length ? <div className="bz-prices">{credit.log.map((x, n) => <div key={n}><span>{new Date(x.at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}, {x.kind === "lead" ? `Lead: ${x.note ?? "job"}` : x.kind === "topup" ? "Top-up" : x.note ?? "Change"}</span><b>{x.delta > 0 ? "+" : "-"}{$(Math.abs(x.delta))}</b></div>)}</div>
-          : <div className="bz-none">Your top-ups and leads show here</div>}
+        <h2 className="bz-h2 sh">History</h2><p className="bz-meta">{credit.leads_free ? "The leads you got" : "Top-ups and the leads you got"}</p>
+        {credit.log.length ? <div className="bz-prices">{credit.log.map((x, n) => <div key={n}><span>{new Date(x.at).toLocaleDateString("en-AU", { day: "numeric", month: "short" })}, {x.kind === "lead" ? `Lead: ${x.note ?? "job"}` : x.kind === "topup" ? "Top-up" : x.note ?? "Change"}</span><b>{x.delta === 0 ? "Free" : `${x.delta > 0 ? "+" : "-"}${$(Math.abs(x.delta))}`}</b></div>)}</div>
+          : <div className="bz-none">{credit.leads_free ? "Leads you get show here" : "Your top-ups and leads show here"}</div>}
       </section>
     </div>
   </>;
@@ -788,7 +799,7 @@ function LeadsYouGet({ onStatus }: { onStatus: () => void }) {
   useEffect(() => {
     sb.from("skill_types").select("id,skill_id,name,sort").eq("active", true).order("sort").then(({ data }) => setTypes((data ?? []) as typeof types));
     rpc<number[]>("my_skill_types").then((x) => setPicked(x ?? [])).catch(() => setPicked([]));
-    rpc<typeof areas>("my_areas").then((a) => { setAreas(a); if (a) { setRadius(a.radius_km); setExtra(a.extra); setBase(a.base); } }).catch(() => {});
+    rpc<typeof areas>("my_areas").then((a) => { setAreas(a); if (a) { setRadius(a.radius_km ?? 20); setExtra(a.extra ?? []); setBase(a.base); } }).catch(() => {});
   }, []);
   const tradeSkills = useMemo(() => (cat?.skills ?? []).filter((k) => (k as { trade?: boolean }).trade && k.kind === "skill"), [cat]);
   useEffect(() => { if (mine && cat && trades == null) setTrades(mine.skills.filter((id) => tradeSkills.some((k) => k.id === id))); }, [mine, cat]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -853,7 +864,7 @@ function LeadsYouGet({ onStatus }: { onStatus: () => void }) {
               </div>
             );
           })}
-          {!mineTrades.length && <div className="bz-none left">Add every trade you do. Each one gets its own list of jobs to tick.</div>}
+          {!mineTrades.length && <div className="bz-none left">No trades picked yet</div>}
           <button className="btn primary bz-addtrade" onClick={() => setAddTrade(true)}>{Icon.plus("#fff")}{mineTrades.length ? "Add another trade" : "Add a trade"}</button>
         </section>
         <section className="bz-pn bz-box">
@@ -1726,7 +1737,8 @@ function TrendChart({ weeks }: { weeks: { label: string; cents: number }[] }) {
           {n > 0 && <path d={`${line} L100,100 L0,100 Z`} fill="url(#ovfill)" />}
           {n > 0 && <path d={line} fill="none" stroke="#d2e34a" strokeWidth="2.5" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />}
         </svg>
-        {weeks.map((w, i) => <span key={i} className={`ov-pt${i === n - 1 ? " now" : ""}`} style={{ left: `${x(i)}%`, top: `${y(w.cents)}%` }}>{w.cents > 0 && <em>{$k(w.cents)}</em>}</span>)}
+        {weeks.map((w, i) => <span key={i} className={`ov-pt${i === n - 1 ? " now" : ""}`} style={{ left: `${x(i)}%`, top: `${y(w.cents)}%` }} />)}
+        {weeks.map((w, i) => w.cents > 0 && <em key={`v${i}`} className="ov-pv" style={{ left: `${x(i)}%`, top: `${y(w.cents)}%` }}>{$k(w.cents)}</em>)}
       </div>
       <div className="ov-x">{weeks.map((w, i) => <small key={i} style={{ left: `${x(i)}%` }}>{i === n - 1 ? "This week" : w.label}</small>)}</div>
     </div>
@@ -1752,12 +1764,12 @@ function OvEmpty({ pic, title, body, act }: { pic: string; title: string; body: 
   return <div className="ov-empty"><img src={pic} alt="" /><span><b>{title}</b><p>{body}</p>{act}</span></div>;
 }
 
-function Bars({ weeks, label }: { weeks: { label: string; cents: number }[]; label: string }) {
+function Bars({ weeks, label, count }: { weeks: { label: string; cents: number }[]; label: string; count?: boolean }) {
   const max = Math.max(1, ...weeks.map((w) => w.cents));
   return (
     <div className="cx-bars" role="img" aria-label={label}>
       {weeks.map((w, i) => (
-        <div key={i} className="cx-bar"><span style={{ height: `${Math.max(3, (w.cents / max) * 100)}%` }} className={i === weeks.length - 1 ? "now" : ""}><em>{w.cents ? $k(w.cents) : ""}</em></span><small>{w.label}</small></div>
+        <div key={i} className="cx-bar"><span style={{ height: `${Math.max(3, (w.cents / max) * 100)}%` }} className={i === weeks.length - 1 ? "now" : ""}><em>{w.cents ? count ? String(w.cents) : $k(w.cents) : ""}</em></span><small>{w.label}</small></div>
       ))}
     </div>
   );
@@ -1804,7 +1816,7 @@ function BusinessHome({ jobs, failed, onRetry, a, onJobs, onPost, onBudget }: { 
   const waiting = choose.length + check.length + late.length + stale.length;
   return <>
     <OvHero label="Spent this month" big={$(spend)}
-      line={a.budget_cents ? `Of your ${$(a.budget_cents)} monthly budget${month.length ? `, on ${month.length} ${month.length === 1 ? "job" : "jobs"}` : ""}.` : month.length ? `On ${month.length} ${month.length === 1 ? "job" : "jobs"} this month, ${people} ${people === 1 ? "person" : "people"} helped.` : "Post a job and what you spend shows here."}
+      line={a.budget_cents ? `Of your ${$(a.budget_cents)} monthly budget${month.length ? `, on ${month.length} ${month.length === 1 ? "job" : "jobs"}` : ""}.` : month.length ? `On ${month.length} ${month.length === 1 ? "job" : "jobs"} this month, ${people} ${people === 1 ? "person" : "people"} helped.` : live.length ? `Nothing spent yet in ${new Date().toLocaleString("en-AU", { month: "long" })}.` : "Post a job and what you spend shows here."}
       figs={[[String(waiting), waiting === 1 ? "job needs you" : "jobs need you"], [String(coming.filter((j) => j.worker).length), "booked in the next 7 days"]]}
       weeks={byWeek(live.filter(spent), (j) => j.posted_at, (j) => j.cents || 0).map((w, i, all2) => ({ ...w, label: i === all2.length - 1 ? "This week" : w.label }))} />
     {!a.budget_cents && a.owner && <button className="ov-link ov-budget" onClick={onBudget}>Set a monthly budget{Icon.arrow("currentColor")}</button>}
@@ -2141,10 +2153,7 @@ function YourAccount() {
       <h2 className="cx-h2 sh">Mobile and email</h2>
       <p className="ba-why">The Mahi Man team uses these to reach you about a job. Nobody else sees them.</p>
       {c && <>
-        <div className="bz-qrow">
-          <button className="field big sel" onClick={() => setPick(true)}><span className="k">Country code</span><span className="v">{flag(dc[0])} +{dc[2]}</span></button>
-          <label className="field big"><span className="k">Mobile number</span><input inputMode="tel" autoComplete="tel-national" value={c.number} placeholder="Mobile number" onChange={(e) => setK({ number: e.target.value.replace(/[^\d ]/g, "").slice(0, 16) })} /></label>
-        </div>
+        <PhoneField label="Mobile number" dc={dc} number={c.number} onPick={() => setPick(true)} onNumber={(n) => setK({ number: n })} />
         <div className="pf-wa"><span>This number is on WhatsApp</span>
           <button className={c.whatsapp ? "on" : ""} role="switch" aria-checked={c.whatsapp} aria-label="This number is on WhatsApp" onClick={() => setK({ whatsapp: !c.whatsapp })}><i /></button></div>
         <label className="field big"><span className="k">Email</span><input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={c.email} onChange={(e) => setK({ email: e.target.value })} /></label>

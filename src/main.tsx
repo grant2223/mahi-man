@@ -158,6 +158,60 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
   });
 } else
 // Dev server only: /dev/chat shows the real message screen (nothing is sent: there is no job behind it).
+// Dev server only: /dev/console?side=work|help&case=free|paid|after|new&p=home|leads|billing|premium|business
+// The real business console with sample data (nothing is read or saved), for testing every page like a real business.
+if (import.meta.env.DEV && location.pathname === "/dev/console") {
+  Promise.all([import("./lib/supabase"), import("./lib/session"), import("./ui/kit"), import("./business/Console"), import("./bizapp/demo")])
+    .then(([{ sb }, { SessionCtx }, { ToastProvider }, { Console }, demo]) => {
+    const qs = new URLSearchParams(location.search), side = qs.get("side") ?? "work", c = qs.get("case") ?? "free", fresh = c === "new";
+    const d = (n: number) => new Date(Date.now() + n * 86400e3).toISOString();
+    try { localStorage.setItem("mm-console-use:dev", JSON.stringify({ work: side === "work" || side === "both", help: side === "help" || side === "both" })); localStorage.setItem("mm-console-kind:dev", side === "help" ? "book" : "work"); } catch { /* */ }
+    const pay = { trading_name: "Mahi Man", legal_name: "Find Fit People Pty Ltd", abn: "17640157811", bsb: "084472", account: "815213488", account_name: "Find Fit People PTY LTD" };
+    const prem = c === "paid", free = c === "free";
+    const ts = { owed: [], trades: [1, 2], business_name: "Goes Plumbing", abn: true, insured: true, licences: ["Plumbing licence"], pending_licences: [], can_trade: true,
+      free_premium: free, free_left: 3, free_quotes: 5, won_this_month: 2, premium_now: { n: 0, photos: [] },
+      plan: prem ? { plan: "premium", status: "active", billing: "year", renews_at: "2027-12-20", premium: true } : free ? { plan: "standard", status: "active", billing: null, renews_at: null, premium: true } : null,
+      order: null, pay, prices: { year_cents: 99900, month_cents: 9700, fee_pct: 0, block_cents: 5000 } };
+    const jobs = demo.DEMO_JOBS.map((j) => ({ ...j, lead_cents: 0, premium_only: !!j.premium_only && !prem && !free, big: !!j.premium_only }));
+    const rows: Record<string, unknown> = {
+      my_leads: { on: true, month_cents: 0, month_count: 3, prices: [{ upto: 99999, cents: 0 }, { upto: null, cents: 0 }], bills: [], items: [], leads: [] },
+      trade_status: ts,
+      trade_business: fresh ? { kind: "sole", abn: "17640157811", name: "Goes Plumbing", address: null, dial: "61", phone: "0491570156", email: "dev@example.com", website: null, established: null }
+        : { kind: "sole", abn: "17640157811", name: "Goes Plumbing", address: "12 Grafton Street, Cairns City QLD 4870", dial: "61", phone: "0491570156", email: "dev@example.com", website: "goesplumbing.com.au", established: 2015 },
+      business_mine: side === "work" ? { price: 0, seats: 0, pay, account: null, order: null } : { price: 9900, seats: 5, pay, order: null,
+        account: { id: 1, name: "Nina's Cafe", abn: "17640157811", abn_only: false, until: "2027-12-20", active: true, owner: true, owner_name: "Nina Hart", staff: [] } },
+      my_areas: { base: { id: 1, name: "Cairns City", postcode: "4870" }, radius_km: 20, extra: [] },
+      available_jobs_v2: jobs,
+      my_lead_jobs: demo.demoLeads(),
+      my_trade_credit: { balance: 0, premium: prem || free, free_premium: free, free_left: 3, free_quotes: 5, leads_free: true, premium_over: 99999, packs: [], pay, open: null,
+        log: [{ delta: 0, kind: "lead", note: "Leaking kitchen tap, Manunda", at: d(-3) }, { delta: 0, kind: "lead", note: "Blocked shower drain, Edge Hill", at: d(-1) }] },
+      premium_examples: [{ name: "Bathroom renovation", skill: "Renovations", lo: 1080000, hi: 2160000 }, { name: "Hot water system", skill: "Plumbing", lo: 180000, hi: 320000 }, { name: "Medium deck", skill: "Decking", lo: 865000, hi: 1730000 },
+        { name: "Re-pipe a house", skill: "Plumbing", lo: 450000, hi: 900000 }, { name: "Pool fence, glass", skill: "Fencing", lo: 487500, hi: 1297500 }, { name: "Kitchen renovation", skill: "Renovations", lo: 1500000, hi: 3500000 }],
+      business_jobs: [{ id: "b1", job: "Barista, Saturday morning", suburb: "Cairns City", status: "searching", trade: false, posted_by: "Nina", mine: true, worker: null, when: d(1), asap: false, posted_at: d(-2), cents: 18000, replies: 3 },
+        { id: "b2", job: "Kitchen hand", suburb: "Cairns City", status: "finished", trade: false, posted_by: "Nina", mine: true, worker: "Sam Lee", when: d(-4), asap: false, posted_at: d(-5), cents: 16000 }],
+      business_regulars: [], my_customers: [], trade_results: { leads: 5, quotes: 3, won: 2, cents: 480000, weeks: [] }, skill_types: [], my_skill_types: [], worker_status: { steps: {}, approved: true, id_status: "verified" },
+      profile_contact: { phone: "0491570156", email: "dev@example.com" }, top_status: null, worker_work_photos: [], my_level: null, price_insight: null, quote_template_for: null, messages: [],
+    };
+    const tables: Record<string, unknown[]> = {
+      worker_credentials: [{ id: 1, credential_type_id: 1, status: "verified", credential_types: { name: "Public liability insurance" } }],
+      worker_skills: [], settings: [{ key: "leads_on", value: "on" }], suburbs: [{ id: 1, name: "Cairns City", postcode: "4870" }], skills: [], job_types: [], job_media: [], jobs: [], profiles: [], messages: [],
+    };
+    (sb as unknown as { rpc: unknown }).rpc = (fn: string, args?: { p_job?: string }) => Promise.resolve({ data: fn === "lead_contact" ? demo.demoContact(args?.p_job ?? "") : fn in rows ? rows[fn] : null, error: null });
+    (sb as unknown as { from: unknown }).from = (t: string) => {
+      const ch: Record<string, unknown> = {}; let one = false, job = "";
+      for (const m of ["select", "in", "or", "order", "limit", "neq", "gte", "lte", "gt", "lt", "is", "not", "update", "insert", "upsert", "delete", "match", "filter", "ilike", "range", "contains"]) ch[m] = () => ch;
+      ch.eq = (k: string, v: string) => { if (k === "job_id") job = v; return ch; };
+      ch.single = () => { one = true; return ch; }; ch.maybeSingle = ch.single;
+      const data = () => t === "job_media" ? jobs.filter((j) => j.id === job && j.cover_path).map((j) => ({ path: j.cover_path, sort: 0 })) : tables[t] ?? [];
+      ch.then = (f: (x: unknown) => unknown) => Promise.resolve({ data: one ? data()[0] ?? null : data(), error: null }).then(f); return ch;
+    };
+    (sb.storage as unknown as { from: unknown }).from = () => ({ createSignedUrls: (ps: string[]) => Promise.resolve({ data: ps.map((x) => ({ path: x, signedUrl: x })), error: null }),
+      getPublicUrl: (x: string) => ({ data: { publicUrl: x } }) });
+    const session = { user: { id: "dev", email: "dev@example.com" } };
+    const profile = { id: "dev", first_name: "Grant", last_name: "Goes", full_name: side === "help" ? "Nina Hart" : "Grant Goes", id_status: "verified", is_admin: false, is_worker: true, avatar_url: null };
+    createRoot(document.getElementById("root")!).render(<SessionCtx.Provider value={{ session, profile, ready: true, reload: async () => {} } as never}><ToastProvider><Console /></ToastProvider></SessionCtx.Provider>);
+  });
+}
 // Dev server only: /dev/site?p=tradies|terms shows the public tradies page or the terms, with the live lead prices.
 if (import.meta.env.DEV && location.pathname === "/dev/site") {
   const p = new URLSearchParams(location.search).get("p");
