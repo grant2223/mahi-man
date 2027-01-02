@@ -214,15 +214,15 @@ function weekly(d: Record<string, any>, ctx: Ctx): { subject: string; html: stri
         kinds: [["hero/electrical.jpg", "Electrical"], ["work/painting.jpg", "Painting"], ["work/fencing.jpg", "Fencing"], ["work/tiling.jpg", "Tiling"], ["work/trees.jpg", "Trees"], ["work/aircon.jpg", "Air con"]] }
     : d.side === "work"
     ? { band: `background:${C.lime};background-image:linear-gradient(135deg,#e2ef6a 0%,${C.lime} 55%,#bccf2e 100%)`, on: ink, sub: "#3f4a12",
-        btnBg: C.emerald, btnInk: "#ffffff", btn: "Open the app", tint: "#f8fbe6", dot: C.lime, dotInk: ink, label: "DO WORK",
+        btnBg: C.emerald, btnInk: "#ffffff", btn: "Open the app", tint: "#f8fbe6", dot: C.lime, dotInk: ink, label: "Do work",
         photo: "hero/delivery.jpg", head: "Work you can offer",
         kinds: [["hero/moving.jpg", "Moving"], ["hero/barber.jpg", "Barbering"], ["hero/training.jpg", "Training"], ["work/dogtraining.jpg", "Pets"], ["work/hospitality.jpg", "Hospitality"], ["work/tutoring.jpg", "Tutoring"]] }
     : { band: `background:${C.emerald};background-image:radial-gradient(120% 120% at 85% 0%,${C.hi} 0%,${C.emerald} 50%,${C.deep} 100%)`, on: "#ffffff", sub: "rgba(255,255,255,.82)",
-        btnBg: C.lime, btnInk: ink, btn: "Open the app", tint: "#eef7f2", dot: C.emerald, dotInk: "#ffffff", label: "GET HELP",
+        btnBg: C.lime, btnInk: ink, btn: "Open the app", tint: "#eef7f2", dot: C.emerald, dotInk: "#ffffff", label: "Get help",
         photo: "hero/home-help.jpg", head: "Ideas to book",
         kinds: [["hero/barber.jpg", "Barbers"], ["hero/training.jpg", "Trainers"], ["work/dogtraining.jpg", "Pets"], ["work/tutoring.jpg", "Tutors"], ["hero/cleaning.jpg", "Cleaning"], ["hero/moving.jpg", "Moving"]] };
   const items: string[] = (up || d.welcome ? [] : Array.isArray(d.items) ? d.items : []).filter((t: string) => t?.trim()).slice(0, 3);
-  const head = (t: string) => `<div style="margin:0 0 4px;font-size:18px;line-height:24px;font-weight:800;letter-spacing:0.7px;text-transform:uppercase;color:${ink}">${t}</div>`;
+  const head = (t: string) => `<div style="margin:0 0 4px;font-size:20px;line-height:28px;font-weight:800;color:${ink}">${t}</div>`;
   const row = (t: string, i: number) => { const c = t.indexOf(":"); const ti = c > 0 ? t.slice(0, c).trim() : t.trim(), sub = c > 0 ? t.slice(c + 1).trim() : "";
     const top = i ? `border-top:1px solid ${line};` : "";
     return `<tr><td valign="top" width="44" style="padding:16px 0;${top}"><div style="width:30px;height:30px;border-radius:15px;background:${T.dot};color:${T.dotInk};font-size:14px;line-height:30px;font-weight:700;text-align:center">${i + 1}</div></td>
@@ -245,7 +245,7 @@ ${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:
   const st = nudge ? (nudge > 1 ? (d.first ? `Jobs are waiting, ${d.first}` : "Jobs are waiting") : (d.first ? `Get verified, ${d.first}` : "Get verified")) : ready ? (d.first ? `You're ready, ${d.first}` : "You're ready for work") : wel ? (d.first ? `Welcome, ${d.first}` : "Welcome") : up ? `Update ${appName}` : biz ? (d.title_biz || "Get trade leads near you") : work ? (d.title_work || "Pick up work near you") : (d.title || "Get Help On Demand");
   const title = esc(st);
   // The locked line: "Get Help On Demand" always has "Make your life easier" under it.
-  const eyebrow = nudge ? "ONE STEP LEFT" : ready ? "YOU'RE VERIFIED" : wel ? (work ? "YOU'RE ON THE TEAM" : "WELCOME TO MAHI MAN") : "";
+  const eyebrow = nudge ? "One step left" : ready ? "You're verified" : wel ? (work ? "You're on the team" : "Welcome to Mahi Man") : "";
   const subline = nudge ? (nudge > 1 ? "Verify your ID and you can start taking jobs near you." : "It takes two minutes, then you can start taking jobs.") : ready ? "Here's how jobs come to you." : wel ? (work ? "Thanks for joining us. We're here to help you thrive." : "We're so glad you're here. Good local people, whenever you need a hand.") : up ? `Version ${up.version ?? "new"} is in ${up.store}. Here is what you get.` : biz ? (d.title_biz ? "" : "Leads, quotes and billing, all in Mahi Man for Business.") : work ? (d.title_work ? "" : "Jobs near you come straight to your phone.") : (d.title ? "" : "Make your life easier");
   const px = `class="px" style="padding-left:32px;padding-right:32px`;
   const sec = (bg: string, inner: string, pt = 32, pb = 24) => `<tr><td ${px};${bg ? `background:${bg};` : ""}padding-top:${pt}px;padding-bottom:${pb}px">${inner}</td></tr>`;
@@ -263,7 +263,7 @@ ${sub ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:
   const o = !work && d.offer ? d.offer : null;
   const offer = o ? sec("#fff8db", `${head("Local offer")}
 ${o.photo ? `<img src="${esc(o.photo)}" width="536" alt="" style="display:block;border:0;width:100%;height:auto;margin:8px 0 16px">` : ""}
-<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;text-transform:uppercase;color:${grey}">${esc(o.business)}${o.suburb ? `, ${esc(o.suburb)}` : ""}</div>
+<div style="font-size:14px;line-height:20px;font-weight:500;color:${grey}">${esc(o.business)}${o.suburb ? `, ${esc(o.suburb)}` : ""}</div>
 <div style="margin-top:4px;font-size:20px;line-height:28px;font-weight:800;color:${ink}">${esc(o.title)}</div>
 <div style="margin-top:4px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${o.plus ? "Show your Plus pass when you go." : "For Plus members."}</div>
 ${go(`${site}/offers`, "See the offer")}`) : "";
@@ -288,7 +288,7 @@ ${go(`${site}/offers`, "See the offer")}`) : "";
   ].sort((x, y) => Number(x[0]) - Number(y[0])) as [boolean, string, string][] : [];
   // Just the one next thing to do, not a list.
   const next = steps.find((x) => !x[0]);
-  const basics = next ? sec("", `<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">YOUR NEXT STEP</div>
+  const basics = next ? sec("", `<div style="font-size:14px;line-height:20px;font-weight:500;color:${grey}">Your next step</div>
 <div style="margin-top:6px;font-size:18px;line-height:24px;font-weight:800;color:${ink}">${esc(next[1])}</div>
 <div style="margin-top:4px;font-size:14px;line-height:20px;font-weight:400;color:${grey}">${esc(next[2])}</div>${go(`${site}/${biz && !b?.biz_app ? "get?app=business" : "work"}`, "Do it now")}`) : "";
 
@@ -312,7 +312,7 @@ ${Number(d.premium_year) ? `<div style="margin-top:2px;font-size:14px;line-heigh
 <td valign="middle" style="padding:18px 0;${sep(i)}"><div style="font-size:17px;line-height:24px;font-weight:700;color:${ink}">${esc(x.t)}</div>
 <div style="margin-top:4px;font-size:15px;line-height:22px;font-weight:400;color:${grey}">${esc(x.s)}</div></td></tr>`;
   const whatsNew = up && news.length ? sec("", head(`What's new in ${esc(up.version ?? "this version")}`) + rowsOf(news.map(feat))
-    + (fixes.length ? `<div style="margin-top:20px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">SMALL FIXES</div>
+    + (fixes.length ? `<div style="margin-top:20px;font-size:16px;line-height:24px;font-weight:700;color:${ink}">Small fixes</div>
 <table role="presentation" cellpadding="0" cellspacing="0">${fixes.map((f) => `<tr><td valign="top" width="26" style="padding-top:8px;font-size:15px;line-height:22px;font-weight:700;color:${C.emerald}">&#10003;</td><td valign="top" style="padding-top:8px;font-size:15px;line-height:22px;font-weight:400;color:${ink}">${esc(f)}</td></tr>`).join("")}</table>` : "")
     , 32, 32) : "";
   const upgrade = biz ? (d.premium ? "" : premiumBand)
@@ -344,7 +344,7 @@ ${line ? `<div style="margin-top:6px;font-size:16px;line-height:24px;font-weight
   const screen = (n: number, img: string, t: string, line: string) => { const right = n > 0 && n % 2 === 0;
     const pic = `<td valign="middle" width="160" style="width:160px"><img src="https://srcbzszaiorjztprleux.supabase.co/storage/v1/object/public/brand/email/${img}.png" width="160" alt="" style="display:block;border:0;width:160px;height:auto"></td>`;
     const words = `<td valign="middle" style="${right ? "padding-right:12px" : "padding-left:12px"}">
-${n ? `<div style="font-size:12px;line-height:16px;font-weight:800;letter-spacing:0.96px;color:${work ? "#5f6b12" : C.emerald}">STEP ${n}</div>` : ""}
+${n ? `<div style="font-size:14px;line-height:20px;font-weight:600;color:${work ? "#5f6b12" : C.emerald}">Step ${n}</div>` : ""}
 <div style="margin-top:${n ? 4 : 0}px;font-size:20px;line-height:26px;font-weight:800;color:${ink}">${t}</div>
 <div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:400;color:#2a2d32">${line}</div></td>`;
     return `<tr><td style="padding-top:${n > 1 ? 24 : 20}px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>${right ? words + pic : pic + words}</tr></table></td></tr>`; };
@@ -393,7 +393,7 @@ ${up ? `<tr><td ${px};padding-top:24px;padding-bottom:20px">
 <tr><td class="px" style="padding:0 20px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-radius:24px;overflow:hidden;background:#0b6b4f;background-image:radial-gradient(120% 100% at 85% 0%,#1fa77a 0%,#0b6b4f 45%,#063a2a 100%);border-top:2px solid #7fd3a9;box-shadow:0 14px 30px rgba(11,107,79,.28)"><tr>
 <td style="padding:30px 26px 0">
-<div style="font-size:12px;line-height:16px;font-weight:800;letter-spacing:0.96px;color:${C.lime}">VERSION ${esc(up.version ?? "")}</div>
+<div style="font-size:14px;line-height:20px;font-weight:600;color:${C.lime}">Version ${esc(up.version ?? "")}</div>
 <div class="h1" style="margin-top:8px;font-size:30px;line-height:36px;font-weight:800;letter-spacing:-0.5px;color:#ffffff">${esc(appName)} just got better</div>
 <div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:rgba(255,255,255,.85)">It's in ${esc(up.store)} now.</div>
 <div style="margin-top:22px"><a href="${esc(up.url)}" style="display:inline-block;padding:14px 28px;border-radius:14px;background:${C.lime};font-size:16px;line-height:20px;font-weight:700;color:${ink};text-decoration:none">Update now</a></div>
@@ -404,13 +404,13 @@ ${up ? `<tr><td ${px};padding-top:24px;padding-bottom:20px">
 <td valign="middle" style="padding-left:9px;font-size:20px;font-weight:800;letter-spacing:-0.26px;color:${T.on}">Mahi Man</td></tr></table></td>
 ${wel ? "" : `<td valign="middle" align="right" style="font-size:14px;line-height:20px;font-weight:600;color:${T.sub}">Hi ${esc(d.first || "there")}</td>`}</tr></table>
 ${wel ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px"><tr><td valign="middle" style="padding-bottom:28px">
-<div style="font-size:12px;line-height:16px;font-weight:800;letter-spacing:0.96px;color:${T.sub}">${eyebrow}</div>
+<div style="font-size:14px;line-height:20px;font-weight:600;color:${T.sub}">${eyebrow}</div>
 <div class="h1" style="margin-top:6px;font-size:34px;line-height:40px;font-weight:800;letter-spacing:-0.6px;color:${T.on}">${title}</div>
 <div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${esc(subline)}</div></td>
 <td valign="bottom" width="120" style="width:120px;line-height:0"><img src="${site}/mascot.png" width="120" alt="" style="display:block;border:0;width:120px;height:auto"></td></tr></table>` : `<div class="h1" style="margin-top:36px;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:${T.on}">${title}</div>
 ${subline ? `<div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${esc(subline)}</div>` : ""}`}
 ${wel ? "" : `<div style="margin-top:24px"><a href="${up ? esc((up as { url: string }).url) : `${site}/get${biz ? "?app=business" : ""}`}" style="display:inline-block;padding:14px 26px;border-radius:12px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a></div>`}
-${badges && !up && !wel ? `<div style="margin-top:16px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${T.sub}">NOT ON YOUR PHONE YET?</div><table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0 -5px"><tr>${badges}</tr></table>` : ""}
+${badges && !up && !wel ? `<div style="margin-top:16px;font-size:14px;line-height:20px;font-weight:500;color:${T.sub}">Not on your phone yet?</div><table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0 -5px"><tr>${badges}</tr></table>` : ""}
 </td></tr>
 `}
 ${up || wel ? "" : `<tr><td style="padding:0;line-height:0"><img src="${site}/${T.photo}" width="600" alt="" style="display:block;border:0;width:100%;height:auto"></td></tr>`}
@@ -454,7 +454,7 @@ ${badges ? `<table role="presentation" cellpadding="0" cellspacing="0" style="ma
 </td></tr>
 <tr><td style="padding:0;line-height:0"><img src="${site}/hero/plumbing.jpg" width="600" alt="" style="display:block;border:0;width:100%;height:auto"></td></tr>
 <tr><td ${px};padding-top:28px;padding-bottom:28px">
-<div style="font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${grey}">KEEP MAHI MAN TOO</div>
+<div style="font-size:14px;line-height:20px;font-weight:500;color:${grey}">Keep Mahi Man too</div>
 <div style="margin-top:6px;font-size:16px;line-height:24px;font-weight:400;color:${ink}">Everyday jobs near you still come in there.</div></td></tr>
 ${footer(site, { badges, biz: true, social: socials(ctx, d), group: ctx.social?.group })}
 </table></td></tr></table></body></html>`;
