@@ -234,7 +234,7 @@ export function Cannons({ gold, pal }: { gold?: boolean; pal?: string[] }) {
     ["--x" as string]: `${b.x}px`, ["--y" as string]: `${b.y}px`, ["--r" as string]: `${b.r}deg` }} />)}</div>;
 }
 
-export function GotLead({ c, prem, km, onSee, onLeads, onPremium }: { c: LeadContact; title?: string; prem?: boolean; was?: number; km?: number | null; until?: string | null; biz?: string | null; onSee: () => void; onLeads: () => void; onPremium?: () => void }) {
+export function GotLead({ c, prem, free, km, onSee, onLeads, onPremium }: { c: LeadContact; title?: string; prem?: boolean; free?: boolean; was?: number; km?: number | null; until?: string | null; biz?: string | null; onSee: () => void; onLeads: () => void; onPremium?: () => void }) {
   const [left, setLeft] = useState<number | null>(null);
   // Dev sample leads charge nothing, so the figure is what a real charge would leave.
   useEffect(() => { rpc<{ balance: number }>("my_trade_credit").then((x) => setLeft(x.balance - (c.job?.startsWith("demo-") ? c.cents : 0))).catch(() => {}); }, [c]);
@@ -255,6 +255,7 @@ export function GotLead({ c, prem, km, onSee, onLeads, onPremium }: { c: LeadCon
               <Logo w={112} />
               <span className="gl3-lock">Mahi Man</span>
               <span className="gl3-tier">PREMIUM</span>
+              {free && <span className="gl3-free">Free until your first job</span>}
             </div>
           ) : <img className="gl3-mahi" src="/mascot.png" alt="" />}
         </div>

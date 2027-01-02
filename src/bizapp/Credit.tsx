@@ -12,7 +12,7 @@ import { useLeads } from "../lib/leads";
 
 export interface Pack { pay: number; credit: number }
 export interface TradeCredit {
-  balance: number; premium: boolean; premium_over: number; packs: Pack[]; pay: PayDetails;
+  balance: number; premium: boolean; free_premium?: boolean; premium_over: number; packs: Pack[]; pay: PayDetails;
   open: { id: number; reference: string; pay_cents: number; credit_cents: number; status: "requested" | "claimed" } | null;
   log: { delta: number; kind: string; note: string | null; at: string }[];
 }
@@ -59,7 +59,7 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
       <div className="app biz-app cr" role="dialog" aria-label="Credit">
         <button className="back cr-back" onClick={onBack} aria-label="Back">{Icon.back("#101828")}</button>
         {credit.premium ? (
-          <BizHero label="Credit" photo="/work/building.jpg" figure={dollars(credit.balance)} line="Premium: leads cost you nothing" />
+          <BizHero label="Credit" photo="/work/building.jpg" figure={credit.free_premium ? "Premium" : dollars(credit.balance)} line={credit.free_premium ? "Free until your first job" : "Premium: leads cost you nothing"} />
         ) : (
           <section className="crs-top">
             <h1>{sell ? "Top up" : "Lead credit"}</h1>

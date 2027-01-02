@@ -6,13 +6,13 @@ import { shrinkImage } from "../lib/format";
 import { AuthScreen, PasswordPage } from "../ui/Auth";
 import { TabBar, setBizLeads } from "../ui/TabBar";
 import { MessagesPage } from "../ui/Messages";
-import { Empty, Loading, sure, useToast } from "../ui/kit";
+import { Empty, Icon, Loading, sure, useToast } from "../ui/kit";
 import { DeleteAccount } from "../ui/Settings";
 import { signOut } from "../lib/push";
 import { errText } from "../lib/supabase";
 import { Door, P, ln } from "../ui/ProfileV5";
 import { availableJobs, type MyOffer, type Offer } from "../worker/Work";
-import { TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, PayFees, feesBlocked, joined, useTrade, type TradeStatus } from "../worker/Trade";
+import { TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, PayFees, feesBlocked, freeRun, joined, premium, useTrade, type TradeStatus } from "../worker/Trade";
 import { TradeSetup, AreasStep } from "../worker/TradeSetup";
 import { BusinessPage } from "../worker/BusinessPage";
 import { Credentials } from "../worker/Skills";
@@ -197,7 +197,7 @@ function LeadsTab({ trade: real, work: w, onChanged, leadMode, onGot }: { trade:
         onGone={() => { setOpen(null); work.poll(); }} onCreds={() => go("/profile?p=licences")} onOwing={() => { setOpen(null); setFees(true); }}
         onTopUp={(need) => setTopUp(need)} onPremium={sellsBusiness ? () => setPrem(true) : undefined}
         onGot={leadMode ? (c) => gotLead(open, c) : undefined} getLead={demoGet} />}
-      {got && <GotLead c={got.c} title={got.job.title} prem={!!tr.plan?.premium} was={got.was} biz={tr.business_name} km={got.km} until={tr.plan?.renews_at ?? null} onPremium={sellsBusiness ? () => { setGot(null); setPrem(true); } : undefined} onSee={() => { setGot(null); go(`/quotes?c=${got.job.id}`, true); }} onLeads={() => setGot(null)} />}
+      {got && <GotLead c={got.c} title={got.job.title} prem={premium(tr)} free={freeRun(tr)} was={got.was} biz={tr.business_name} km={got.km} until={tr.plan?.renews_at ?? null} onPremium={sellsBusiness ? () => { setGot(null); setPrem(true); } : undefined} onSee={() => { setGot(null); go(`/quotes?c=${got.job.id}`, true); }} onLeads={() => setGot(null)} />}
       {topUp != null && <CreditPage need={topUp} onBack={() => setTopUp(null)} />}
       {prem && sellsBusiness && <TradeJoin trade={trade} joining={false} onBack={() => setPrem(false)} onJoined={() => { setPrem(false); onChanged(); }} />}
       {fees && <PayFees trade={trade} onBack={() => setFees(false)} onChanged={() => { setFees(false); onChanged(); }} />}
@@ -349,7 +349,7 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
   const { credit, reload: reloadCredit } = useTradeCredit(open !== "credit");
   const owed = trade.owed.reduce((a, x) => a + x.amount_cents, 0);
   const money = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
-  const premium = !!trade.plan?.premium;
+  const isPrem = premium(trade), free = freeRun(trade);
   // Live lead prices (Admin, lead_prices): "$20 for jobs under $500, $50 for jobs from $500 to $1,999".
   const [steps, setSteps] = useState<{ upto: number | null; cents: number }[] | null>(null);
   useEffect(() => { rpc<{ prices: { upto: number | null; cents: number }[] }>("my_leads").then((x) => setSteps(x.prices ?? [])).catch(() => {}); }, []);
@@ -369,11 +369,11 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
         ? <BizHero label="Billing" photo="/work/building.jpg" figure={`${money(owed)} to pay`}
             line={`${trade.owed.length} invoice${trade.owed.length === 1 ? "" : "s"}, paid by bank transfer`}
             action={<button className="btn bh-btn" onClick={() => setOpen("fees")}>Pay by bank transfer</button>} />
-        : <BizHero label="Billing" photo="/work/building.jpg" figure={credit ? `${dollars(credit.balance)} credit` : undefined}
-            line={premium ? "Premium: every lead is free" : credit?.open ? "Top-up waiting for your transfer" : "Leads come off your credit"}
-            action={premium || !sellsBusiness ? undefined : <button className="btn bh-btn" onClick={() => setOpen("credit")}>Top up</button>} />}
+        : <BizHero label="Billing" photo="/work/building.jpg" figure={free ? "Premium" : credit ? `${dollars(credit.balance)} credit` : undefined}
+            line={free ? "Free until your first job" : isPrem ? "Premium: every lead is free" : credit?.open ? "Top-up waiting for your transfer" : "Leads come off your credit"}
+            action={isPrem || !sellsBusiness ? undefined : <button className="btn bh-btn" onClick={() => setOpen("credit")}>Top up</button>} />}
       {/* Premium is never priced or sold in the iPhone app (Apple 3.1.3(c)); Android and the website keep it. */}
-      {!premium && sellsBusiness && (
+      {!isPrem && sellsBusiness && (
         <section className="bp-prem" onClick={() => setOpen("premium")} role="button" tabIndex={0}>
           <span className="bp-prem-ph" aria-hidden="true" />
           <span className="t"><small>Premium</small><b>Every lead is free, and you get jobs of {credit ? dollars(credit.premium_over + 1) : "$2,000"} and up</b>
@@ -394,14 +394,21 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
           </div>
         </Band>
       )}
-      <div className="p5">
+      {/* The free run (2 Jan 2027, Grant): no rows, just what it means, three across with bare icons. */}
+      {free ? (
+        <div className="bp-free" aria-label="What's free">
+          <span>{Icon.spark("#0b6b4f", 30)}<b>Free leads</b></span>
+          <span>{Icon.card("#0b6b4f")}<b>No top-ups</b></span>
+          <span>{Icon.shieldTick("#0b6b4f", 30)}<b>No fees</b></span>
+        </div>
+      ) : <div className="p5">
         <Band tone="em" title="Your plan" grow>
           <div className="p5-doors p5-rows">
-            <Door icon={P.iWallet} name="Lead credit" line={premium ? "Premium: leads are free" : credit ? (sellsBusiness ? `${dollars(credit.balance)}, tap to top up` : `${dollars(credit.balance)}, see your history`) : sellsBusiness ? "Top up for leads" : "Your credit and history"} onClick={() => setOpen("credit")} />
-            <Door icon={P.iWallet} name="How you pay" line={premium ? "Premium: every lead is free" : cheapest == null ? "Pay per lead" : cheapest === dearest ? `Pay per lead: ${money(cheapest)}` : `Pay per lead: ${money(cheapest)} to ${money(dearest!)}`} onClick={() => setOpen("plan")} />
+            <Door icon={P.iWallet} name="Lead credit" line={free ? "Free until your first job" : isPrem ? "Premium: leads are free" : credit ? (sellsBusiness ? `${dollars(credit.balance)}, tap to top up` : `${dollars(credit.balance)}, see your history`) : sellsBusiness ? "Top up for leads" : "Your credit and history"} onClick={() => setOpen("credit")} />
+            <Door icon={P.iWallet} name="How you pay" line={free ? "Premium, free until your first job" : isPrem ? "Premium: every lead is free" : cheapest == null ? "Pay per lead" : cheapest === dearest ? `Pay per lead: ${money(cheapest)}` : `Pay per lead: ${money(cheapest)} to ${money(dearest!)}`} onClick={() => setOpen("plan")} />
           </div>
         </Band>
-      </div>
+      </div>}
       {open === "plan" && <TradePlan trade={trade} onBack={() => setOpen(null)} onChanged={onChanged} onUpgrade={() => setOpen("premium")} sell={sellsBusiness} perLead={perLead} />}
       {open === "fees" && <PayFees trade={trade} onBack={() => setOpen(null)} onChanged={() => { setOpen(null); onChanged(); }} />}
       {open === "credit" && <CreditPage onBack={() => { setOpen(null); reloadCredit(); if (startCredit) history.replaceState(null, "", "/billing"); }} />}

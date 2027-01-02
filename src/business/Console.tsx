@@ -12,7 +12,7 @@ import { Icon, Loading, SearchPicker, sure, useToast } from "../ui/kit";
 import { loadMapKit } from "../ui/LiveMap";
 import { AddCredential, latestCreds, useCatalog, useMine } from "../worker/Skills";
 import { availableJobs, type MyOffer, type Offer } from "../worker/Work";
-import { comeTimes, type TradeStatus } from "../worker/Trade";
+import { comeTimes, freeRun, premium, type TradeStatus } from "../worker/Trade";
 import { BankPay, claimArgs, type PayDetails } from "../ui/Payments";
 import { Details, StaffList, StatementView, type Mine } from "../ui/BusinessAccount";
 import { ConsolePost, type PostPrefill } from "./ConsolePost";
@@ -204,7 +204,7 @@ const outIcon = (c: string) => <svg width="22" height="22" viewBox="0 0 24 24" f
 // ---------- Lead credit: tradies top up first and each lead comes off their credit. Nothing is billed afterwards. ----------
 interface Pack { pay: number; credit: number }
 interface TradeCredit {
-  balance: number; premium: boolean; premium_over: number; packs: Pack[]; pay: PayDetails;
+  balance: number; premium: boolean; free_premium?: boolean; premium_over: number; packs: Pack[]; pay: PayDetails;
   open: { id: number; reference: string; pay_cents: number; credit_cents: number; status: "requested" | "claimed" } | null;
   log: { delta: number; kind: string; note: string | null; at: string }[];
 }
@@ -247,7 +247,7 @@ function LeadsOverview({ live, steps, done, name, email, newCount, onOpen }: { l
   const at = rows.findIndex((r) => !r[2]);
   return <>
     <section className="cx-kfig">
-      <div><small>Credit</small><b>{credit ? (credit.premium ? "Premium" : $(credit.balance)) : "–"}</b><span>{credit?.premium ? "Every lead is free" : "Leads come off your credit"}</span></div>
+      <div><small>Credit</small><b>{credit ? (credit.premium ? "Premium" : $(credit.balance)) : "–"}</b><span>{credit?.free_premium ? "Free until your first job" : credit?.premium ? "Every lead is free" : "Leads come off your credit"}</span></div>
       <div><small>Leads this month</small><b>{mine ? month.length : "–"}</b><span>Leads you got in {new Date().toLocaleString("en-AU", { month: "long" })}</span></div>
       <div><small>New leads</small><b>{live ? newCount : 0}</b><span>{live ? "Jobs in your trades right now" : "These start once you're set up"}</span></div>
       <div><small>Spent this month</small><b>{$(month.reduce((t, j) => t + (j.cents ?? 0), 0))}</b><span>From your credit</span></div>
@@ -617,9 +617,9 @@ function CreditBilling({ onPremium }: { onPremium: () => void }) {
   const open = credit.open;
   return <>
     <section className="cx-kfig">
-      <div><small>Credit</small><b>{$(credit.balance)}</b><span>{credit.premium ? "On Premium, leads cost you nothing" : "Leads come off your credit"}</span></div>
+      <div><small>Credit</small><b>{$(credit.balance)}</b><span>{credit.free_premium ? "Premium free until your first job" : credit.premium ? "On Premium, leads cost you nothing" : "Leads come off your credit"}</span></div>
       <div><small>Leads this month</small><b>{mine ? month.length : "–"}</b><span>{$(month.reduce((t, j) => t + (j.cents ?? 0), 0))} from your credit</span></div>
-      <div><small>Your plan</small><b>{credit.premium ? "Premium" : "Pay per lead"}</b><span>{credit.premium ? "Every lead is free" : "Top up when you like"}</span></div>
+      <div><small>Your plan</small><b>{credit.premium ? "Premium" : "Pay per lead"}</b><span>{credit.free_premium ? "Free until your first job" : credit.premium ? "Every lead is free" : "Top up when you like"}</span></div>
     </section>
     {open && (
       <Panel title={open.status === "claimed" ? "Checking your transfer" : "Waiting for your transfer"} sub={open.status === "claimed" ? "Your credit goes on once it lands, usually within 24 hours." : `${$(open.pay_cents)} for ${$(open.credit_cents)} of credit, reference ${open.reference}.`}
@@ -1042,7 +1042,7 @@ function FeesBilling({ ts, failed, onChanged, wonThisMonth }: { ts: TradeStatus 
   return (<>
     <section className="cx-kfig">
       <div><small>Jobs won this month</small><b>{wonThisMonth ?? ts.won_this_month}</b><span>Customers who selected you</span></div>
-      <div><small>Your plan</small><b>{ts.plan?.premium ? "Premium" : "Standard"}</b><span>Sending quotes is free</span></div>
+      <div><small>Your plan</small><b>{premium(ts) ? "Premium" : "Standard"}</b><span>Sending quotes is free</span></div>
       <div><small>Premium</small><b>{$(ts.prices.year_cents)}</b><span>Per year</span></div>
     </section>
     <PremiumPlan ts={ts} onChanged={onChanged} />
@@ -1083,7 +1083,11 @@ function PremiumPlan({ ts, onChanged, bare, over = 199999 }: { ts: TradeStatus; 
   return (
     <section className="cx-zone">
       <h2 className="cx-zh">{bare ? "Step 1: Premium" : "Premium"}</h2>
-      {pl?.premium ? (
+      {freeRun(ts) ? (
+        <div className="cx-plan on">
+          <span><b>Premium</b><small>Free until your first job</small></span>
+        </div>
+      ) : pl?.premium ? (
         <div className="cx-plan on">
           <span><b>{pl.status === "stopped" ? "Premium won't renew" : "You're on Premium"}</b>
             <small>{pl.status === "stopped" ? `Premium runs until ${day(pl.renews_at)}. After that, leads come off your credit again.` : `Every lead is free. Premium renews on ${day(pl.renews_at)}.`}</small></span>
@@ -1214,7 +1218,7 @@ function BestQuality({ ts, tsFailed, onChanged, onOpen }: { ts: TradeStatus | nu
   };
   useEffect(load, []);
   if (!ts || !t || !r) return <Loading failed={(!ts && tsFailed) || (!t && tFailed) || (!r && rFailed)} onRetry={() => { onChanged(); load(); rRetry(); }} />;
-  const premium = !!ts.plan?.premium;
+  const isPremium = premium(ts);
   const auto = r.levels_auto;
   const ck = (k: string) => t.checks.find((c) => c.key === k);
   const checks: { k: string; label: string; ok: boolean; detail: string; fix?: [string, () => void] }[] = [
@@ -1233,9 +1237,9 @@ function BestQuality({ ts, tsFailed, onChanged, onOpen }: { ts: TradeStatus | nu
     { k: "answer", label: `At least ${lv.need.answered_pct}% of jobs answered within 24 hours`, ok: lv.stats.answered_pct == null || lv.stats.answered_pct >= lv.need.answered_pct, detail: lv.stats.answered_pct != null ? `${lv.stats.answered_pct}% of your last ${lv.stats.leads} jobs` : "Shows after 5 jobs" },
   ] : [];
   const steps = auto ? nums : checks;
-  const left = steps.filter((s) => !s.ok).length + (premium ? 0 : 1);
+  const left = steps.filter((s) => !s.ok).length + (isPremium ? 0 : 1);
   const isBest = auto ? !!lv?.top : t.status === "approved";
-  const canSend = !auto && premium && checks.every((c) => c.ok) && (t.status === "none" || t.status === "declined");
+  const canSend = !auto && isPremium && checks.every((c) => c.ok) && (t.status === "none" || t.status === "declined");
   const send = async () => {
     setBusy(true);
     try { await rpc("top_apply"); toast("Sent. We'll check your details and call your past customers."); load(); } catch (e) { toast(errText(e), "err"); } finally { setBusy(false); }
@@ -1931,7 +1935,7 @@ function TradieGrow({ ts, details, onOpen }: { ts: TradeStatus | null; details: 
     { k: "creds", title: "Insurance and licences", why: "Customers see them on every quote.", done: ts.insured && !ts.pending_licences.length, act: "Add", go: () => onOpen("business") },
     { k: "photos", title: `${t?.need.photos ?? 5} photos of your work`, why: "Quotes with photos get picked more.", done: ok("photos"), act: "Add photos", go: () => onOpen("level") },
     { k: "google", title: "Your Google reviews", why: "Your rating shows beside your name.", done: ok("google"), act: "Add", go: () => onOpen("level") },
-    { k: "premium", title: "Premium", why: "Every lead free, and jobs of $2,000 and up.", done: !!ts.plan?.premium, act: "See Premium", go: () => onOpen("billing") },
+    { k: "premium", title: "Premium", why: "Every lead free, and jobs of $2,000 and up.", done: premium(ts), act: "See Premium", go: () => onOpen("billing") },
   ];
   const doneN = steps.filter((x) => x.done).length;
   const names = (cat?.skills ?? []).filter((k) => ts.trades.includes(k.id)).map((k) => k.name);

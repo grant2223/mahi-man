@@ -28,6 +28,8 @@ export interface TradeStatus {
   prices: Prices; licences: string[]; pending_licences: string[]; insured: boolean; abn: boolean; business_name: string | null;
   trades: number[]; can_trade: boolean;
   plan: { plan: "standard" | "premium"; status: "active" | "stopped"; billing: "month" | "year" | null; renews_at: string | null; premium: boolean; starts_on?: string | null } | null;
+  // Premium free until their first trade job is won (Admin trade_free_premium), with no paid Premium.
+  free_premium?: boolean;
   order: { id: number; kind?: "plan" | "offer"; status?: "requested" | "claimed"; billing: "month" | "year"; amount_cents: number; renewal: boolean; created_at: string } | null;
   owed: { id: number; reference: string; amount_cents: number; job: string; created_at: string; status?: "requested" | "claimed" }[];
   // What they owe now, and the line that stops new jobs until it's paid (Admin settings).
@@ -51,7 +53,9 @@ const cents2 = (c: number) => "$" + (c / 100).toLocaleString("en-AU", { minimumF
 export const feesBlocked = (t: TradeStatus | null) => !!t && (t.owing_cents ?? 0) > 0 && (t.owing_cents ?? 0) >= (t.block_cents ?? Infinity);
 const day = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 export const joined = (t: TradeStatus | null) => !!t?.plan;
-export const premium = (t: TradeStatus | null) => !!t?.plan?.premium;
+export const premium = (t: TradeStatus | null) => !!t?.plan?.premium || !!t?.free_premium;
+// On the free run: Premium until they win their first job, nothing to pay, nothing to stop.
+export const freeRun = (t: TradeStatus | null) => !!t?.free_premium;
 // With leads on (Admin leads_on): the job value from which only Premium tradies get the lead ("$2,000").
 export const premiumFrom = (tiers: LeadTier[]) => { const u = tiers.filter((t) => t.upto != null).pop()?.upto; return u != null ? dollars(u + 1) : "$2,000"; };
 // How pay per lead works, from the live prices: the same words on every screen.
@@ -191,7 +195,7 @@ export function PayFees({ trade, onBack, onChanged }: { trade: TradeStatus; onBa
 export function TradePlan({ trade, onBack, onChanged, onUpgrade, sell = true, perLead }: { /** Mahi Man for Business: how leads are priced, in place of the 10% win fee. */ perLead?: string; trade: TradeStatus; onBack: () => void; onChanged: () => void; onUpgrade: () => void; ready?: Ready; /** false: no Premium price or Go Premium (Mahi Man for Business on iPhone). */ sell?: boolean }) {
   const toast = useToast();
   const [busy, setBusy] = useState(false);
-  const pl = trade.plan, o = trade.order, pay = trade.pay;
+  const pl = trade.plan, o = trade.order, pay = trade.pay, free = freeRun(trade), prem = premium(trade);
   const [paying, setPaying] = useState(false);
   const [fees, setFees] = useState(false);
   const oName = o?.billing === "year" ? "Premium (yearly)" : "Premium (monthly)";
@@ -210,8 +214,9 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade, sell = true, pe
     <Screen title="How you pay" onBack={onBack}>
       <div className="screen-body" style={{ background: "var(--card)", display: "flex", flexDirection: "column" }}>
         <div className="cp-sec">
-          <span className="cp-title">{pl?.premium ? "Premium" : per ? "Pay per lead" : "Pay per job"}</span>
-          {pl?.premium
+          <span className="cp-title">{free ? "Premium" : prem ? "Premium" : per ? "Pay per lead" : "Pay per job"}</span>
+          {free ? <span className="t15 light muted">Free until your first job</span>
+            : pl?.premium
             ? <span className="t15 light muted">{pl.status === "stopped" ? (pl.renews_at ? `You've stopped Premium. It runs until ${day(pl.renews_at)}, then you move to pay per ${leadsOn ? "lead" : "job"}.` : `You've stopped Premium. You move to pay per ${leadsOn ? "lead" : "job"} when it ends.`) : `You pay ${pl.billing === "year" ? "yearly" : "monthly"}.${pl.renews_at ? ` Premium renews on ${day(pl.renews_at)}.` : ""} ${leadsOn ? "Every lead is free." : "Quoting is free."}`}</span>
             : per ? <span className="t15 light muted">{per}</span>
             : <span className="t15 light muted">It's free to quote. Customers pay you directly.</span>}
@@ -241,12 +246,12 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade, sell = true, pe
           </div>
         )}
         {missing(trade).length > 0 && trade.trades.length > 0 && <div className="cp-sec"><TradeReady trade={trade} /></div>}
-        {!pl?.premium && sell && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year. Every lead is free, and you get jobs of ${L ? premiumFrom(L.tiers) : "$2,000"} and up.`}</Note>}
+        {!prem && sell && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year. Every lead is free, and you get jobs of ${L ? premiumFrom(L.tiers) : "$2,000"} and up.`}</Note>}
         <div style={{ flex: 1 }} />
-        {pl?.premium && pl.status === "active" && (
+        {!free && pl?.premium && pl.status === "active" && (
           <div style={{ padding: "0 16px 12px" }}><button className="btn stone" disabled={busy} onClick={async () => { if (await sure({ title: "Stop Premium?", body: "It won't renew. You keep it until the end of what you've paid for.", yes: "Yes, stop it", no: "Keep Premium" })) run("trade_stop", "Premium is stopped and won't renew."); }}>Stop Premium</button></div>
         )}
-        {!pl?.premium && !o && sell && <ActionBar><button className="btn hx-go" style={{ flex: 1 }} onClick={onUpgrade}>Go Premium</button></ActionBar>}
+        {!prem && !o && sell && <ActionBar><button className="btn hx-go" style={{ flex: 1 }} onClick={onUpgrade}>Go Premium</button></ActionBar>}
       </div>
     </Screen>
       {paying && due && <div className="app pq tp-paying">
