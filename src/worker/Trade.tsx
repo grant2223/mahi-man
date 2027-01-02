@@ -100,11 +100,13 @@ export function PremiumCard({ who, until, free }: { who?: string | null; until?:
   );
 }
 // A real photo for a kind of trade job ("Painting", "Decking"), from the photos the app holds.
-const JOB_PICS: [RegExp, string][] = [[/bath/i, "/work/tiling.jpg"], [/queenslander|exterior/i, "/tradies/roofing.jpg"], [/paint/i, "/work/painting.jpg"], [/deck|pergola/i, "/work/decking.jpg"], [/fenc/i, "/work/fencing.jpg"], [/til/i, "/work/tiling.jpg"],
+const JOB_PICS: [RegExp, string][] = [[/roof|gutter/i, "/tradies/roofing.jpg"], [/bath/i, "/work/tiling.jpg"], [/paint|exterior|interior/i, "/work/painting.jpg"], [/deck|pergola/i, "/work/decking.jpg"], [/fenc/i, "/work/fencing.jpg"], [/til/i, "/work/tiling.jpg"],
   [/roof|gutter/i, "/tradies/roofing.jpg"], [/concret|driveway|slab/i, "/tradies/concreting.jpg"], [/plumb|hot water/i, "/tradies/plumbing.jpg"], [/electric|solar|battery/i, "/tradies/electrical.jpg"],
   [/kitchen|cabinet|wardrobe/i, "/work/kitchens.jpg"], [/garage/i, "/work/garagedoors.jpg"], [/waterproof/i, "/work/waterproofing.jpg"], [/bath/i, "/work/waterproofing.jpg"], [/build|renovat|carpent/i, "/work/building.jpg"]];
 const jobPic = (x: string) => JOB_PICS.find(([r]) => r.test(x))?.[1] ?? "/work/building.jpg";
 type Example = { name: string; skill: string; lo: number; hi: number };
+// "Battery" alone says little: a one-word job takes its trade's first word ("Solar battery").
+const exName = (x: Example) => /\s/.test(x.name) ? x.name : `${x.skill.split(" ")[0]} ${x.name.toLowerCase()}`;
 const kDollars = (c: number) => c >= 1000000 ? `$${Math.round(c / 100000)}k` : c >= 100000 ? `$${(c / 100000).toFixed(1).replace(/\.0$/, "")}k` : dollars(c);
 
 // Premium, for every worker and business: yearly only, 0% on every job. Pay per job is the free default.
@@ -151,7 +153,7 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
           <span className="pm3-photo" aria-hidden="true" />
           <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#d2e34a")}</button></div>
           <PremiumCard who={trade.business_name} />
-          <h1 className="pm3-h">Win the<br /><em>bigger jobs</em></h1>
+          <h1 className="pm3-h">Win the <em>bigger jobs</em></h1>
           <p className="pm3-sub">Jobs of {big} and up are for Premium members.</p>
         </section>
         {ex && ex.length > 0 && (
@@ -161,7 +163,7 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
               {ex.map((x) => (
                 <figure key={x.name}>
                   <img src={jobPic(x.skill + " " + x.name)} alt="" />
-                  <figcaption><b>{x.name}</b><span>Up to {kDollars(x.hi)}</span></figcaption>
+                  <figcaption><span>{exName(x)}</span><b>Up to {kDollars(x.hi)}</b></figcaption>
                 </figure>
               ))}
             </div>
