@@ -255,7 +255,7 @@ export function GotLead({ c, prem, free, km, onSee, onLeads, onPremium }: { c: L
               <Logo w={112} />
               <span className="gl3-lock">Mahi Man</span>
               <span className="gl3-tier">PREMIUM</span>
-              {free && <span className="gl3-free">Free until your first job</span>}
+              {free && <span className="gl3-free">Free with Premium</span>}
             </div>
           ) : <img className="gl3-mahi" src="/mascot.png" alt="" />}
         </div>

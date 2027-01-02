@@ -12,7 +12,7 @@ import { Icon, Loading, SearchPicker, sure, useToast } from "../ui/kit";
 import { loadMapKit } from "../ui/LiveMap";
 import { AddCredential, latestCreds, useCatalog, useMine } from "../worker/Skills";
 import { availableJobs, type MyOffer, type Offer } from "../worker/Work";
-import { PremiumCard, comeTimes, freeRun, premium, type TradeStatus } from "../worker/Trade";
+import { PremiumCard, comeTimes, freeLeft, freeLine, freeRun, premium, type TradeStatus } from "../worker/Trade";
 import { BankPay, claimArgs, type PayDetails } from "../ui/Payments";
 import { Details, StaffList, StatementView, type Mine } from "../ui/BusinessAccount";
 import { ConsolePost, type PostPrefill } from "./ConsolePost";
@@ -204,7 +204,7 @@ const outIcon = (c: string) => <svg width="22" height="22" viewBox="0 0 24 24" f
 // ---------- Lead credit: tradies top up first and each lead comes off their credit. Nothing is billed afterwards. ----------
 interface Pack { pay: number; credit: number }
 interface TradeCredit {
-  balance: number; premium: boolean; free_premium?: boolean; leads_free?: boolean; premium_over: number; packs: Pack[]; pay: PayDetails;
+  balance: number; premium: boolean; free_premium?: boolean; free_left?: number; free_quotes?: number; leads_free?: boolean; premium_over: number; packs: Pack[]; pay: PayDetails;
   open: { id: number; reference: string; pay_cents: number; credit_cents: number; status: "requested" | "claimed" } | null;
   log: { delta: number; kind: string; note: string | null; at: string }[];
 }
@@ -247,7 +247,7 @@ function LeadsOverview({ live, steps, done, name, email, newCount, onOpen }: { l
   const at = rows.findIndex((r) => !r[2]);
   return <>
     <section className="cx-kfig">
-      <div><small>Leads</small><b>{credit ? (credit.premium ? "Premium" : credit.leads_free ? "Free" : $(credit.balance)) : "–"}</b><span>{credit?.free_premium ? "Free until your first job" : credit?.leads_free && !credit.premium ? `On jobs under ${$(credit.premium_over + 1)}` : credit?.premium ? "Every lead is free" : "Leads come off your credit"}</span></div>
+      <div><small>Leads</small><b>{credit ? (credit.premium ? "Premium" : credit.leads_free ? "Free" : $(credit.balance)) : "–"}</b><span>{credit?.free_premium ? freeLeft(credit.free_left, credit.free_quotes) : credit?.leads_free && !credit.premium ? `On jobs under ${$(credit.premium_over + 1)}` : credit?.premium ? "Every lead is free" : "Leads come off your credit"}</span></div>
       <div><small>Leads this month</small><b>{mine ? month.length : "–"}</b><span>Leads you got in {new Date().toLocaleString("en-AU", { month: "long" })}</span></div>
       <div><small>New leads</small><b>{live ? newCount : 0}</b><span>{live ? "Jobs in your trades right now" : "These start once you're set up"}</span></div>
       {!credit?.leads_free && <div><small>Spent this month</small><b>{$(month.reduce((t, j) => t + (j.cents ?? 0), 0))}</b><span>From your credit</span></div>}
@@ -299,7 +299,7 @@ function Prices({ prices, over }: { prices: Leads["prices"]; over: number }) {
   for (const p of prices) {
     if (lo > over) break;
     const hi = p.upto == null ? over : Math.min(p.upto, over);
-    rows.push([lo === 0 ? `Jobs under ${$(hi + 1)}` : `${$(lo)} to ${dollarsDown(hi)}`, $(p.cents)]);
+    rows.push([lo === 0 ? `Jobs under ${$(hi + 1)}` : `${$(lo)} to ${dollarsDown(hi)}`, p.cents ? $(p.cents) : "Free"]);
     lo = hi + 1;
   }
   rows.push([`${$(over + 1)} and up`, "Premium only"]);
@@ -617,16 +617,16 @@ function CreditBilling({ onPremium }: { onPremium: () => void }) {
   const open = credit.open;
   return <>
     <section className="cx-kfig">
-      <div><small>{credit.leads_free ? "Leads" : "Credit"}</small><b>{credit.leads_free ? "Free" : $(credit.balance)}</b><span>{credit.leads_free && !credit.premium ? `On jobs under ${$(credit.premium_over + 1)}` : credit.free_premium ? "Premium free until your first job" : credit.premium ? "On Premium, leads cost you nothing" : "Leads come off your credit"}</span></div>
+      <div><small>{credit.leads_free ? "Leads" : "Credit"}</small><b>{credit.leads_free ? "Free" : $(credit.balance)}</b><span>{credit.leads_free ? (credit.premium ? "On every job" : `On jobs under ${$(credit.premium_over + 1)}`) : credit.premium ? "On Premium, leads cost you nothing" : "Leads come off your credit"}</span></div>
       <div><small>Leads this month</small><b>{mine ? month.length : "–"}</b><span>{credit.leads_free ? `Leads you got in ${new Date().toLocaleString("en-AU", { month: "long" })}` : `${$(month.reduce((t, j) => t + (j.cents ?? 0), 0))} from your credit`}</span></div>
-      <div><small>Your plan</small><b>{credit.premium ? "Premium" : credit.leads_free ? "Free" : "Pay per lead"}</b><span>{credit.free_premium ? "Free until your first job" : credit.leads_free ? `Premium for jobs of ${$(credit.premium_over + 1)} and up` : credit.premium ? "Every lead is free" : "Top up when you like"}</span></div>
+      <div><small>Your plan</small><b>{credit.premium ? "Premium" : credit.leads_free ? "Free" : "Pay per lead"}</b><span>{credit.free_premium ? freeLeft(credit.free_left, credit.free_quotes) : credit.leads_free ? `Premium for jobs of ${$(credit.premium_over + 1)} and up` : credit.premium ? "Every lead is free" : "Top up when you like"}</span></div>
     </section>
     {open && (
       <Panel title={open.status === "claimed" ? "Checking your transfer" : "Waiting for your transfer"} sub={open.status === "claimed" ? "Your credit goes on once it lands, usually within 24 hours." : `${$(open.pay_cents)} for ${$(open.credit_cents)} of credit, reference ${open.reference}.`}
         right={open.status === "requested" ? <button className="btn primary" onClick={() => setPaying(open)}>{Icon.card("#fff")}Pay {$(open.pay_cents)}</button> : undefined}><span /></Panel>
     )}
     {credit.premium ? (
-      <section className="cx-band green"><span><b>{credit.free_premium ? "Premium, free until your first job" : "You're on Premium"}</b><small>{credit.leads_free ? `You can get jobs of ${$(credit.premium_over + 1)} and up.` : `Every lead is free, and you can get jobs of ${$(credit.premium_over + 1)} and up.`}</small></span>
+      <section className="cx-band green"><span><b>{credit.free_premium ? "You're on Premium, free" : "You're on Premium"}</b><small>{credit.free_premium ? `${freeLeft(credit.free_left, credit.free_quotes)} on jobs of ${$(credit.premium_over + 1)} and up.` : credit.leads_free ? `You can get jobs of ${$(credit.premium_over + 1)} and up.` : `Every lead is free, and you can get jobs of ${$(credit.premium_over + 1)} and up.`}</small></span>
         <button className="btn stone" onClick={onPremium}>See Premium</button></section>
     ) : credit.leads_free ? (
       <section className="cx-band green"><span><b>Leads are free</b><small>{`On jobs under ${$(credit.premium_over + 1)}. Jobs of ${$(credit.premium_over + 1)} and up are for Premium members.`}</small></span>
@@ -1084,7 +1084,7 @@ function PremiumPlan({ ts, onChanged, bare, over = 99999 }: { ts: TradeStatus; o
       <h2 className="cx-zh">{bare ? "Step 1: Premium" : "Premium"}</h2>
       {freeRun(ts) ? (
         <div className="cx-plan on">
-          <span><b>You're on Premium, free</b><small>Free until you win your first job. Jobs of {$(over + 1)} and up are open to you now.</small></span>
+          <span><b>You're on Premium, free</b><small>{freeLine(ts)} on jobs of {$(over + 1)} and up. Then Premium is {$(ts.prices.year_cents)} a year.</small></span>
         </div>
       ) : pl?.premium ? (
         <div className="cx-plan on">
@@ -2664,11 +2664,11 @@ export function LeadsMoneyPreview() {
   const q = new URLSearchParams(location.search), p = q.get("p") ?? "credit", c = q.get("case") ?? "after";
   const prem = c !== "after", free = c === "free";
   const pay = { trading_name: "Mahi Man", legal_name: "Find Fit People Pty Ltd", abn: "17640157811", bsb: "084472", account: "815213488", account_name: "Find Fit People PTY LTD" };
-  const ts = { owed: [], trades: [1], business_name: "Sample Plumbing", abn: true, insured: true, licences: [], pending_licences: [], can_trade: true, free_premium: free,
+  const ts = { owed: [], trades: [1], business_name: "Sample Plumbing", abn: true, insured: true, licences: [], pending_licences: [], can_trade: true, free_premium: free, free_left: 3, free_quotes: 5,
     plan: prem ? { plan: free ? "standard" : "premium", status: "active", billing: free ? null : "year", renews_at: free ? null : "2027-12-20", premium: true } : null,
     order: null, pay, prices: { year_cents: 99900, month_cents: 9700, fee_pct: 0, block_cents: 5000 } } as unknown as TradeStatus;
   const data: Record<string, unknown> = {
-    my_trade_credit: { balance: 0, premium: prem, free_premium: free, leads_free: true, premium_over: 99999, packs: [], pay, open: null, log: [] },
+    my_trade_credit: { balance: 0, premium: prem, free_premium: free, free_left: 3, free_quotes: 5, leads_free: true, premium_over: 99999, packs: [], pay, open: null, log: [] },
     my_leads: { prices: [{ upto: 99999, cents: 0 }, { upto: null, cents: 0 }], leads: [] }, my_lead_jobs: [], trade_status: ts,
   };
   (sb as unknown as { rpc: unknown }).rpc = (fn: string) => Promise.resolve({ data: data[fn] ?? null, error: null });

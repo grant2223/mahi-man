@@ -1,3 +1,4 @@
+import { freeLeft } from "../worker/Trade";
 import { useCallback, useEffect, useState } from "react";
 import { errText, rpc } from "../lib/supabase";
 import { Icon, useToast } from "../ui/kit";
@@ -12,7 +13,7 @@ import { useLeads } from "../lib/leads";
 
 export interface Pack { pay: number; credit: number }
 export interface TradeCredit {
-  balance: number; premium: boolean; free_premium?: boolean; leads_free?: boolean; premium_over: number; packs: Pack[]; pay: PayDetails;
+  balance: number; premium: boolean; free_premium?: boolean; free_left?: number; free_quotes?: number; leads_free?: boolean; premium_over: number; packs: Pack[]; pay: PayDetails;
   open: { id: number; reference: string; pay_cents: number; credit_cents: number; status: "requested" | "claimed" } | null;
   log: { delta: number; kind: string; note: string | null; at: string }[];
 }
@@ -61,7 +62,7 @@ export function CreditPage({ onBack, need }: { onBack: () => void; need?: number
         {credit.leads_free && !credit.premium ? (
           <BizHero label="Credit" photo="/work/building.jpg" figure="Free leads" line={`On jobs under ${dollars(credit.premium_over + 1)}`} />
         ) : credit.premium ? (
-          <BizHero label="Credit" photo="/work/building.jpg" figure={credit.free_premium ? "Premium" : dollars(credit.balance)} line={credit.free_premium ? "Free until your first job" : "Premium: leads cost you nothing"} />
+          <BizHero label="Credit" photo="/work/building.jpg" figure={credit.free_premium ? "Premium" : dollars(credit.balance)} line={credit.free_premium ? freeLeft(credit.free_left, credit.free_quotes) : "Premium: leads cost you nothing"} />
         ) : (
           <section className="crs-top">
             <h1>{sell ? "Top up" : "Lead credit"}</h1>

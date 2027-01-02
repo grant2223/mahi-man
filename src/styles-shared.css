@@ -4372,3 +4372,5 @@ button.tx2-r { cursor: pointer; }
 .pm3-go:is(*, .x) { height: 52px; font-size: 16px; font-weight: 600; }
 .pm3-buy small:is(*, .x) { font-size: 14px; line-height: 20px; font-weight: 400; }
 .tj.pm3 .cmp-toggle:is(*, .x) { font-size: 16px; font-weight: 600; }
+/* The job's value tag ("Best quality") is a label: coloured words, no filled shape (BRAND.md: only tappable things are filled). */
+.hp2 .hp-lv:is(*, .x.x.x.x), .hp-lv:is(*, .x.x.x) { background: none; padding: 0; border-radius: 0; font-size: 14px; line-height: 20px; font-weight: 700; color: #4d5a0c; }

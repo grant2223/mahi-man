@@ -209,7 +209,7 @@ export interface Offer {
   // Ask for prices (Plus customers): no price set; each worker sends their own, fixed or by the hour.
   ask_price?: boolean;
   // Tradie leads: the customer's price range from the price guide, the types of work, and what the lead costs (null once theirs, or when leads are off).
-  band?: [number, number] | null; types?: string[]; lead_cents?: number | null; full_cents?: number | null; premium_only?: boolean; plus_needed?: boolean;
+  band?: [number, number] | null; types?: string[]; lead_cents?: number | null; full_cents?: number | null; premium_only?: boolean; big?: boolean; plus_needed?: boolean;
   // Quotes: how many are in against the cap, when the window closes, and whether this worker can reply (Best quality is proven workers only).
   quotes_in?: number; quote_cap?: number; closes_at?: string | null; can_reply?: boolean; cant_reason?: string | null;
   // Serious-customer signals, worked out from what they've done, never typed in.

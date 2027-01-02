@@ -110,7 +110,7 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
     const q = new URLSearchParams(location.search).get("s") ?? "offline";
     // Do work test cases (s=work&on&case=...): none (nothing to take now), one (one of each), nopic, many (four things missing), odd (a key the app doesn't know), pending (a job waiting).
     const wcase = new URLSearchParams(location.search).get("case");
-    // Business app on the free run (s=billing|credit&case=free): Premium free until their first job, no plan bought.
+    // Business app on the free run (s=billing|credit&case=free&left=3): Premium free for the first 5 big-job quotes, no plan bought.
     // Business app states: default = leads free under $1,000 (2 Jan 2027); case=free (the free Premium run), paid (bought Premium), old (paid leads, the old prices).
     if (q === "billing" || q === "credit" || q === "leads") {
       if (wcase !== "old") {
@@ -123,8 +123,8 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
       }
     }
     if ((q === "billing" || q === "credit" || q === "leads") && wcase === "free") {
-      rows.trade_status = { ...(rows.trade_status as object), free_premium: true, plan: { plan: "standard", status: "active", billing: null, renews_at: null, premium: true } };
-      rows.my_trade_credit = { ...(rows.my_trade_credit as object), balance: 0, premium: true, free_premium: true, log: [] };
+      rows.trade_status = { ...(rows.trade_status as object), free_premium: true, free_left: Number(new URLSearchParams(location.search).get("left") ?? 3), free_quotes: 5, plan: { plan: "standard", status: "active", billing: null, renews_at: null, premium: true } };
+      rows.my_trade_credit = { ...(rows.my_trade_credit as object), balance: 0, premium: true, free_premium: true, free_left: Number(new URLSearchParams(location.search).get("left") ?? 3), free_quotes: 5, log: [] };
     }
     if (q === "work" && wcase) {
       const all = rows.all_jobs_for_worker as Record<string, unknown>[], av = rows.available_jobs_v2 as Record<string, unknown>[];

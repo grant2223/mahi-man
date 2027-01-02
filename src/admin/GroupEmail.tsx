@@ -20,14 +20,14 @@ const PHOTOS: [string, string][] = [["hero/electrical.jpg", "Electrician"], ["he
 const STARTS: { name: string; f: F; m: Msg }[] = [{
   name: "Premium is on us", f: { people: "workers", stage: "approved" },
   m: { subject: "Welcome to Mahi Man. Premium is on us.", headline: "Premium is on us", hello: "Thanks for joining, {first}.",
-    cardTitle: "Premium, free", cardSub: "Until you win your first job", button: "See jobs near you", url: "/work", photo: "hero/electrical.jpg",
-    body: "That means free leads and the bigger jobs. No top-ups, no membership and no commission.\n\n"
+    cardTitle: "Premium, free", cardSub: "Your first 5 quotes on $1,000+ jobs", button: "See jobs near you", url: "/work", photo: "hero/electrical.jpg",
+    body: "Leads are free on jobs under $1,000. Jobs of $1,000 and up are for Premium, and your first 5 quotes on them are on us. No top-ups and no commission.\n\n"
       + "Every job near you is in the app, with what you still need to add to take it." },
 }, {
   name: "Premium is on us, finish setting up", f: { people: "workers", stage: "setup" },
   m: { subject: "Premium is on us. Finish setting up.", headline: "Premium is on us", hello: "Thanks for joining, {first}.",
-    cardTitle: "Premium, free", cardSub: "Until you win your first job", button: "Finish setting up", url: "/work", photo: "hero/electrical.jpg",
-    body: "That means free leads and the bigger jobs. No top-ups, no membership and no commission.\n\n"
+    cardTitle: "Premium, free", cardSub: "Your first 5 quotes on $1,000+ jobs", button: "Finish setting up", url: "/work", photo: "hero/electrical.jpg",
+    body: "Leads are free on jobs under $1,000. Jobs of $1,000 and up are for Premium, and your first 5 quotes on them are on us. No top-ups and no commission.\n\n"
       + "Verify your ID and finish your profile, and jobs near you start coming to your phone." },
 }];
 const ppl = (c: number) => `${fmt(c)} ${c === 1 ? "person" : "people"}`;

@@ -29,8 +29,8 @@ export interface TradeStatus {
   prices: Prices; licences: string[]; pending_licences: string[]; insured: boolean; abn: boolean; business_name: string | null;
   trades: number[]; can_trade: boolean;
   plan: { plan: "standard" | "premium"; status: "active" | "stopped"; billing: "month" | "year" | null; renews_at: string | null; premium: boolean; starts_on?: string | null } | null;
-  // Premium free until their first trade job is won (Admin trade_free_premium), with no paid Premium.
-  free_premium?: boolean;
+  // Premium free for their first 5 quotes on $1,000+ jobs (Admin trade_free_premium, trade_free_premium_quotes), with no paid Premium.
+  free_premium?: boolean; free_left?: number; free_quotes?: number;
   order: { id: number; kind?: "plan" | "offer"; status?: "requested" | "claimed"; billing: "month" | "year"; amount_cents: number; renewal: boolean; created_at: string } | null;
   owed: { id: number; reference: string; amount_cents: number; job: string; created_at: string; status?: "requested" | "claimed" }[];
   // What they owe now, and the line that stops new jobs until it's paid (Admin settings).
@@ -55,8 +55,11 @@ export const feesBlocked = (t: TradeStatus | null) => !!t && (t.owing_cents ?? 0
 const day = (d: string) => new Date(d + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" });
 export const joined = (t: TradeStatus | null) => !!t?.plan;
 export const premium = (t: TradeStatus | null) => !!t?.plan?.premium || !!t?.free_premium;
-// On the free run: Premium until they win their first job, nothing to pay, nothing to stop.
+// On the free run: Premium for their first 5 quotes on jobs of $1,000 and up (Admin trade_free_premium_quotes), nothing to pay, nothing to stop.
 export const freeRun = (t: TradeStatus | null) => !!t?.free_premium;
+// "3 free quotes left": how much of the free run is left, on every screen that shows it.
+export const freeLeft = (left?: number | null, of = 5) => left == null ? `Free for your first ${of} big jobs` : left === 1 ? "1 free quote left" : `${left} free quotes left`;
+export const freeLine = (t: TradeStatus | null) => freeLeft(t?.free_left, t?.free_quotes ?? 5);
 // With leads on (Admin leads_on): the job value from which only Premium tradies get the lead ("$1,000").
 export const premiumFrom = premiumStart;
 // How pay per lead works, from the live prices: the same words on every screen.
@@ -88,14 +91,14 @@ export const pmIcon = {
 };
 
 // The Premium member card: the approved Mahi Man member card (16 Dec), in the tradie colours (navy and lime).
-export function PremiumCard({ who, until, free }: { who?: string | null; until?: string | null; free?: boolean }) {
+export function PremiumCard({ who, until, free }: { who?: string | null; until?: string | null; free?: string | null }) {
   const { profile } = useSession();
   const yr = profile?.created_at ? new Date(profile.created_at).getFullYear() : new Date().getFullYear();
   return (
     <div className="pm3-card">
       <MemberCard kind="PREMIUM" name={who || profile?.full_name || "Member"} photo={avatarUrl(profile?.photo_path)} no={memberNo(profile?.id ?? "00000000")}
         issued={free ? new Date().toISOString() : null} until={until ?? null} since={yr} verified={profile?.id_status === "verified"} />
-      {free && <span className="pm3-free">Free until your first job</span>}
+      {free && <span className="pm3-free">{free}</span>}
     </div>
   );
 }
@@ -265,7 +268,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade, sell = true, pe
       <div className="screen-body" style={{ background: "var(--card)", display: "flex", flexDirection: "column" }}>
         <div className="cp-sec">
           <span className="cp-title">{free ? "Premium" : prem ? "Premium" : per ? "Pay per lead" : "Pay per job"}</span>
-          {free ? <span className="t15 light muted">Free until your first job</span>
+          {free ? <span className="t15 light muted">{freeLine(trade)}</span>
             : pl?.premium
             ? <span className="t15 light muted">{pl.status === "stopped" ? (pl.renews_at ? `You've stopped Premium. It runs until ${day(pl.renews_at)}, then you move to pay per ${leadsOn ? "lead" : "job"}.` : `You've stopped Premium. You move to pay per ${leadsOn ? "lead" : "job"} when it ends.`) : `You pay ${pl.billing === "year" ? "yearly" : "monthly"}.${pl.renews_at ? ` Premium renews on ${day(pl.renews_at)}.` : ""} ${leadsOn ? "Every lead is free." : "Quoting is free."}`}</span>
             : per ? <span className="t15 light muted">{per}</span>
@@ -552,7 +555,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
       {onGot ? (
         <div className="bottombar hp-bar">
           {!o.premium_only && !o.lead_cents && premium(trade)
-            ? <span className="hp-bar-p pm-bar"><b>{!!o.full_cents && <s>{cents2(o.full_cents)}</s>}Free</b><small><svg className="pm-star" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" /></svg>Premium member</small></span>
+            ? <span className="hp-bar-p pm-bar"><b>{!!o.full_cents && <s>{cents2(o.full_cents)}</s>}Free</b><small><svg className="pm-star" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" /></svg>{o.big && freeRun(trade) ? freeLine(trade) : "Premium member"}</small></span>
             : <span className="hp-bar-p"><b>{o.premium_only ? "Premium" : o.lead_cents ? cents2(o.lead_cents) : "Free"}</b><small>{o.premium_only ? `Jobs of ${LT ? premiumFrom(LT.tiers) : "$1,000"} and up` : o.lead_cents ? "Lead price" : "This lead"}</small></span>}
           <button className="btn primary hp-go" disabled={busy || (!!o.premium_only && !onPremium)} onClick={() => send()}>{busy ? "Getting it…" : o.premium_only ? (onPremium ? "Get Premium" : "Premium only") : "Get this lead"}</button>
         </div>

@@ -12,7 +12,7 @@ import { signOut } from "../lib/push";
 import { errText } from "../lib/supabase";
 import { Door, P, ln } from "../ui/ProfileV5";
 import { availableJobs, type MyOffer, type Offer } from "../worker/Work";
-import { PremiumCard, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, PayFees, feesBlocked, freeRun, joined, pmIcon, premium, useTrade, type TradeStatus } from "../worker/Trade";
+import { PremiumCard, freeLine, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, PayFees, feesBlocked, freeRun, joined, pmIcon, premium, useTrade, type TradeStatus } from "../worker/Trade";
 // Thin emerald line icons for the free-leads strip (bare, no shapes behind).
 const lnSvg = (d: ReactNode) => <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#101828" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 const lnIcon = {
@@ -378,9 +378,9 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
         ? <BizHero label="Billing" photo="/work/building.jpg" figure={`${money(owed)} to pay`}
             line={`${trade.owed.length} invoice${trade.owed.length === 1 ? "" : "s"}, paid by bank transfer`}
             action={<button className="btn bh-btn" onClick={() => setOpen("fees")}>Pay by bank transfer</button>} />
-        : isPrem ? <section className="bp-pcard"><h1>Billing</h1><PremiumCard who={trade.business_name} free={free} until={trade.plan?.renews_at ?? null} /></section>
+        : isPrem ? <section className="bp-pcard"><h1>Billing</h1><PremiumCard who={trade.business_name} free={free ? freeLine(trade) : null} until={trade.plan?.renews_at ?? null} /></section>
         : <BizHero label="Billing" photo="/work/building.jpg" figure={free ? "Premium" : !isPrem && lf ? "Free leads" : credit ? `${dollars(credit.balance)} credit` : undefined}
-            line={free ? "Free until your first job" : !isPrem && lf ? `On jobs under ${money(over + 1)}` : isPrem ? "Premium: every lead is free" : credit?.open ? "Top-up waiting for your transfer" : "Leads come off your credit"}
+            line={free ? freeLine(trade) : !isPrem && lf ? `On jobs under ${money(over + 1)}` : isPrem ? "Premium: every lead is free" : credit?.open ? "Top-up waiting for your transfer" : "Leads come off your credit"}
             action={isPrem || lf || !sellsBusiness ? undefined : <button className="btn bh-btn" onClick={() => setOpen("credit")}>Top up</button>} />}
       {/* Premium is never priced or sold in the iPhone app (Apple 3.1.3(c)); Android and the website keep it. */}
       {!isPrem && sellsBusiness && (
@@ -417,8 +417,8 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
       {isPrem || lf ? null : <div className="p5">
         <Band tone="em" title="Your plan" grow>
           <div className="p5-doors p5-rows">
-            <Door icon={P.iWallet} name="Lead credit" line={free ? "Free until your first job" : isPrem ? "Premium: leads are free" : credit ? (sellsBusiness ? `${dollars(credit.balance)}, tap to top up` : `${dollars(credit.balance)}, see your history`) : sellsBusiness ? "Top up for leads" : "Your credit and history"} onClick={() => setOpen("credit")} />
-            <Door icon={P.iWallet} name="How you pay" line={free ? "Premium, free until your first job" : isPrem ? "Premium: every lead is free" : cheapest == null ? "Pay per lead" : cheapest === dearest ? `Pay per lead: ${money(cheapest)}` : `Pay per lead: ${money(cheapest)} to ${money(dearest!)}`} onClick={() => setOpen("plan")} />
+            <Door icon={P.iWallet} name="Lead credit" line={free ? freeLine(trade) : isPrem ? "Premium: leads are free" : credit ? (sellsBusiness ? `${dollars(credit.balance)}, tap to top up` : `${dollars(credit.balance)}, see your history`) : sellsBusiness ? "Top up for leads" : "Your credit and history"} onClick={() => setOpen("credit")} />
+            <Door icon={P.iWallet} name="How you pay" line={free ? `Premium, ${freeLine(trade).toLowerCase()}` : isPrem ? "Premium: every lead is free" : cheapest == null ? "Pay per lead" : cheapest === dearest ? `Pay per lead: ${money(cheapest)}` : `Pay per lead: ${money(cheapest)} to ${money(dearest!)}`} onClick={() => setOpen("plan")} />
           </div>
         </Band>
       </div>}
