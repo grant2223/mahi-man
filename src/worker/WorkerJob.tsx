@@ -643,12 +643,15 @@ function PhotoScreen({ jobId, kind, onBack, onDone, title, hint }: { jobId: stri
         <p className="t15 light" style={{ marginTop: 0, lineHeight: 1.45 }}>
           {hint ?? (kind === "before" ? "Show how everything looks before you start. These photos protect you." : "Show the finished job from the same spots as your before photos. The customer sees these before confirming.")}
         </p>
-        <label className="btn stone" style={{ cursor: "pointer", width: "100%", height: 56 }}>{Icon.camera()} {files.length ? "Take more photos" : "Take photos"}
-          <input type="file" accept="image/*" capture="environment" multiple hidden onChange={(e) => {
+        {/* Take them now, or pick ones already on the phone (Grant, 2 Jan 2027: forgot the before photo, took it earlier). */}
+        {(() => { const pickIn = (e: React.ChangeEvent<HTMLInputElement>) => {
             const add = Array.from(e.target.files ?? []).map((file) => ({ file, url: URL.createObjectURL(file), saved: false }));
             setFiles((fs) => [...fs, ...add]); setErr(""); e.target.value = "";
-          }} />
-        </label>
+          };
+          return <div className="ph-two">
+            <label className="btn stone">{Icon.camera()} {files.length ? "Take more" : "Take photos"}<input type="file" accept="image/*" capture="environment" multiple hidden onChange={pickIn} /></label>
+            <label className="btn stone"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="2" /><path d="m21 16-5-5-9 9" /></svg> From your phone<input type="file" accept="image/*" multiple hidden onChange={pickIn} /></label>
+          </div>; })()}
         {files.length > 0 && <>
           <div className="photos wj-photos" style={{ marginTop: 14 }}>{files.map((f, i) => (
             <button key={f.url} className="wj-thumb" disabled={busy || f.saved} onClick={() => remove(i)} aria-label={f.saved ? "Saved" : "Remove photo"}>

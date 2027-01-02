@@ -14,6 +14,7 @@ import { hoursLine, type Hours } from "../worker/WorkHours";
 import { PlusPass } from "./LocalOffers";
 import { MemberCard } from "./MemberCard";
 import { P } from "./ProfileV5";
+import { PastJobView } from "../worker/PastJob";
 import { track } from "../lib/track";
 
 /* The Profile tab, rebuilt (Grant, 30 Dec). A worker's own dashboard, built from the work apps, not a guest app:
@@ -38,7 +39,7 @@ export type FrontProps = {
 
 const SHARE_HOST = "mahiman.app";
 const DAY = 864e5;
-type Past = { title: string; at: string; pic: string | null };
+type Past = { id: string; title: string; at: string; pic: string | null };
 
 // Everything the dashboard reads about the worker's own work, in one go.
 function useDash(on: boolean) {
@@ -49,7 +50,7 @@ function useDash(on: boolean) {
     const me = session.user.id;
     const now = new Date(), m0 = new Date(now.getFullYear(), now.getMonth(), 1), m1 = new Date(now.getFullYear(), now.getMonth() - 1, 1);
     Promise.all([
-      sb.from("jobs").select("title, start_at, job_types(name), job_media(path,kind,sort)", { count: "exact" }).eq("worker_id", me).in("status", ["finished", "confirmed"]).order("accepted_at", { ascending: false }).limit(4),
+      sb.from("jobs").select("id, title, start_at, job_types(name), job_media(path,kind,sort)", { count: "exact" }).eq("worker_id", me).in("status", ["finished", "confirmed"]).order("accepted_at", { ascending: false }).limit(4),
       sb.from("jobs").select("price_cents,extra_cents,confirmed_at").eq("worker_id", me).eq("status", "confirmed").gte("confirmed_at", new Date(Date.now() - 366 * DAY).toISOString()),
       sb.from("jobs").select("price_cents,extra_cents").eq("worker_id", me).eq("status", "finished"),
       sb.from("jobs").select("id", { count: "exact", head: true }).contains("invited", [me]),
@@ -57,10 +58,10 @@ function useDash(on: boolean) {
       rpc<Hours | null>("my_work_hours").catch(() => null),
       rpc<{ scores: Scores | null; sections: { reviews: { comment: string; who: string; at: string }[] }[] } | null>("worker_portfolio_v2", { p_worker: me, p_category: null }).catch(() => null),
     ]).then(async ([p, c, f, inv, qr, hours, port]) => {
-      const rows = (p.data ?? []) as unknown as { title: string | null; start_at: string; job_types: { name: string } | null; job_media: { path: string; kind: string; sort: number }[] }[];
+      const rows = (p.data ?? []) as unknown as { id: string; title: string | null; start_at: string; job_types: { name: string } | null; job_media: { path: string; kind: string; sort: number }[] }[];
       const paths = rows.map((r) => firstPhoto(r.job_media)).filter(Boolean) as string[];
       const urls = paths.length ? await mediaUrls(paths) : {};
-      const past = rows.map((r) => { const ph = firstPhoto(r.job_media); return { title: r.title || r.job_types?.name || "Job", at: r.start_at, pic: ph ? urls[ph] ?? null : null }; });
+      const past = rows.map((r) => { const ph = firstPhoto(r.job_media); return { id: r.id, title: r.title || r.job_types?.name || "Job", at: r.start_at, pic: ph ? urls[ph] ?? null : null }; });
       const weeks = Array(8).fill(0); let lastMonth = 0; const paid: { v: number; t: number }[] = [];
       for (const j of (c.data ?? []) as { price_cents: number; extra_cents: number | null; confirmed_at: string }[]) {
         const v = j.price_cents + (j.extra_cents ?? 0), t = new Date(j.confirmed_at);
@@ -84,6 +85,7 @@ export function ProfileFront(p: FrontProps) {
   const d = useDash(p.worker);
   const { list: people } = usePeople();
   const [pass, setPass] = useState(false);
+  const [pastOpen, setPastOpen] = useState<string | null>(null);
   const isCust = p.jobsPosted > 0 || !p.worker;
   const both = p.worker && p.jobsPosted > 0;
   const [side, setSide] = useState<"w" | "c">(p.worker && p.jobsPosted === 0 ? "w" : "c");
@@ -287,7 +289,7 @@ export function ProfileFront(p: FrontProps) {
       {d && d.past.length > 0 && (<>
         <h2 className={`pw-h pw-hl ${W ? "w" : "c"}`}>Past jobs<button onClick={() => p.open("history")}>See all</button></h2>
         <div className="pw-past">
-          {d.past.map((j, i) => <button key={i} onClick={() => p.open("history")}><span className="ph" style={j.pic ? { backgroundImage: `url("${j.pic}")` } : undefined} /><b>{j.title}</b><small>{short(j.at)}</small></button>)}
+          {d.past.map((j, i) => <button key={i} onClick={() => setPastOpen(j.id)}><span className="ph" style={j.pic ? { backgroundImage: `url("${j.pic}")` } : undefined} /><b>{j.title}</b><small>{short(j.at)}</small></button>)}
         </div>
       </>)}
 
@@ -335,5 +337,6 @@ export function ProfileFront(p: FrontProps) {
     </section>
     {p.end}
     {pass && <PlusPass onClose={() => setPass(false)} />}
+    {pastOpen && <PastJobView id={pastOpen} onBack={() => setPastOpen(null)} />}
   </>);
 }

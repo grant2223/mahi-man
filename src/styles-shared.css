@@ -4050,3 +4050,29 @@ button.tx2-r { cursor: pointer; }
 .ep:not(.c) .btn.primary { background: #101828; color: #fff; box-shadow: none; }
 .w2-dark.ep-top { flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; text-align: left !important; margin: 0 0 6px !important; }
 .w2-dark.ep-top .ep-who small { font-size: 14px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: rgba(255,255,255,.72) !important; }
+/* A past job (Grant, 2 Jan 2027). Words in sentence case, never tiny grey capitals. */
+.w2-dark small { font-size: 15px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: rgba(255,255,255,.75) !important; }
+.screen-body.pjv { padding: 0 0 calc(var(--safe-bottom, 0px) + 40px); background: #fff; overflow-y: auto; }
+.pjv .pj-hero { display: block; width: 100%; padding: 0; border: 0; background: none; }
+.pjv .pj-hero img { display: block; width: 100%; height: 260px; object-fit: cover; }
+.pj-title { margin: 20px 20px 4px; font-size: 26px; line-height: 32px; font-weight: 800; color: #101828; }
+.pj-when { margin: 0 20px 18px; font-size: 16px; color: #475467; }
+.pjv .w2-dark.pj-pay { margin: 0 16px 20px; }
+.pj-who { display: flex; align-items: center; gap: 14px; margin: 0 20px; }
+.pj-who img, .pj-who i { width: 52px; height: 52px; border-radius: 50%; object-fit: cover; flex: none; background: #eef2e0; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: 20px; color: #101828; }
+.pj-who span { display: flex; flex-direction: column; gap: 2px; }
+.pj-who b { font-size: 18px; font-weight: 800; color: #101828; }
+.pj-who small { font-size: 15px; color: #475467; }
+.pj-quote { margin: 14px 20px 0; font-size: 17px; line-height: 25px; font-style: italic; color: #101828; }
+.pj-h { margin: 26px 20px 10px; font-size: 20px; font-weight: 800; color: #101828; }
+.pj-pics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 20px; }
+.pj-pics button { padding: 0; border: 0; background: none; }
+.pj-pics img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 14px; }
+.pj-did { list-style: none; margin: 0 20px; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.pj-did li { position: relative; padding-left: 30px; font-size: 16px; color: #475467; }
+.pj-did li.on { color: #101828; font-weight: 600; }
+.pj-did li::before { content: ""; position: absolute; left: 2px; top: 2px; width: 18px; height: 10px; border-left: 2.4px solid #c3cf3a; border-bottom: 2.4px solid #c3cf3a; transform: rotate(-45deg) scale(.7); }
+.rv-nudge { font-size: 14px; line-height: 19px; color: #667085; }
+.rv-nudge.ok { color: #067647; font-weight: 600; }
+.ph-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ph-two .btn { height: 56px; cursor: pointer; gap: 8px; font-size: 15px; }

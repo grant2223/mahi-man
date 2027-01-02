@@ -78,6 +78,7 @@ export function ReviewView({ jobId, jobName, done, other, isWorker, onDone, leg 
   const [showPhotos, setShowPhotos] = useState(true);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [asked, setAsked] = useState(false);
   // Both sides already pass the right name: a business name in full, else a first name. Never cut "Test Cafe" to "Test".
   const first = other;
   const ready = rec !== null && keys.every((x) => scores[x.k]);
@@ -114,8 +115,11 @@ export function ReviewView({ jobId, jobName, done, other, isWorker, onDone, leg 
       </div>
       {keys.map((x) => <FaceRow key={x.k} label={x.label} q={x.q} value={scores[x.k] ?? 0} onChange={(n) => setScores({ ...scores, [x.k]: n })} />)}
       <div className="cp-sec" style={{ gap: 10 }}>
-        <label className="cp-label" htmlFor="rv">Anything else? <span className="t15 light muted">Optional</span></label>
-        <textarea id="rv" className="cp-text" style={{ height: 80 }} value={comment} maxLength={600} onChange={(e) => setComment(e.target.value)} />
+        {/* Words are what people read (Grant, 2 Jan 2027): ask for them plainly, with a prompt of what to say. */}
+        <label className="cp-label" htmlFor="rv">Tell others what {first} was like</label>
+        <textarea id="rv" className="cp-text" style={{ height: 110 }} value={comment} maxLength={600} onChange={(e) => setComment(e.target.value)}
+          placeholder={isWorker ? "Was it easy to find and get in? Were they clear about the job? Would you work for them again?" : "What did they do? How was the finished job? Would you book them again?"} />
+        <span className={`rv-nudge${comment.trim().length >= 20 ? " ok" : ""}`}>{comment.trim().length >= 20 ? "Thanks, that helps people choose." : "A few words help people choose. Reviews with words get read the most."}</span>
         {!isWorker && (
           <button className={showPhotos ? "tick-item pf-ok on" : "tick-item pf-ok"} aria-pressed={showPhotos} onClick={() => setShowPhotos(!showPhotos)}>
             <span className="box">{showPhotos && Icon.tick("#fff", 16)}</span>
@@ -128,6 +132,8 @@ export function ReviewView({ jobId, jobName, done, other, isWorker, onDone, leg 
       <ActionBar>
         <button className="btn stone" style={{ flex: 1 }} onClick={() => { try { localStorage.setItem(`mm-review-later-${jobId}`, "1"); } catch { /* fine */ } onDone(); }}>Later</button>
         <button className="btn primary" style={{ flex: 2 }} disabled={!ready || busy} onClick={async () => {
+          // No words yet: ask once, then a second tap saves it as it is.
+          if (comment.trim().length < 5 && !asked) { setAsked(true); toast("Add a few words about the job, or tap Save again.", "wait"); document.getElementById("rv")?.focus(); return; }
           setBusy(true);
           try {
             await rpc("leave_review", { p_job: jobId, p_recommend: rec, p_scores: scores, p_comment: comment });

@@ -47,9 +47,11 @@ export function devProfile() {
     profile_contact: { phone: "+61400000000", dial: "61" },
     suburbs: { name: "Westcourt", areas: { name: "Cairns" } },
     settings: [{ key: "plus_year_cents", value: "9900" }],
+    job_photos: [{ kind: "before", path: "/hero/home-help.jpg" }, { kind: "after", path: "/work/trees.jpg" }],
+    reviews: { comment: "Sam did an amazing job. Great communicator, careful and tidy. Would happily hire again.", recommend: true },
     jobs: [
-      { status: "confirmed", title: "Shade umbrella removal", start_at: d(0), price_cents: 3000, extra_cents: 0, confirmed_at: d(0), job_types: { name: "Rubbish removal" }, job_media: [{ path: "/work/trees.jpg", kind: "after", sort: 0 }] },
-      { status: "confirmed", title: "Child-proof cabinet and mirror", start_at: d(-4), price_cents: 5000, extra_cents: 0, confirmed_at: d(-4), job_types: { name: "Handyman" }, job_media: [{ path: "/hero/assembly.jpg", kind: "after", sort: 0 }] },
+      { id: "j1", customer_id: "c1", suburb_id: 21, pay_method: "cash", finished_at: d(0), included: ["Take down the umbrella", "Load it on the ute", "Drop it at the tip"], done_items: ["Take down the umbrella", "Load it on the ute", "Drop it at the tip"], status: "confirmed", title: "Shade umbrella removal", start_at: d(0), price_cents: 3000, extra_cents: 0, confirmed_at: d(0), job_types: { name: "Rubbish removal" }, job_media: [{ path: "/work/trees.jpg", kind: "after", sort: 0 }] },
+      { id: "j2", customer_id: "c1", suburb_id: 21, status: "confirmed", title: "Child-proof cabinet and mirror", start_at: d(-4), price_cents: 5000, extra_cents: 0, confirmed_at: d(-4), job_types: { name: "Handyman" }, job_media: [{ path: "/hero/assembly.jpg", kind: "after", sort: 0 }] },
     ],
   };
   const chain = (t: string): unknown => {
