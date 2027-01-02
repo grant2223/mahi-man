@@ -299,13 +299,13 @@ ${go(`${site}/offers`, "See the offer")}`) : "";
 <a href="${site}/plus" style="display:block;text-decoration:none"><img src="${site}/email/plus-card.png" width="260" alt="Mahi Man Plus member card" style="display:block;margin:0 auto;border:0;width:260px;max-width:80%;height:auto">
 <div style="margin-top:20px;font-size:28px;line-height:34px;font-weight:800;letter-spacing:-0.4px;color:#ffffff;text-align:center">${t.replace("<br>", " ")}</div>
 <span style="display:inline-block;margin-top:20px;padding:14px 24px;border-radius:12px;background:#f5c518;font-size:16px;line-height:20px;font-weight:600;color:#14211c">Join Plus${Number(d.plus_year) ? ` for ${dol(d.plus_year)} a year` : ""}</span></a></td></tr>`;
-  const premiumBand = `<tr><td bgcolor="#f6d98a" ${px};padding-top:24px;padding-bottom:24px;background:#f6d98a;background-image:linear-gradient(140deg,#fff3cf,#f6d98a)">
+  const premiumBand = `<tr><td bgcolor="#0b1220" ${px};padding-top:24px;padding-bottom:24px;background:#0b1220;background-image:radial-gradient(120% 140% at 100% 0%,rgba(210,227,74,.22),#0b1220 60%)">
 <a href="${site}/business" style="display:block;text-decoration:none"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
 <td valign="middle" width="90" style="padding-right:14px"><img src="${site}/hero/electrical.jpg" width="76" height="76" alt="" style="display:block;border:0;width:76px;height:76px;border-radius:18px;object-fit:cover"></td>
-<td valign="middle"><div style="font-size:12px;line-height:16px;font-weight:800;letter-spacing:0.96px;color:#8a5a00">PREMIUM</div>
-<div style="margin-top:2px;font-size:17px;line-height:22px;font-weight:800;color:#3b2a00">No lead fees, and jobs of ${dol(Number(d.premium_over) + 1)} and up</div>
-${Number(d.premium_year) ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:#6b4e10">${dol(d.premium_year)} a year</div>` : ""}
-<span style="display:inline-block;margin-top:10px;padding:8px 14px;border-radius:12px;background:#3b2a00;font-size:14px;line-height:20px;font-weight:600;color:#ffffff">See Premium</span></td>
+<td valign="middle"><div style="font-size:14px;line-height:20px;font-weight:700;color:#d2e34a">Premium</div>
+<div style="margin-top:2px;font-size:17px;line-height:22px;font-weight:800;color:#ffffff">Jobs of ${dol(Number(d.premium_over) + 1)} and up</div>
+${Number(d.premium_year) ? `<div style="margin-top:2px;font-size:14px;line-height:20px;font-weight:400;color:#c7cfdb">${dol(d.premium_year)} a year</div>` : ""}
+<span style="display:inline-block;margin-top:10px;padding:8px 14px;border-radius:12px;background:#d2e34a;font-size:14px;line-height:20px;font-weight:600;color:#101828">See Premium</span></td>
 </tr></table></a></td></tr>`;
   // The update email: each new thing with a picture of that screen, then the fixes, so people know why to update.
   const feat = (x: { t: string; s: string; img?: string }, i: number) => `<tr>${x.img ? `<td valign="middle" width="136" style="padding:18px 0;${sep(i)}"><img src="${site}/${esc(x.img)}" width="120" height="120" alt="" style="display:block;border:0;width:120px;height:120px;border-radius:18px;box-shadow:0 6px 16px rgba(11,107,79,.18)"></td>` : ""}
