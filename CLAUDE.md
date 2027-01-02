@@ -29,8 +29,8 @@ Read this first, every time. Then read BRAND.md: the brand guidelines every scre
   soft brand shadow, 16 to 24px corners, a heading row. Never a flat white rectangle with a grey outline, a grey tile
   around a row, or a box inside a box. Console and admin use designed cards on a soft tinted canvas (see BRAND.md 4).
   APP SCREENS HAVE NO BOXES: at most one hero card per screen, never a grid of tiles or a stack of cards;
-  ways into pages are icon rows like Airbnb's profile tab (BRAND.md 4). Get references before designing. Labels are small grey capitals; values
-  are dark and heavier. Photos carry their own rounded shape. Avatars are round.
+  ways into pages are icon rows like Airbnb's profile tab (BRAND.md 4). Get references before designing. Labels are sentence case, never tiny grey
+  capitals (Grant, 2 Jan 2027); values are dark and heavier. Detail screens are forms you type into on the page, not icon rows. Photos carry their own rounded shape. Avatars are round.
 - One system everywhere: if a pattern works in one place (like the admin side menu), use the same one in the others
   (the business console uses the admin menu's exact classes). Never invent a second style for the same thing.
 
