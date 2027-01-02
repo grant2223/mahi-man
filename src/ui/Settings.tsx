@@ -7,8 +7,8 @@ import { WorkerProfile } from "./WorkerProfile";
 import { WorkPastJobs } from "../worker/PastJobs";
 import { TaxDetails, useTax } from "./Tax";
 import { usePlusPrice } from "./Payments";
-import { AboutEdit, ContactEdit, NameEdit, SuburbEdit } from "./Profile";
-import { GENDERS, showPhone } from "../lib/people";
+import { AboutEdit, ContactEdit, EditProfileForm, NameEdit, SuburbEdit } from "./Profile";
+import { showPhone } from "../lib/people";
 import { Capacitor } from "@capacitor/core";
 import { Reliability } from "../worker/Reliability";
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -23,12 +23,11 @@ import { AbnStep, AreaStep } from "../worker/Signup";
 import { AddDriverLicence, Credentials, DRIVER, JobsAndSkills } from "../worker/Skills";
 import { PaymentMethods } from "../customer/Cards";
 import { alertsState, pushSupported, signOut, turnOnAlerts } from "../lib/push";
-import { useArea } from "../lib/area";
 import { TabBar } from "./TabBar";
 import { PeopleScreen, YourPeople } from "../customer/People";
 import { ProfileHero, ShareCard, type Driving, type TradeWork, type WorkerHomeData } from "./ProfileHome";
 import { bizAppUrl, isBizApp, openBizApp } from "../lib/app";
-import { Door, MoneyPage, P, Step, TradieHub, WorkPage, ln, Ring } from "./ProfileV5";
+import { Door, MoneyPage, P, Step, TradieHub, WorkPage, ln } from "./ProfileV5";
 
 /* The You page. Each band shows how things stand right now (money, jobs, work), and tapping it opens the detail.
    Account details, area, alerts, card and blocked people live on their own Account page. */
@@ -169,8 +168,8 @@ export function Settings() {
         reviewed={card?.reviewed ?? 0} licence={drive?.status ?? null} birthday={(profile as { birth_date?: string | null }).birth_date ?? null} phone={profile.phone ?? null} email={session.user.email ?? null} joined={profile.created_at} payday={hub?.worker?.payday ?? null} online={!!wh?.online} onlineBusy={onlineBusy}
         onOnline={async (on) => { if (on) return goOnline(); setOnlineBusy(true); try { await rpc("set_online", { p_online: false }); toast("You're offline"); loadWorker(); } catch (e) { toast(errText(e)); } setOnlineBusy(false); }} end={<>{!isBizApp && <GetBizApp />}<div className="p5-end" /></>} />
       <TabBar on="you" />
-      {(sub === "account" || sub === "edit") && <Account edit={sub === "edit"} prefs={hub?.prefs ?? null} onPrefs={(p) => setHub((h) => (h ? { ...h, prefs: p } : h))}
-        onBack={() => { setSub(null); load(); loadWorker(); }} onOpen={open} />}
+      {(sub === "account" || sub === "edit") && <div className={worker ? "wk-tone" : "c-tone"}><Account edit={sub === "edit"} prefs={hub?.prefs ?? null} onPrefs={(p) => setHub((h) => (h ? { ...h, prefs: p } : h))}
+        onBack={() => { setSub(null); load(); loadWorker(); }} onOpen={open} /></div>}
       {/* The worker's own screens take the worker colour, lime, never the customer green (Grant, 2 Jan 2027). */}
       <div className={worker ? "wk-tone" : "c-tone"}>
       {sub === "money" && <MoneyPage balance={bal} gift={gift} plus={plus} worker={worker} earnedMonth={wh?.earned_month ?? 0} trade={isBizApp ? tw : null}
@@ -336,11 +335,9 @@ export function PlusRow() {
 function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; prefs: Prefs | null; onPrefs: (p: Prefs) => void; onBack: () => void; onOpen: (s: Sub) => void }) {
   const { session, profile, reload } = useSession();
   const toast = useToast();
-  const { areas } = useArea();
   // Edit profile on the Profile page opens straight on the Edit your details list; Back from it goes back to Profile.
   const [editing, setEditing] = useState<"menu" | "name" | "contact" | "about" | "suburb" | null>(null);
   const [subName, setSubName] = useState("");
-  const [subArea, setSubArea] = useState<number | null>(null);
   const [fromMenu, setFromMenu] = useState(false);
   const [contact, setContact] = useState<{ phone: string; dial: string; whatsapp: boolean } | null | undefined>(undefined);
   const [showBlocked, setShowBlocked] = useState(false);
@@ -368,7 +365,7 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
   }, [session?.user.id, editing]);
   const me = (profile ?? {}) as { birth_date?: string | null; gender?: string | null; nationality?: string | null; home_suburb_id?: number | null; created_at?: string | null };
   useEffect(() => {
-    if (me.home_suburb_id) sb.from("suburbs").select("name, area_id").eq("id", me.home_suburb_id).maybeSingle().then(({ data }) => { setSubName(data?.name ?? ""); setSubArea(data?.area_id ?? null); });
+    if (me.home_suburb_id) sb.from("suburbs").select("name, area_id").eq("id", me.home_suburb_id).maybeSingle().then(({ data }) => { setSubName(data?.name ?? ""); });
   }, [me.home_suburb_id]);
   if (!session || !profile) return null;
   const worker = !!profile.is_worker;
@@ -397,10 +394,7 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
     ["messages", "Messages"], ["offers", "Offers from local businesses"], ["weekly", "Weekly update email"],
   ];
   const settingsName = Capacitor.getPlatform() === "android" ? "your phone's Settings, Apps" : "iPhone Settings";
-  const bday = me.birth_date ? new Date(me.birth_date + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" }) : "";
-  const gender = GENDERS.find(([k]) => k === me.gender)?.[1] ?? "";
   const pic = avatarUrl(profile.photo_path);
-  const since = me.created_at ? new Date(me.created_at).toLocaleDateString("en-AU", { month: "short", year: "numeric" }) : "";
   const chev = Icon.chevron("var(--faint)");
   const ic = (d: ReactNode, c = "currentColor") => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
   const A = {
@@ -419,20 +413,6 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
     out: ic(<path d="M14 4.5H5.5v15H14M10 12h10M16.5 8.5 20 12l-3.5 3.5" />, "#fff"),
     mail: ic(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 6.5 8.5 6.5 8.5-6.5" /></>),
   };
-  // One row per detail: bare icon, small grey capital label, the value dark under it, and the word for what a tap does.
-  const epRow = (icon: ReactNode, k: string, v: string | null, go: () => void, act?: string, red = false) => (
-    <button key={k} className={`tx2-r${red ? " red" : ""}`} onClick={go}>{icon}<span className="t"><small>{k}</small><b className={v ? "" : v === "" ? "soft" : "need"}>{v || (v === "" ? " " : "Not added yet")}</b></span><em>{act ?? (v ? "Edit" : "Add")}</em></button>
-  );
-  // What a complete account has. The missing ones sit at the top with their own Add button.
-  const todo: [boolean, string, ReactNode, () => void][] = [
-    [!!pic, "Profile photo", A.cam, () => file.current?.click()],
-    [profile.id_status === "verified", profile.id_status === "pending" ? "ID being checked" : profile.id_status === "retake" ? "Retake your ID photo" : "Verify your ID", A.id, () => onOpen("verify")],
-    [!!contact, "Mobile number", A.phone, () => setEditing("contact")],
-    [true, "Email", null, () => {}],
-    [!!me.home_suburb_id, "Home suburb", A.pin, () => setEditing("suburb")],
-    [!!me.birth_date && !!me.gender && !!me.nationality, "About you", A.cake, () => setEditing("about")],
-  ];
-  const left = todo.filter(([ok]) => !ok);
 
   return (
     <Screen title="Edit profile" tone={worker ? "lime" : undefined} onBack={onBack} why="Your details are private. Customers and workers only see your photo, first name, age, suburb and whether your ID is checked.">
@@ -505,31 +485,19 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
           then the account rows, then Sign out on its own. */}
       <div className={`screen-body tx2 ep${worker ? "" : " c"}`}>
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) photo(f); }} />
-        <section className="w2-dark ep-top">
-          <button className="ep-pic" onClick={() => file.current?.click()} aria-label="Change photo">{pic ? <img src={pic} alt="" /> : Icon.camera("#fff")}<span className="pen" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z" /></svg></span></button>
-          <span className="ep-who"><b>{profile.full_name}</b>{since && <small>Member since {since}</small>}
-            <i className={profile.id_status === "verified" ? "ok" : "need"}>{profile.id_status === "verified" ? <>{Icon.tick("currentColor", 14)}ID checked</> : profile.id_status === "pending" ? "ID being checked" : profile.id_status === "retake" ? "ID retake needed" : profile.id_status === "rejected" ? "ID not approved" : "ID not checked yet"}</i></span>
-        </section>
         {profile.id_status !== "verified" && profile.id_status !== "pending" && (
           <button className="btn primary ep-verify" onClick={() => onOpen("verify")}>{profile.id_status === "retake" ? "Retake your ID photo" : "Check your ID"}</button>
         )}
-        <h2 className="ep-h">Your details</h2>
-        <div className="tx2-list">
-          {epRow(A.cam, "Photo", pic ? (worker ? "Customers see it on your jobs" : "Workers see it on your jobs") : null, () => file.current?.click())}
-          {epRow(A.person, "Name", [profile.first_name, profile.last_name].filter(Boolean).join(" ") || null, () => setEditing("name"))}
-          {epRow(A.phone, "Mobile", contact ? showPhone(contact.phone, contact.dial) : contact === null ? null : "", () => setEditing("contact"))}
-          {epRow(A.mail, "Email", session.user.email ?? null, () => setEditing("contact"))}
-          {epRow(A.pin, "Home suburb", me.home_suburb_id ? (subName ? [subName, areas?.find((x) => x.id === subArea)?.name].filter(Boolean).join(", ") : "") : null, () => setEditing("suburb"))}
-          {epRow(A.cake, "About you", [bday, gender, me.nationality].filter(Boolean).join(", ") || null, () => setEditing("about"))}
-        </div>
-        <h2 className="ep-h">Account</h2>
-        <div className="tx2-list">
-          {pushSupported() && epRow(A.bell, "Alerts", [saved.jobs && worker && "Jobs", saved.messages && "Messages", saved.offers && "Offers"].filter(Boolean).join(", ") || "Off", () => setAlerts(true), "Change")}
-          {epRow(A.lock, "Password", "Email sign-in", () => onOpen("password"), "Change")}
-          {epRow(A.block, "Blocked people", blocked == null ? "" : blocked.length ? `${blocked.length} blocked` : "None", () => setShowBlocked(true), "See")}
-          {epRow(A.help, "Help centre", "Tips and how to reach us", () => onOpen(worker ? "help" : "helpc"), "Open")}
-          {epRow(A.doc, "Terms and privacy", "How Mahi Man works", () => go("/terms"), "Read")}
-          {epRow(A.bin, "Delete account", "This can't be undone", () => onOpen("delete"), "Delete", true)}
+        <EditProfileForm worker={worker} pic={pic} onPhoto={() => file.current?.click()} onSaved={(m) => toast(m)} />
+        {/* The rest of the account: plain words in two columns, no icons, no rows (Grant, 2 Jan 2027). */}
+        <h2 className="pe2-h">Your account</h2>
+        <div className="ep-links">
+          {pushSupported() && <button onClick={() => setAlerts(true)}><b>Alerts</b><small>{[saved.jobs && worker && "Jobs", saved.messages && "Messages", saved.offers && "Offers"].filter(Boolean).join(", ") || "Off"}</small></button>}
+          <button onClick={() => onOpen("password")}><b>Password</b><small>Change it</small></button>
+          <button onClick={() => setShowBlocked(true)}><b>Blocked people</b><small>{blocked == null ? " " : blocked.length ? `${blocked.length} blocked` : "None"}</small></button>
+          <button onClick={() => onOpen(worker ? "help" : "helpc")}><b>Help centre</b><small>Tips and contact</small></button>
+          <button onClick={() => go("/terms")}><b>Terms of use</b><small>Read</small></button>
+          <button onClick={() => go("/privacy")}><b>Privacy policy</b><small>Read</small></button>
         </div>
         <button className="btn ep-out" disabled={outBusy} onClick={async () => {
           if (!(await sure({ title: "Sign out?", body: "You won't get job alerts on this phone until you sign in again.", yes: "Yes, sign out", no: "Stay signed in", danger: false }))) return;
@@ -537,6 +505,7 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
           try { await signOut(); go("/", true); }
           catch (e) { toast(errText(e, "We couldn't sign you out. Try again."), "err"); setOutBusy(false); }
         }}>{outBusy ? "Signing out…" : "Sign out"}</button>
+        <button className="ep-del" onClick={() => onOpen("delete")}>Delete account</button>
       </div>
     </Screen>
   );

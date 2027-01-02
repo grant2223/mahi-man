@@ -188,7 +188,7 @@ export function MoneyPage({ balance, gift, plus, worker, earnedMonth, trade, onB
 /* ---------- Work ---------- */
 const DAYS = ["M", "T", "W", "T", "F", "S", "S"];
 const DAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-export function WorkPage({ d, drive, radius, alertsOn, onBack, onSkills, onCreds, onDrive, onArea, onReliability, onOnline, onlineBusy, onFinish }: {
+export function WorkPage({ d, drive, radius, onBack, onSkills, onCreds, onDrive, onArea, onReliability, onOnline, onlineBusy, onFinish }: {
   d: WorkerHomeData; drive: Driving | null; radius: number | null; alertsOn: boolean; onBack: () => void; onSkills: () => void; onCreds: () => void; onDrive: () => void; onArea: () => void; onReliability: () => void; onOnline: () => void; onlineBusy: boolean; onFinish?: () => void;
 }) {
   const [busy, setBusy] = useState(false);

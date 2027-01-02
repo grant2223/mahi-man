@@ -616,3 +616,110 @@ function MapPick({ start, onBack, onPick }: { start: { lat: number; lng: number 
     </div>
   );
 }
+
+/* Edit profile (Grant, 2 Jan 2027): every detail is a field you type into right here, not a row that opens another screen.
+   Photo big at the top, then Name, Contact, About you and Where you live, one Save that shows once something changes. */
+export function EditProfileForm({ worker, onPhoto, pic, onSaved }: { worker: boolean; onPhoto: () => void; pic: string | null; onSaved: (msg: string) => void }) {
+  const { session, profile, reload } = useSession();
+  type F = { first: string; last: string; country: string; number: string; whatsapp: boolean; email: string; day: string; month: string; year: string;
+    gender: string; nationality: string; suburb: number | null; subName: string; heard: string };
+  const [f, setF] = useState<F | null>(null);
+  const was = useRef<F | null>(null);
+  const [pick, setPick] = useState<null | "cc" | "nationality" | "suburb" | "heard">(null);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    if (!session) return;
+    Promise.all([
+      sb.from("profiles").select("first_name,last_name,birth_date,gender,nationality,home_suburb_id,heard_from").eq("id", session.user.id).single(),
+      sb.from("profile_contact").select("country,dial,phone,whatsapp").eq("id", session.user.id).maybeSingle(),
+    ]).then(async ([{ data: p }, { data: c }]) => {
+      const x = (p ?? {}) as Record<string, unknown>;
+      const [y, m, d] = String(x.birth_date ?? "").split("-");
+      let subName = "";
+      if (x.home_suburb_id) { const { data: s } = await sb.from("suburbs").select("name").eq("id", x.home_suburb_id as number).maybeSingle(); subName = s?.name ?? ""; }
+      const v: F = { first: String(x.first_name ?? ""), last: String(x.last_name ?? ""), country: c?.country || "AU",
+        number: c ? String(c.phone).replace(`+${c.dial}`, "").replace(/(\d{3})(?=\d{3,})/g, "$1 ") : "", whatsapp: !!c?.whatsapp, email: session.user.email ?? "",
+        day: d ? pad(String(Number(d))) : "", month: m ? pad(String(Number(m))) : "", year: y ?? "", gender: String(x.gender ?? ""), nationality: String(x.nationality ?? ""),
+        suburb: (x.home_suburb_id as number | null) ?? null, subName, heard: String(x.heard_from ?? "") };
+      was.current = v; setF(v);
+    });
+  }, [session?.user.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!f || !session) return <div className="pe2-wait" />;
+  const set = (x: Partial<F>) => { setErr(""); setF((v) => (v ? { ...v, ...x } : v)); };
+  const w = was.current!;
+  const ch = (...k: (keyof F)[]) => k.some((x) => f[x] !== w[x]);
+  const dirty = ch("first", "last", "country", "number", "whatsapp", "email", "day", "month", "year", "gender", "nationality", "suburb", "heard");
+  const dc = DIAL_CODES.find(([c]) => c === f.country) ?? DIAL_CODES[0];
+  const idLocked = profile?.id_status === "verified";
+  const save = async () => {
+    const bad = nameProblem(f.first, f.last); if (bad) return setErr(bad);
+    const digits = f.number.replace(/\D/g, "").replace(/^0+/, "");
+    if (digits && badMobile(f.country, digits)) return setErr("Check your mobile number");
+    const email = f.email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setErr("Check your email");
+    const aboutCh = ch("day", "month", "year", "gender", "nationality", "heard");
+    if (aboutCh) {
+      const dd = Number(f.day), mm = Number(f.month), yy = Number(f.year), dt = new Date(Date.UTC(yy, mm - 1, dd));
+      if (!dd || !mm || f.year.length !== 4 || dt.getUTCDate() !== dd || dt.getUTCMonth() !== mm - 1) return setErr("Check your date of birth");
+      if (dt > adultCutoff()) return setErr("You need to be 18 or over to use Mahi Man");
+      if (!f.gender) return setErr("Choose your gender, or Prefer not to say");
+      if (!f.nationality) return setErr("Choose your nationality");
+      if (!f.suburb) return setErr("Choose your suburb");
+      if (!f.heard) return setErr("Tell us how you heard about us");
+    }
+    setBusy(true);
+    try {
+      if (ch("first", "last", "suburb")) await rpc("save_basics", { p_first: f.first.trim(), p_last: f.last.trim(), p_suburb: f.suburb });
+      if (aboutCh) await rpc("save_profile", { p_first: f.first.trim(), p_middle: "", p_last: f.last.trim(), p_birth: `${f.year}-${pad(f.month)}-${pad(f.day)}`,
+        p_gender: f.gender, p_nationality: f.nationality, p_suburb: f.suburb, p_heard: f.heard });
+      if (ch("country", "number", "whatsapp")) await rpc("save_contact", { p_country: f.country, p_dial: dc[2], p_number: digits, p_whatsapp: !!digits && f.whatsapp });
+      const newEmail = email !== (session.user.email ?? "").toLowerCase();
+      if (newEmail) { const { error } = await sb.auth.updateUser({ email }); if (error) throw error; }
+      await reload(); was.current = f; setBusy(false);
+      onSaved(newEmail ? `Saved. Open the link we sent to ${email} to confirm it.` : "Saved");
+    } catch (e) { setErr(errText(e)); setBusy(false); }
+  };
+  return (
+    <div className={`pe2${worker ? "" : " c"}`}>
+      <div className="pe2-photo">
+        <button className="ava" onClick={onPhoto} aria-label="Change your photo">{pic ? <img src={pic} alt="" /> : <i>{(f.first || "?")[0]}</i>}</button>
+        <button className="pe2-link" onClick={onPhoto}>Change photo</button>
+      </div>
+
+      <h2 className="pe2-h">Your name</h2>
+      <div className="pe2-two">
+        <label className="field"><span className="k">First name</span><input autoComplete="given-name" value={f.first} onChange={(e) => set({ first: e.target.value.slice(0, 60) })} /></label>
+        <label className="field"><span className="k">Last name</span><input autoComplete="family-name" value={f.last} onChange={(e) => set({ last: e.target.value.slice(0, 60) })} /></label>
+      </div>
+      <p className="pe2-note">{idLocked ? "Use the name on your ID. " : ""}{worker ? "Customers see your first name and last initial." : "Workers see your first name and last initial."}</p>
+
+      <h2 className="pe2-h">How we reach you</h2>
+      <PhoneField label="Mobile" dc={dc} number={f.number} onPick={() => setPick("cc")} onNumber={(n) => set({ number: n })} />
+      <button type="button" className={`pe2-tog${f.whatsapp ? " on" : ""}`} role="switch" aria-checked={f.whatsapp} onClick={() => set({ whatsapp: !f.whatsapp })}><span>This number is on WhatsApp</span><i /></button>
+      <label className="field"><span className="k">Email</span><input type="email" inputMode="email" autoComplete="email" autoCapitalize="none" value={f.email} onChange={(e) => set({ email: e.target.value })} /></label>
+
+      <h2 className="pe2-h">About you</h2>
+      <DobField day={f.day} month={f.month} year={f.year} onChange={set} />
+      <span className="pe2-k">Gender</span>
+      <div className="pe2-seg" role="radiogroup" aria-label="Gender">
+        {GENDERS.map(([k, l]) => <button key={k} type="button" role="radio" aria-checked={f.gender === k} className={f.gender === k ? "on" : ""} onClick={() => set({ gender: k })}>{l}</button>)}
+      </div>
+      <NationalityField value={f.nationality} onOpen={() => setPick("nationality")} />
+      {!w.heard && <PickRow k="How you heard about us" v={f.heard} ph="Choose one" onOpen={() => setPick("heard")} />}
+
+      <h2 className="pe2-h">Where you live</h2>
+      <PickRow k="Home suburb" v={f.subName} ph="Choose your suburb" onOpen={() => setPick("suburb")} />
+      <p className="pe2-note">{worker ? "Jobs near here come to you first. Nobody sees your street." : "Help near here comes to you first. Nobody sees your street."}</p>
+
+      {err && <p className="err">{err}</p>}
+      {dirty && <div className="pe2-save"><button className="btn primary block" disabled={busy} onClick={save}>{busy ? "Saving…" : "Save changes"}</button></div>}
+
+      {pick === "cc" && <SearchPicker title="Country code" placeholder="Search countries" value={[f.country]}
+        options={DIAL_CODES.map(([c, n, d]) => ({ id: c, label: `${flag(c)}  ${n}`, right: `+${d}` }))} onClose={() => setPick(null)} onChange={(v) => set({ country: String(v[0]) })} />}
+      {pick === "nationality" && <SearchPicker title="Nationality" placeholder="Search nationalities" value={[f.nationality]} options={natOptions()} onClose={() => setPick(null)} onChange={(v) => set({ nationality: String(v[0]) })} />}
+      {pick === "heard" && <SearchPicker title="How did you hear about us?" placeholder="Search" value={[f.heard]} options={HEARD.map((h) => ({ id: h, label: h }))} onClose={() => setPick(null)} onChange={(v) => set({ heard: String(v[0]) })} />}
+      {pick === "suburb" && <SuburbPicker value={f.suburb} onClose={() => setPick(null)} onPick={(s) => { set({ suburb: s.id, subName: s.name }); setPick(null); }} />}
+    </div>
+  );
+}

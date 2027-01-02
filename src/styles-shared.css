@@ -1129,7 +1129,7 @@ dl.cx-sum { align-items: baseline; }
 .field.field.field.sel::after { right: 14px !important; }
 :is(.field, .feed-field, .wk-say, .kq-search, .search, .search2, .cp-select, .cp-text, .of-when, .sf-pick, .wk-box, .price-box, .sc-in,
     .code6 span.cur, .composer input, .chat-compose input, td input, .pf-pick, .gf2-ph, .gf2-note):is(:focus-within, :focus):is(*, .x.x.x) {
-  background: #fff !important; box-shadow: inset 0 0 0 2px #0b6b4f !important; }
+  background: #fff !important; box-shadow: inset 0 0 0 2px var(--emerald, #0b6b4f) !important; }
 .code6.code6.bad span { background: #fff !important; box-shadow: inset 0 0 0 2px #f04438 !important; }
 :is(.field, .feed-field, .wk-say, .kq-search, .search, .search2, .price-box, .wk-box) :is(input, textarea, select):is(*, .x.x.x) {
   background: transparent !important; box-shadow: none !important; border: 0 !important; }
@@ -4076,3 +4076,64 @@ button.tx2-r { cursor: pointer; }
 .rv-nudge.ok { color: #067647; font-weight: 600; }
 .ph-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .ph-two .btn { height: 56px; cursor: pointer; gap: 8px; font-size: 15px; }
+/* Edit profile as one form (Grant, 2 Jan 2027): fields right on the page, headings in sentence case, no icon rows. */
+.screen-body.ep { padding: 12px 20px calc(var(--safe-bottom, 0px) + 40px); }
+.pe2 { display: flex; flex-direction: column; }
+.pe2-photo { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 8px 0 6px; }
+.pe2-photo .ava { width: 112px; height: 112px; padding: 0; border: 0; border-radius: 50%; overflow: hidden; background: #eef2e0; cursor: pointer; box-shadow: 0 0 0 4px #fff, 0 0 0 6px #d2e34a, 0 10px 24px rgba(16,24,40,.12); }
+.pe2.c .pe2-photo .ava { box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--emerald), 0 10px 24px rgba(16,24,40,.12); }
+.pe2-photo .ava img { width: 100%; height: 100%; object-fit: cover; }
+.pe2-photo .ava i { font-style: normal; font-size: 40px; font-weight: 800; color: #101828; }
+.pe2-link { border: 0; background: none; padding: 6px 10px; font: inherit; font-size: 15px; font-weight: 700; color: #101828; text-decoration: none; cursor: pointer; }
+.pe2.c .pe2-link { color: var(--emerald); }
+.pe2-h, .ep .pe2-h { margin: 28px 0 12px; font-size: 20px; line-height: 26px; font-weight: 800; color: #101828; letter-spacing: 0; text-transform: none; }
+.pe2 .field, .pe2 .pf-pick { margin: 0 0 12px !important; }
+.pe2-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pe2-two .field { margin: 0 !important; min-width: 0; }
+.pe2-two .field input { min-width: 0; }
+.pe2-note { margin: 8px 2px 0; font-size: 14px; line-height: 19px; color: #667085; }
+.pe2-k { margin: 2px 2px 8px; font-size: 14px; font-weight: 500; color: #475467; }
+.pe2-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.pe2-seg button { height: 48px; border: 1.5px solid #d0d5dd; border-radius: 14px; background: #fff; font: inherit; font-size: 15px; font-weight: 600; color: #101828; cursor: pointer; }
+.pe2-seg button.on { border-color: #101828; background: #101828; color: #fff; }
+.pe2.c .pe2-seg button.on { border-color: var(--emerald); background: var(--emerald); }
+.pe2-tog { display: flex; align-items: center; justify-content: space-between; width: 100%; margin: -2px 0 14px; padding: 4px 2px; border: 0; background: none; font: inherit; font-size: 15px; color: #101828; cursor: pointer; }
+.pe2-tog i { position: relative; width: 48px; height: 28px; border-radius: 999px; background: #d0d5dd; transition: background .2s; flex: none; }
+.pe2-tog i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(16,24,40,.2); transition: transform .2s; }
+.pe2-tog.on i { background: #101828; }
+.pe2.c .pe2-tog.on i { background: var(--emerald); }
+.pe2-tog.on i::after { transform: translateX(20px); }
+.pe2-save { position: sticky; bottom: 0; margin: 16px -20px 0; padding: 12px 20px calc(var(--safe-bottom, 0px) + 12px); background: linear-gradient(rgba(255,255,255,0), #fff 30%); z-index: 2; }
+.ep:not(.c) .pe2-save .btn.primary { background: #101828; color: #fff; }
+.ep-links { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 16px; }
+.ep-links button { display: flex; flex-direction: column; gap: 2px; padding: 0; border: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+.ep-links b { font-size: 16px; font-weight: 700; color: #101828; }
+.ep-links small { font-size: 14px; color: #667085; }
+.ep-del { display: block; margin: 4px auto 0; padding: 10px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 600; color: #d92d20; cursor: pointer; }
+.pe2-k { margin: 0 0 8px; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--f-help, #475467); }
+/* Tax details as one short form (2 Jan 2027). */
+.screen-body.tx3 { padding: 16px 20px calc(var(--safe-bottom, 0px) + 40px); background: #fff; overflow-y: auto; display: flex; flex-direction: column; }
+.screen-body.tx3 .w2-dark.tx-top { margin: 0 0 20px; min-height: 112px; }
+.tx3 .field, .tx3 .pf-pick { margin: 0 0 12px !important; }
+.tx3-id { display: flex; flex-direction: column; gap: 3px; }
+.tx3-id b { font-size: 22px; line-height: 28px; font-weight: 800; color: #101828; }
+.tx3-id span { font-size: 16px; color: #344054; }
+.tx3-id small { margin-top: 2px; font-size: 14px; color: #667085; }
+.tx3 .pe2-h:first-of-type { margin-top: 26px; }
+.tx3-get { align-self: flex-start; padding: 4px 0 !important; }
+.pe2-note.ok { color: #067647; font-weight: 600; }
+.pe2-note.bad { color: #d92d20; font-weight: 600; }
+.tx3-bank { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 17px; font-weight: 700; color: #101828; }
+.tx3-bank .pe2-link { padding: 6px 0; }
+.tx3 .pe2-save { margin: 16px -20px 0; }
+.tx3 .pe2-save .btn.primary { background: #101828; color: #fff; }
+.pe2-k { font-size: 14px !important; font-weight: 600 !important; color: #344054 !important; }
+.w2-dark.tx-top .w2-sub { max-width: 72%; }
+/* Worker pickers: ink, never the customer green (two audience colours). */
+.wk-tone .search:focus-within { border-color: #101828 !important; box-shadow: none !important; }
+.wk-tone .opt svg path[stroke], .wk-tone .opt svg[stroke] { stroke: #101828 !important; }
+.wk-tone .pf-pick svg path, .wk-tone .pf-dob svg { stroke: #101828 !important; }
+.wk-tone { --emerald: #101828; }
+.wk-tone .pe2-tog, .wk-tone .pe2-tog.on { background: none !important; box-shadow: none !important; width: 100% !important; height: auto !important; border-radius: 0 !important; }
+.wk-tone .pe2-tog i { background: #d0d5dd !important; }
+.wk-tone .pe2-tog.on i { background: #101828 !important; }
