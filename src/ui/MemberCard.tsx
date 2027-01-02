@@ -3,7 +3,8 @@ import { VerifiedTick } from "../customer/Offers";
 import { Logo } from "./kit";
 
 /* The Mahi Man member card (approved 16 Dec, option D): ID-1 size, emerald, fine herringbone weave, gold foil, the brand lockup,
-   gold hairlines, photo with a gold edge. One card for both memberships: Plus (Mahi Man) and Premium (Mahi Man for Business). */
+   gold hairlines, photo with a gold edge. One card for both memberships: Plus (Mahi Man) and Premium (Mahi Man for Business).
+   Premium wears the tradie colours (2 Jan 2027): deep navy, lime foil and lime hairlines. */
 export function MemberCard({ kind, name, photo, no, issued, until, since, nat, verified, live = true, className = "" }: {
   kind: "PLUS" | "PREMIUM"; name: string; photo?: string | null; no: string; issued?: string | null; until?: string | null; since?: number | null;
   nat?: string | null; verified?: boolean; live?: boolean; className?: string;
@@ -13,7 +14,7 @@ export function MemberCard({ kind, name, photo, no, issued, until, since, nat, v
   const word = kind === "PLUS" ? "Plus" : "Premium";
   return (
     <div className={`rid-wrap ${className}`.trim()}>
-      <div className={`lux lux-d${live ? "" : " off"}`} aria-label={`${word} member card. ${name}.${verified ? " ID verified." : ""}${nat ? ` ${nat}.` : ""} Member number ${no}.${issued ? ` Issued ${d(issued)}.` : ""}${until ? ` Valid until ${d(until)}.` : ""}${live ? "" : " Not active."}`}>
+      <div className={`lux lux-d${kind === "PREMIUM" ? " lux-prem" : ""}${live ? "" : " off"}`} aria-label={`${word} member card. ${name}.${verified ? " ID verified." : ""}${nat ? ` ${nat}.` : ""} Member number ${no}.${issued ? ` Issued ${d(issued)}.` : ""}${until ? ` Valid until ${d(until)}.` : ""}${live ? "" : " Not active."}`}>
         <svg className="lux-weave" aria-hidden="true">
           <defs><pattern id={`mm-weave-${kind}`} width="12" height="12" patternUnits="userSpaceOnUse">
             <path d="M0 6L6 0M0 12L6 6M6 0L12 6M6 6L12 12" />
@@ -28,8 +29,8 @@ export function MemberCard({ kind, name, photo, no, issued, until, since, nat, v
             <small>Name</small><b className={`lux-name${name.length > 22 ? " xl" : name.length > 16 ? " lg" : ""}`}>{name.toUpperCase()}{verified && <span className="lux-v"><VerifiedTick s={16} on="dark" /></span>}</b>
             <div className="lux-grid">
               {nat && <span className="lux-nat"><small>Nationality</small><b>{nationalityFlag(nat) && <i className="lux-flag" aria-hidden="true">{nationalityFlag(nat)}</i>}{nat.toUpperCase()}</b></span>}
-              <span><small>Issued</small><b>{issued ? dd(issued) : ""}</b></span>
-              <span><small>Valid until</small><b>{until ? dd(until) : ""}</b></span>
+              {issued && <span><small>Issued</small><b>{dd(issued)}</b></span>}
+              {until && <span><small>Valid until</small><b>{dd(until)}</b></span>}
             </div>
           </div>
         </div>

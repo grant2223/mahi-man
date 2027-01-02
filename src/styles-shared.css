@@ -4272,3 +4272,89 @@ button.tx2-r { cursor: pointer; }
 .cx-gold .btn.stone:is(*, .x.x) { background: rgba(255,255,255,.08); color: #f4efe4; border: 1px solid rgba(243,217,139,.25); }
 .cx-gold .pm2-card:is(*, .x.x) { width: 320px; margin: 0; transform: none; }
 @media (max-width: 860px) { .cx-zone.cx-gold { grid-template-columns: 1fr; } .cx-gold .pm2-card { width: 100%; } }
+
+/* ---------- Premium for tradies (2 Jan 2027): the member card in navy and lime foil, on a navy page with a real job photo. ---------- */
+.lux.lux-prem { background: radial-gradient(120% 120% at 80% 0%, #24344f 0%, #121d31 48%, #070d18 100%);
+  box-shadow: 0 26px 50px -20px rgba(210,227,74,.45), 0 1px 3px rgba(0,0,0,.3), inset 0 1px 0 rgba(255,255,255,.14); }
+.lux-prem .lux-weave path { stroke: rgba(210,227,74,.09); }
+.lux-prem .lux-sheen { background: linear-gradient(90deg, transparent, rgba(232,244,140,.22), transparent); }
+.lux-prem .lux-sub, .lux-prem .lux-foot span, .lux-prem small {
+  background: linear-gradient(100deg, #9fb02a 0%, #eef79a 22%, #c3d43c 44%, #f7fcc0 60%, #a9ba30 82%, #e0ee6e 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lux-prem .lux-head, .lux-prem .lux-foot { border-color: rgba(210,227,74,.42); }
+.lux-prem .lux-photo { box-shadow: 0 0 0 .35cqw #0b1322, 0 0 0 .6cqw #d2e34a; }
+.lux-prem .lux-photo.ini { background: #0b1322; color: #d2e34a; }
+
+.pm3-card { position: relative; width: 100%; max-width: 350px; margin: 0 auto; }
+.pm3-card .rid-wrap { transform: rotate(-3deg); filter: drop-shadow(0 30px 40px rgba(0,0,0,.45)); }
+.pm3-free { display: block; margin-top: 18px; text-align: center; font-size: 17px; line-height: 22px; font-weight: 800; color: #d2e34a; }
+
+.tj.pm3 { background: #0b1220 !important; color: #fff; }
+.tj.pm3 .screen-body { background: #0b1220; }
+.pm3-top { position: relative; isolation: isolate; padding: calc(var(--safe-top) + 8px) 24px 8px; text-align: center; }
+.pm3-photo { position: absolute; z-index: -1; inset: 0 0 auto 0; height: 360px; background: url(/tradies/roofing.jpg) center 30% / cover;
+  -webkit-mask-image: linear-gradient(#000 35%, transparent); mask-image: linear-gradient(#000 35%, transparent); }
+.pm3-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,18,32,.35), rgba(11,18,32,.75) 60%, #0b1220); }
+.pm3-top .top { min-height: 44px; display: flex; align-items: center; }
+.pm3-top .back { margin-left: -10px; }
+.pm3-top .pm3-card { margin-top: 70px; }
+.pm3-h { margin: 34px 0 0; font-size: 42px; line-height: 44px; font-weight: 800; letter-spacing: -1px; color: #fff; }
+.pm3-h em { font-style: normal; color: #d2e34a; }
+.pm3-sub { margin: 12px auto 0; max-width: 300px; font-size: 18px; line-height: 26px; font-weight: 500; color: #c7cfdb; }
+.pm3-ex { padding: 36px 20px 0; }
+.pm3-ex h2 { margin: 0 0 16px; font-size: 22px; line-height: 28px; font-weight: 800; letter-spacing: -.3px; color: #fff; }
+.pm3-ex-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.pm3-ex figure { margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.pm3-ex img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 18px; box-shadow: 0 14px 26px -14px rgba(0,0,0,.7); }
+.pm3-ex figcaption { display: flex; flex-direction: column; gap: 4px; }
+.pm3-ex b { font-size: 15px; line-height: 19px; font-weight: 700; color: #fff; }
+.pm3-ex figcaption span { font-size: 15px; line-height: 19px; font-weight: 800; color: #d2e34a; }
+.pm3-buy { padding: 40px 24px 32px; text-align: center; }
+.pm3-price { display: flex; align-items: baseline; justify-content: center; gap: 10px; }
+.pm3-price b { font-size: 64px; line-height: 1; font-weight: 800; letter-spacing: -2px; color: #d2e34a; }
+.pm3-price span { font-size: 18px; font-weight: 600; color: #c7cfdb; }
+.pm3-buy p { margin: 12px 0 22px; font-size: 18px; line-height: 24px; font-weight: 600; color: #fff; }
+.pm3-go { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; max-width: 360px; height: 58px; border: 0; border-radius: 16px; cursor: pointer;
+  font: inherit; font-size: 18px; font-weight: 800; color: #101828; background: #d2e34a; box-shadow: 0 14px 30px -12px rgba(210,227,74,.6), inset 0 1px 0 rgba(255,255,255,.5); }
+.pm3-go:disabled { opacity: .6; }
+.pm3-buy small { display: block; margin-top: 14px; font-size: 15px; color: #98a2b3; }
+.tj.pm3 .tj-sec { background: transparent; color: #fff; }
+.tj.pm3 .cmp-toggle { color: #d2e34a; }
+.tj.pm3 .tj-k, .tj.pm3 .tj-v { color: #e4e7ec; border-color: rgba(210,227,74,.16) !important; }
+.tj.pm3 .tj-col b { color: #d2e34a; }
+
+/* Billing while on Premium: the card on navy. */
+.bp-pcard { background: radial-gradient(120% 80% at 100% 0%, rgba(210,227,74,.18), transparent 60%), #0b1220; padding-bottom: 26px; }
+.bp-pcard h1:is(*, .x) { color: #fff; }
+.bp-free.gold { background: #0b1220; margin-top: 0; padding-top: 6px; }
+.bp-free.gold span + span { box-shadow: inset 1px 0 0 rgba(210,227,74,.2); }
+/* The Premium offer strap on Billing: navy with a small lime-foil card. */
+.bp-prem.bp-prem2:is(*, .x.x.x.x) { background: radial-gradient(120% 140% at 100% 0%, rgba(210,227,74,.22), transparent 60%), #0b1220; }
+.bp-prem2 .bp-mini { background: radial-gradient(120% 120% at 80% 0%, #24344f, #121d31 48%, #070d18); box-shadow: 0 12px 24px -10px rgba(210,227,74,.45), inset 0 0 0 1px rgba(210,227,74,.45); }
+.bp-prem2 small:is(*, .x.x) { color: #d2e34a; }
+.bp-prem2 .btn.small:is(*, .x.x.x.x.x) { background: #d2e34a; color: #101828; }
+/* Console Premium: the same navy and lime. */
+.cx-zone.cx-gold:is(*, .x.x.x.x.x) { background: radial-gradient(90% 140% at 100% 0%, rgba(210,227,74,.22), transparent 60%), #0b1220; }
+.cx-gold .cx-zh:is(*, .x.x.x.x) { color: #d2e34a; }
+.cx-gold .btn.gold:is(*, .x.x.x) { background: #d2e34a; color: #101828; }
+.cx-gold .pm3-card:is(*, .x) { width: 340px; margin: 0; }
+.pm3-photo::after { background: linear-gradient(180deg, rgba(11,18,32,.05) 0%, rgba(11,18,32,.4) 55%, #0b1220 100%); }
+.pm3-photo { height: 420px; background-image: url(/tradies/crew.webp); -webkit-mask-image: none; mask-image: none; }
+.pm3-h { font-size: 44px; line-height: 46px; }
+.bp-prem2 .bp-mini:is(*, .x.x) { width: 132px; height: auto; background: none; box-shadow: none; flex: none; }
+.bp-prem2 .bp-mini .pm3-card { max-width: none; }
+.bp-prem2 .bp-mini .rid-wrap { filter: drop-shadow(0 10px 16px rgba(0,0,0,.5)); }
+/* The small card on the Billing offer keeps the card's own type, not the strap's. */
+.bp-prem > .t > small:is(*, .x) {}
+.bp-prem .bp-mini .lux small:is(*, .x.x.x) { font-size: 1.75cqw; line-height: 1.2; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: transparent; }
+.bp-prem .bp-mini .lux b:is(*, .x.x.x) { font-size: 2.9cqw; line-height: 1.2; font-weight: 600; color: #fff; }
+.bp-prem .bp-mini .lux b.lux-name:is(*, .x.x.x) { font-size: 4.4cqw; font-weight: 700; }
+.bp-prem .bp-mini .lux i:is(*, .x.x) { font-size: inherit; }
+.bp-prem2 .t b:is(*, .x.x) { font-size: 20px; line-height: 24px; }
+.pm3-free:is(*, .x.x) { color: #d2e34a; opacity: 1; }
+.bp-manage:is(*, .x) { color: #101828; }
+.bp-free.gold b:is(*, .x.x) { color: #fff; }
+.cx-gold .cx-plan b:is(*, .x.x) { font-size: 30px; line-height: 34px; letter-spacing: -.5px; }
+.cxg-price { display: flex; align-items: baseline; gap: 8px; margin: 10px 0 4px; font-style: normal; font-size: 44px; line-height: 1; font-weight: 800; letter-spacing: -1px; color: #d2e34a; }
+.cxg-price i { font-style: normal; font-size: 16px; font-weight: 600; letter-spacing: 0; color: #c7cfdb; }
+.cx-gold .cx-plan:is(*, .x.x) { flex-direction: column; align-items: flex-start; gap: 18px; }
+.cx-gold .btn.stone:is(*, .x.x.x.x) { background: rgba(255,255,255,.08) !important; background-image: none !important; color: #e4e7ec; border: 1px solid rgba(210,227,74,.3); }

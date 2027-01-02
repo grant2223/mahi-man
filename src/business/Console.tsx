@@ -1084,7 +1084,7 @@ function PremiumPlan({ ts, onChanged, bare, over = 99999 }: { ts: TradeStatus; o
       <h2 className="cx-zh">{bare ? "Step 1: Premium" : "Premium"}</h2>
       {freeRun(ts) ? (
         <div className="cx-plan on">
-          <span><b>Premium</b><small>Free until your first job</small></span>
+          <span><b>You're on Premium, free</b><small>Free until you win your first job. Jobs of {$(over + 1)} and up are open to you now.</small></span>
         </div>
       ) : pl?.premium ? (
         <div className="cx-plan on">
@@ -1104,7 +1104,7 @@ function PremiumPlan({ ts, onChanged, bare, over = 99999 }: { ts: TradeStatus; o
         </div>
       ) : (
         <div className="cx-plan">
-          <span><b>The bigger jobs, {$(ts.prices.year_cents)} a year</b>
+          <span><b>Win the bigger jobs</b><em className="cxg-price">{$(ts.prices.year_cents)}<i>a year</i></em>
             <small>Jobs of {$(over + 1)} and up go to Premium members. No contract, stop any time.</small></span>
           {sure === "go"
             ? <span className="cx-sure"><small>Go Premium for {$(ts.prices.year_cents)} a year? We send the invoice now.</small><button className="btn stone" disabled={busy} onClick={() => setSure(null)}>{Icon.back("currentColor")}Back</button><button className="btn primary" disabled={busy} onClick={() => run("premium_request", { p_billing: "year" }, "Invoice sent. Premium starts once it's paid.")}>{Icon.tick("currentColor", 18)}Yes, go Premium</button></span>
@@ -1112,7 +1112,7 @@ function PremiumPlan({ ts, onChanged, bare, over = 99999 }: { ts: TradeStatus; o
         </div>
       )}
       </div>
-      {!bare && <PremiumCard who={ts.business_name} line={freeRun(ts) ? "Free until your first job" : pl?.premium && pl.renews_at ? `Renews ${day(pl.renews_at)}` : undefined} />}
+      {!bare && <PremiumCard who={ts.business_name} until={pl?.premium ? pl.renews_at : null} />}
     </section>
   );
 }

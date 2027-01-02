@@ -1,9 +1,10 @@
 import { type ReactNode } from "react";
+import { MemberCard, memberNo } from "../ui/MemberCard";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { mediaUrls, rpc, sb, errText } from "../lib/supabase";
+import { avatarUrl, mediaUrls, rpc, sb, errText } from "../lib/supabase";
 import { go } from "../lib/router";
 import { dayTime, money } from "../lib/format";
-import { Icon, Logo, Screen, SearchPicker, sure, useNow, useToast } from "../ui/kit";
+import { Icon, Screen, SearchPicker, sure, useNow, useToast } from "../ui/kit";
 import { ActionBar, Note } from "../ui/Completion";
 import { BankPay, claimArgs } from "../ui/Payments";
 import { Credentials } from "./Skills";
@@ -79,24 +80,33 @@ export function TradeReady({ trade, onAbn }: { trade: TradeStatus; onChanged?: (
 
 // Gold line icons for Premium: thin strokes, no shapes behind them.
 const pmSvg = (d: ReactNode) => <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="url(#pmg)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-  <defs><linearGradient id="pmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fbe7a6" /><stop offset=".55" stopColor="#d4a94a" /><stop offset="1" stopColor="#f5dc92" /></linearGradient></defs>{d}</svg>;
+  <defs><linearGradient id="pmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#eef79a" /><stop offset=".55" stopColor="#d2e34a" /><stop offset="1" stopColor="#b8ca2e" /></linearGradient></defs>{d}</svg>;
 export const pmIcon = {
   job: pmSvg(<><path d="M3 21h18" /><path d="M5 21V10l7-5 7 5v11" /><path d="M10 21v-6h4v6" /></>),
   lead: pmSvg(<><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" /></>),
   paid: pmSvg(<><rect x="3" y="6" width="18" height="12" rx="2.5" /><circle cx="12" cy="12" r="2.6" /><path d="M6.5 9.5v5M17.5 9.5v5" /></>),
 };
 
-// The gold Premium member card: on the Premium page and on Billing while they have Premium.
-export function PremiumCard({ who, line }: { who?: string | null; line?: string }) {
+// The Premium member card: the approved Mahi Man member card (16 Dec), in the tradie colours (navy and lime).
+export function PremiumCard({ who, until, free }: { who?: string | null; until?: string | null; free?: boolean }) {
+  const { profile } = useSession();
+  const yr = profile?.created_at ? new Date(profile.created_at).getFullYear() : new Date().getFullYear();
   return (
-    <div className="pm2-card" aria-label={`Premium${line ? `, ${line}` : ""}`}>
-      <span className="pm2-shine" aria-hidden="true" />
-      <span className="pm2-brand"><Logo w={38} /></span>
-      <span className="pm2-name">Premium</span>
-      <span className="pm2-who">{line ?? (who || "Member")}</span>
+    <div className="pm3-card">
+      <MemberCard kind="PREMIUM" name={who || profile?.full_name || "Member"} photo={avatarUrl(profile?.photo_path)} no={memberNo(profile?.id ?? "00000000")}
+        issued={free ? new Date().toISOString() : null} until={until ?? null} since={yr} verified={profile?.id_status === "verified"} />
+      {free && <span className="pm3-free">Free until your first job</span>}
     </div>
   );
 }
+// A real photo for a kind of trade job ("Painting", "Decking"), from the photos the app holds.
+const JOB_PICS: [RegExp, string][] = [[/bath/i, "/work/tiling.jpg"], [/queenslander|exterior/i, "/tradies/roofing.jpg"], [/paint/i, "/work/painting.jpg"], [/deck|pergola/i, "/work/decking.jpg"], [/fenc/i, "/work/fencing.jpg"], [/til/i, "/work/tiling.jpg"],
+  [/roof|gutter/i, "/tradies/roofing.jpg"], [/concret|driveway|slab/i, "/tradies/concreting.jpg"], [/plumb|hot water/i, "/tradies/plumbing.jpg"], [/electric|solar|battery/i, "/tradies/electrical.jpg"],
+  [/kitchen|cabinet|wardrobe/i, "/work/kitchens.jpg"], [/garage/i, "/work/garagedoors.jpg"], [/waterproof/i, "/work/waterproofing.jpg"], [/bath/i, "/work/waterproofing.jpg"], [/build|renovat|carpent/i, "/work/building.jpg"]];
+const jobPic = (x: string) => JOB_PICS.find(([r]) => r.test(x))?.[1] ?? "/work/building.jpg";
+type Example = { name: string; skill: string; lo: number; hi: number };
+const kDollars = (c: number) => c >= 1000000 ? `$${Math.round(c / 100000)}k` : c >= 100000 ? `$${(c / 100000).toFixed(1).replace(/\.0$/, "")}k` : dollars(c);
+
 // Premium, for every worker and business: yearly only, 0% on every job. Pay per job is the free default.
 // When joining licensed jobs, "Or pay per job" sets them up without Premium.
 type Ready = { onChanged: () => void; onAbn: () => void; onCreds: () => void };
@@ -108,6 +118,9 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
   const [info, setInfo] = useState(false);
   const L = useLeads();
   const leads = !!L?.on;
+  const big = L ? premiumFrom(L.tiers) : "$1,000";
+  const [ex, setEx] = useState<Example[] | null>(null);
+  useEffect(() => { rpc<Example[]>("premium_examples").then((x) => setEx(x ?? [])).catch(() => setEx([])); }, []);
   const rows: [string, string, string][] = leads && L ? [
     ["To join", "Free", `${dollars(p.year_cents)} a year`],
     ["Each lead", leadsFree(L.tiers) ? `Free under ${premiumFrom(L.tiers)}` : leadRange(L.tiers), "Free"],
@@ -131,22 +144,34 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
     }
   };
   return (
-    <div className="screen tj pm2" role="dialog" aria-label="Premium">
+    <div className="screen tj pm3" role="dialog" aria-label="Premium">
       <div className="screen-body">
         {/* Premium looks like money (Grant, 2 Jan 2027): a black page, a gold metal member card, gold line icons. */}
-        <section className="pm2-top">
-          <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#f3d98b")}</button></div>
+        <section className="pm3-top">
+          <span className="pm3-photo" aria-hidden="true" />
+          <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#d2e34a")}</button></div>
           <PremiumCard who={trade.business_name} />
-          <h1 className="pm2-h">The bigger jobs</h1>
-          <p className="pm2-sub">Jobs of {L ? premiumFrom(L.tiers) : "$1,000"} and up go to Premium members.</p>
-          <div className="pm2-gets">
-            <span>{pmIcon.job}<b>{L ? premiumFrom(L.tiers) : "$1,000"}+ jobs</b></span>
-            <span>{pmIcon.lead}<b>Free leads</b></span>
-            <span>{pmIcon.paid}<b>Paid direct</b></span>
-          </div>
-          <div className="pm2-price"><b>{dollars(p.year_cents)}</b><small>a year</small></div>
-          <button className="pm2-go" disabled={busy} onClick={() => join("premium")}>Go Premium</button>
-          <small className="pm2-fine">No contract. Stop any time.</small>
+          <h1 className="pm3-h">Win the<br /><em>bigger jobs</em></h1>
+          <p className="pm3-sub">Jobs of {big} and up are for Premium members.</p>
+        </section>
+        {ex && ex.length > 0 && (
+          <section className="pm3-ex">
+            <h2>Jobs like these</h2>
+            <div className="pm3-ex-row">
+              {ex.map((x) => (
+                <figure key={x.name}>
+                  <img src={jobPic(x.skill + " " + x.name)} alt="" />
+                  <figcaption><b>{x.name}</b><span>Up to {kDollars(x.hi)}</span></figcaption>
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
+        <section className="pm3-buy">
+          <div className="pm3-price"><b>{dollars(p.year_cents)}</b><span>a year</span></div>
+          <p>Keep 100% of every job.</p>
+          <button className="pm3-go" disabled={busy} onClick={() => join("premium")}>Go Premium {Icon.arrow("#101828")}</button>
+          <small>No contract. Stop any time.</small>
         </section>
         {joining && missing(trade).length > 0 && <section className="tj-sec"><TradeReady trade={trade} /></section>}
         <section className="tj-sec last">

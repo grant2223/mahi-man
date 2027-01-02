@@ -14,7 +14,7 @@ import { Door, P, ln } from "../ui/ProfileV5";
 import { availableJobs, type MyOffer, type Offer } from "../worker/Work";
 import { PremiumCard, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, PayFees, feesBlocked, freeRun, joined, pmIcon, premium, useTrade, type TradeStatus } from "../worker/Trade";
 // Thin emerald line icons for the free-leads strip (bare, no shapes behind).
-const lnSvg = (d: ReactNode) => <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0b6b4f" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+const lnSvg = (d: ReactNode) => <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#101828" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
 const lnIcon = {
   lead: lnSvg(<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />),
   card: lnSvg(<><rect x="3" y="6" width="18" height="12" rx="2.5" /><path d="M3 10h18M3 3l18 18" /></>),
@@ -378,15 +378,15 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
         ? <BizHero label="Billing" photo="/work/building.jpg" figure={`${money(owed)} to pay`}
             line={`${trade.owed.length} invoice${trade.owed.length === 1 ? "" : "s"}, paid by bank transfer`}
             action={<button className="btn bh-btn" onClick={() => setOpen("fees")}>Pay by bank transfer</button>} />
-        : isPrem ? <section className="bp-pcard"><h1>Billing</h1><PremiumCard who={trade.business_name} line={free ? "Free until your first job" : trade.plan?.renews_at ? `Renews ${new Date(trade.plan.renews_at + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : undefined} /></section>
+        : isPrem ? <section className="bp-pcard"><h1>Billing</h1><PremiumCard who={trade.business_name} free={free} until={trade.plan?.renews_at ?? null} /></section>
         : <BizHero label="Billing" photo="/work/building.jpg" figure={free ? "Premium" : !isPrem && lf ? "Free leads" : credit ? `${dollars(credit.balance)} credit` : undefined}
             line={free ? "Free until your first job" : !isPrem && lf ? `On jobs under ${money(over + 1)}` : isPrem ? "Premium: every lead is free" : credit?.open ? "Top-up waiting for your transfer" : "Leads come off your credit"}
             action={isPrem || lf || !sellsBusiness ? undefined : <button className="btn bh-btn" onClick={() => setOpen("credit")}>Top up</button>} />}
       {/* Premium is never priced or sold in the iPhone app (Apple 3.1.3(c)); Android and the website keep it. */}
       {!isPrem && sellsBusiness && (
         <section className="bp-prem bp-prem2" onClick={() => setOpen("premium")} role="button" tabIndex={0}>
-          <span className="bp-mini" aria-hidden="true"><span className="pm2-shine" /></span>
-          <span className="t"><small>Premium</small><b>{lf ? `Get jobs of ${dollars(over + 1)} and up` : `Every lead is free, and you get jobs of ${dollars(over + 1)} and up`}</b>
+          <span className="bp-mini" aria-hidden="true"><PremiumCard who={trade.business_name} /></span>
+          <span className="t"><small>Premium</small><b>{lf ? `Win jobs of ${dollars(over + 1)}+` : `Every lead is free, and you get jobs of ${dollars(over + 1)} and up`}</b>
             <i>{money(trade.prices.year_cents)} a year</i>
             <span className="btn small">See Premium</span></span>
         </section>
