@@ -4195,3 +4195,8 @@ button.tx2-r { cursor: pointer; }
 .ur-list { margin-top: 0; }
 .ur-p { display: inline-flex; align-items: center; gap: 6px; }
 .ur-p svg { width: 22px; height: 22px; }
+/* Two across, each pair split by one thin rule, rows spaced (fixes four things missing). */
+.unl-items { grid-template-columns: 1fr 1fr; row-gap: 18px; }
+.unl-items button + button { padding-left: 0; box-shadow: none; }
+.unl-items button:nth-child(even) { padding-left: 14px; box-shadow: inset 1px 0 0 rgba(255,255,255,.14); }
+.unl-items button:only-child { grid-column: 1 / -1; }

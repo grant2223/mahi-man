@@ -299,7 +299,10 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
       const [list, my, lk, all] = await Promise.all([availableJobs(), rpc<MyOffer[]>("my_offers"), isBizApp ? rpc<Offer[]>("locked_best_jobs").catch(() => [] as Offer[]) : Promise.resolve([] as Offer[]),
         rpc<Reach[]>("all_jobs_for_worker").catch(() => [] as Reach[])]);
       const can = new Set(list.map((o) => o.id));
-      setReach((all ?? []).filter((o) => !o.can_take && !can.has(o.id) && !!o.trade === isBizApp && o.missing?.length));
+      // Matched on type of work and area only: a job outside their area or kinds of work never shows. What's left is
+      // only held back by a licence, ID, bank details and the like, which is what Unlock these is for.
+      const offMatch = (o: Reach) => o.missing.some((m) => m.key === "area" || m.key === "skill" || m.key === "trade");
+      setReach((all ?? []).filter((o) => !o.can_take && !can.has(o.id) && !!o.trade === isBizApp && o.missing?.length && !offMatch(o)));
       setLocked((lk ?? []).map((o) => ({ ...o, trade: true, locked: true })));
       list.forEach((o) => rememberAsap(o.id, o.asap));
       setOffers(list);
@@ -534,7 +537,7 @@ function needText(m: Missing) {
   if (say[m.key]) return say[m.key];
   if (m.key.startsWith("cred:")) return `Add your ${m.label} to take it`;
   if (m.key === "skill") return `${m.label.replace(/ to the jobs you do$/, "")} to take it`;
-  return `${m.label} to take it`;
+  return `Add ${m.label.charAt(0).toLowerCase()}${m.label.slice(1)} to take it`;
 }
 // The thing itself, short: "Driver licence", "Gardening in your jobs".
 function needShort(m: Missing) {
@@ -551,6 +554,7 @@ function needIcon(m: Missing) {
   if (m.key === "area") return Icon.pin(c);
   if (m.key === "skill") return Icon.spark(c);
   if (m.key === "setup") return Icon.person(c);
+  if (m.key === "id") return Icon.face(c);
   return Icon.idcard(c);
 }
 // Where each thing is added: a screen that opens over the job, so Back lands on the job again.
@@ -558,7 +562,7 @@ type FixScreen = "verify" | "skills" | "bank" | "licence" | "area" | "creds" | "
 function fixScreen(m: Missing): FixScreen | string {
   const to: Record<string, FixScreen | string> = { id: "verify", skills: "skills", trades: "skills", bank: "bank", driver: "licence", vehicle: "area", area: "area",
     insurance: "creds", credentials: "creds", business: "tax", tradie: "/work/trade", setup: "/work" };
-  return to[m.fix] ?? "/settings";
+  return to[m.fix] ?? "creds";
 }
 const lockIcon = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#101828" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>;
 

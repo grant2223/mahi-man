@@ -98,7 +98,7 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
       // Jobs near them they can't take yet (Do work, s=work&on), each with what's missing.
       all_jobs_for_worker: [
         { id: "r1", job_name: "Move a fridge and washing machine", category: "Moving", suburb: "Manunda", distance_km: 3.1, earn_cents: 12000, asap: false, start_at: new Date(new Date(Date.now() + 86400e3).setHours(9, 0, 0, 0)).toISOString(), cover_path: "/hero/moving.jpg", details: "Fridge and washing machine from a ground-floor unit to a house 2 km away. Trolley and ute needed.", included: ["Loading", "Driving", "Unloading"], excluded: [], customer_name: "Mere", customer_verified: true, customer_id: "c4", pay_method: "bank", can_take: false, missing: [{ key: "driver", label: "Driver licence", fix: "driver" }] },
-        { id: "r2", job_name: "Mow and edge a big back yard", category: "Gardening", suburb: "Earlville", distance_km: 4.6, earn_cents: 9500, asap: true, start_at: d(0), cover_path: "/site/trade-landscaping.jpg", details: "Mow, edge and blow a big back yard.", included: [], excluded: [], customer_name: "Tama", customer_id: "c5", can_take: false, missing: [{ key: "skill", label: "Add Gardening to the jobs you do", fix: "skills" }] },
+        { id: "r2", job_name: "Mow and edge a big back yard", category: "Gardening", suburb: "Earlville", distance_km: 4.6, earn_cents: 9500, asap: true, start_at: d(0), cover_path: "/site/trade-landscaping.jpg", details: "Mow, edge and blow a big back yard.", included: [], excluded: [], customer_name: "Tama", customer_id: "c5", can_take: false, missing: [{ key: "vehicle", label: "A vehicle", fix: "vehicle" }] },
         { id: "r3", job_name: "Kids' party face painting", category: "Entertainment", suburb: "Redlynch", distance_km: 8.2, earn_cents: 18000, asap: false, start_at: new Date(new Date(Date.now() + 3 * 86400e3).setHours(14, 0, 0, 0)).toISOString(), cover_path: "/work/entertainment.jpg", details: "Face painting for ten kids at a 6th birthday, 2 hours.", included: [], excluded: [], customer_name: "Lena", customer_id: "c6", can_take: false, missing: [{ key: "cred:4", label: "Blue Card", fix: "credentials" }, { key: "insurance", label: "Public liability insurance", fix: "insurance" }] }],
       jobs: [{ id: "j1", title: "Child-proof cabinet and mirror", status: "confirmed", price_cents: 5000, extra_cents: 0, start_at: d(0), job_media: [{ path: "/hero/electrical.jpg", kind: "photo", sort: 0 }], worker_id: "w" }],
     };
@@ -107,6 +107,19 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
       let one = false; c.single = () => { one = true; return c; }; c.maybeSingle = c.single;
       c.then = (f: (x: unknown) => unknown) => Promise.resolve({ data: q === "work" && r === null ? (one ? null : []) : r, error: null }).then(f); return c; };
     const q = new URLSearchParams(location.search).get("s") ?? "offline";
+    // Do work test cases (s=work&on&case=...): none (nothing to take now), one (one of each), nopic, many (four things missing), odd (a key the app doesn't know), pending (a job waiting).
+    const wcase = new URLSearchParams(location.search).get("case");
+    if (q === "work" && wcase) {
+      const all = rows.all_jobs_for_worker as Record<string, unknown>[], av = rows.available_jobs_v2 as Record<string, unknown>[];
+      if (wcase === "none") rows.available_jobs_v2 = [];
+      if (wcase === "one") { rows.available_jobs_v2 = av.slice(0, 1); rows.all_jobs_for_worker = all.slice(0, 1); }
+      if (wcase === "nopic") rows.all_jobs_for_worker = all.map((o) => ({ ...o, cover_path: null }));
+      if (wcase === "many") rows.all_jobs_for_worker = [{ ...all[0], missing: [{ key: "id", label: "ID check", fix: "id" }, { key: "driver", label: "Driver licence", fix: "driver" }, { key: "bank", label: "Bank details so the customer can pay you", fix: "bank" }, { key: "insurance", label: "Public liability insurance", fix: "insurance" }] }];
+      if (wcase === "offmatch") rows.all_jobs_for_worker = [{ ...all[0], missing: [{ key: "area", label: "In your travel area (5280 km away)", fix: "area" }] }, { ...all[1], missing: [{ key: "skill", label: "Add Moving to the jobs you do", fix: "skills" }, { key: "driver", label: "Driver licence", fix: "driver" }] }, all[2]];
+      if (wcase === "odd") rows.all_jobs_for_worker = [{ ...all[0], missing: [{ key: "newthing", label: "Something new", fix: "newfix" }] }];
+      if (wcase === "taken") rows.all_jobs_for_worker = [...all, { ...all[0], id: "o1", can_take: true, missing: [] }];
+      if (wcase === "pending") rows.my_offers = [{ job_id: "o2", title: "Two-bedroom unit clean", status: "pending", expires_at: d(1), pay_cents: 9000, cover_path: "/hero/cleaning.jpg", customer_name: "Sam" }];
+    }
     (sb as unknown as { rpc: unknown }).rpc = (fn: string) => Promise.resolve({ data: rows[fn] ?? (q === "work" ? [] : null), error: null });
     const realFrom = sb.from.bind(sb);
     const mineRows: Record<string, unknown> = { worker_job_types: [{ job_type_id: -1, years: 3 }], worker_skills: [], worker_credentials: [] };
