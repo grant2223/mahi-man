@@ -4012,3 +4012,21 @@ div.w2-row { cursor: default; }
 .screen-body.tx .w2-dark.tx-top:is(*, .x) { margin: 0 0 14px; }
 .tx-r .of-k { white-space: nowrap; }
 .wk-tone .tx-get, .wk-tone .arrow-link { color: #101828 !important; }
+/* Tax details: label small grey capitals, value dark and heavier, thin line between rows (BRAND.md 4). */
+.screen-body.tx2 { padding: 16px 16px calc(var(--safe-bottom, 0px) + 32px); background: #fff; overflow-y: auto; }
+.screen-body.tx2 .w2-dark.tx-top { margin: 0 0 10px; min-height: 120px; }
+.tx2-list { display: flex; flex-direction: column; padding: 0 4px; }
+.tx2-r { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 70px; padding: 10px 0; border: 0; border-bottom: 1px solid #eaecf0; background: none; font: inherit; text-align: left; color: #101828; }
+button.tx2-r { cursor: pointer; }
+.tx2-r:last-child { border-bottom: 0; }
+.tx2-r > svg { flex: none; color: #101828; }
+.tx2-r .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.tx2-r .t small { font-size: 12px; line-height: 16px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #667085; }
+.tx2-r .t b { font-size: 16px; line-height: 21px; font-weight: 700; color: #101828; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tx2-r .t b.need { color: #d92d20; }
+.tx2-r em { flex: none; font-style: normal; font-size: 14px; font-weight: 800; color: #101828; }
+.tx2-r i.from { flex: none; font-style: normal; font-size: 13px; font-weight: 600; color: #98a2b3; }
+.tx2-r .t b.soft { color: #98a2b3; font-weight: 600; }
+.screen-body.tx2 > .field { margin-top: 18px; }
+.screen-body.tx2 .tx-get { margin-top: 16px; }
+.w2-dark.tx-top .w2-sub { max-width: 64%; }
