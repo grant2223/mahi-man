@@ -2781,7 +2781,7 @@ html.biz body::after { background: #101828 !important; }
 .pj-t b { font-size: 16px; font-weight: 700; line-height: 1.25; color: #fff; }
 .pj-t small { font-size: 13.5px; color: rgba(255,255,255,.7); }
 .pj-p { font-size: 22px; font-weight: 800; letter-spacing: -.3px; color: #d2e34a; }
-.jl2-h { margin: 28px 20px 0; font-size: 20px; font-weight: 800; letter-spacing: -.3px; color: var(--ink); }
+.jl2-h { margin: 36px 20px 2px; font-size: 26px; line-height: 32px; font-weight: 800; letter-spacing: -.5px; color: var(--ink); }
 .jl2 { display: grid; gap: 28px; padding: 16px 16px 32px; }
 .jl2-job { display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .jl2-pic { position: relative; display: block; width: 100%; aspect-ratio: 2 / 1; margin-bottom: 6px; border-radius: 18px; background-size: cover; background-position: center; background-color: #f2f4f7; }
@@ -4144,3 +4144,54 @@ button.tx2-r { cursor: pointer; }
 .ge-inbox .t { font-size: 14px; font-weight: 600; color: #101828; }
 .ge-inbox .s { font-size: 13px; color: #667085; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ge-frame { width: 100%; height: 760px; border: 0; border-radius: 20px; background: #f2f4f7; box-shadow: 0 10px 28px rgba(16, 24, 40, .10); }
+
+/* Do work: Jobs you can unlock (2 Jan 2027). Its own section: a heading row with a lock and the count, then each job
+   small with its photo, pay and place, and what it needs in ink. Thin line between jobs. */
+.ur-job { display: grid; grid-template-columns: 72px minmax(0, 1fr) 20px; align-items: center; gap: 14px; width: 100%; padding: 14px 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.ur-job + .ur-job { box-shadow: inset 0 1px 0 #e6e9ed; }
+.ur-pic { width: 72px; height: 72px; border-radius: 16px; background-size: cover; background-position: center; }
+.ur-pic.none { display: grid; place-items: end center; overflow: hidden; background: linear-gradient(160deg, #e2ef6a, #b9cc2f); }
+.ur-pic.none img { width: 60px; height: 60px; object-fit: contain; object-position: bottom; }
+.ur-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ur-t b { font-size: 16.5px; line-height: 22px; font-weight: 700; color: #101828; }
+.ur-t small { font-size: 14.5px; line-height: 20px; color: #667085; }
+.ur-t em { font-style: normal; font-size: 14.5px; line-height: 20px; font-weight: 700; color: #4d5a0e; }
+/* The job, when they can't take it yet: its one card, ink, with each thing to add side by side (2 Jan 2027). */
+.unl { position: relative; overflow: hidden; margin: 4px 0 22px; padding: 18px 18px 16px; border-radius: 20px; color: #fff;
+  background: radial-gradient(120% 90% at 100% 0%, rgba(210,227,74,.22), transparent 60%), linear-gradient(160deg, #1d2939, #101828);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 14px 30px -18px rgba(16,24,40,.6); }
+.unl-h { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.unl-h b { font-size: 20px; line-height: 26px; font-weight: 800; }
+.unl-items { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+.unl-items button { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 6px 14px 4px 0; border: 0; background: none; font: inherit; color: #fff; text-align: left; cursor: pointer; }
+.unl-items button + button { padding-left: 14px; box-shadow: inset 1px 0 0 rgba(255,255,255,.14); }
+.unl-items b { font-size: 16px; line-height: 21px; font-weight: 700; }
+.unl-items small { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 700; color: #d2e34a; }
+.unl-items small svg { width: 16px; height: 16px; }
+.unl-items button > svg:first-child, .unl-items button > span:first-child svg { width: 30px; height: 30px; }
+.unl-items button > :first-child { width: 30px; height: 30px; display: grid; place-items: center; }
+.unl-h > :first-child, .unl-h svg { width: 22px; height: 22px; }
+
+/* Do work section headings (2 Jan 2027, Grant): a full-width strap edge to edge, shaded, with the big title, the count
+   under it and the section's own job photos overlapping on the right. Never a rounded box. */
+.wsh { display: flex; align-items: center; gap: 14px; margin: 36px 0 16px; padding: 18px 20px;
+  background: radial-gradient(120% 140% at 100% 0%, rgba(210,227,74,.45), transparent 60%), linear-gradient(160deg, #f7fadf, #edf3c2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), inset 0 -1px 0 rgba(77,90,14,.08); }
+.wsh.locked { background: radial-gradient(120% 140% at 100% 0%, rgba(210,227,74,.25), transparent 60%), linear-gradient(160deg, #f2f4f7, #e8ebef); }
+.ur { margin: 28px 18px 8px; }
+.ur .wsh { margin: 0 -18px 10px; }
+.wsh-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.wsh-t h2 { margin: 0; font-size: 26px; line-height: 32px; font-weight: 800; letter-spacing: -.6px; white-space: nowrap; color: #101828; }
+.wsh-t small { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; line-height: 20px; font-weight: 600; color: #4d5a0e; }
+.wsh-t small svg { width: 16px; height: 16px; }
+.wsh-pics { display: flex; flex-shrink: 0; }
+.wsh-pics i { width: 38px; height: 38px; border-radius: 50%; background-size: cover; background-position: center; box-shadow: 0 0 0 3px #f4f8d6, 0 6px 14px -6px rgba(16,24,40,.45); }
+.wsh-pics i + i { margin-left: -12px; }
+.wsh.locked .wsh-pics i { filter: saturate(.55); box-shadow: 0 0 0 3px #eef0f3, 0 6px 14px -6px rgba(16,24,40,.45); }
+.wsh { box-shadow: none; }
+/* Unlock these: the same big listings, a bare caution mark beside the pay (2 Jan 2027). */
+.ur { margin: 28px 0 8px; }
+.ur .wsh { margin: 0 0 4px; }
+.ur-list { margin-top: 0; }
+.ur-p { display: inline-flex; align-items: center; gap: 6px; }
+.ur-p svg { width: 22px; height: 22px; }

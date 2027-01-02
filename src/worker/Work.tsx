@@ -12,8 +12,10 @@ import { Icon, Loading, Logo, SearchPicker, Tile, useNow, useToast } from "../ui
 import { Sym, type SymName } from "../ui/Sym";
 import { VerifiedTick } from "../customer/Offers";
 import { ReportScreen } from "../ui/Report";
-import { AbnStep, Signup, type Steps } from "./Signup";
-import { Credentials } from "./Skills";
+import { AbnStep, AreaStep, Signup, type Steps } from "./Signup";
+import { AddDriverLicence, Credentials, JobsAndSkills } from "./Skills";
+import { VerifyFlow } from "../ui/Verify";
+import { TaxDetails } from "../ui/Tax";
 import { TradeSetup, TradieAsk } from "./TradeSetup";
 import { BusinessPage } from "./BusinessPage";
 import { WorkerJob } from "./WorkerJob";
@@ -227,6 +229,10 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
   const [offers, setOffers] = useState<Offer[]>([]);
   // $$$$ jobs a business could quote on once it is a Top tradie: shown locked with Apply.
   const [locked, setLocked] = useState<Offer[]>([]);
+  // Every job near them they can't take yet, each with the one thing to add (all_jobs_for_worker).
+  const [reach, setReach] = useState<Reach[]>([]);
+  // The screen open over a job to add what it needs; closing it checks the job again.
+  const [fixing, setFixing] = useState<FixScreen | null>(null);
   const [covers, setCovers] = useState<Record<string, string>>({});
   // Your jobs: each job's first photo (job id to its path), loaded with the other covers.
   const [jobPics, setJobPics] = useState<Record<string, string>>({});
@@ -290,7 +296,10 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
 
   const poll = useCallback(async () => {
     try {
-      const [list, my, lk] = await Promise.all([availableJobs(), rpc<MyOffer[]>("my_offers"), isBizApp ? rpc<Offer[]>("locked_best_jobs").catch(() => [] as Offer[]) : Promise.resolve([] as Offer[])]);
+      const [list, my, lk, all] = await Promise.all([availableJobs(), rpc<MyOffer[]>("my_offers"), isBizApp ? rpc<Offer[]>("locked_best_jobs").catch(() => [] as Offer[]) : Promise.resolve([] as Offer[]),
+        rpc<Reach[]>("all_jobs_for_worker").catch(() => [] as Reach[])]);
+      const can = new Set(list.map((o) => o.id));
+      setReach((all ?? []).filter((o) => !o.can_take && !can.has(o.id) && !!o.trade === isBizApp && o.missing?.length));
       setLocked((lk ?? []).map((o) => ({ ...o, trade: true, locked: true })));
       list.forEach((o) => rememberAsap(o.id, o.asap));
       setOffers(list);
@@ -304,7 +313,7 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
         fresh.forEach((o) => seen.current.add(o.id));
         if (seen.current.size > fresh.length) { try { navigator.vibrate?.([200, 100, 200]); } catch { /* not supported */ } }
       }
-      const need = [...list.map((o) => o.cover_path), ...my.map((m) => m.cover_path), ...(lk ?? []).map((o) => o.cover_path)].filter((p): p is string => !!p && !covers[p]);
+      const need = [...list.map((o) => o.cover_path), ...my.map((m) => m.cover_path), ...(lk ?? []).map((o) => o.cover_path), ...(all ?? []).map((o) => o.cover_path)].filter((p): p is string => !!p && !covers[p]);
       if (need.length) { const urls = await mediaUrls(need); setCovers((c) => ({ ...c, ...urls })); }
     } catch { /* keep last list */ }
   }, [covers, onTaken]);
@@ -406,7 +415,8 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
 
       {/* Jobs near you as listings (Airbnb's way): the job's photo big with its own rounded shape, then the name and pay,
           then where and when. Each its own item with space around it, never rows run together. */}
-      {online && jobs.length > 0 && <h2 className="jl2-h">{waitingOn.length ? "More jobs near you" : `${jobs.length} job${jobs.length === 1 ? "" : "s"} near you`}</h2>}
+      {online && jobs.length > 0 && <SectionHead title={waitingOn.length ? "More you can take" : "Take one now"} sub={`${jobs.length} job${jobs.length === 1 ? "" : "s"} ready for you`}
+        pics={jobs.map((o) => o.cover_path && covers[o.cover_path]).filter((x): x is string => !!x)} />}
       {online && jobs.length > 0 && (
         <div className="jl2">
           {jobs.map((o) => (
@@ -423,13 +433,37 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
           ))}
         </div>
       )}
-      {online && !jobs.length && <Standby />}
+      {online && !jobs.length && !reach.length && <Standby />}
+
+      {/* Every other job near them (2 Jan 2027): its own section, headed with what it is and how many, each job small with
+          its photo and the one thing it needs. Tap opens the job, with what they need to take it at the top. */}
+      {online && reach.length > 0 && (
+        <section className="ur" aria-label="Jobs you can unlock">
+          <SectionHead title="Unlock these" sub={`${reach.length} more job${reach.length === 1 ? "" : "s"} near you`} locked
+            pics={reach.map((o) => o.cover_path && covers[o.cover_path]).filter((x): x is string => !!x)} />
+          {/* The same big listing as the jobs above, with a caution mark beside the pay: tap the job to see what to add. */}
+          <div className="jl2 ur-list">
+            {reach.map((o) => (
+              <button key={o.id} className="jl2-job" onClick={() => setOpen(o)} aria-label={`${o.job_name}: something to add before you can take it`}>
+                {o.cover_path && covers[o.cover_path]
+                  ? <span className="jl2-pic" style={{ backgroundImage: `url("${covers[o.cover_path]}")` }} />
+                  : <span className="jl2-pic none"><img src="/mascot.png" alt="" /></span>}
+                <span className="jl2-top">
+                  <b>{o.job_name}</b>
+                  {(() => { const [p, w] = pricePair({ price_cents: o.earn_cents, price_unit: o.price_unit, unit_price_cents: o.unit_price_cents, ask_price: o.ask_price }); return <span className="jl2-p ur-p">{Icon.warn("#dc6803")}{p}{w && <small>{w}</small>}</span>; })()}
+                </span>
+                <span className="jl2-sub"><b className="jl2-when">{startLabel(o)}</b><b className="jl2-where">{o.suburb}{o.distance_km != null ? `, ${o.distance_km} km` : ""}</b></span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
 
       {!online && <OfflineJobs onGoOnline={toggle} />}
       {!online && <Offline onOpen={(quote) => (quote && trade ? setTradeScreen(joined(trade) ? "feed" : "join") : toggle())} />}
       </>)}
       <TabBar on="work" />
-      {open && <OfferScreen o={open} pilot={pilot} trade={trade} onBack={() => setOpen(null)} onOwing={() => { setOpen(null); reloadTrade(); setTradeScreen("fees"); }}
+      {open && <OfferScreen o={open} onFix={(m) => { const to = fixScreen(m); if (to.startsWith("/")) go(to); else setFixing(to as FixScreen); }} missing={(open as Reach).missing?.length && !(open as Reach).can_take ? (open as Reach).missing : undefined} pilot={pilot} trade={trade} onBack={() => setOpen(null)} onOwing={() => { setOpen(null); reloadTrade(); setTradeScreen("fees"); }}
         onPass={async () => { try { await rpc("pass_job", { p_job: open.id }); setOpen(null); poll(); } catch (e) { toast(errText(e), "err"); } }}
         onOffered={() => { const id = open.id; setOpen(null); setWaiting(id); poll(); }} onGone={() => { setOpen(null); poll(); }}
         // Offline and a helping-hand job: saying I'm available puts them online first (needs no second tap).
@@ -437,6 +471,24 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
           try { await rpc("set_online", { p_online: true }); setOnline(true); return false; }
           catch (e) { if (needsPay(e)) { setOpen(null); setNeedPay("online"); } else toast(errText(e), "err"); }
         } : undefined} />}
+      {fixing && (() => {
+        // Back on the job: look again. Nothing left to add and it's the normal job with I'm available.
+        const done = async () => {
+          setFixing(null);
+          const id = open?.id;
+          const [list, all] = await Promise.all([availableJobs().catch(() => [] as Offer[]), rpc<Reach[]>("all_jobs_for_worker").catch(() => [] as Reach[])]);
+          const ready = list.find((o) => o.id === id), still = all.find((o) => o.id === id);
+          if (ready) setOpen(ready); else if (still) setOpen(still);
+          poll();
+        };
+        return fixing === "verify" ? <VerifyFlow onClose={done} />
+          : fixing === "skills" ? <JobsAndSkills onBack={done} />
+          : fixing === "bank" ? <AbnStep onBack={done} onSaved={() => { toast("Saved"); void done(); }} />
+          : fixing === "licence" ? <AddDriverLicence onBack={done} onSaved={done} />
+          : fixing === "area" ? <AreaStep onBack={done} onSaved={() => { toast("Saved"); void done(); }} />
+          : fixing === "tax" ? <TaxDetails onBack={done} onBank={() => setFixing("bank")} />
+          : <Credentials onBack={done} />;
+      })()}
       {ask && <AlertsAsk role="work" onDone={() => setAsk(false)} />}
       {trade && tradeScreen === "join" && <TradeJoin trade={trade} onBack={() => (isTradie ? setTradeScreen("plan") : tradeLeave())}
         onJoined={(plan) => { reloadTrade(); poll(); setTradeScreen(plan === "premium" ? "plan" : "feed"); }} onNeedPay={() => setNeedPay("trade")} ready={ready} />}
@@ -459,6 +511,56 @@ function Home({ pilot, onTaken, wrapups, onOpen }: { pilot: boolean; onTaken: ()
     </>
   );
 }
+
+// A section's heading on Do work (2 Jan 2027): the title big, how many under it, and the section's own job photos
+// overlapping on the right, so a heading never reads like a job name.
+function SectionHead({ title, sub, pics, locked }: { title: string; sub: string; pics: string[]; locked?: boolean }) {
+  return (
+    <div className={"wsh" + (locked ? " locked" : "")}>
+      <span className="wsh-t"><h2>{title}</h2><small>{locked && lockIcon}{sub}</small></span>
+      {pics.length > 0 && <span className="wsh-pics" aria-hidden="true">{pics.slice(0, 3).map((u) => <i key={u} style={{ backgroundImage: `url("${u}")` }} />)}</span>}
+    </div>
+  );
+}
+
+// A job they can't take yet, and what's missing (job_missing: key, label, fix).
+type Missing = { key: string; label: string; fix: string };
+type Reach = Offer & { can_take: boolean; missing: Missing[] };
+// What to add, as a person would say it.
+function needText(m: Missing) {
+  const say: Record<string, string> = { setup: "Finish setting up to take it", id: "Verify your ID to take it", bank: "Add your bank details to take it",
+    driver: "Add your driver licence to take it", vehicle: "Add your vehicle to take it", insurance: "Add your insurance to take it", abn: "Add your ABN to take it",
+    business: "Add your business details to take it", tradie: "Join as a tradie to take it", area: "Widen your travel area to take it" };
+  if (say[m.key]) return say[m.key];
+  if (m.key.startsWith("cred:")) return `Add your ${m.label} to take it`;
+  if (m.key === "skill") return `${m.label.replace(/ to the jobs you do$/, "")} to take it`;
+  return `${m.label} to take it`;
+}
+// The thing itself, short: "Driver licence", "Gardening in your jobs".
+function needShort(m: Missing) {
+  const say: Record<string, string> = { setup: "Finish setting up", id: "ID check", bank: "Bank details", business: "Business details", tradie: "Join as a tradie", area: "Your travel area" };
+  if (say[m.key]) return say[m.key];
+  if (m.key === "skill") return m.label.replace(/^Add /, "").replace(/ to the jobs you do$/, " in your jobs");
+  return m.label;
+}
+// A bare icon for each thing to add.
+function needIcon(m: Missing) {
+  const c = "#d2e34a";
+  if (m.key === "insurance") return Icon.shieldTick(c);
+  if (m.key === "bank") return Icon.card(c);
+  if (m.key === "area") return Icon.pin(c);
+  if (m.key === "skill") return Icon.spark(c);
+  if (m.key === "setup") return Icon.person(c);
+  return Icon.idcard(c);
+}
+// Where each thing is added: a screen that opens over the job, so Back lands on the job again.
+type FixScreen = "verify" | "skills" | "bank" | "licence" | "area" | "creds" | "tax";
+function fixScreen(m: Missing): FixScreen | string {
+  const to: Record<string, FixScreen | string> = { id: "verify", skills: "skills", trades: "skills", bank: "bank", driver: "licence", vehicle: "area", area: "area",
+    insurance: "creds", credentials: "creds", business: "tax", tradie: "/work/trade", setup: "/work" };
+  return to[m.fix] ?? "/settings";
+}
+const lockIcon = <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#101828" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>;
 
 // Full-bleed job detail: everything a worker needs to decide before taking it.
 // The customer in one plain sentence: jobs paid, card saved, and how often they cancel.
@@ -557,7 +659,7 @@ function CustomerRecord({ o, onBack }: { o: Offer; onBack: () => void }) {
 }
 
 // beforeFirst: a worker who hasn't done their photo, ID and getting paid yet. I'm available opens Before your first job instead.
-export function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwing, beforeFirst }: { o: Offer; pilot: boolean; trade: ReturnType<typeof useTrade>["trade"]; onBack: () => void; onPass: () => void; onOffered: () => void; onGone: () => void; onOwing: () => void; beforeFirst?: () => boolean | void | Promise<boolean | void> }) {
+export function OfferScreen({ o, missing, onFix, pilot, onBack, onPass, onOffered, onGone, onOwing, beforeFirst }: { o: Offer; missing?: Missing[]; onFix?: (m: Missing) => void; pilot: boolean; trade: ReturnType<typeof useTrade>["trade"]; onBack: () => void; onPass: () => void; onOffered: () => void; onGone: () => void; onOwing: () => void; beforeFirst?: () => boolean | void | Promise<boolean | void> }) {
   const toast = useToast();
   const [items, setItems] = useState<{ kind: string; url: string }[]>([]);
   const [idx, setIdx] = useState(0);
@@ -660,6 +762,21 @@ export function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwi
               </label>
               {priceErr && <p className="np-err">{priceErr}</p>}
             </>}
+            {/* A job they can't take yet (2 Jan 2027): what they need to take it comes first, each one taps to where it's added. */}
+            {/* The screen's one card (2 Jan 2027): what unlocks the job, each thing a bare lime icon with its name, side by side.
+                Tap one to add it; the main button below adds the first. */}
+            {missing && (
+              <div className="unl">
+                <div className="unl-h">{Icon.lock("#d2e34a")}<b>Unlock this job</b></div>
+                <div className="unl-items">
+                  {missing.map((m) => (
+                    <button key={m.key} onClick={() => onFix?.(m)}>
+                      {needIcon(m)}<b>{needShort(m)}</b><small>Add {Icon.arrow("#d2e34a")}</small>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {/* Posted by, above what they need (31 Dec, Grant): who posted it and when, their rating on the right. Tap for their ratings. */}
             <button className="ofq-by" onClick={() => setRecord(true)} aria-label={`${callName(o)}'s ratings`}>
               <span className="of3-face">
@@ -726,7 +843,8 @@ export function OfferScreen({ o, pilot, onBack, onPass, onOffered, onGone, onOwi
             return <span className="of-paybar"><b>{o.trade ? "Quote" : o.ask_price ? "Your price" : <>{p}{u && <em> {u}</em>}</>}</b>{!o.trade && <small><Sym name={ic} size={16} color="#475467" />{word}</small>}</span>;
           })()}
           <button className="btn of-pass" onClick={onPass}>Pass</button>
-          {o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => (isBizApp ? go("/work/trade") : void openBizApp())}>{full ? "Full" : o.can_reply === false ? "Closed" : isBizApp ? "Quote on this job" : "Open the Business app"}</button> :
+          {missing ? <button className="btn primary" onClick={() => onFix?.(missing[0])}>{needText(missing[0]).replace(/ to take it$/, "")}</button> :
+          o.trade ? <button className="btn primary" disabled={full || o.can_reply === false} onClick={() => (isBizApp ? go("/work/trade") : void openBizApp())}>{full ? "Full" : o.can_reply === false ? "Closed" : isBizApp ? "Quote on this job" : "Open the Business app"}</button> :
           needPlus && !full && o.can_reply !== false
             ? <button className="btn of-gold" onClick={() => go("/plus")}><span>Join Plus to accept</span><small>{money(rule.year)} a year</small></button>
             : o.ask_price && !full && o.can_reply !== false ? <button className="btn primary" disabled={busy} onClick={sendPrice}>{busy ? "Sending…" : "Send my price"}</button>
