@@ -4137,3 +4137,10 @@ button.tx2-r { cursor: pointer; }
 .wk-tone .pe2-tog, .wk-tone .pe2-tog.on { background: none !important; box-shadow: none !important; width: 100% !important; height: auto !important; border-radius: 0 !important; }
 .wk-tone .pe2-tog i { background: #d0d5dd !important; }
 .wk-tone .pe2-tog.on i { background: #101828 !important; }
+
+/* Admin, Broadcast > Email a group: the inbox line and the real email, as it arrives. */
+.ge-inbox { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 16px; background: #fff; box-shadow: 0 6px 18px rgba(16, 24, 40, .08); }
+.ge-inbox b { font-size: 15px; font-weight: 700; color: #101828; }
+.ge-inbox .t { font-size: 14px; font-weight: 600; color: #101828; }
+.ge-inbox .s { font-size: 13px; color: #667085; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ge-frame { width: 100%; height: 760px; border: 0; border-radius: 20px; background: #f2f4f7; box-shadow: 0 10px 28px rgba(16, 24, 40, .10); }

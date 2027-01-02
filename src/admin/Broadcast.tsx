@@ -3,6 +3,7 @@ import { avatarUrl, brandUrl, rpc, sb } from "../lib/supabase";
 import { shrinkImage } from "../lib/format";
 import { AGES, GENDERS, HEARD, NATIONALITIES } from "../lib/people";
 import { Screen, SearchPicker, sure, useToast, type Option } from "../ui/kit";
+import { GroupEmail } from "./GroupEmail";
 import { COMPARES, compareOf, CustomDates, Delta, fmt, PERIODS, rangeLabel, rangeOf, type CompareId, type PeriodId, type Range } from "./Users";
 
 /* Broadcast: send an alert to a chosen group of people, see what it'll look like, then see what happened.
@@ -22,16 +23,17 @@ const ppl = (c: number) => `${fmt(c)} ${c === 1 ? "person" : "people"}`;
 type Key = "people" | "area" | "suburbs" | "skill" | "booked" | "last_in" | "age" | "gender" | "nationality" | "phone" | "heard" | "signed" | "online";
 
 export function BroadcastPage() {
-  const [tab, setTab] = useState<"new" | "results">("new");
+  const [tab, setTab] = useState<"new" | "email" | "results">("new");
   return (
     <div className="ov">
       {tab === "new" ? <><div className="ov-top"><h1>Broadcast</h1></div><Tabs tab={tab} setTab={setTab} /><NewBroadcast onSent={() => setTab("results")} /></>
+        : tab === "email" ? <GroupEmail tabs={<Tabs tab={tab} setTab={setTab} />} />
         : <Results tabs={<Tabs tab={tab} setTab={setTab} />} />}
     </div>
   );
 }
-function Tabs({ tab, setTab }: { tab: string; setTab: (t: "new" | "results") => void }) {
-  return <div className="mu-tabs">{([["new", "New broadcast"], ["results", "Results"]] as const).map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>;
+function Tabs({ tab, setTab }: { tab: string; setTab: (t: "new" | "email" | "results") => void }) {
+  return <div className="mu-tabs">{([["new", "New broadcast"], ["email", "Email a group"], ["results", "Results"]] as const).map(([k, l]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>)}</div>;
 }
 
 function NewBroadcast({ onSent }: { onSent: () => void }) {

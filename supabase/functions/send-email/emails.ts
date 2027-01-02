@@ -409,7 +409,7 @@ ${wel ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"
 <div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${esc(subline)}</div></td>
 <td valign="bottom" width="120" style="width:120px;line-height:0"><img src="${site}/mascot.png" width="120" alt="" style="display:block;border:0;width:120px;height:auto"></td></tr></table>` : `<div class="h1" style="margin-top:36px;font-size:32px;line-height:40px;font-weight:800;letter-spacing:-0.5px;color:${T.on}">${title}</div>
 ${subline ? `<div style="margin-top:8px;font-size:16px;line-height:24px;font-weight:400;color:${T.sub}">${esc(subline)}</div>` : ""}`}
-${wel ? "" : `<div style="margin-top:24px"><a href="${up ? esc(up.url) : `${site}/get${biz ? "?app=business" : ""}`}" style="display:inline-block;padding:14px 26px;border-radius:12px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a></div>`}
+${wel ? "" : `<div style="margin-top:24px"><a href="${up ? esc((up as { url: string }).url) : `${site}/get${biz ? "?app=business" : ""}`}" style="display:inline-block;padding:14px 26px;border-radius:12px;background:${T.btnBg};font-size:16px;line-height:20px;font-weight:600;color:${T.btnInk};text-decoration:none">${T.btn}</a></div>`}
 ${badges && !up && !wel ? `<div style="margin-top:16px;font-size:12px;line-height:16px;font-weight:600;letter-spacing:0.6px;color:${T.sub}">NOT ON YOUR PHONE YET?</div><table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 0 -5px"><tr>${badges}</tr></table>` : ""}
 </td></tr>
 `}
@@ -460,3 +460,4 @@ ${footer(site, { badges, biz: true, social: socials(ctx, d), group: ctx.social?.
 </table></td></tr></table></body></html>`;
   return { subject: "Get Mahi Man for Business", html };
 }
+
