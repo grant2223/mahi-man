@@ -1,2 +1,0 @@
-const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/web-DJPVNHUw.js","assets/index-DZph95-f.js","assets/index-BtFm-mlO.css"])))=>i.map(i=>d[i]);
-import{o as e,r as t}from"./index-DZph95-f.js";var n=e(`SignInWithApple`,{web:()=>t(()=>import(`./web-DJPVNHUw.js`).then(e=>new e.SignInWithAppleWeb),__vite__mapDeps([0,1,2]))});export{n as SignInWithApple};
