@@ -10,7 +10,7 @@ const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "
 // locked line, the store badges, the ways into the website, the socials as icons, and why they get it with email settings.
 function footer(site: string, o: { badges?: string; social?: [string, string][]; group?: string; unsub?: string; why?: string; biz?: boolean }) {
   const small = `font-size:12px;line-height:18px;font-weight:400;color:#9fb5aa`;
-  return `<tr><td class="px" style="padding:36px 32px 32px;background:#0a2a1e;background-image:radial-gradient(110% 120% at 100% 0%,#13704f 0%,#0a2a1e 55%,#061a12 100%)">
+  return `<tr><td class="px" style="padding:36px 32px 32px;${o.biz ? "background:#0b1220;background-image:radial-gradient(110% 120% at 100% 0%,#24324f 0%,#0b1220 55%,#070b14 100%)" : "background:#0a2a1e;background-image:radial-gradient(110% 120% at 100% 0%,#13704f 0%,#0a2a1e 55%,#061a12 100%)"}">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="36" height="36" alt="" style="display:block;border:0"></td>
 <td valign="middle" style="padding-left:10px;font-size:22px;font-weight:800;letter-spacing:-0.3px;color:#ffffff">Mahi Man</td></tr></table>
 <div style="margin-top:14px;font-size:18px;line-height:24px;font-weight:800;color:#ffffff">${o.biz ? "Get Work On Demand" : "Get Help On Demand"}</div>
@@ -48,7 +48,13 @@ export function groupEmail(d: Record<string, any>, ctx: Ctx): { subject: string;
     : { bg: C.emerald, img: `background-image:radial-gradient(120% 90% at 85% 0%,${C.hi} 0%,${C.emerald} 50%,${C.deep} 100%)`, on: "#ffffff", soft: "rgba(255,255,255,.86)", btnBg: C.lime, btnInk: ink };
   const para = (t: string) => `<p style="margin:0 0 16px;font-size:17px;line-height:27px;font-weight:400;color:#344054">${esc(t)}</p>`;
   // The offer as a designed card: gold for Premium (the Plus and Premium colour), a lit top edge, the offer in two lines.
-  const card = d.card?.title ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr>
+  // For tradies (d.biz, Mahi Man for Business) Premium is the navy member card with lime, never gold (Grant, 2 Jan 2027).
+  const card = d.card?.title && d.biz ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr>
+<td bgcolor="#0b1220" style="padding:20px 22px;border-radius:20px;background:#0b1220;background-image:linear-gradient(140deg,#1d2a44 0%,#0b1220 60%,#070b14 100%);box-shadow:inset 0 1px 0 rgba(210,227,74,.45),0 8px 20px rgba(11,18,32,.28)">
+<div style="font-size:14px;line-height:20px;font-weight:700;color:${C.lime}">Premium</div>
+<div style="margin-top:2px;font-size:22px;line-height:28px;font-weight:800;letter-spacing:-0.3px;color:#ffffff">${esc(d.card.title)}</div>
+${d.card.sub ? `<div style="margin-top:4px;font-size:15px;line-height:22px;font-weight:400;color:#d0d5dd">${esc(d.card.sub)}</div>` : ""}</td></tr></table>`
+  : d.card?.title ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 24px"><tr>
 <td bgcolor="#f6d98a" style="padding:20px 22px;border-radius:20px;background:#f6d98a;background-image:linear-gradient(140deg,#fff3cf 0%,#f6d98a 60%,#e9bd4c 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),0 8px 20px rgba(138,90,0,.18)">
 <div style="font-size:22px;line-height:28px;font-weight:800;letter-spacing:-0.3px;color:#3b2a00">${esc(d.card.title)}</div>
 ${d.card.sub ? `<div style="margin-top:4px;font-size:15px;line-height:22px;font-weight:500;color:#6b4e10">${esc(d.card.sub)}</div>` : ""}</td></tr></table>` : "";
@@ -75,7 +81,7 @@ ${card}${paras.map(para).join("")}
 ${d.button ? `<a href="${esc(url)}" style="display:inline-block;margin-top:8px;padding:16px 26px;border-radius:14px;background:${band.btnBg};font-size:16px;line-height:20px;font-weight:700;color:${band.btnInk};text-decoration:none">${esc(d.button)}</a>` : ""}
 ${d.note ? `<div style="margin-top:20px;font-size:14px;line-height:21px;font-weight:400;color:${grey}">${esc(d.note)}</div>` : ""}
 </td></tr>
-${footer(site, { social, group: ctx.social?.group || d.group, unsub, why: work ? "You get this email because you work on Mahi Man." : "You get this email because you use Mahi Man." })}
+${footer(site, { social, group: ctx.social?.group || d.group, unsub, biz: !!d.biz, why: d.biz ? "You get this email because you quote on Mahi Man for Business." : work ? "You get this email because you work on Mahi Man." : "You get this email because you use Mahi Man." })}
 </table></td></tr></table></body></html>`;
   return { subject: String(d.subject || d.headline || "News from Mahi Man"), html };
 }

@@ -11,7 +11,7 @@ import { fmt } from "./Users";
 type F = { people?: string; stage?: "approved" | "setup"; area?: number; skill?: number; last_in?: string };
 type Msg = { subject: string; headline: string; hello: string; cardTitle: string; cardSub: string; body: string; button: string; url: string; photo: string };
 type Sent = { id: number; subject: string; audience: string | null; reached: number; at: string };
-const PEOPLE: [string, string][] = [["workers", "Workers"], ["customers", "Customers"], ["everyone", "Everyone"], ["test", "Test accounts only"]];
+const PEOPLE: [string, string][] = [["workers", "Workers"], ["trade", "Mahi Man for Business"], ["customers", "Customers"], ["everyone", "Everyone"], ["test", "Test accounts only"]];
 const LAST_IN: [string, string][] = [["1", "Today"], ["7", "Last 7 days"], ["30", "Last 30 days"], ["not30", "Not in 30 days"]];
 const OPENS: [string, string][] = [["/work", "Do work: jobs near you"], ["/billing", "Credit and Premium"], ["/", "Get help: post a job"], ["/plus", "Plus"], ["/offers", "Local offers"], ["/jobs", "My jobs"]];
 const PHOTOS: [string, string][] = [["hero/electrical.jpg", "Electrician"], ["hero/plumbing.jpg", "Plumber"], ["hero/moving.jpg", "Moving"], ["hero/cleaning.jpg", "Cleaning"],
@@ -57,11 +57,11 @@ export function GroupEmail({ tabs }: { tabs: React.ReactNode }) {
 
   const paras = m.body.split(/\n\s*\n/).map((x) => x.trim()).filter(Boolean);
   const data = { headline: m.headline.trim(), hello: m.hello.trim() || undefined, body: paras.join("\n\n"), button: m.button.trim(), url: m.url, photo: m.photo,
-    card: m.cardTitle.trim() ? { title: m.cardTitle.trim(), sub: m.cardSub.trim() } : undefined };
+    card: m.cardTitle.trim() ? { title: m.cardTitle.trim(), sub: m.cardSub.trim() } : undefined, biz: f.people === "trade" || undefined };
   const side = f.people === "customers" ? "help" : "work";
   // The real email, drawn by the code that sends it, for a sample person.
   const html = useMemo(() => groupEmail({ ...data, subject: m.subject, side, first: "Sam", token: "preview" },
-    { site: "https://mahiman.app", social: {} }).html, [m, side]); // eslint-disable-line react-hooks/exhaustive-deps
+    { site: "https://mahiman.app", social: {} }).html, [m, side, f.people]); // eslint-disable-line react-hooks/exhaustive-deps
   const people = PEOPLE.find(([k]) => k === (f.people ?? "everyone"))?.[1] ?? "Everyone";
   const audience = [f.people === "workers" && f.stage ? (f.stage === "approved" ? "Approved workers" : "Workers still setting up") : people, f.area && areas.find((a) => a.id === f.area)?.name,
     f.skill && skills.find((s) => s.id === f.skill)?.name, f.last_in && `In the app ${LAST_IN.find(([k]) => k === f.last_in)?.[1].toLowerCase()}`].filter(Boolean).join(", ");
