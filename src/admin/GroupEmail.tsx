@@ -8,7 +8,7 @@ import { fmt } from "./Users";
    email as it arrives (drawn by the same code that sends it), send a test to yourself, then send it. Test accounts are
    left out unless you pick "Test accounts only"; so is anyone who turned off Mahi Man emails. */
 
-type F = { people?: string; approved?: boolean; area?: number; skill?: number; last_in?: string };
+type F = { people?: string; stage?: "approved" | "setup"; area?: number; skill?: number; last_in?: string };
 type Msg = { subject: string; headline: string; hello: string; cardTitle: string; cardSub: string; body: string; button: string; url: string; photo: string };
 type Sent = { id: number; subject: string; audience: string | null; reached: number; at: string };
 const PEOPLE: [string, string][] = [["workers", "Workers"], ["customers", "Customers"], ["everyone", "Everyone"], ["test", "Test accounts only"]];
@@ -18,11 +18,17 @@ const PHOTOS: [string, string][] = [["hero/electrical.jpg", "Electrician"], ["he
   ["hero/assembly.jpg", "Flat-pack"], ["hero/home-help.jpg", "Help at home"], ["hero/mechanic.jpg", "Mechanic"], ["", "No photo"]];
 // Emails written before, to start from.
 const STARTS: { name: string; f: F; m: Msg }[] = [{
-  name: "Premium is on us", f: { people: "workers", approved: true },
+  name: "Premium is on us", f: { people: "workers", stage: "approved" },
   m: { subject: "Welcome to Mahi Man. Premium is on us.", headline: "Premium is on us", hello: "Thanks for joining, {first}.",
     cardTitle: "Premium, free", cardSub: "Until you win your first job", button: "See jobs near you", url: "/work", photo: "hero/electrical.jpg",
     body: "That means free leads and the bigger jobs. No top-ups, no membership and no commission.\n\n"
       + "Every job near you is in the app, with what you still need to add to take it." },
+}, {
+  name: "Premium is on us, finish setting up", f: { people: "workers", stage: "setup" },
+  m: { subject: "Premium is on us. Finish setting up.", headline: "Premium is on us", hello: "Thanks for joining, {first}.",
+    cardTitle: "Premium, free", cardSub: "Until you win your first job", button: "Finish setting up", url: "/work", photo: "hero/electrical.jpg",
+    body: "That means free leads and the bigger jobs. No top-ups, no membership and no commission.\n\n"
+      + "Verify your ID and finish your profile, and jobs near you start coming to your phone." },
 }];
 const ppl = (c: number) => `${fmt(c)} ${c === 1 ? "person" : "people"}`;
 
@@ -57,7 +63,7 @@ export function GroupEmail({ tabs }: { tabs: React.ReactNode }) {
   const html = useMemo(() => groupEmail({ ...data, subject: m.subject, side, first: "Sam", token: "preview" },
     { site: "https://mahiman.app", social: {} }).html, [m, side]); // eslint-disable-line react-hooks/exhaustive-deps
   const people = PEOPLE.find(([k]) => k === (f.people ?? "everyone"))?.[1] ?? "Everyone";
-  const audience = [f.people === "workers" && f.approved ? "Approved workers" : people, f.area && areas.find((a) => a.id === f.area)?.name,
+  const audience = [f.people === "workers" && f.stage ? (f.stage === "approved" ? "Approved workers" : "Workers still setting up") : people, f.area && areas.find((a) => a.id === f.area)?.name,
     f.skill && skills.find((s) => s.id === f.skill)?.name, f.last_in && `In the app ${LAST_IN.find(([k]) => k === f.last_in)?.[1].toLowerCase()}`].filter(Boolean).join(", ");
   const n = count?.sendable ?? 0;
   const ready = m.subject.trim().length >= 3 && m.headline.trim().length >= 3 && paras.length > 0 && m.button.trim().length >= 2;
@@ -97,8 +103,10 @@ export function GroupEmail({ tabs }: { tabs: React.ReactNode }) {
               <button className="field sel" onClick={() => setPick("skill")}><span className="k">Skill</span><span className="v">{val("skill")}</span></button>
               <button className="field sel" onClick={() => setPick("last_in")}><span className="k">Last in the app</span><span className="v">{val("last_in")}</span></button>
             </div>
-            {f.people === "workers" && <div className="mb-sw"><span><b>Approved workers only</b><span>Leaves out anyone still waiting for approval</span></span>
-              <button className={f.approved ? "switch on mb-switch" : "switch mb-switch"} aria-pressed={!!f.approved} onClick={() => setF({ ...f, approved: !f.approved })} /></div>}
+            {f.people === "workers" && <div className="mb-kind">
+              {([[undefined, "All workers", "Approved or not"], ["approved", "Approved", "Ready to take jobs"], ["setup", "Still setting up", "Not approved yet"]] as const).map(([k, t, sub]) =>
+                <button key={t} className={f.stage === k ? "on" : ""} onClick={() => setF({ ...f, stage: k })}><b>{t}</b><span>{sub}</span></button>)}
+            </div>}
             <div className="mb-reach">
               <b>{count ? ppl(n) : "…"}</b>
               <span>{count ? (count.left_out ? `${fmt(count.left_out)} left out: test accounts, no email, or emails turned off` : "Everyone in this group gets it") : "Counting"}</span>
@@ -149,7 +157,7 @@ export function GroupEmail({ tabs }: { tabs: React.ReactNode }) {
       {pick === "people" || pick === "area" || pick === "skill" || pick === "last_in" ? (
         <SearchPicker title={{ people: "People", area: "City", skill: "Skill", last_in: "Last in the app" }[pick]} placeholder="Search"
           value={[(f[pick] as string | number | undefined) ?? (pick === "people" ? "everyone" : "")]} options={opts(pick)} onClose={() => setPick(null)}
-          onChange={(v) => { const x = v[0]; setF({ ...f, [pick]: x === "" ? undefined : pick === "area" || pick === "skill" ? Number(x) : String(x), ...(pick === "people" && x !== "workers" ? { approved: undefined } : {}) }); }} />
+          onChange={(v) => { const x = v[0]; setF({ ...f, [pick]: x === "" ? undefined : pick === "area" || pick === "skill" ? Number(x) : String(x), ...(pick === "people" && x !== "workers" ? { stage: undefined } : {}) }); }} />
       ) : null}
       {pick === "opens" && <SearchPicker title="The button opens" placeholder="Search" value={[m.url]} options={OPENS.map(([id, label]) => ({ id, label }))} onClose={() => setPick(null)} onChange={(v) => setM({ ...m, url: String(v[0]) })} />}
       {pick === "photo" && <SearchPicker title="Photo" placeholder="Search" value={[m.photo]} options={PHOTOS.map(([id, label]) => ({ id, label }))} onClose={() => setPick(null)} onChange={(v) => setM({ ...m, photo: String(v[0]) })} />}

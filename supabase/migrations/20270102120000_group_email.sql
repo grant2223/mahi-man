@@ -145,3 +145,19 @@ begin
   update group_emails set reached = n where id = gid;
   return n;
 end $$;
+
+-- Workers by stage: approved, or still setting up (not approved yet), so each gets the right email.
+create or replace function public.group_email_audience(f jsonb) returns table(id uuid, email text)
+language sql stable security definer set search_path = public as $$
+  select a, public.email_of(a)
+  from public.broadcast_audience(f) a
+  join profiles p on p.id = a
+  where public.email_of(a) is not null
+    and (coalesce(f->>'people', 'everyone') = 'test' or not public.is_test(a))
+    and coalesce((p.alert_prefs->>'weekly')::boolean, true)
+    and case coalesce(f->>'stage', case when (f->>'approved')::boolean then 'approved' end, 'any')
+          when 'approved' then exists (select 1 from workers w where w.id = a and w.approved and not w.suspended)
+          when 'setup' then exists (select 1 from workers w where w.id = a and not w.approved and not w.suspended)
+          else true end
+$$;
+revoke all on function public.group_email_audience(jsonb) from public, anon, authenticated;
