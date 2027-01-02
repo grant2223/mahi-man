@@ -110,7 +110,18 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
     // Do work test cases (s=work&on&case=...): none (nothing to take now), one (one of each), nopic, many (four things missing), odd (a key the app doesn't know), pending (a job waiting).
     const wcase = new URLSearchParams(location.search).get("case");
     // Business app on the free run (s=billing|credit&case=free): Premium free until their first job, no plan bought.
-    if ((q === "billing" || q === "credit") && wcase === "free") {
+    // Business app states: default = leads free under $1,000 (2 Jan 2027); case=free (the free Premium run), paid (bought Premium), old (paid leads, the old prices).
+    if (q === "billing" || q === "credit" || q === "leads") {
+      if (wcase !== "old") {
+        rows.my_leads = { prices: [{ upto: 99999, cents: 0 }, { upto: null, cents: 0 }], leads: [] };
+        rows.my_trade_credit = { ...(rows.my_trade_credit as object), premium_over: 99999, leads_free: true, balance: 0, log: [] };
+      }
+      if (wcase === "paid") {
+        rows.trade_status = { ...(rows.trade_status as object), plan: { plan: "premium", status: "active", billing: "year", renews_at: "2027-12-20", premium: true } };
+        rows.my_trade_credit = { ...(rows.my_trade_credit as object), premium: true };
+      }
+    }
+    if ((q === "billing" || q === "credit" || q === "leads") && wcase === "free") {
       rows.trade_status = { ...(rows.trade_status as object), free_premium: true, plan: { plan: "standard", status: "active", billing: null, renews_at: null, premium: true } };
       rows.my_trade_credit = { ...(rows.my_trade_credit as object), balance: 0, premium: true, free_premium: true, log: [] };
     }
@@ -139,13 +150,20 @@ if (import.meta.env.DEV && location.pathname === "/dev/screens") {
       : q === "skills" ? <JobsAndSkills onBack={() => {}} />
       : q === "offer" ? <OfferScreen o={offer} pilot={false} trade={null as never} onBack={() => {}} onPass={() => {}} onOffered={() => {}} onGone={() => {}} onOwing={() => {}} />
       : q === "home" ? <Book /> : q === "track" ? <Track id="j1" /> : q === "payments" ? <PaymentsPage /> : q === "offers" ? <OffersPage /> : q === "past" ? <div className="screen-body p5"><PastJobs /></div>
-      : q === "billing" || q === "credit" ? <BizApp path={"/" + q} />
+      : q === "billing" || q === "credit" || q === "leads" ? <BizApp path={"/" + q} />
       : q === "done" ? <ChatScreen jobId="00000000-0000-0000-0000-000000000000" me="w" otherName="Aimi S." sub="Child-proof cabinet and mirror" quick={[]} onBack={() => {}} onViewJob={() => {}} />
       : <div className="screen-body"><Offline /></div>;
     createRoot(document.getElementById("root")!).render(<SessionCtx.Provider value={{ session, profile, ready: true, reload: async () => {} } as never}><ToastProvider>{q === "work" || q === "payments" || q === "offers" || q === "home" || q === "track" || q === "billing" || q === "credit" ? body : <div className="app">{body}</div>}</ToastProvider></SessionCtx.Provider>);
   });
 } else
 // Dev server only: /dev/chat shows the real message screen (nothing is sent: there is no job behind it).
+// Dev server only: /dev/site?p=tradies|terms shows the public tradies page or the terms, with the live lead prices.
+if (import.meta.env.DEV && location.pathname === "/dev/site") {
+  const p = new URLSearchParams(location.search).get("p");
+  Promise.all([import("./ui/Tradies"), import("./ui/Legal"), import("./lib/session"), import("./ui/kit")]).then(([{ TradiesPage }, { Terms }, { SessionProvider }, { ToastProvider }]) => {
+    createRoot(document.getElementById("root")!).render(<SessionProvider><ToastProvider>{p === "terms" ? <Terms /> : <TradiesPage />}</ToastProvider></SessionProvider>);
+  });
+} else
 if (import.meta.env.DEV && location.pathname === "/dev/chat") {
   Promise.all([import("./ui/Chat"), import("./lib/session"), import("./ui/kit")]).then(([{ ChatScreen }, { SessionProvider }, { ToastProvider }]) => {
     createRoot(document.getElementById("root")!).render(<SessionProvider><ToastProvider><div className="app"><ChatScreen jobId="00000000-0000-0000-0000-000000000000" me="dev" otherName="Aimi" sub="Fix a leaking kitchen tap" quick={["I'm on my way", "Running 10 minutes late"]} onBack={() => {}} /></div></ToastProvider></SessionProvider>);

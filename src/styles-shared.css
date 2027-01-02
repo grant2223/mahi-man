@@ -4200,10 +4200,75 @@ button.tx2-r { cursor: pointer; }
 .unl-items button + button { padding-left: 0; box-shadow: none; }
 .unl-items button:nth-child(even) { padding-left: 14px; box-shadow: inset 1px 0 0 rgba(255,255,255,.14); }
 .unl-items button:only-child { grid-column: 1 / -1; }
-.gl3-free { display: block; margin-top: 6px; font-size: 15px; font-weight: 700; color: #7a5a00; }
+.gl3-free { display: block; margin-top: 8px; font-size: 16px; font-weight: 700; color: #f3d98b; }
 /* Billing on the free run: three across, bare icons, a thin rule between (2 Jan 2027). */
 .bp-free { display: grid; grid-template-columns: repeat(3, 1fr); margin: 26px 16px 0; }
 .bp-free span { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 6px 4px; text-align: center; }
 .bp-free span + span { box-shadow: inset 1px 0 0 #e6e9ed; }
 .bp-free svg { width: 30px; height: 30px; }
 .bp-free b { font-size: 16px; line-height: 21px; font-weight: 700; color: #101828; }
+
+/* ---------- Premium (2 Jan 2027): looks like money. Black page, gold metal member card, gold line icons. ---------- */
+.tj.pm2 { background: #0b0b0c !important; color: #f4efe4; }
+.tj.pm2 .screen-body { background: radial-gradient(120% 60% at 50% 0%, rgba(212,169,74,.22), transparent 60%), #0b0b0c; }
+.pm2-top { padding: calc(var(--safe-top) + 8px) 24px 28px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.pm2-top .top { align-self: stretch; min-height: 44px; display: flex; align-items: center; }
+.pm2-top .back { margin-left: -10px; }
+.pm2-card { position: relative; overflow: hidden; width: 100%; max-width: 330px; aspect-ratio: 1.586; margin: 6px 0 30px; border-radius: 20px; padding: 20px 22px;
+  display: flex; flex-direction: column; justify-content: space-between; text-align: left; color: #3a2a07;
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, transparent 1px 3px),
+    linear-gradient(125deg, #8c6a24 0%, #e9c978 22%, #fff0bf 38%, #c89a3e 56%, #f3d98b 74%, #9a7530 100%);
+  box-shadow: 0 30px 60px -18px rgba(212,169,74,.55), 0 2px 0 rgba(255,255,255,.55) inset, 0 -2px 0 rgba(0,0,0,.18) inset;
+  transform: perspective(900px) rotateX(8deg); animation: pm2-in .9s cubic-bezier(.2,.8,.2,1) both; }
+.pm2-shine { position: absolute; inset: -40% -60%; background: linear-gradient(105deg, transparent 40%, rgba(255,255,255,.65) 50%, transparent 60%); animation: pm2-sweep 3.6s ease-in-out 1s infinite; pointer-events: none; }
+.pm2-brand { display: flex; align-items: center; gap: 10px; position: relative; }
+.pm2-brand b { font-size: 17px; font-weight: 800; letter-spacing: .2px; }
+.pm2-name { position: relative; font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -.5px; color: #2b1e04; text-shadow: 0 1px 0 rgba(255,255,255,.45); }
+.pm2-who { position: relative; font-size: 15px; font-weight: 600; color: #4a3710; }
+.pm2-h { margin: 0; font-size: 34px; line-height: 38px; font-weight: 800; letter-spacing: -.5px; color: #fff; }
+.pm2-sub { margin: 10px 0 0; max-width: 300px; font-size: 17px; line-height: 24px; color: #cfc6b3; }
+.pm2-gets { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; margin: 30px 0 6px; }
+.pm2-gets span { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px; }
+.pm2-gets span + span { box-shadow: inset 1px 0 0 rgba(243,217,139,.18); }
+.pm2-gets b { font-size: 15px; line-height: 20px; font-weight: 700; color: #f4efe4; }
+.pm2-price { display: flex; align-items: baseline; gap: 8px; margin: 28px 0 18px; }
+.pm2-price b { font-size: 46px; line-height: 1; font-weight: 800; letter-spacing: -1px; background: linear-gradient(180deg, #fff3c4, #d4a94a); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.pm2-price small { font-size: 17px; color: #cfc6b3; }
+.pm2-go { width: 100%; max-width: 340px; height: 56px; border: 0; border-radius: 16px; font: inherit; font-size: 17px; font-weight: 700; color: #2b1e04; cursor: pointer;
+  background: linear-gradient(180deg, #fbe7a6, #d4a94a); box-shadow: 0 12px 28px -10px rgba(212,169,74,.7), 0 1px 0 rgba(255,255,255,.6) inset; }
+.pm2-go:disabled { opacity: .6; }
+.pm2-fine { margin-top: 12px; font-size: 14px; color: #a39a87; }
+.tj.pm2 .tj-sec { background: transparent; color: #f4efe4; }
+.tj.pm2 .cmp-toggle { color: #f3d98b; }
+.tj.pm2 .tj-k, .tj.pm2 .tj-v { color: #e8e1d2; border-color: rgba(243,217,139,.14) !important; }
+.tj.pm2 .tj-col b { color: #f3d98b; }
+@keyframes pm2-in { from { opacity: 0; transform: perspective(900px) rotateX(24deg) translateY(24px); } }
+@keyframes pm2-sweep { 0%, 60% { transform: translateX(-60%); } 100% { transform: translateX(60%); } }
+@media (prefers-reduced-motion: reduce) { .pm2-card, .pm2-shine { animation: none; } }
+/* Billing while on Premium: the gold member card is the hero. */
+.bp-pcard { padding: calc(var(--safe-top) + 14px) 20px 6px; display: flex; flex-direction: column; align-items: center; }
+.bp-pcard h1 { align-self: flex-start; margin: 0 0 18px; font-size: 34px; font-weight: 800; letter-spacing: -.5px; color: #101828; }
+.bp-pcard .pm2-card { margin-bottom: 8px; }
+.bp-free.gold { margin-top: 18px; padding: 22px 8px; background: #0b0b0c; margin-left: 0; margin-right: 0; }
+.bp-free.gold span + span { box-shadow: inset 1px 0 0 rgba(243,217,139,.18); }
+.bp-free.gold b { color: #f4efe4; }
+/* The Premium offer on Billing: a black full-width strap, a small gold card, gold words. */
+.bp-prem.bp-prem2:is(*, .x.x.x) { border: 0; background: radial-gradient(120% 140% at 100% 0%, rgba(212,169,74,.28), transparent 60%), #0b0b0c; box-shadow: none; padding: 22px 20px; }
+.bp-prem2 .bp-mini { position: relative; overflow: hidden; flex: none; width: 92px; aspect-ratio: 1.586; border-radius: 10px;
+  background: linear-gradient(125deg, #8c6a24 0%, #e9c978 22%, #fff0bf 38%, #c89a3e 56%, #f3d98b 74%, #9a7530 100%); box-shadow: 0 12px 24px -10px rgba(212,169,74,.6); }
+.bp-prem2 small { color: #d4a94a; text-transform: none; letter-spacing: 0; font-size: 15px; font-weight: 700; }
+.bp-prem2 b:is(*, .x.x) { color: #fff; }
+.bp-prem2 i:is(*, .x.x) { color: #cfc6b3; }
+.bp-prem2 .btn.small:is(*, .x.x.x.x) { background: linear-gradient(180deg, #fbe7a6, #d4a94a); color: #2b1e04; border: 0; }
+.bp-manage { display: block; margin: 18px auto 0; border: 0; background: none; font: inherit; font-size: 16px; font-weight: 700; color: #8a6a24; cursor: pointer; }
+/* Console Premium: a black panel with the gold member card (2 Jan 2027). */
+.cx-zone.cx-gold:is(*, .x.x.x.x) { display: grid; grid-template-columns: 1fr auto; gap: 32px; align-items: center; padding: 32px; border-radius: 24px; border: 0;
+  background: radial-gradient(90% 140% at 100% 0%, rgba(212,169,74,.3), transparent 60%), #0b0b0c; box-shadow: 0 24px 50px -24px rgba(0,0,0,.6); color: #f4efe4; }
+.cx-gold .cx-zh:is(*, .x.x.x) { color: #d4a94a; } .cx-gold .cx-zh:is(*, .x.x.x)::before { display: none; }
+.cx-gold .cx-plan:is(*, .x.x.x) { background: transparent; border: 0; box-shadow: none; padding: 0; }
+.cx-gold .cx-plan b:is(*, .x.x.x) { color: #fff; font-size: 26px; line-height: 32px; }
+.cx-gold .cx-plan small:is(*, .x.x.x) { color: #cfc6b3; font-size: 16px; line-height: 24px; }
+.cx-gold .btn.gold:is(*, .x.x) { background: linear-gradient(180deg, #fbe7a6, #d4a94a); color: #2b1e04; border: 0; }
+.cx-gold .btn.stone:is(*, .x.x) { background: rgba(255,255,255,.08); color: #f4efe4; border: 1px solid rgba(243,217,139,.25); }
+.cx-gold .pm2-card:is(*, .x.x) { width: 320px; margin: 0; transform: none; }
+@media (max-width: 860px) { .cx-zone.cx-gold { grid-template-columns: 1fr; } .cx-gold .pm2-card { width: 100%; } }

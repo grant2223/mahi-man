@@ -6,13 +6,20 @@ import { shrinkImage } from "../lib/format";
 import { AuthScreen, PasswordPage } from "../ui/Auth";
 import { TabBar, setBizLeads } from "../ui/TabBar";
 import { MessagesPage } from "../ui/Messages";
-import { Empty, Icon, Loading, sure, useToast } from "../ui/kit";
+import { Empty, Loading, sure, useToast } from "../ui/kit";
 import { DeleteAccount } from "../ui/Settings";
 import { signOut } from "../lib/push";
 import { errText } from "../lib/supabase";
 import { Door, P, ln } from "../ui/ProfileV5";
 import { availableJobs, type MyOffer, type Offer } from "../worker/Work";
-import { TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, PayFees, feesBlocked, freeRun, joined, premium, useTrade, type TradeStatus } from "../worker/Trade";
+import { PremiumCard, TradeFeed, TradeJob, TradeJoin, TradePlan, TradeQuotes, TradeWaiting, PayFees, feesBlocked, freeRun, joined, pmIcon, premium, useTrade, type TradeStatus } from "../worker/Trade";
+// Thin emerald line icons for the free-leads strip (bare, no shapes behind).
+const lnSvg = (d: ReactNode) => <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#0b6b4f" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+const lnIcon = {
+  lead: lnSvg(<path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" />),
+  card: lnSvg(<><rect x="3" y="6" width="18" height="12" rx="2.5" /><path d="M3 10h18M3 3l18 18" /></>),
+  paid: lnSvg(<><circle cx="12" cy="12" r="8.5" /><path d="M8.5 12.2l2.4 2.4 4.6-5" /></>),
+};
 import { TradeSetup, AreasStep } from "../worker/TradeSetup";
 import { BusinessPage } from "../worker/BusinessPage";
 import { Credentials } from "../worker/Skills";
@@ -353,7 +360,9 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
   // Live lead prices (Admin, lead_prices): "$20 for jobs under $500, $50 for jobs from $500 to $1,999".
   const [steps, setSteps] = useState<{ upto: number | null; cents: number }[] | null>(null);
   useEffect(() => { rpc<{ prices: { upto: number | null; cents: number }[] }>("my_leads").then((x) => setSteps(x.prices ?? [])).catch(() => {}); }, []);
-  const over = credit?.premium_over ?? 199999;
+  const over = credit?.premium_over ?? 99999;
+  // Leads cost nothing (Admin lead_prices all $0): from the credit, or from the live prices while Credit is open.
+  const lf = !!credit?.leads_free || (!!steps?.length && steps.every((x) => !x.cents));
   const tiers = (steps ?? []).filter((_s, i, a) => (i === 0 ? 0 : (a[i - 1].upto ?? 0) + 1) <= over);
   const tierText = tiers.map((s, i) => {
     const from = i === 0 ? 0 : (tiers[i - 1].upto ?? 0) + 1;
@@ -361,7 +370,7 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
     return from === 0 ? `${money(s.cents)} for jobs under ${money(to + 1)}` : `${money(s.cents)} for jobs from ${money(from)} to ${money(Math.floor(to / 100) * 100)}`;
   }).join(", ");
   const cheapest = tiers.length ? Math.min(...tiers.map((s) => s.cents)) : null, dearest = tiers.length ? Math.max(...tiers.map((s) => s.cents)) : null;
-  const perLead = tierText ? `Pay only for the leads you want: ${tierText}. ${sellsBusiness ? `Top up your credit by bank transfer and each lead comes off it. Jobs of ${money(over + 1)} or more are for Premium members.` : "Each lead comes off your credit."}` : undefined;
+  const perLead = lf ? `Leads are free on jobs under ${money(over + 1)}. Jobs of ${money(over + 1)} and up are for Premium members.` : tierText ? `Pay only for the leads you want: ${tierText}. ${sellsBusiness ? `Top up your credit by bank transfer and each lead comes off it. Jobs of ${money(over + 1)} or more are for Premium members.` : "Each lead comes off your credit."}` : undefined;
   return (
     <div className="app biz-app">
       {/* Old invoices first if any are still owed; otherwise the figure that matters now is their lead credit. */}
@@ -369,14 +378,15 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
         ? <BizHero label="Billing" photo="/work/building.jpg" figure={`${money(owed)} to pay`}
             line={`${trade.owed.length} invoice${trade.owed.length === 1 ? "" : "s"}, paid by bank transfer`}
             action={<button className="btn bh-btn" onClick={() => setOpen("fees")}>Pay by bank transfer</button>} />
-        : <BizHero label="Billing" photo="/work/building.jpg" figure={free ? "Premium" : credit ? `${dollars(credit.balance)} credit` : undefined}
-            line={free ? "Free until your first job" : isPrem ? "Premium: every lead is free" : credit?.open ? "Top-up waiting for your transfer" : "Leads come off your credit"}
-            action={isPrem || !sellsBusiness ? undefined : <button className="btn bh-btn" onClick={() => setOpen("credit")}>Top up</button>} />}
+        : isPrem ? <section className="bp-pcard"><h1>Billing</h1><PremiumCard who={trade.business_name} line={free ? "Free until your first job" : trade.plan?.renews_at ? `Renews ${new Date(trade.plan.renews_at + "T00:00:00").toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric" })}` : undefined} /></section>
+        : <BizHero label="Billing" photo="/work/building.jpg" figure={free ? "Premium" : !isPrem && lf ? "Free leads" : credit ? `${dollars(credit.balance)} credit` : undefined}
+            line={free ? "Free until your first job" : !isPrem && lf ? `On jobs under ${money(over + 1)}` : isPrem ? "Premium: every lead is free" : credit?.open ? "Top-up waiting for your transfer" : "Leads come off your credit"}
+            action={isPrem || lf || !sellsBusiness ? undefined : <button className="btn bh-btn" onClick={() => setOpen("credit")}>Top up</button>} />}
       {/* Premium is never priced or sold in the iPhone app (Apple 3.1.3(c)); Android and the website keep it. */}
       {!isPrem && sellsBusiness && (
-        <section className="bp-prem" onClick={() => setOpen("premium")} role="button" tabIndex={0}>
-          <span className="bp-prem-ph" aria-hidden="true" />
-          <span className="t"><small>Premium</small><b>Every lead is free, and you get jobs of {credit ? dollars(credit.premium_over + 1) : "$2,000"} and up</b>
+        <section className="bp-prem bp-prem2" onClick={() => setOpen("premium")} role="button" tabIndex={0}>
+          <span className="bp-mini" aria-hidden="true"><span className="pm2-shine" /></span>
+          <span className="t"><small>Premium</small><b>{lf ? `Get jobs of ${dollars(over + 1)} and up` : `Every lead is free, and you get jobs of ${dollars(over + 1)} and up`}</b>
             <i>{money(trade.prices.year_cents)} a year</i>
             <span className="btn small">See Premium</span></span>
         </section>
@@ -395,13 +405,16 @@ function BillingTab({ trade, onChanged, credit: startCredit }: { trade: TradeSta
         </Band>
       )}
       {/* The free run (2 Jan 2027, Grant): no rows, just what it means, three across with bare icons. */}
-      {free ? (
-        <div className="bp-free" aria-label="What's free">
-          <span>{Icon.spark("#0b6b4f", 30)}<b>Free leads</b></span>
-          <span>{Icon.card("#0b6b4f")}<b>No top-ups</b></span>
-          <span>{Icon.shieldTick("#0b6b4f", 30)}<b>No fees</b></span>
+      {isPrem || lf ? (
+        <div className={`bp-free${isPrem ? " gold" : ""}`} aria-label="What's free">
+          {isPrem ? <span>{pmIcon.job}<b>{dollars(over + 1)}+ jobs</b></span> : null}
+          <span>{isPrem ? pmIcon.lead : lnIcon.lead}<b>Free leads</b></span>
+          {!isPrem && <span>{lnIcon.card}<b>No top-ups</b></span>}
+          <span>{isPrem ? pmIcon.paid : lnIcon.paid}<b>{isPrem ? "Paid direct" : "No fees"}</b></span>
         </div>
-      ) : <div className="p5">
+      ) : null}
+      {isPrem && !free && <button className="bp-manage" onClick={() => setOpen("plan")}>Manage Premium</button>}
+      {isPrem || lf ? null : <div className="p5">
         <Band tone="em" title="Your plan" grow>
           <div className="p5-doors p5-rows">
             <Door icon={P.iWallet} name="Lead credit" line={free ? "Free until your first job" : isPrem ? "Premium: leads are free" : credit ? (sellsBusiness ? `${dollars(credit.balance)}, tap to top up` : `${dollars(credit.balance)}, see your history`) : sellsBusiness ? "Top up for leads" : "Your credit and history"} onClick={() => setOpen("credit")} />

@@ -8,8 +8,14 @@ export type Leads = { on: boolean; tiers: LeadTier[] };
 
 const dollars = (c: number) => "$" + Math.floor(c / 100).toLocaleString("en-AU");
 
+// Every lead costs nothing (2 Jan 2027: free under $1,000, Premium from $1,000).
+export const leadsFree = (tiers: LeadTier[]) => tiers.length > 0 && tiers.every((t) => !t.cents);
+// The job value from which only Premium members get the lead: "$1,000".
+export const premiumStart = (tiers: LeadTier[]) => { const u = tiers.filter((t) => t.upto != null).pop()?.upto; return u != null ? dollars(u + 1) : "$1,000"; };
+
 // "$20 for jobs under $500, $50 for jobs from $500 to $1,999". Jobs above the last tier are Premium only.
 export function leadLine(tiers: LeadTier[]): string {
+  if (leadsFree(tiers)) return `free on jobs under ${premiumStart(tiers)}`;
   const out: string[] = [];
   let from = 0;
   for (const t of tiers) {
@@ -24,6 +30,7 @@ export function leadLine(tiers: LeadTier[]): string {
 export function leadRange(tiers: LeadTier[]): string {
   const c = tiers.map((t) => t.cents);
   if (!c.length) return "";
+  if (leadsFree(tiers)) return "Free";
   const lo = Math.min(...c), hi = Math.max(...c);
   return lo === hi ? dollars(lo) : `${dollars(lo)} to ${dollars(hi)}`;
 }

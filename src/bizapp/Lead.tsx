@@ -267,7 +267,7 @@ export function GotLead({ c, prem, free, km, onSee, onLeads, onPremium }: { c: L
           {place && <span className="gl3-pl">{place}</span>}
         </div>
         {/* What the lead cost, on its own (like Confirmed price on You got the job). Call, Text and Directions are on the lead itself. */}
-        {!pm && <div className="gl3-price"><small>Lead cost</small><b>{money(c.cents)}</b>{left != null && left >= 0 && <span>{money(left)} credit left</span>}</div>}
+        {!pm && <div className="gl3-price"><small>Lead cost</small><b>{c.cents ? money(c.cents) : "Free"}</b>{!!c.cents && left != null && left >= 0 && <span>{money(left)} credit left</span>}</div>}
         <div className="gl3-foot">
           <button className={`btn block gl3-call${pm ? " gold" : ""}`} onClick={onSee}><span>Open the lead</span></button>
           <button className="gl3-link" onClick={onLeads}>Back to leads</button>

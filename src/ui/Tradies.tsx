@@ -3,7 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { go } from "../lib/router";
 import { Icon, Logo } from "./kit";
 import { LdLinks, SiteFooter, useSiteFees } from "./Landing";
-import { useLeads } from "../lib/leads";
+import { leadsFree, useLeads } from "../lib/leads";
 import { AppsSection, BIZ_SHOTS } from "./AppFrames";
 import { Hero, Questions, SHead, Steps } from "./SiteParts";
 import { MORE_TRADES, NEED, NEED_PICS, TRADES, faqGroups, ladder, mail, ways } from "./TradiesLooks";
@@ -26,7 +26,8 @@ export function TradiesPage() {
   // Premium pays for itself after this many leads: its yearly price over the dearest and the cheapest lead.
   const cents = (l?.tiers ?? []).map((x) => x.cents).filter(Boolean);
   const payback = cents.length ? [Math.ceil(t.pyear / Math.max(...cents)), Math.ceil(t.pyear / Math.min(...cents))] : null;
-  const big = (steps.length ? steps[steps.length - 1][1].match(/\$[\d,]+/)?.[0] : null) ?? "$2,000";
+  const big = (steps.length ? steps[steps.length - 1][1].match(/\$[\d,]+/)?.[0] : null) ?? "$1,000";
+  const lf = !!l && leadsFree(l.tiers);
   // Prices show only once the live lead prices are in, so no old wording ever flashes up.
   if (!l) return null;
 
@@ -60,7 +61,7 @@ export function TradiesPage() {
 
       <section className="sp-money">
         <div className="ld-wrap">
-          <SHead k="Pricing" title="How you pay" line="Joining and job alerts are free. Start by paying per lead. Go Premium for the big jobs." tone="lime" />
+          <SHead k="Pricing" title="How you pay" line={lf ? `Joining, job alerts and leads under ${big} are free. Go Premium for the big jobs.` : "Joining and job alerts are free. Start by paying per lead. Go Premium for the big jobs."} tone="lime" />
           <div className="sp-ways">
             <div className="sp-way prem">
               <span className="sp-badge">Premium tradies get the big jobs</span>
@@ -68,13 +69,13 @@ export function TradiesPage() {
               <p>{w[1].note}</p>
               <div className="sp-figs">
                 {payback && <div><b>{payback[0]} to {payback[1]}</b><small>leads and it has paid for itself</small></div>}
-                <div><b>$0</b><small>for every lead</small></div>
+                {!lf && <div><b>$0</b><small>for every lead</small></div>}
                 <div><b>{big} and up</b><small>jobs for Premium only</small></div>
               </div>
               <SetupBtn dark />
             </div>
             <div className="sp-way">
-              <span className="sp-pn">{w[0].name}, the way to start</span>
+              <span className="sp-pn">{lf ? "Free, the way to start" : `${w[0].name}, the way to start`}</span>
               <div className="sp-pp"><b>{w[0].price}</b><span>{w[0].per}</span></div>
               <p>{w[0].note}</p>
               {steps.length > 0 && (

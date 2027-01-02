@@ -47,6 +47,7 @@ const Admin = APP_BUILD ? Nothing : lazy(() => import("./admin/Admin").then((m) 
 const Console = APP_BUILD ? Nothing : lazy(() => import("./business/Console").then((m) => ({ default: m.Console })));
 const SetupPreview = APP_BUILD ? Nothing : lazy(() => import("./business/Console").then((m) => ({ default: m.SetupPreview })));
 const OverviewPreview = APP_BUILD ? Nothing : lazy(() => import("./business/Console").then((m) => ({ default: m.OverviewPreview })));
+const LeadsMoneyPreview = APP_BUILD ? Nothing : lazy(() => import("./business/Console").then((m) => ({ default: m.LeadsMoneyPreview })));
 const SignupPreview = APP_BUILD ? Nothing : lazy(() => import("./business/Console").then((m) => ({ default: m.SignupPreview })));
 
 void startPush();
@@ -140,6 +141,7 @@ function Routes() {
   // The business console: leads, billing and the business profile on a desktop, for businesses that take tradie leads.
   if (import.meta.env.DEV && path === "/setup-preview") return <SetupPreview />;
   if (import.meta.env.DEV && path === "/overview-preview") return <OverviewPreview />;
+  if (import.meta.env.DEV && path === "/leads-money-preview") return <LeadsMoneyPreview />;
   if (import.meta.env.DEV && path === "/signup-preview") return <SignupPreview />;
   if (location.hostname.startsWith("business.") || path.startsWith("/console")) return <Console />;
   // Signed in on the app with a profile from before these details were asked: finish it first, once.

@@ -1,6 +1,6 @@
 import { web } from "../lib/webAsset";
 import { money } from "../lib/format";
-import { leadLine, leadRange, type Leads } from "../lib/leads";
+import { leadLine, leadRange, leadsFree, premiumStart, type Leads } from "../lib/leads";
 import { Icon } from "./kit";
 import type { useSiteFees } from "./Landing";
 
@@ -24,11 +24,11 @@ type Plan = { name: string; price: string; per: string; items: [string, string][
 export function plans(t: T, l: Leads | null): [Plan, Plan] {
   const lo = !!l?.on;
   return lo ? [
-    { name: "Pay per lead", price: "$0", per: "to join", items: [["Job alerts", "Instant"], ["See every job", "Free"], ["Each lead", leadRange(l!.tiers)], ["Jobs of $2,000 and up", "Premium only"], ["Billed", "Per lead, from your credit"]] },
-    { name: "Premium", price: money(t.pyear), per: "a year", items: [["Job alerts", "Instant"], ["See every job", "Free"], ["Each lead", "Free"], ["Jobs of $2,000 and up", "Yes"], ["Billed", "Yearly"]] },
+    { name: leadsFree(l!.tiers) ? "Free" : "Pay per lead", price: "$0", per: "to join", items: [["Job alerts", "Instant"], ["See every job", "Free"], ["Each lead", leadsFree(l!.tiers) ? `Free under ${premiumStart(l!.tiers)}` : leadRange(l!.tiers)], [`Jobs of ${premiumStart(l!.tiers)} and up`, "Premium only"], ["Billed", leadsFree(l!.tiers) ? "Never" : "Per lead, from your credit"]] },
+    { name: "Premium", price: money(t.pyear), per: "a year", items: [["Job alerts", "Instant"], ["See every job", "Free"], ["Each lead", "Free"], [`Jobs of ${premiumStart(l!.tiers)} and up`, "Yes"], ["Billed", "Yearly"]] },
   ] : [
     { name: "Free", price: "$0", per: "to join", items: [["Job alerts", "Instant"], ["See every job", "Free"], ["Quotes", "Free"], ["Your pay", "All yours"]] },
-    { name: "Premium", price: money(t.pyear), per: "a year", items: [["Job alerts", "Instant"], ["See every job", "Free"], ["Jobs of $2,000 and up", "Yes"], ["Billed", "Yearly"]] },
+    { name: "Premium", price: money(t.pyear), per: "a year", items: [["Job alerts", "Instant"], ["See every job", "Free"], ["Jobs of $1,000 and up", "Yes"], ["Billed", "Yearly"]] },
   ];
 }
 
@@ -57,10 +57,10 @@ export function faqGroups(t: T, l: Leads | null): [string, [string, string][]][]
     ]],
     ["Money", [
       ["How do I get paid?", "The customer pays you directly, by bank transfer or cash, when the job's done. Mahi Man never holds your money."],
-      ["What does a lead cost?", `You see every job in your trades for free. To get the customer's details and quote, you pay for the lead: ${leadLine(l!.tiers)}. Top up your credit by bank transfer and each lead comes off it. Jobs of $2,000 or more are for Premium members. Mahi Man takes nothing from the job itself.`],
-      ["How much is Premium?", `Premium costs ${money(t.pyear)} a year. Every lead is free, and jobs of $2,000 or more are Premium only.`],
+      ["What does a lead cost?", (leadsFree(l!.tiers) ? `Nothing. Leads are free on jobs under ${premiumStart(l!.tiers)}. Jobs of ${premiumStart(l!.tiers)} or more are for Premium members. Mahi Man takes nothing from the job itself.` : `You see every job in your trades for free. To get the customer's details and quote, you pay for the lead: ${leadLine(l!.tiers)}. Top up your credit by bank transfer and each lead comes off it. Jobs of ${premiumStart(l!.tiers)} or more are for Premium members. Mahi Man takes nothing from the job itself.`)],
+      ["How much is Premium?", `Premium costs ${money(t.pyear)} a year. Jobs of ${l ? premiumStart(l.tiers) : "$1,000"} or more are Premium only, and new businesses get Premium free until their first job.`],
       ["How do I pay for Premium?", "You pay by bank transfer for now. Premium starts once your first payment arrives."],
-      ["Can I cancel Premium?", `Yes, you can cancel at any time. There's no contract. Premium runs until the end of the period you've paid for. If a renewal isn't paid within 7 days, you go back to paying per ${lo ? "lead" : "job"}.`],
+      ["Can I cancel Premium?", `Yes, you can cancel at any time. There's no contract. Premium runs until the end of the period you've paid for. If a renewal isn't paid within 7 days, ${lo && leadsFree(l!.tiers) ? `jobs of ${premiumStart(l!.tiers)} or more close to you` : `you go back to paying per ${lo ? "lead" : "job"}`}.`],
     ]],
   ];
   return g.map(([k, items]) => [k, items.filter((x): x is [string, string] => !!x)]);
@@ -74,10 +74,11 @@ export function ways(t: T, l: Leads | null): [Way, Way] {
   // Mahi Man never takes a cut: tradies always see pay per lead or Premium.
   if (l) {
     const top = l.tiers.filter((x) => x.upto != null).slice(-1)[0];
-    const big = top ? whole(top.upto! + 1) : "$2,000";
+    const big = top ? whole(top.upto! + 1) : "$1,000";
+    const lf = leadsFree(l.tiers);
     return [
-      { name: "Pay per lead", price: "$0", per: "to join", note: "Pay only for the jobs you want, from your credit.", facts: [[bell, "Free", "job alerts"], [card, leadRange(l.tiers), "a lead"], [star, `Under ${big}`, "jobs you can get"]] },
-      { name: "Premium", price: money(t.pyear), per: "a year", note: "Every lead is free. Billed yearly, no contract.", facts: [[bell, "Free", "job alerts"], [card, "$0", "a lead"], [star, "Every job", `including ${big} and up`]] },
+      { name: lf ? "Free" : "Pay per lead", price: "$0", per: "to join", note: lf ? `Every lead is free on jobs under ${big}.` : "Pay only for the jobs you want, from your credit.", facts: [[bell, "Free", "job alerts"], [card, lf ? "$0" : leadRange(l.tiers), "a lead"], [star, `Under ${big}`, "jobs you can get"]] },
+      { name: "Premium", price: money(t.pyear), per: "a year", note: lf ? `Jobs of ${big} and up. Billed yearly, no contract.` : "Every lead is free. Billed yearly, no contract.", facts: [[bell, "Free", "job alerts"], [card, "$0", "a lead"], [star, "Every job", `including ${big} and up`]] },
     ];
   }
   return [
@@ -92,7 +93,7 @@ export function ladder(l: Leads | null): [string, string][] {
   const out: [string, string][] = []; let from = 0;
   for (const x of l.tiers) {
     if (x.upto == null) break;
-    out.push([money(x.cents), from === 0 ? `Jobs under ${whole(x.upto + 1)}` : `Jobs ${whole(from)} to ${whole(x.upto)}`]);
+    out.push([x.cents ? money(x.cents) : "Free", from === 0 ? `Jobs under ${whole(x.upto + 1)}` : `Jobs ${whole(from)} to ${whole(x.upto)}`]);
     from = x.upto + 1;
   }
   out.push(["Premium", `Jobs ${whole(from)} and up`]);

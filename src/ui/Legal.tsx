@@ -8,7 +8,7 @@ import { StepHero } from "./kit";
 import { money } from "../lib/format";
 import { useSiteFees, WebDoc } from "./Landing";
 import { usePlusRule } from "../lib/plusRule";
-import { leadLine, useLeads } from "../lib/leads";
+import { leadLine, leadsFree, premiumStart, useLeads } from "../lib/leads";
 const hrs = (min: number) => min % 60 === 0 ? `${min / 60} hour${min === 60 ? "" : "s"}` : `${min} minutes`;
 
 export const SUPPORT_EMAIL = "hello@mahiman.app";
@@ -136,8 +136,8 @@ export function Terms() {
       <h2 className="sh">What it costs workers and businesses</h2>
       <ul>
         {pr.on && <li>Helping-hand workers: Mahi Man takes nothing from your pay. Jobs under {money(pr.from)} are free to take. Taking a job of {money(pr.from)} or more needs Mahi Man Plus, {money(pr.year)} a year, on the same terms as for customers above.</li>}
-        {lo && <li>Businesses quoting on tradie jobs: you see every job in your trades for free. To get the customer's details and quote, you pay for the lead: {leadLine(ld!.tiers)}. Leads are paid from credit you top up by bank transfer. Jobs of $2,000 or more are for Premium members. Mahi Man takes nothing from the job price.</li>}
-        <li>Premium: {money(f.pyear)} a year{lo ? ", with every lead free and access to jobs of $2,000 or more" : ", and Mahi Man takes nothing on any job"}. Premium renews each year until stopped, with no contract. If stopped, Premium runs to the end of what's paid. Until card payments start, Premium is paid by bank transfer and starts once it's paid. If a renewal isn't paid within 7 days, you go back to paying per {lo ? "lead" : "job"}.</li>
+        {lo && <li>Businesses quoting on tradie jobs: you see every job in your trades for free. {leadsFree(ld!.tiers) ? <>Getting the customer's details to quote (a lead) is free on jobs under {premiumStart(ld!.tiers)}. New businesses get Premium free until they win their first job.</> : <>To get the customer's details and quote, you pay for the lead: {leadLine(ld!.tiers)}. Leads are paid from credit you top up by bank transfer.</>} Jobs of {premiumStart(ld!.tiers)} or more are for Premium members. Mahi Man takes nothing from the job price.</li>}
+        <li>Premium: {money(f.pyear)} a year{lo ? (leadsFree(ld!.tiers) ? `, with access to jobs of ${premiumStart(ld!.tiers)} or more` : `, with every lead free and access to jobs of ${premiumStart(ld!.tiers)} or more`) : ", and Mahi Man takes nothing on any job"}. Premium renews each year until stopped, with no contract. If stopped, Premium runs to the end of what's paid. Until card payments start, Premium is paid by bank transfer and starts once it's paid. If a renewal isn't paid within 7 days, {lo && leadsFree(ld!.tiers) ? `jobs of ${premiumStart(ld!.tiers)} or more close to you` : `you go back to paying per ${lo ? "lead" : "job"}`}.</li>
         <li>Customers pay you the job price directly, by bank transfer or cash. Mahi Man never holds your money, except for jobs paid by gift card (see below).</li>
       </ul>
       <p>Mahi Man is owned and operated by Find Fit People Pty Ltd, which is not registered for GST, so no GST is charged on memberships or leads. Rates, minimums, caps and prices are shown in the app and can change with notice; the fee shown when a job is posted or a quote is selected is the one that applies to it.</p>

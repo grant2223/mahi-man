@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { mediaUrls, rpc, sb, errText } from "../lib/supabase";
 import { go } from "../lib/router";
 import { dayTime, money } from "../lib/format";
-import { Icon, Screen, SearchPicker, sure, useNow, useToast } from "../ui/kit";
+import { Icon, Logo, Screen, SearchPicker, sure, useNow, useToast } from "../ui/kit";
 import { ActionBar, Note } from "../ui/Completion";
 import { BankPay, claimArgs } from "../ui/Payments";
 import { Credentials } from "./Skills";
@@ -12,7 +12,7 @@ import { ChatScreen } from "../ui/Chat";
 import { ReportScreen } from "../ui/Report";
 import { VerifiedTick } from "../customer/Offers";
 import { useSession } from "../lib/session";
-import { leadLine, leadRange, useLeads, type LeadTier } from "../lib/leads";
+import { leadLine, leadRange, leadsFree, premiumStart, useLeads, type LeadTier } from "../lib/leads";
 import { isBizApp } from "../lib/app";
 
 // The customer's choice, shown on every lead so a tradie knows what the customer is after before quoting.
@@ -56,10 +56,10 @@ export const joined = (t: TradeStatus | null) => !!t?.plan;
 export const premium = (t: TradeStatus | null) => !!t?.plan?.premium || !!t?.free_premium;
 // On the free run: Premium until they win their first job, nothing to pay, nothing to stop.
 export const freeRun = (t: TradeStatus | null) => !!t?.free_premium;
-// With leads on (Admin leads_on): the job value from which only Premium tradies get the lead ("$2,000").
-export const premiumFrom = (tiers: LeadTier[]) => { const u = tiers.filter((t) => t.upto != null).pop()?.upto; return u != null ? dollars(u + 1) : "$2,000"; };
+// With leads on (Admin leads_on): the job value from which only Premium tradies get the lead ("$1,000").
+export const premiumFrom = premiumStart;
 // How pay per lead works, from the live prices: the same words on every screen.
-export const perLeadText = (tiers: LeadTier[]) => `Pay only for the leads you want: ${leadLine(tiers)}. Top up your credit and each lead comes off it. Jobs of ${premiumFrom(tiers)} and up are for Premium members.`;
+export const perLeadText = (tiers: LeadTier[]) => leadsFree(tiers) ? `Leads are free on jobs under ${premiumStart(tiers)}. Jobs of ${premiumStart(tiers)} and up are for Premium members.` : `Pay only for the leads you want: ${leadLine(tiers)}. Top up your credit and each lead comes off it. Jobs of ${premiumFrom(tiers)} and up are for Premium members.`;
 // What a tradie still needs before they can quote.
 export const missing = (t: TradeStatus) => [!t.trades?.length && "trades", !t.business_name?.trim() && "business name", !t.abn && "ABN", !t.insured && "insurance"].filter(Boolean) as string[];
 
@@ -77,6 +77,26 @@ export function TradeReady({ trade, onAbn }: { trade: TradeStatus; onChanged?: (
   );
 }
 
+// Gold line icons for Premium: thin strokes, no shapes behind them.
+const pmSvg = (d: ReactNode) => <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="url(#pmg)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+  <defs><linearGradient id="pmg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#fbe7a6" /><stop offset=".55" stopColor="#d4a94a" /><stop offset="1" stopColor="#f5dc92" /></linearGradient></defs>{d}</svg>;
+export const pmIcon = {
+  job: pmSvg(<><path d="M3 21h18" /><path d="M5 21V10l7-5 7 5v11" /><path d="M10 21v-6h4v6" /></>),
+  lead: pmSvg(<><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" /></>),
+  paid: pmSvg(<><rect x="3" y="6" width="18" height="12" rx="2.5" /><circle cx="12" cy="12" r="2.6" /><path d="M6.5 9.5v5M17.5 9.5v5" /></>),
+};
+
+// The gold Premium member card: on the Premium page and on Billing while they have Premium.
+export function PremiumCard({ who, line }: { who?: string | null; line?: string }) {
+  return (
+    <div className="pm2-card" aria-label={`Premium${line ? `, ${line}` : ""}`}>
+      <span className="pm2-shine" aria-hidden="true" />
+      <span className="pm2-brand"><Logo w={38} /></span>
+      <span className="pm2-name">Premium</span>
+      <span className="pm2-who">{line ?? (who || "Member")}</span>
+    </div>
+  );
+}
 // Premium, for every worker and business: yearly only, 0% on every job. Pay per job is the free default.
 // When joining licensed jobs, "Or pay per job" sets them up without Premium.
 type Ready = { onChanged: () => void; onAbn: () => void; onCreds: () => void };
@@ -90,12 +110,12 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
   const leads = !!L?.on;
   const rows: [string, string, string][] = leads && L ? [
     ["To join", "Free", `${dollars(p.year_cents)} a year`],
-    ["Each lead", leadRange(L.tiers), "Free"],
+    ["Each lead", leadsFree(L.tiers) ? `Free under ${premiumFrom(L.tiers)}` : leadRange(L.tiers), "Free"],
     [`Jobs of ${premiumFrom(L.tiers)} and up`, "No", "Yes"],
   ] : [
     ["To join", "Free", `${dollars(p.year_cents)} a year`],
     ["Each quote", "Free", "Free"],
-    [`Jobs of ${L ? premiumFrom(L.tiers) : "$2,000"} and up`, "No", "Yes"],
+    [`Jobs of ${L ? premiumFrom(L.tiers) : "$1,000"} and up`, "No", "Yes"],
   ];
   const join = async (plan: "standard" | "premium") => {
     if (joining && !trade.trades.length) { toast("Select your trades first.", "err"); document.querySelector(".tr")?.scrollIntoView({ behavior: "smooth" }); return; }
@@ -111,19 +131,22 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
     }
   };
   return (
-    <div className="screen tj" role="dialog" aria-label="Premium" style={{ background: "var(--card)" }}>
+    <div className="screen tj pm2" role="dialog" aria-label="Premium">
       <div className="screen-body">
-        <section className="hx hx-prem">
-          {/* The Mahi Man himself, faded into the back of the Premium hero (16 Dec). */}
-          <span className="hx-man" aria-hidden="true" />
-          <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#fff")}</button></div>
-          <span className="hx-tag">Premium</span>
-          <h1>Free leads. Bigger jobs.</h1>
-          <span className="hx-price">{dollars(p.year_cents)}<small> a year</small></span>
-          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Every lead is free</span>
-          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Jobs of {L ? premiumFrom(L.tiers) : "$2,000"} and up are Premium only</span>
-          <span className="hx-li">{Icon.tick("var(--gold)", 20)} Customers pay you directly, always</span>
-          <button className="btn hx-go" disabled={busy} onClick={() => join("premium")}>Go Premium {Icon.arrow("#2a2d32")}</button>
+        {/* Premium looks like money (Grant, 2 Jan 2027): a black page, a gold metal member card, gold line icons. */}
+        <section className="pm2-top">
+          <div className="top"><button className="back" onClick={onBack} aria-label="Back">{Icon.back("#f3d98b")}</button></div>
+          <PremiumCard who={trade.business_name} />
+          <h1 className="pm2-h">The bigger jobs</h1>
+          <p className="pm2-sub">Jobs of {L ? premiumFrom(L.tiers) : "$1,000"} and up go to Premium members.</p>
+          <div className="pm2-gets">
+            <span>{pmIcon.job}<b>{L ? premiumFrom(L.tiers) : "$1,000"}+ jobs</b></span>
+            <span>{pmIcon.lead}<b>Free leads</b></span>
+            <span>{pmIcon.paid}<b>Paid direct</b></span>
+          </div>
+          <div className="pm2-price"><b>{dollars(p.year_cents)}</b><small>a year</small></div>
+          <button className="pm2-go" disabled={busy} onClick={() => join("premium")}>Go Premium</button>
+          <small className="pm2-fine">No contract. Stop any time.</small>
         </section>
         {joining && missing(trade).length > 0 && <section className="tj-sec"><TradeReady trade={trade} /></section>}
         <section className="tj-sec last">
@@ -134,12 +157,12 @@ export function TradeJoin({ trade, onBack, onJoined, onNeedPay, joining = true }
             </div>
           )}
           <button className="cmp-toggle" onClick={() => setOpen(!open)} aria-expanded={open}>
-            <span>{leads ? "Compare pay per lead and Premium" : "Compare pay per job and Premium"}</span>
+            <span>{leads && L && leadsFree(L.tiers) ? "Compare free and Premium" : leads ? "Compare pay per lead and Premium" : "Compare pay per job and Premium"}</span>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" style={{ transform: open ? "rotate(180deg)" : undefined }}><path d="M6 9l6 6 6-6" /></svg>
           </button>
           {open && (
             <div className="tj-table cmp">
-              <span /><span className="tj-col"><b>{leads ? "Per lead" : "Per job"}</b></span><span className="tj-col on"><b>Premium</b></span>
+              <span /><span className="tj-col"><b>{leads && L && leadsFree(L.tiers) ? "Free" : leads ? "Per lead" : "Per job"}</b></span><span className="tj-col on"><b>Premium</b></span>
               {rows.map(([k, a, b]) => [<span key={k + "k"} className="tj-k">{k}</span>, <span key={k + "a"} className="tj-v">{a}</span>, <span key={k + "b"} className="tj-v on">{b}</span>])}
             </div>
           )}
@@ -246,7 +269,7 @@ export function TradePlan({ trade, onBack, onChanged, onUpgrade, sell = true, pe
           </div>
         )}
         {missing(trade).length > 0 && trade.trades.length > 0 && <div className="cp-sec"><TradeReady trade={trade} /></div>}
-        {!prem && sell && <Note icon="lock">{`Premium is ${dollars(trade.prices.year_cents)} a year. Every lead is free, and you get jobs of ${L ? premiumFrom(L.tiers) : "$2,000"} and up.`}</Note>}
+        {!prem && sell && <Note icon="lock">{L && leadsFree(L.tiers) ? `Premium is ${dollars(trade.prices.year_cents)} a year, for jobs of ${premiumFrom(L.tiers)} and up.` : `Premium is ${dollars(trade.prices.year_cents)} a year. Every lead is free, and you get jobs of ${L ? premiumFrom(L.tiers) : "$1,000"} and up.`}</Note>}
         <div style={{ flex: 1 }} />
         {!free && pl?.premium && pl.status === "active" && (
           <div style={{ padding: "0 16px 12px" }}><button className="btn stone" disabled={busy} onClick={async () => { if (await sure({ title: "Stop Premium?", body: "It won't renew. You keep it until the end of what you've paid for.", yes: "Yes, stop it", no: "Keep Premium" })) run("trade_stop", "Premium is stopped and won't renew."); }}>Stop Premium</button></div>
@@ -503,7 +526,7 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
         <div className="bottombar hp-bar">
           {!o.premium_only && !o.lead_cents && premium(trade)
             ? <span className="hp-bar-p pm-bar"><b>{!!o.full_cents && <s>{cents2(o.full_cents)}</s>}Free</b><small><svg className="pm-star" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z" /></svg>Premium member</small></span>
-            : <span className="hp-bar-p"><b>{o.premium_only ? "Premium" : o.lead_cents ? cents2(o.lead_cents) : "Free"}</b><small>{o.premium_only ? `Jobs of ${LT ? premiumFrom(LT.tiers) : "$2,000"} and up` : "Lead price"}</small></span>}
+            : <span className="hp-bar-p"><b>{o.premium_only ? "Premium" : o.lead_cents ? cents2(o.lead_cents) : "Free"}</b><small>{o.premium_only ? `Jobs of ${LT ? premiumFrom(LT.tiers) : "$1,000"} and up` : o.lead_cents ? "Lead price" : "This lead"}</small></span>}
           <button className="btn primary hp-go" disabled={busy || (!!o.premium_only && !onPremium)} onClick={() => send()}>{busy ? "Getting it…" : o.premium_only ? (onPremium ? "Get Premium" : "Premium only") : "Get this lead"}</button>
         </div>
       ) : (
@@ -529,10 +552,10 @@ export function TradeJob({ o, trade, change, onBack, onSent, onGone, onCreds, on
           <div className="lc-body">
             {onGot && !lead && premium(trade)
               ? <div className="pm-amt">{!!o.full_cents && <s>{cents2(o.full_cents)}</s>}<b className="lc-amt">Free</b>{!!o.full_cents && <span>You save {cents2(o.full_cents)}</span>}</div>
-              : <b className="lc-amt">{cents2(lead ?? 0)}</b>}
+              : <b className="lc-amt">{lead ? cents2(lead) : "Free"}</b>}
             <h2>{onGot ? "Get this lead?" : "Get this lead and send your quote?"}</h2>
             <ul className="lc-pts">
-              <li>{Icon.card(onGot ? "#101828" : "#0b6b4f")}<span>{onGot && !lead && premium(trade) ? "Free with Premium, no credit used" : "Paid from your credit"}</span></li>
+              <li>{Icon.card(onGot ? "#101828" : "#0b6b4f")}<span>{onGot && !lead ? (premium(trade) ? "Free with Premium" : "This lead is free") : "Paid from your credit"}</span></li>
               {onGot ? <li>{Icon.face("#101828")}<span>Their name, phone and address now</span></li> : <li>{Icon.clock("#0b6b4f")}<span>Your quote goes to the customer now</span></li>}
               {!(onGot && !lead && premium(trade)) && <li>{Icon.lock(onGot ? "#101828" : "#0b6b4f")}<span>Leads can't be refunded</span></li>}
             </ul>
