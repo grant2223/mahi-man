@@ -18,13 +18,13 @@ const PHOTOS: [string, string][] = [["hero/electrical.jpg", "Electrician"], ["he
   ["hero/assembly.jpg", "Flat-pack"], ["hero/home-help.jpg", "Help at home"], ["hero/mechanic.jpg", "Mechanic"], ["", "No photo"]];
 // Emails written before, to start from.
 const STARTS: { name: string; f: F; m: Msg }[] = [{
-  name: "Premium is on us", f: { people: "workers", stage: "approved" },
+  name: "Premium is on us (Mahi Man for Business)", f: { people: "trade", stage: "approved" },
   m: { subject: "Welcome to Mahi Man. Premium is on us.", headline: "Premium is on us", hello: "Thanks for joining, {first}.",
     cardTitle: "Premium, free", cardSub: "Your first 5 quotes on $1,000+ jobs", button: "See jobs near you", url: "/work", photo: "hero/electrical.jpg",
     body: "Leads are free on jobs under $1,000. Jobs of $1,000 and up are for Premium, and your first 5 quotes on them are on us. No top-ups and no commission.\n\n"
       + "Every job near you is in the app, with what you still need to add to take it." },
 }, {
-  name: "Premium is on us, finish setting up", f: { people: "workers", stage: "setup" },
+  name: "Premium is on us, finish setting up (Mahi Man for Business)", f: { people: "trade", stage: "setup" },
   m: { subject: "Premium is on us. Finish setting up.", headline: "Premium is on us", hello: "Thanks for joining, {first}.",
     cardTitle: "Premium, free", cardSub: "Your first 5 quotes on $1,000+ jobs", button: "Finish setting up", url: "/work", photo: "hero/electrical.jpg",
     body: "Leads are free on jobs under $1,000. Jobs of $1,000 and up are for Premium, and your first 5 quotes on them are on us. No top-ups and no commission.\n\n"
