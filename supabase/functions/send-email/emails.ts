@@ -59,7 +59,7 @@ ${badges ? `<table role="presentation" cellpadding="0" cellspacing="0"><tr>${bad
 // locked line, the store badges, the ways into the website, the socials as icons, and why they get it with email settings.
 export function footer(site: string, o: { badges?: string; social?: [string, string][]; group?: string; unsub?: string; why?: string; biz?: boolean }) {
   const small = `font-size:12px;line-height:18px;font-weight:400;color:#9fb5aa`;
-  return `<tr><td class="px" style="padding:36px 32px 32px;background:#0a2a1e;background-image:radial-gradient(110% 120% at 100% 0%,#13704f 0%,#0a2a1e 55%,#061a12 100%)">
+  return `<tr><td class="px" style="padding:36px 32px 32px;${o.biz ? "background:#0b1220;background-image:radial-gradient(110% 120% at 100% 0%,#24324f 0%,#0b1220 55%,#070b14 100%)" : "background:#0a2a1e;background-image:radial-gradient(110% 120% at 100% 0%,#13704f 0%,#0a2a1e 55%,#061a12 100%)"}">
 <table role="presentation" cellpadding="0" cellspacing="0"><tr><td valign="middle"><img src="${site}/mahi-head.png" width="36" height="36" alt="" style="display:block;border:0"></td>
 <td valign="middle" style="padding-left:10px;font-size:22px;font-weight:800;letter-spacing:-0.3px;color:#ffffff">Mahi Man</td></tr></table>
 <div style="margin-top:14px;font-size:18px;line-height:24px;font-weight:800;color:#ffffff">${o.biz ? "Get Work On Demand" : "Get Help On Demand"}</div>
