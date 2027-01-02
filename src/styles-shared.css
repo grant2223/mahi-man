@@ -4030,3 +4030,23 @@ button.tx2-r { cursor: pointer; }
 .screen-body.tx2 > .field { margin-top: 18px; }
 .screen-body.tx2 .tx-get { margin-top: 16px; }
 .w2-dark.tx-top .w2-sub { max-width: 64%; }
+/* Edit profile: the small button where the gear was, and the screen behind it (same rows as Tax details). */
+.pw-hero .pw-edit { position: absolute; top: calc(var(--safe-top, env(safe-area-inset-top, 0px)) + 16px); right: 16px; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(255,255,255,.72); color: #101828; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 8px rgba(16,24,40,.08); }
+.pw-hero.c .pw-edit { background: rgba(255,255,255,.18); color: #fff; }
+.ep-top { display: flex; align-items: center; gap: 16px; padding: 20px !important; min-height: 0 !important; }
+.ep-pic { position: relative; flex: none; width: 76px; height: 76px; padding: 0; border: 3px solid rgba(255,255,255,.9); border-radius: 50%; background: rgba(255,255,255,.12); display: grid; place-items: center; cursor: pointer; }
+.ep-pic img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.ep-pic .pen { position: absolute; right: -4px; bottom: -2px; width: 26px; height: 26px; border-radius: 50%; background: #fff; color: #101828; display: grid; place-items: center; }
+.ep-who { min-width: 0; display: flex; flex-direction: column; gap: 3px; color: #fff; }
+.ep-who b { font-size: 22px; line-height: 27px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ep-who small { font-size: 14px; color: rgba(255,255,255,.72); }
+.ep-who i { display: inline-flex; align-items: center; gap: 5px; margin-top: 4px; font-style: normal; font-size: 14px; font-weight: 700; color: #d2e34a; }
+.ep-who i.need { color: #fda29b; }
+.ep-verify { width: 100%; margin: 4px 0 6px; }
+.ep-h { margin: 22px 4px 2px; font-size: 20px; line-height: 26px; font-weight: 800; color: #101828; }
+.tx2-r.red > svg, .tx2-r.red em { color: #d92d20; }
+.ep-out { width: 100%; margin: 26px 0 8px; height: 52px; border: 1.5px solid #d0d5dd; border-radius: 14px; background: #fff; color: #101828; font-weight: 700; }
+.ep.c .tx2-r:not(.red) > svg, .ep.c .tx2-r:not(.red) em, .c-tone .tx2-r > svg { color: var(--emerald); }
+.ep:not(.c) .btn.primary { background: #101828; color: #fff; box-shadow: none; }
+.w2-dark.ep-top { flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; text-align: left !important; margin: 0 0 6px !important; }
+.w2-dark.ep-top .ep-who small { font-size: 14px !important; font-weight: 500 !important; letter-spacing: 0 !important; text-transform: none !important; color: rgba(255,255,255,.72) !important; }

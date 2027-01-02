@@ -338,7 +338,7 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
   const toast = useToast();
   const { areas } = useArea();
   // Edit profile on the Profile page opens straight on the Edit your details list; Back from it goes back to Profile.
-  const [editing, setEditing] = useState<"menu" | "name" | "contact" | "about" | "suburb" | null>(edit ? "menu" : null);
+  const [editing, setEditing] = useState<"menu" | "name" | "contact" | "about" | "suburb" | null>(null);
   const [subName, setSubName] = useState("");
   const [subArea, setSubArea] = useState<number | null>(null);
   const [fromMenu, setFromMenu] = useState(false);
@@ -402,7 +402,7 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
   const pic = avatarUrl(profile.photo_path);
   const since = me.created_at ? new Date(me.created_at).toLocaleDateString("en-AU", { month: "short", year: "numeric" }) : "";
   const chev = Icon.chevron("var(--faint)");
-  const ic = (d: ReactNode, c = "var(--emerald)") => <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
+  const ic = (d: ReactNode, c = "currentColor") => <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{d}</svg>;
   const A = {
     help: ic(<><circle cx="12" cy="12" r="9" /><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01" /></>),
     person: ic(<><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7" /></>),
@@ -417,7 +417,12 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
     lock: ic(<><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></>),
     bin: ic(<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6" />, "var(--danger)"),
     out: ic(<path d="M14 4.5H5.5v15H14M10 12h10M16.5 8.5 20 12l-3.5 3.5" />, "#fff"),
+    mail: ic(<><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 6.5 8.5 6.5 8.5-6.5" /></>),
   };
+  // One row per detail: bare icon, small grey capital label, the value dark under it, and the word for what a tap does.
+  const epRow = (icon: ReactNode, k: string, v: string | null, go: () => void, act?: string, red = false) => (
+    <button key={k} className={`tx2-r${red ? " red" : ""}`} onClick={go}>{icon}<span className="t"><small>{k}</small><b className={v ? "" : v === "" ? "soft" : "need"}>{v || (v === "" ? " " : "Not added yet")}</b></span><em>{act ?? (v ? "Edit" : "Add")}</em></button>
+  );
   // What a complete account has. The missing ones sit at the top with their own Add button.
   const todo: [boolean, string, ReactNode, () => void][] = [
     [!!pic, "Profile photo", A.cam, () => file.current?.click()],
@@ -430,7 +435,7 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
   const left = todo.filter(([ok]) => !ok);
 
   return (
-    <Screen title="Account" onBack={onBack} why="Your details are private. Customers and workers only see your photo, first name, age, suburb and whether your ID is checked.">
+    <Screen title="Edit profile" tone={worker ? "lime" : undefined} onBack={onBack} why="Your details are private. Customers and workers only see your photo, first name, age, suburb and whether your ID is checked.">
       {editing === "menu" && (
         <Screen title="Edit your details" onBack={() => { setFromMenu(false); if (edit) onBack(); else setEditing(null); }}>
           <div className="screen-body p5">
@@ -495,55 +500,43 @@ function Account({ edit, prefs, onPrefs, onBack, onOpen }: { edit?: boolean; pre
           </div>
         </Screen>
       )}
-      <div className="screen-body p5">
+      {/* Edit profile (Grant, 2 Jan 2027: the gear went, one Edit profile button opens this). Built like Tax details and
+          Airbnb's Personal info: who you are on the dark card, then one row per detail (icon, grey capital label, value, Edit),
+          then the account rows, then Sign out on its own. */}
+      <div className={`screen-body tx2 ep${worker ? "" : " c"}`}>
         <input ref={file} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) photo(f); }} />
-        <section className="p5-panel p5-me">
-          <button className="pic" onClick={() => file.current?.click()} aria-label="Change photo" style={pic ? { backgroundImage: `url(${pic})` } : undefined}>{!pic && Icon.camera("var(--muted)")}</button>
-          <span className="t"><b>{profile.full_name}</b>{since && <small>Member since {since}</small>}
-            {profile.id_status === "verified" ? <i className="p5-ok">{Icon.tick("var(--emerald)", 14)}ID verified</i> : <i className={worker || profile.id_status === "retake" || profile.id_status === "rejected" ? "p5-need" : "p5-need soft"}>{profile.id_status === "pending" ? "ID being checked" : profile.id_status === "retake" ? "ID retake needed" : profile.id_status === "rejected" ? "ID not approved" : "ID not verified"}</i>}</span>
-          <button className="btn small primary" onClick={() => file.current?.click()}>Change photo</button>
+        <section className="w2-dark ep-top">
+          <button className="ep-pic" onClick={() => file.current?.click()} aria-label="Change photo">{pic ? <img src={pic} alt="" /> : Icon.camera("#fff")}<span className="pen" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M4 20h4L19 9l-4-4L4 16v4z" /></svg></span></button>
+          <span className="ep-who"><b>{profile.full_name}</b>{since && <small>Member since {since}</small>}
+            <i className={profile.id_status === "verified" ? "ok" : "need"}>{profile.id_status === "verified" ? <>{Icon.tick("currentColor", 14)}ID checked</> : profile.id_status === "pending" ? "ID being checked" : profile.id_status === "retake" ? "ID retake needed" : profile.id_status === "rejected" ? "ID not approved" : "ID not checked yet"}</i></span>
         </section>
-
-        {left.length > 0 && (
-          <section className="p5-panel p5-chk">
-            <div className="h"><Ring n={todo.length - left.length} of={todo.length} /><span><b>Finish your account</b><small>{left.length} thing{left.length === 1 ? "" : "s"} left</small></span></div>
-            {left.map(([, label, icon, act]) => <div key={label} className="p5-li">{icon}<span>{label}</span><button className="btn small primary" onClick={act}>{label === "Verify your ID" ? "Verify" : label === "ID being checked" ? "View" : label === "Retake your ID photo" ? "Retake" : "Add"}</button></div>)}
-          </section>
+        {profile.id_status !== "verified" && profile.id_status !== "pending" && (
+          <button className="btn primary ep-verify" onClick={() => onOpen("verify")}>{profile.id_status === "retake" ? "Retake your ID photo" : "Check your ID"}</button>
         )}
-
-        <section className="p5-panel">
-          <h2 className="p5-h sh p5-hed">Your details<button className="btn small primary" onClick={() => setEditing("menu")}>Edit</button></h2>
-          <div className="p5-facts">
-          <button onClick={() => setEditing("contact")}><small>Mobile</small><b>{contact ? showPhone(contact.phone, contact.dial) : contact === null ? "Add" : ""}</b>{contact?.whatsapp && <span className="ax-wa">{waMark(16)}</span>}</button>
-          <button onClick={() => setEditing("contact")}><small>Email</small><b>{session.user.email ?? ""}</b></button>
-          <button onClick={() => setEditing("suburb")}><small>Home suburb</small><b>{me.home_suburb_id ? (subName ? [subName, areas?.find((a) => a.id === subArea)?.name].filter(Boolean).join(", ") : "") : "Add"}</b></button>
-          <button onClick={() => setEditing("about")}><small>Birthday</small><b>{bday || "Add"}</b></button>
-          <button onClick={() => setEditing("about")}><small>Gender</small><b>{gender || "Add"}</b></button>
-          <button onClick={() => setEditing("about")}><small>Nationality</small><b>{me.nationality || "Add"}</b></button>
-          </div>
-        </section>
-
-        <section className="p5-panel">
-          <h2 className="p5-h sh">Settings</h2>
-          {pushSupported() && <button className="p5-li" onClick={() => setAlerts(true)}>{A.bell}<span>Alerts</span><small>{[saved.jobs && worker && "Jobs", saved.messages && "Messages", saved.offers && "Offers"].filter(Boolean).join(", ") || "Off"}</small>{chev}</button>}
-          <button className="p5-li" onClick={() => onOpen("password")}>{A.lock}<span>Password</span>{chev}</button>
-          <button className="p5-li" onClick={() => onOpen("help")}>{A.help}<span>Help centre</span>{chev}</button>
-          <button className="p5-li" onClick={() => go("/terms")}>{A.doc}<span>Terms of use</span>{chev}</button>
-          <button className="p5-li" onClick={() => go("/privacy")}>{A.doc}<span>Privacy policy</span>{chev}</button>
-        </section>
-
-        <section className="p5-panel">
-          <h2 className="p5-h sh">Safety</h2>
-          <button className="p5-li" onClick={() => setShowBlocked(true)}>{A.block}<span>Blocked people</span><small>{blocked == null ? "" : blocked.length || "None"}</small>{chev}</button>
-          <button className="p5-li" onClick={() => onOpen("delete")}>{A.bin}<span className="red">Delete account</span>{chev}</button>
-        </section>
-
-        <div className="p5-pad"><button className="btn primary p5-wide" disabled={outBusy} onClick={async () => {
+        <h2 className="ep-h">Your details</h2>
+        <div className="tx2-list">
+          {epRow(A.cam, "Photo", pic ? (worker ? "Customers see it on your jobs" : "Workers see it on your jobs") : null, () => file.current?.click())}
+          {epRow(A.person, "Name", [profile.first_name, profile.last_name].filter(Boolean).join(" ") || null, () => setEditing("name"))}
+          {epRow(A.phone, "Mobile", contact ? showPhone(contact.phone, contact.dial) : contact === null ? null : "", () => setEditing("contact"))}
+          {epRow(A.mail, "Email", session.user.email ?? null, () => setEditing("contact"))}
+          {epRow(A.pin, "Home suburb", me.home_suburb_id ? (subName ? [subName, areas?.find((x) => x.id === subArea)?.name].filter(Boolean).join(", ") : "") : null, () => setEditing("suburb"))}
+          {epRow(A.cake, "About you", [bday, gender, me.nationality].filter(Boolean).join(", ") || null, () => setEditing("about"))}
+        </div>
+        <h2 className="ep-h">Account</h2>
+        <div className="tx2-list">
+          {pushSupported() && epRow(A.bell, "Alerts", [saved.jobs && worker && "Jobs", saved.messages && "Messages", saved.offers && "Offers"].filter(Boolean).join(", ") || "Off", () => setAlerts(true), "Change")}
+          {epRow(A.lock, "Password", "Email sign-in", () => onOpen("password"), "Change")}
+          {epRow(A.block, "Blocked people", blocked == null ? "" : blocked.length ? `${blocked.length} blocked` : "None", () => setShowBlocked(true), "See")}
+          {epRow(A.help, "Help centre", "Tips and how to reach us", () => onOpen(worker ? "help" : "helpc"), "Open")}
+          {epRow(A.doc, "Terms and privacy", "How Mahi Man works", () => go("/terms"), "Read")}
+          {epRow(A.bin, "Delete account", "This can't be undone", () => onOpen("delete"), "Delete", true)}
+        </div>
+        <button className="btn ep-out" disabled={outBusy} onClick={async () => {
           if (!(await sure({ title: "Sign out?", body: "You won't get job alerts on this phone until you sign in again.", yes: "Yes, sign out", no: "Stay signed in", danger: false }))) return;
           setOutBusy(true);
           try { await signOut(); go("/", true); }
           catch (e) { toast(errText(e, "We couldn't sign you out. Try again."), "err"); setOutBusy(false); }
-        }}>{A.out}{outBusy ? "Signing out…" : "Sign out"}</button></div>
+        }}>{outBusy ? "Signing out…" : "Sign out"}</button>
       </div>
     </Screen>
   );

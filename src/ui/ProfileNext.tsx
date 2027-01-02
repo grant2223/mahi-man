@@ -146,7 +146,7 @@ export function ProfileFront(p: FrontProps) {
     mobile: <path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 5a2 2 0 0 1 2-2" />,
   };
   const lineOf: Record<string, string> = {
-    id: "Checked by Mahi Man", photo: "Customers see it on your jobs", pay: mustOf("pay")?.line ?? "", tax: mustOf("tax")?.line ?? "",
+    id: "Checked by Mahi Man", photo: W ? "Customers see it on your jobs" : "Workers see it on your jobs", pay: mustOf("pay")?.line ?? "", tax: mustOf("tax")?.line ?? "",
     skills: w?.does.length ? `${w.does.length} kind${w.does.length === 1 ? "" : "s"} of work` : "Add what you do",
     licence: p.licence === "verified" ? "Licensed" : p.licence === "pending" ? "Being checked" : "For driving jobs",
     hours: hoursLine(d?.hours ?? null) || "Go online on a schedule", mobile: mob ?? "For job alerts",
@@ -180,10 +180,11 @@ export function ProfileFront(p: FrontProps) {
 
 
   return (<>
-    {/* Who you are: photo, name, where. Settings behind the gear. */}
+    {/* Who you are: photo, name, where. */}
     <header className={`pw-hero ${W ? "w" : "c"}`}>
-      <button className="gear" onClick={() => p.open("account")} aria-label="Settings">
-        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
+      {/* Edit profile, top right (Grant, 2 Jan 2027: no gear). Your details, account, help and Sign out all sit behind it. */}
+      <button className="pw-edit" onClick={() => p.open("edit")}>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z" /><path d="m13.5 6.5 4 4" /></svg>Edit profile
       </button>
       {both && (
         <button className="swap" onClick={() => setSide(W ? "c" : "w")}>

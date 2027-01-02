@@ -44,7 +44,7 @@ export function devProfile() {
   const tables: Record<string, unknown> = {
     workers: { payid: "0400 000 000", bsb: "084472", account_number: "12345149", vehicles: ["Car", "Ute"], radius_km: 20, approved: true },
     worker_credentials: [{ status: "verified", expiry: "2029-05-01", created_at: d(-30), credential_types: { name: "Driver licence" } }],
-    profile_contact: { phone: "400000000", dial: "+61" },
+    profile_contact: { phone: "+61400000000", dial: "61" },
     suburbs: { name: "Westcourt", areas: { name: "Cairns" } },
     settings: [{ key: "plus_year_cents", value: "9900" }],
     jobs: [
